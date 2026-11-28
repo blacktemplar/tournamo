@@ -10,6 +10,7 @@ use plugin_factory::{
     Plugin, axis,
     catalog::{AnyAxis, PluginEntry},
     compatibility::Declaration,
+    draft::PluginNode,
 };
 
 use crate::{
@@ -514,6 +515,13 @@ impl MetricEntry {
     /// Whether the plugin `plugin` requires the metric whatever its configuration, read from its
     /// static declaration, e.g. a criterion ranking by it.
     pub fn is_required_by(&self, plugin: &PluginEntry) -> bool {
+        plugin.requires((self.fact)())
+    }
+
+    /// Whether the plugin `plugin` of a draft requires the metric as it is answered there, also by
+    /// what its configuration declares, e.g. a format reading the metric only in some of its
+    /// configurations, see [`PluginNode::requires`].
+    pub fn is_required_by_configured(&self, plugin: &PluginNode<'_>) -> bool {
         plugin.requires((self.fact)())
     }
 

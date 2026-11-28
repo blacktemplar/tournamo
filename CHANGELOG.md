@@ -73,7 +73,7 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **Monster DYP by points.** Opponents can go by points, as in the Swiss
   system: every round is drawn once the one before it is finished, and teams
   play teams of as many points together; partners stay drawn at random. The
-  points are needed for it.
+  points are needed for it, and added when it is turned on.
 
 ## [0.5.0] - 2026-11-21
 

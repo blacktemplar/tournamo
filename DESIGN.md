@@ -592,7 +592,8 @@ points together play each other.
   where the first fits, as in large fields.
 - **Swiss draws each round once the one before is finished**, from a stream
   of its own (`DivisionData::rng_of_round`), reading the points (a Swiss
-  Monster DYP requires them: `Plugin::declare`). A correction in place keeps the rounds
+  Monster DYP requires them: `Plugin::declare`, which the form reads too, so
+  turning it on adds the points). A correction in place keeps the rounds
   drawn: the format keeps nothing of the results. Without Swiss, all rounds
   are drawn at the start, from the same per-round streams.
 - The first version, purely random, is `plugins::deprecated::MonsterDypV1`:
@@ -1164,7 +1165,10 @@ metric (`Phase::shown`, the one rule for every consumer):
   (`PhaseForm`, `form/metrics.rs`): the operator adds a metric ("Add metric")
   and removes it again, unless something needs it; a metric a criterion or
   another metric needs is there while that is, and goes with it, also what it
-  needed in turn. The checkboxes only say where a metric is shown. After every
+  needed in turn. A plugin of another field needs what it requires as
+  configured (`PluginNode::requires`), e.g. a Monster DYP the points only to
+  draw opponents by them; a calculator what it requires whatever its
+  configuration. The checkboxes only say where a metric is shown. After every
   change the form settles the metrics: removes those neither added nor needed,
   and adds a calculator for each that has none, the one chosen before, else
   the only one, else the format's suggestion, else the only one without fields

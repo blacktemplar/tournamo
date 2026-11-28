@@ -909,14 +909,15 @@ impl PhaseForm {
         let mut seen = Vec::new();
         while !self.added.contains(&metric.id()) && !seen.contains(&metric) {
             seen.push(metric);
-            let plugins = self
+            let next = self
                 .draft
                 .fields()
                 .into_iter()
-                .flat_map(|node| node.plugins());
-            let next = plugins
-                .map(|plugin| plugin.entry)
-                .find(|plugin| plugin.id() != calculator.id() && metric.is_required_by(plugin))?;
+                .flat_map(|node| node.plugins())
+                .find(|plugin| {
+                    plugin.entry.id() != calculator.id() && metric.is_required_by_configured(plugin)
+                })?
+                .entry;
             needer = Some(next);
             match MetricEntry::of_calculator(next) {
                 Some(next) => metric = next,

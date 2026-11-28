@@ -186,3 +186,27 @@ fn a_metric_nothing_needs_counts_as_added() {
     assert!(row(&reopened, Points::ID).added);
     assert!(!row(&reopened, WinsDrawsLosses::ID).added);
 }
+
+/// A metric a format needs only as configured comes and goes with its configuration: a Monster
+/// DYP needs the points only to draw the opponents by them.
+#[test]
+fn a_metric_a_format_needs_as_configured_follows_its_configuration() {
+    let mut form = bare_form();
+    form.choose(&path("format"), Some(MonsterDyp::ID)).unwrap();
+    for metric in metrics(&form) {
+        form.remove_metric(metric).unwrap();
+    }
+
+    form.set_bool(&path("format.swiss"), true).unwrap();
+
+    let points = row(&form, Points::ID);
+    assert!(!points.added);
+    let needed_by: Vec<_> = points.needed_by.iter().map(|option| option.id).collect();
+    assert_eq!(needed_by, [MonsterDyp::ID]);
+    let view = form.view();
+    assert!(view.complete, "{:?}", view.issues);
+
+    form.set_bool(&path("format.swiss"), false).unwrap();
+
+    assert!(metrics(&form).is_empty());
+}

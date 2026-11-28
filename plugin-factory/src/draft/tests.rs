@@ -1855,6 +1855,32 @@ mod resolution {
         }
     }
 
+    /// A plugin of a draft requires what its answers make it declare, besides what it requires
+    /// whatever its answers.
+    #[test]
+    fn a_plugin_requires_what_its_answers_make_it_declare() {
+        for lone in [false, true] {
+            let requiring = Requiring::schema()
+                .fields()
+                .iter()
+                .fold(plugin::<Requiring>(), |requiring, field| {
+                    requiring.with(field.name(), lone && field.name() == "lone")
+                });
+            let mut draft = Draft::<Resolved>::new(|_| {});
+            draft.set(&path("requirements"), requiring).unwrap();
+
+            let fields = draft.fields();
+            let requiring = fields[0].plugins().remove(0);
+
+            assert_eq!(requiring.entry.id(), Requiring::ID);
+            assert_eq!(
+                requiring.requires(std::any::TypeId::of::<Lone>()),
+                lone,
+                "lone: {lone}"
+            );
+        }
+    }
+
     #[test]
     fn the_providers_of_what_an_added_plugin_requires_are_added_too() {
         // a plugin with fields does not make the implying fact ambiguous

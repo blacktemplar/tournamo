@@ -3,6 +3,8 @@
 //!
 //! The answers walked fit their schemas, as a draft's do; what does not is left out.
 
+use std::any::TypeId;
+
 use crate::{
     catalog::{AnyAxis, PluginEntry},
     config::{Config, ConfigError, Path, PluginAnswer, Segment, Value},
@@ -91,6 +93,20 @@ impl<'a> PluginNode<'a> {
     /// The answers the plugin is configured with.
     pub(super) fn config(&self) -> Config {
         self.answer.config()
+    }
+
+    /// Whether the plugin as answered requires a fact of the type `fact`: whatever its
+    /// configuration (see [`PluginEntry::requires`]), or by what its configuration declares (see
+    /// [`Plugin::declare`](crate::Plugin::declare)) once its answers build it.
+    pub fn requires(&self, fact: TypeId) -> bool {
+        let mut declaration = self.entry.declaration();
+        if let Ok(instance) = self.entry.instance(&self.config(), &self.path) {
+            instance.declare(&mut declaration);
+        }
+        declaration
+            .required()
+            .iter()
+            .any(|required| required.type_id() == fact)
     }
 }
 

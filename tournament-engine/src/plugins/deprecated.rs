@@ -5,5 +5,7 @@
 //! never changed, only dropped once old enough.
 
 pub mod double_elimination_v1;
+pub mod monster_dyp_v1;
 
 pub use double_elimination_v1::DoubleEliminationV1;
+pub use monster_dyp_v1::MonsterDypV1;

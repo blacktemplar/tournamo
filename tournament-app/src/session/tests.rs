@@ -109,6 +109,8 @@ fn now<T>(future: impl Future<Output = T>) -> T {
 pub(crate) struct Given {
     entrants: Vec<&'static str>,
     format: &'static str,
+    /// The format's answers; its defaults if `None`.
+    format_config: Option<PluginConfig>,
     /// The format's suggestion if `None`.
     match_format: Option<PluginConfig>,
     divisions: u32,
@@ -127,6 +129,7 @@ impl Given {
         Self {
             entrants: vec!["Alice", "Bob", "Carol", "Dave"],
             format: RoundRobin::ID,
+            format_config: None,
             match_format: None,
             divisions: 1,
             across: Vec::new(),
@@ -182,6 +185,18 @@ impl Given {
         Self { format, ..self }
     }
 
+    /// Played in the format `F` as `configure` answers it, its other fields answered as offered.
+    fn configured_format<F: PluginType>(
+        self,
+        configure: impl FnOnce(PluginConfig) -> PluginConfig,
+    ) -> Self {
+        Self {
+            format: F::ID,
+            format_config: Some(configure(PluginConfig::of::<F>())),
+            ..self
+        }
+    }
+
     fn match_format(self, match_format: PluginConfig) -> Self {
         Self {
             match_format: Some(match_format),
@@ -196,6 +211,12 @@ impl Given {
             session.add_entrant(name).unwrap();
         }
         let mut draft = session.phase_draft(self.format).unwrap();
+        if let Some(format) = self.format_config {
+            draft = draft
+                .with(PhasePlugins::FORMAT, format)
+                .and_then(|draft| draft.with_defaults())
+                .unwrap();
+        }
         if let Some(match_format) = self.match_format {
             draft = draft
                 .with(PhasePlugins::MATCH_FORMAT, match_format)

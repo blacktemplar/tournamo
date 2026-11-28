@@ -583,7 +583,11 @@ impl Session {
     ) -> Result<String, Error> {
         let entry = AnyAxis::of::<dyn PhaseFormat>()
             .entries()
-            .find(|entry| entry.id() == format || format_name(entry).eq_ignore_ascii_case(format))
+            .find(|entry| {
+                // the latest versions only, so the id without the version names one of them
+                [entry.id(), entry.unversioned_id()].contains(&format)
+                    || format_name(entry).eq_ignore_ascii_case(format)
+            })
             .ok_or_else(|| Error::UnknownFormat(format.to_owned()))?;
         let schema = entry.schema();
         let mut config = PluginConfig::new(entry.id());
@@ -1607,11 +1611,13 @@ mod tests {
             ),
             (
                 "monster-dyp",
-                "Monster DYP (rounds: 5), ranked by more points",
+                "Monster DYP (rounds: 5, opponents by points: no, rounds with the same partner: 1, \
+                 rounds against the same opponent: 2), ranked by more points",
             ),
             (
-                "tournament_engine::monster_dyp rounds=4",
-                "Monster DYP (rounds: 4), ranked by more points",
+                "tournament_engine::monster_dyp rounds=4 swiss=yes",
+                "Monster DYP (rounds: 4, opponents by points: yes, rounds with the same partner: \
+                 1, rounds against the same opponent: 2), ranked by more points",
             ),
         ];
 
@@ -1791,6 +1797,7 @@ mod tests {
                 plugin::<MonsterDyp>().with("rounds", 3),
             )
             .unwrap();
+        let draft = draft.with_defaults().unwrap();
 
         let result = session.apply_phase(&Configuring::Edited { phase: None }, &draft);
 

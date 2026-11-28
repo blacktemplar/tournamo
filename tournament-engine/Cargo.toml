@@ -55,3 +55,7 @@ trf = []
 [[bench]]
 name = "large_tournament"
 harness = false
+
+[[bench]]
+name = "monster_dyp"
+harness = false

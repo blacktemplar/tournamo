@@ -41,6 +41,7 @@ use crate::{
 pub struct DivisionBuilder {
     plugins: PhasePluginsBuilder,
     players: u32,
+    seed: Seed,
 }
 
 impl DivisionBuilder {
@@ -88,6 +89,12 @@ impl DivisionBuilder {
         self
     }
 
+    /// Draws everything random from `seed` rather than the default seed.
+    pub fn seed(mut self, seed: Seed) -> Self {
+        self.seed = seed;
+        self
+    }
+
     /// The division, with the metrics of its rankings initialized and nothing scheduled yet.
     ///
     /// # Panics
@@ -97,7 +104,7 @@ impl DivisionBuilder {
             .plugins
             .build()
             .expect("the plugins of the division can be ordered");
-        let mut division = Division::new(plugins, Seed::default());
+        let mut division = Division::new(plugins, self.seed);
         division.set_rankings(
             (0..self.players)
                 .zip(NonZeroU32::MIN..)

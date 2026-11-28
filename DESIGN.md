@@ -563,6 +563,50 @@ a bye's worth (the points calculator's concern); a default no-op hook; counting
 a bye when scheduled (a round robin's odd field led with future byes); hiding
 unreached byes only in the standings (metrics stay wrong).
 
+## The draw of a Monster DYP
+
+A Monster DYP draws partners and opponents anew every round. Its draw stays
+random (strong and weak players teamed up are the fun of it) but avoids
+teaming up two rankings more often than `max_same_partner` and letting them
+meet more often than `max_same_opponent` (defaults 1 and 2: with 1, small
+fields would run out of opponents early). With `swiss`, teams of as many
+points together play each other.
+
+- **One pairing function** (`monster_dyp/pairing.rs`) pairs up items by a cost
+  of a pair that is only `Ord`, so pairings are compared by their costs, the
+  worst first. Greedy, most constrained first: the item whose best partner
+  left costs most, then the one with the fewest such partners, takes its best
+  partner; each item counts its best partners left and looks again only when
+  none is left, about `n²` costs per pairing. Then a local search: two pairs
+  swap partners while that lowers the worse of their costs, or keeping it, the
+  better. Ties go to the earlier item, so the round's single shuffle is all the
+  randomness, and items all equally good pair in shuffled order.
+- **A round**: the rankings of the fewest byes (in Swiss, then of the fewest
+  points) sit out; the others pair into teams by how often they were partners
+  beyond the most, the teams into matches by how often their four pairs of
+  opponents met beyond the most (the most, then the sum), in Swiss then by
+  the difference of their points. Below the most every count costs the same,
+  so the draw is as random as the limits allow. Teams are drawn before who
+  plays whom, so a round is drawn again (at most 8 times, from the same
+  stream) while it exceeds a limit, keeping the best; that costs nothing
+  where the first fits, as in large fields.
+- **Swiss draws each round once the one before is finished**, from a stream
+  of its own (`DivisionData::rng_of_round`), reading the points (a Swiss
+  Monster DYP requires them: `Plugin::declare`). A correction in place keeps the rounds
+  drawn: the format keeps nothing of the results. Without Swiss, all rounds
+  are drawn at the start, from the same per-round streams.
+- The first version, purely random, is `plugins::deprecated::MonsterDypV1`:
+  the new draw gives saved logs other matches.
+
+Rejected: an exact minimum-cost perfect matching (blossom: much code for
+little over the local search); switching strategies by the size of the field
+(the draw would change at some count, two paths to test); Swiss by groups of
+four close in points (fixes teams by strength, against the random teams);
+the standings' ranks for Swiss (finer than points, so near-random draws
+would turn into strict ones); `#[serde(default)]` fields reproducing the old
+draw (the old algorithm kept inside the new one); random tie-breaks drawing
+from the stream (one shuffle gives the same uniformity).
+
 ## Match details
 
 A result is more than who won:

@@ -114,7 +114,13 @@ plugin-tournament_engine-monster_dyp =
     .label = Monster-DYP
     .description = „Draw Your Partner“ wie beim Tischfußball: jede Runde werden die Teilnehmer zu Zweierteams gelost, die gegeneinander spielen, und jeder Teilnehmer wird für sich gewertet
     .field-rounds = Runden
-    .field-rounds-description = alle werden zu Beginn gelost
+    .field-rounds-description = alle werden zu Beginn gelost, außer bei Gegnern nach Punkten
+    .field-swiss = Gegner nach Punkten
+    .field-swiss-description = wie im Schweizer System: jede Runde wird gelost, sobald die davor fertig ist, und Teams spielen gegen Teams mit gleich vielen Punkten
+    .field-max_same_partner = Runden mit demselben Partner
+    .field-max_same_partner-description = wie oft zwei Teilnehmer ein Team bilden dürfen, bevor die Auslosung es vermeidet
+    .field-max_same_opponent = Runden gegen denselben Gegner
+    .field-max_same_opponent-description = wie oft zwei Teilnehmer gegeneinander spielen dürfen, bevor die Auslosung es vermeidet
 
 ## Draws
 

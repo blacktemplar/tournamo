@@ -1,25 +1,29 @@
 use std::num::NonZeroU32;
 
-use itertools::Itertools;
+use itertools::{Itertools, iproduct};
 use plugin_factory::{Phrase, Plugin, compatibility::Declaration, config::PluginConfig, register};
-use rand::seq::SliceRandom;
+use rand::{Rng, seq::SliceRandom};
 use serde::{Deserialize, Serialize};
 use vec1::vec1;
 
 use crate::{
-    entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
+    Score,
+    entities::{Bye, DivisionData, DivisionView, Match, NewMatch, RankingId, details::Part},
+    map::Map,
     plugins::{
-        facts::EntrantsPerRanking,
+        facts::{CalculatesMetric, EntrantsPerRanking},
         metrics_calculator::{
-            points::{MorePoints, PointsCalculator},
+            points::{MorePoints, Points, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
         phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
     },
 };
 
-/// A Monster DYP ("draw your partner"): every round, the rankings are drawn into random teams of
-/// two, and every team plays another randomly drawn team.
+mod pairing;
+
+/// A Monster DYP ("draw your partner"): every round, the rankings are drawn into teams of two, and
+/// every team plays another drawn team.
 ///
 /// Every ranking keeps its own place in the ranking and gets the result of every match its team
 /// played. If the number of rankings is not a multiple of four, the ones left over sit the round
@@ -27,35 +31,105 @@ use crate::{
 /// far, so the numbers of matches the rankings play differ by at most one. With fewer than four
 /// rankings nothing is scheduled.
 ///
-/// All rounds are scheduled at once, when the phase starts.
+/// The draw is random, but avoids teaming up two rankings more often than its rounds with the same
+/// partner, and letting two rankings play against each other more often than its rounds against
+/// the same opponent, as far as it finds a way to.
+///
+/// All rounds are scheduled at once, when the phase starts, unless it is played in the Swiss
+/// system: then every round is drawn once the one before it is finished, and the teams drawn play
+/// teams whose rankings have as many [`Points`] together, as far as avoiding opponents allows; of
+/// the rankings of equally many byes, those of the fewest points sit out. A Monster DYP in the
+/// Swiss system requires the points.
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::monster_dyp",
+    version = 2,
     label = "Monster DYP",
     description = "“draw your partner”, as in foosball: every round, entrants are drawn into \
                    teams of two that play each other, and each entrant is ranked on its own",
-    declare_static = Self::declare_static
+    declare_static = Self::declare_static,
+    declare = Self::declare
 )]
 pub struct MonsterDyp {
     // all rounds are scheduled at once, so far more than a day's play would hold the page up
     #[plugin(
         label = "rounds",
         level = basic,
-        description = "all of them are drawn at the start",
+        description = "all of them are drawn at the start, unless the opponents go by points",
         min = 1,
         max = 100,
         default = 5
     )]
     rounds: u32,
+    #[plugin(
+        label = "opponents by points",
+        level = basic,
+        description = "as in the Swiss system: every round is drawn once the one before it is \
+                       finished, and teams play teams of as many points",
+        default = false
+    )]
+    swiss: bool,
+    #[plugin(
+        label = "rounds with the same partner",
+        description = "how often two entrants may be teamed up before the draw avoids it",
+        min = 1,
+        max = 100,
+        default = 1
+    )]
+    max_same_partner: u32,
+    #[plugin(
+        label = "rounds against the same opponent",
+        description = "how often two entrants may play against each other before the draw \
+                       avoids it",
+        min = 1,
+        max = 100,
+        default = 2
+    )]
+    max_same_opponent: u32,
 }
 
 impl MonsterDyp {
-    /// A Monster DYP of `rounds` rounds.
+    /// A Monster DYP of `rounds` rounds, all drawn at the start, avoiding teaming up two rankings
+    /// twice and letting two rankings play against each other three times.
     ///
     /// Requires the `test-util` feature.
     #[cfg(feature = "test-util")]
     pub const fn new(rounds: u32) -> Self {
-        Self { rounds }
+        Self {
+            rounds,
+            swiss: false,
+            max_same_partner: 1,
+            max_same_opponent: 2,
+        }
+    }
+
+    /// Returns this Monster DYP played in the Swiss system.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn swiss(mut self) -> Self {
+        self.swiss = true;
+        self
+    }
+
+    /// Returns this Monster DYP teaming up two rankings at most `max` times, as far as the draw
+    /// finds a way to.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn with_max_same_partner(mut self, max: u32) -> Self {
+        self.max_same_partner = max;
+        self
+    }
+
+    /// Returns this Monster DYP letting two rankings play against each other at most `max` times,
+    /// as far as the draw finds a way to.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn with_max_same_opponent(mut self, max: u32) -> Self {
+        self.max_same_opponent = max;
+        self
     }
 
     fn declare_static(declaration: &mut Declaration) {
@@ -66,6 +140,292 @@ impl MonsterDyp {
             Phrase::new("single-players", "single players"),
             |entrants| *entrants == EntrantsPerRanking::SINGLE,
         );
+    }
+
+    fn declare(&self, declaration: &mut Declaration) {
+        if self.swiss {
+            declaration.require::<CalculatesMetric<Points>>(Phrase::new("points", "the points"));
+        }
+    }
+
+    /// A round drawn between the rankings of `history`, given what they played before, and, in
+    /// the Swiss system, their points (by index): of a few draws, the first teaming up and
+    /// letting meet none too often, or else the one doing so least.
+    fn draw_round(&self, rng: &mut impl Rng, history: &History, points: Option<&[Score]>) -> Round {
+        // the teams are drawn before who plays whom, so a draw can leave nothing but opponents
+        // met too often where another one would not: drawing again finds one most of the time
+        // the first did not, and costs nothing where it did
+        let mut best: Option<(TooOften, Round)> = None;
+        for _ in 0..ATTEMPTS {
+            let round = self.draw_once(rng, history, points);
+            let too_often = self.too_often(history, &round);
+            if too_often == TooOften::default() {
+                return round;
+            }
+            if best.as_ref().is_none_or(|(best, _)| too_often < *best) {
+                best = Some((too_often, round));
+            }
+        }
+        best.expect("a round is drawn at least once").1
+    }
+
+    /// How far `round` teams up and lets meet rankings too often, given `history`.
+    fn too_often(&self, history: &History, round: &Round) -> TooOften {
+        let most_and_sum = |excesses: &mut dyn Iterator<Item = u32>| {
+            excesses.fold((0, 0), |(most, sum), excess| {
+                (most.max(excess), sum + excess)
+            })
+        };
+        let teams = round.matches.iter().flatten();
+        let matches = round.matches.iter();
+        TooOften {
+            partners: most_and_sum(
+                &mut teams.map(|&[a, b]| excess(history.partners(a, b), self.max_same_partner)),
+            ),
+            opponents: most_and_sum(&mut matches.flat_map(|[a, b]| {
+                iproduct!(a, b)
+                    .map(|(&x, &y)| excess(history.opponents(x, y), self.max_same_opponent))
+            })),
+        }
+    }
+
+    /// A round drawn as [`Self::draw_round`] draws each of its draws.
+    fn draw_once(&self, rng: &mut impl Rng, history: &History, points: Option<&[Score]>) -> Round {
+        let len = history.byes.len();
+        // everything below picks the first in this order of what is equally good
+        let mut order = (0..len).collect_vec();
+        order.shuffle(rng);
+        let sitting_out = order
+            .iter()
+            .copied()
+            .sorted_by_key(|&i| (history.byes[i], points.map(|points| points[i])))
+            .take(len % 4)
+            .collect_vec();
+        // the playing rankings are taken in shuffled order rather than in the sorted one above,
+        // which would team up rankings that sat out equally often
+        let playing = order
+            .into_iter()
+            .filter(|i| !sitting_out.contains(i))
+            .collect_vec();
+        let teams = pairing::pair_up(playing.len(), |a, b| {
+            excess(
+                history.partners(playing[a], playing[b]),
+                self.max_same_partner,
+            )
+        })
+        .into_iter()
+        .map(|(a, b)| [playing[a], playing[b]])
+        .collect_vec();
+        // how often the rankings of two teams met too often: the most of the four pairs of
+        // opponents, then the sum; spelt out, since `iproduct!` takes four times as long here,
+        // where every pairing of 2000 rankings asks it a million times
+        let opponents = |a: usize, b: usize| {
+            let ([a1, a2], [b1, b2]) = (teams[a], teams[b]);
+            let [e1, e2, e3, e4] = [(a1, b1), (a1, b2), (a2, b1), (a2, b2)]
+                .map(|(x, y)| excess(history.opponents(x, y), self.max_same_opponent));
+            (e1.max(e2).max(e3).max(e4), e1 + e2 + e3 + e4)
+        };
+        let pairs = match points {
+            Some(points) => {
+                let of_team = |team: [usize; 2]| points[team[0]] + points[team[1]];
+                pairing::pair_up(teams.len(), |a, b| {
+                    let (a_points, b_points) = (of_team(teams[a]), of_team(teams[b]));
+                    let apart = a_points.max(b_points) - a_points.min(b_points);
+                    (opponents(a, b), apart)
+                })
+            }
+            None => pairing::pair_up(teams.len(), opponents),
+        };
+        Round {
+            sitting_out,
+            matches: pairs
+                .into_iter()
+                .map(|(a, b)| [teams[a], teams[b]])
+                .collect(),
+        }
+    }
+
+    /// All rounds at once, without the Swiss system.
+    fn all_rounds(&self, data: &DivisionData) -> Schedule {
+        let ranking_ids = data.rankings().keys().copied().collect_vec();
+        let mut history = History::new(ranking_ids.len());
+        let mut schedule = Schedule::default();
+        for round in 1..=self.rounds {
+            let round = NonZeroU32::new(round).expect("rounds are counted from 1");
+            let drawn = self.draw_round(&mut data.rng_of_round(round), &history, None);
+            history.record(&drawn);
+            drawn.schedule(round, &ranking_ids, &mut schedule);
+        }
+        schedule
+    }
+
+    /// The next round in the Swiss system, if the last one is finished.
+    fn next_round(&self, data: &DivisionData) -> Schedule {
+        // the matches are kept in scheduling order, so only the last round's are looked at, not
+        // every match after every result
+        let last = data.matches().values().next_back().map(Match::round);
+        let round = match last {
+            None => NonZeroU32::MIN,
+            Some(last) if last.get() >= self.rounds => return Schedule::default(),
+            Some(last) => {
+                let open = data
+                    .matches()
+                    .values()
+                    .rev()
+                    .take_while(|r#match| r#match.round() == last)
+                    .any(|r#match| !r#match.is_finished());
+                if open {
+                    return Schedule::default();
+                }
+                last.saturating_add(1)
+            }
+        };
+        let ranking_ids = data.rankings().keys().copied().collect_vec();
+        let history = History::of(data);
+        let points = data
+            .rankings()
+            .values()
+            .map(|ranking| {
+                ranking
+                    .metric::<Points>()
+                    .map_or(Score::ZERO, Points::total)
+            })
+            .collect_vec();
+        let drawn = self.draw_round(&mut data.rng_of_round(round), &history, Some(&points));
+        let mut schedule = Schedule::default();
+        drawn.schedule(round, &ranking_ids, &mut schedule);
+        schedule
+    }
+}
+
+/// How often [`MonsterDyp::draw_round`] draws a round at most.
+const ATTEMPTS: usize = 8;
+
+/// How far a round teams up rankings too often, then how far it lets them meet too often: each
+/// the most a pair is beyond its most, then the sum of all, see [`excess`].
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct TooOften {
+    partners: (u32, u32),
+    opponents: (u32, u32),
+}
+
+/// How far `count` times is beyond the most of `max` times: 0 up to `max - 1`, so that a pairing
+/// within the most is as good as any other.
+fn excess(count: u32, max: u32) -> u32 {
+    count.saturating_sub(max.saturating_sub(1))
+}
+
+/// What the rankings of a division played before a round, each by its index among the rankings.
+struct History {
+    len: usize,
+    /// How often two rankings were teamed up, by `a * len + b` and `b * len + a`.
+    partners: Vec<u8>,
+    /// How often two rankings played against each other, as `partners`.
+    opponents: Vec<u8>,
+    /// How many byes each ranking had.
+    byes: Vec<u32>,
+}
+
+impl History {
+    /// The history of `len` rankings that played nothing yet.
+    fn new(len: usize) -> Self {
+        Self {
+            len,
+            // at most 100 rounds, so a byte counts them, a quarter of the memory a `u32` would
+            // take with 2000 rankings
+            partners: vec![0; len * len],
+            opponents: vec![0; len * len],
+            byes: vec![0; len],
+        }
+    }
+
+    /// What the rankings of `data` played and sat out.
+    fn of(data: &DivisionData) -> Self {
+        let index: Map<_, _> = data
+            .rankings()
+            .keys()
+            .enumerate()
+            .map(|(index, id)| (*id, index))
+            .collect();
+        let mut history = Self::new(index.len());
+        let indices = |team: &[_]| team.iter().map(|id| index[id]).collect_vec();
+        for r#match in data.matches().values() {
+            let (a, b) = (indices(r#match.team_a()), indices(r#match.team_b()));
+            for team in [&a, &b] {
+                for [x, y] in team.iter().array_combinations() {
+                    history.count_partners(*x, *y);
+                }
+            }
+            for (x, y) in iproduct!(&a, &b) {
+                history.count_opponents(*x, *y);
+            }
+        }
+        for bye in data.byes().values() {
+            history.byes[index[&bye.ranking()]] += 1;
+        }
+        history
+    }
+
+    fn partners(&self, a: usize, b: usize) -> u32 {
+        self.partners[a * self.len + b].into()
+    }
+
+    fn opponents(&self, a: usize, b: usize) -> u32 {
+        self.opponents[a * self.len + b].into()
+    }
+
+    fn count_partners(&mut self, a: usize, b: usize) {
+        for at in [a * self.len + b, b * self.len + a] {
+            self.partners[at] = self.partners[at].saturating_add(1);
+        }
+    }
+
+    fn count_opponents(&mut self, a: usize, b: usize) {
+        for at in [a * self.len + b, b * self.len + a] {
+            self.opponents[at] = self.opponents[at].saturating_add(1);
+        }
+    }
+
+    /// Counts what `round` plays.
+    fn record(&mut self, round: &Round) {
+        for &i in &round.sitting_out {
+            self.byes[i] += 1;
+        }
+        for [a, b] in &round.matches {
+            for [x, y] in [a, b] {
+                self.count_partners(*x, *y);
+            }
+            for (x, y) in iproduct!(a, b) {
+                self.count_opponents(*x, *y);
+            }
+        }
+    }
+}
+
+/// A round drawn, each ranking by its index among the rankings.
+struct Round {
+    sitting_out: Vec<usize>,
+    /// The two teams of each match.
+    matches: Vec<[[usize; 2]; 2]>,
+}
+
+impl Round {
+    /// Adds this round to `schedule` as the round `round` of the rankings `ranking_ids`.
+    fn schedule(self, round: NonZeroU32, ranking_ids: &[RankingId], schedule: &mut Schedule) {
+        schedule.byes.extend(
+            self.sitting_out
+                .into_iter()
+                .map(|i| Bye::new(ranking_ids[i], round)),
+        );
+        schedule
+            .matches
+            .extend(self.matches.into_iter().map(|[[a1, a2], [b1, b2]]| {
+                NewMatch::new(
+                    vec1![ranking_ids[a1], ranking_ids[a2]],
+                    vec1![ranking_ids[b1], ranking_ids[b2]],
+                    round,
+                )
+            }));
     }
 }
 
@@ -93,50 +453,22 @@ impl PhaseFormat for MonsterDyp {
         4
     }
 
-    /// Every round is scheduled at the start, whatever the results.
+    /// Any: the format keeps nothing of the results, and rounds drawn are kept as they are.
     fn accepts_correction(&self, _: &DivisionData, _: &Match, _: &Part) -> bool {
         true
     }
 
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
-        let phase_data = phase.data();
-        // all rounds are scheduled at once
-        if phase_data.has_schedule() || phase_data.rankings().len() < 4 {
-            return Schedule::default();
+        let data = phase.data();
+        if data.rankings().len() < 4 {
+            Schedule::default()
+        } else if self.swiss {
+            self.next_round(data)
+        } else if data.has_schedule() {
+            Schedule::default()
+        } else {
+            self.all_rounds(data)
         }
-        let ranking_ids = phase_data.rankings().keys().copied().collect_vec();
-        let num_sitting_out = ranking_ids.len() % 4;
-        let mut rounds_sat_out = vec![0_u32; ranking_ids.len()];
-        let mut order = (0..ranking_ids.len()).collect_vec();
-        let mut rng = phase_data.rng();
-        let mut schedule = Schedule::default();
-        for round in 1..=self.rounds {
-            let round = NonZeroU32::new(round).unwrap();
-            order.shuffle(&mut rng);
-            // the sort is stable, so the shuffle decides between rankings that sat out equally
-            // often
-            let sitting_out = order
-                .iter()
-                .copied()
-                .sorted_by_key(|&i| rounds_sat_out[i])
-                .take(num_sitting_out)
-                .collect_vec();
-            for &i in &sitting_out {
-                rounds_sat_out[i] += 1;
-                schedule.byes.push(Bye::new(ranking_ids[i], round));
-            }
-            // the playing rankings are taken in shuffled order rather than in the sorted one above,
-            // which would team up rankings that sat out equally often
-            schedule.matches.extend(
-                order
-                    .iter()
-                    .filter(|i| !sitting_out.contains(i))
-                    .map(|&i| ranking_ids[i])
-                    .tuples()
-                    .map(|(a1, a2, b1, b2)| NewMatch::new(vec1![a1, a2], vec1![b1, b2], round)),
-            );
-        }
-        schedule
     }
 }
 

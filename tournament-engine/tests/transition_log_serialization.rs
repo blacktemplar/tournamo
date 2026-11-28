@@ -28,7 +28,7 @@ use tournament_engine::{
             Points, PointsCalculator, PointsPerMatchCalculator, RoundOfFirstLossCalculator,
             WinsDrawsLossesCalculator,
         },
-        phase_format::{DoubleElimination, PhaseFormat, SingleElimination},
+        phase_format::{DoubleElimination, MonsterDyp, PhaseFormat, SingleElimination},
         ranker::SliceRanker,
         seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder, Seeding},
         teams::{BestWithWorst, Keep, RandomPairs, Split, Teams},
@@ -730,6 +730,16 @@ fn the_double_elimination_is_serialized_under_its_id_and_version() {
     assert_eq!(
         serde_json::to_value(format).unwrap()["type"],
         "tournament_engine::double_elimination@2"
+    );
+}
+
+#[test]
+fn the_monster_dyp_is_serialized_under_its_id_and_version() {
+    let format: Box<dyn PhaseFormat> = Box::new(MonsterDyp::new(5));
+
+    assert_eq!(
+        serde_json::to_value(format).unwrap()["type"],
+        "tournament_engine::monster_dyp@2"
     );
 }
 

@@ -272,9 +272,11 @@ async fn a_number_not_taken_keeps_the_phase_from_being_added() {
 async fn what_is_said_about_the_next_field_leaves_the_issue_in_sight() {
     run_in_new_competition(async |gui| {
         gui.choose_format("Monster DYP").await?;
-        gui.scroll_to_field("format.rounds").await?;
+        // a number followed by a number, whose button comes before it; after a checkbox, the
+        // checkbox comes first
+        gui.scroll_to_field("format.max_same_partner").await?;
 
-        gui.enter("format.rounds", "0").await?;
+        gui.enter("format.max_same_partner", "0").await?;
 
         gui.expect_issues(&["This takes a whole number from 1 to 100."])
             .await?;

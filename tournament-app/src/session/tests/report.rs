@@ -119,6 +119,38 @@ fn a_result_a_later_one_depends_on_is_undone_after_it() {
     );
 }
 
+/// Opponents by points draw a round once the one before it is finished, so a result of the round
+/// before is undone only after those of the round drawn from it, which goes with it.
+#[test]
+fn a_result_a_round_drawn_by_points_depends_on_is_undone_after_it() {
+    let mut session = Given::new()
+        .configured_format::<MonsterDyp>(|format| format.with("swiss", true))
+        .started();
+    // four entrants play a single match a round
+    for number in 1..=2 {
+        session
+            .report(
+                session.first(),
+                numbered(&session, number),
+                MatchResult::AWins,
+            )
+            .unwrap();
+    }
+    let first = numbered(&session, 1);
+
+    assert!(matches!(
+        session.undo_report(session.first(), first),
+        Err(UndoReportError::DependedOnBy(numbers)) if numbers == [2]
+    ));
+    let second = session
+        .undo_report(session.first(), numbered(&session, 2))
+        .unwrap();
+    let reopened = session.undo_report(session.first(), first).unwrap();
+
+    assert_eq!(second.unscheduled, 1, "round 3, drawn from round 2");
+    assert_eq!(reopened.unscheduled, 1, "round 2, drawn from round 1");
+}
+
 /// The winner of a semifinal plays the final and its loser the match for third place, so undoing
 /// it names both once they have results.
 #[test]

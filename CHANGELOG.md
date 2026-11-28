@@ -46,6 +46,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   says so and what the template or the default has, the name, places taken and drawn pairs of a phase of a template
   too; a criterion added marks only itself, not those after it, and one
   removed is named at its list.
+- **A new version of the Monster DYP.** Phases added from now on draw
+  avoiding repeated partners and opponents (see *Added*); phases saved before
+  keep drawing as they did, until their settings are opened and saved, which
+  updates them.
 
 ### Added
 
@@ -62,6 +66,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **When each change was made.** Every change of a competition, each result,
   undo and redo among them, is saved with the time it was made (UTC, by the
   clock of the device). Changes saved by earlier versions have no time.
+- **Monster DYP avoids repeated partners and opponents.** Two entrants are
+  teamed up again only once nothing else is left, by default, and meet as
+  opponents at most twice, as far as the draw finds a way to; both limits
+  are advanced settings. The draw stays random within them.
+- **Monster DYP by points.** Opponents can go by points, as in the Swiss
+  system: every round is drawn once the one before it is finished, and teams
+  play teams of as many points together; partners stay drawn at random. The
+  points are needed for it, and added when it is turned on.
 
 ## [0.5.0] - 2026-11-21
 

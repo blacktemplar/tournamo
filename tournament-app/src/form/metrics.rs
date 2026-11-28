@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use plugin_factory::{
     catalog::{AnyAxis, PluginEntry},
     config::{ConfigError, Path, PluginConfig, Value},
-    draft::Draft,
+    draft::{Draft, PluginNode},
 };
 use tournament_engine::{
     PhasePlugins, Table,
@@ -155,27 +155,30 @@ fn calculating(draft: &Draft<PhasePlugins>) -> Vec<Calculating> {
 
 /// The plugins answering the fields of `draft` other than the list of metrics, in the order of
 /// the fields.
-fn others(draft: &Draft<PhasePlugins>) -> Vec<&'static PluginEntry> {
+fn others(draft: &Draft<PhasePlugins>) -> Vec<PluginNode<'_>> {
     let path = metrics_path();
     draft
         .fields()
         .into_iter()
         .filter(|node| node.path != path)
         .flat_map(|node| node.plugins())
-        .map(|plugin| plugin.entry)
         .collect()
 }
 
-/// The metrics `draft` needs: those a plugin other than a calculator requires, then those the
-/// calculators of the metrics needed or `added` (by id) require, however far back. Read from the
-/// static declarations.
+/// The metrics `draft` needs: those a plugin other than a calculator requires as configured, then
+/// those the calculators of the metrics needed or `added` (by id) require whatever their
+/// configuration, however far back.
 fn needed(draft: &Draft<PhasePlugins>, added: &[&str]) -> Vec<MetricEntry> {
     let metrics = MetricEntry::all();
     let others = others(draft);
     let calculating = calculating(draft);
     let mut needed: Vec<MetricEntry> = metrics
         .iter()
-        .filter(|metric| others.iter().any(|plugin| metric.is_required_by(plugin)))
+        .filter(|metric| {
+            others
+                .iter()
+                .any(|plugin| metric.is_required_by_configured(plugin))
+        })
         .copied()
         .collect();
     // each round needs one more metric or ends, so this ends
@@ -474,10 +477,19 @@ impl PhaseForm {
         metrics.sort_by_cached_key(|metric| (metric.label().to_lowercase(), metric.id()));
         metrics.dedup();
         let rules = Table::ALL.map(|table| self.rule(draft, table));
-        // what needs a metric: the plugins of the other fields, and the calculators of the
-        // metrics kept
-        let needers: Vec<&'static PluginEntry> = others(draft)
+        // what needs a metric: the plugins of the other fields as configured, and the
+        // calculators of the metrics kept, each with what it needs
+        let all = MetricEntry::all();
+        let needers: Vec<(&'static PluginEntry, Vec<MetricEntry>)> = others(draft)
             .into_iter()
+            .map(|plugin| {
+                let needs = all
+                    .iter()
+                    .filter(|metric| metric.is_required_by_configured(&plugin))
+                    .copied()
+                    .collect();
+                (plugin.entry, needs)
+            })
             .chain(
                 calculating
                     .iter()
@@ -486,7 +498,14 @@ impl PhaseForm {
                             needed.contains(&metric) || self.added.contains(&metric.id())
                         })
                     })
-                    .map(|calculator| calculator.entry),
+                    .map(|calculator| {
+                        let needs = all
+                            .iter()
+                            .filter(|metric| metric.is_required_by(calculator.entry))
+                            .copied()
+                            .collect();
+                        (calculator.entry, needs)
+                    }),
             )
             .collect();
         metrics
@@ -515,11 +534,11 @@ impl PhaseForm {
                     .find(|calculator| calculator.metric == Some(metric));
                 let needed_by: Vec<PluginOption> = needers
                     .iter()
-                    .filter(|needer| {
+                    .filter(|(needer, _)| {
                         calculator.is_none_or(|calculator| calculator.entry.id() != needer.id())
                     })
-                    .filter(|needer| metric.is_required_by(needer))
-                    .map(|needer| PluginOption::of(needer, false))
+                    .filter(|(_, needs)| needs.contains(&metric))
+                    .map(|(needer, _)| PluginOption::of(needer, false))
                     .collect();
                 let added = self.added.contains(&metric.id());
                 let providers = metric.calculators();

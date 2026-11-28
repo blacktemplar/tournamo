@@ -71,6 +71,13 @@ impl DivisionData {
         self.seed.rng(Entropy::PhaseFormat)
     }
 
+    /// The random stream of the [`PhaseFormat`] of this division for the round `round`, for a
+    /// format drawing its rounds one at a time: independent of the streams of the other rounds and
+    /// of [`Self::rng`]. Every call with the same round starts the same stream again.
+    pub fn rng_of_round(&self, round: NonZeroU32) -> StdRng {
+        self.seed.rng(Entropy::PhaseFormatRound(round))
+    }
+
     /// Whether any match or bye has been scheduled in this division.
     pub fn has_schedule(&self) -> bool {
         !self.matches.is_empty() || !self.byes.is_empty()

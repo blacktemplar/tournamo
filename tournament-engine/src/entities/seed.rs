@@ -1,4 +1,4 @@
-use std::hash::Hash;
+use std::{hash::Hash, num::NonZeroU32};
 
 use rand::rngs::StdRng;
 use rand_seeder::Seeder;
@@ -38,4 +38,8 @@ pub(crate) enum Entropy {
     Seeding,
     /// The teams formed from the field of a phase.
     Teams,
+    /// A round of the format of a division, see [`DivisionData::rng_of_round`].
+    ///
+    /// [`DivisionData::rng_of_round`]: crate::DivisionData::rng_of_round
+    PhaseFormatRound(NonZeroU32),
 }

@@ -3,19 +3,76 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
+    Seed,
     entities::{Division, DivisionBuilder, DivisionData, Match, MatchResult, RankingId},
     map::Map,
     plugins::metrics_calculator::wins_draws_losses::{WinsDrawsLosses, WinsDrawsLossesCalculator},
 };
 
 fn phase(rounds: u32, num_players: u32) -> Division {
+    drawn(MonsterDyp::new(rounds), num_players, 0)
+}
+
+/// A division of `num_players` playing `format`, its first schedule drawn from the seed `seed`.
+fn drawn(format: MonsterDyp, num_players: u32, seed: u8) -> Division {
     let mut phase = DivisionBuilder::new()
-        .format(MonsterDyp::new(rounds))
+        .format(format)
         .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::ZERO).with_points_for_bye(Score::ONE))
         .add_players(num_players)
+        .seed(Seed::new([seed; 12]))
         .build();
     phase.create_new_matches();
     phase
+}
+
+/// How often each pair of rankings was in `pairs_of` a match, the most often first.
+fn most_often(phase: &DivisionData, pairs_of: fn(&Match) -> Vec<[RankingId; 2]>) -> u32 {
+    let mut counts: Map<[NonZeroU32; 2], u32> = Map::default();
+    for [a, b] in phase.matches().values().flat_map(pairs_of) {
+        let (a, b) = (
+            phase.rankings()[&a].initial_unique_rank(),
+            phase.rankings()[&b].initial_unique_rank(),
+        );
+        let pair = if a < b { [a, b] } else { [b, a] };
+        *counts.entry(pair).or_default() += 1;
+    }
+    counts.into_values().max().unwrap_or(0)
+}
+
+fn partners(r#match: &Match) -> Vec<[RankingId; 2]> {
+    [r#match.team_a(), r#match.team_b()]
+        .map(|team| [team[0], team[1]])
+        .to_vec()
+}
+
+fn opponents(r#match: &Match) -> Vec<[RankingId; 2]> {
+    iproduct!(r#match.team_a(), r#match.team_b())
+        .map(|(a, b)| [*a, *b])
+        .collect()
+}
+
+/// Reports every open match, the team listed first winning.
+fn play_round(phase: &mut Division) {
+    let open = phase
+        .data()
+        .matches()
+        .values()
+        .filter(|r#match| !r#match.is_finished())
+        .map(Match::id)
+        .collect_vec();
+    for match_id in open {
+        phase.report_match_result(match_id, MatchResult::AWins);
+    }
+}
+
+fn rounds(phase: &DivisionData) -> Vec<u32> {
+    phase
+        .matches()
+        .values()
+        .map(|r#match| r#match.round().get())
+        .unique()
+        .collect()
 }
 
 fn matches_per_ranking(phase: &DivisionData) -> Map<RankingId, u32> {
@@ -150,5 +207,115 @@ fn both_rankings_of_a_team_get_its_result() {
                 Some(&expected)
             );
         }
+    }
+}
+
+#[test]
+fn nobody_is_teamed_up_twice_while_partners_are_left() {
+    for seed in 0..10 {
+        let phase = drawn(MonsterDyp::new(5), 16, seed);
+
+        assert_eq!(most_often(phase.data(), partners), 1, "seed {seed}");
+    }
+}
+
+#[test]
+fn two_are_teamed_up_as_often_as_allowed_but_not_more() {
+    // 8 rankings make 28 teams of two, so 10 rounds of 4 teams team up some of them twice
+    for seed in 0..10 {
+        let phase = drawn(MonsterDyp::new(10).with_max_same_partner(2), 8, seed);
+
+        assert_eq!(most_often(phase.data(), partners), 2, "seed {seed}");
+    }
+}
+
+#[test]
+fn nobody_meets_an_opponent_more_often_than_allowed_while_others_are_left() {
+    for seed in 0..10 {
+        let phase = drawn(MonsterDyp::new(3).with_max_same_opponent(1), 16, seed);
+
+        assert_eq!(most_often(phase.data(), opponents), 1, "seed {seed}");
+    }
+}
+
+#[test]
+fn in_the_swiss_system_only_the_first_round_is_drawn_at_the_start() {
+    let phase = drawn(MonsterDyp::new(3).swiss(), 8, 0);
+
+    assert_eq!(rounds(phase.data()), [1]);
+}
+
+#[test]
+fn in_the_swiss_system_a_round_is_drawn_once_the_one_before_is_finished() {
+    let mut phase = drawn(MonsterDyp::new(3).swiss(), 8, 0);
+    let first = phase.data().matches().values().next().unwrap().id();
+
+    phase.report_match_result(first, MatchResult::AWins);
+    assert_eq!(
+        rounds(phase.data()),
+        [1],
+        "a match of round 1 is still open"
+    );
+    play_round(&mut phase);
+    assert_eq!(rounds(phase.data()), [1, 2]);
+    play_round(&mut phase);
+    play_round(&mut phase);
+
+    assert_eq!(rounds(phase.data()), [1, 2, 3]);
+    assert!(phase.data().matches().values().all(Match::is_finished));
+}
+
+#[test]
+fn in_the_swiss_system_teams_play_teams_of_as_many_points() {
+    for seed in 0..10 {
+        let mut phase = drawn(MonsterDyp::new(2).swiss(), 16, seed);
+        play_round(&mut phase);
+        let data = phase.data();
+        let points = |team: &[RankingId]| {
+            team.iter()
+                .map(|r| data.rankings()[r].metric::<Points>().unwrap().total())
+                .sum::<Score>()
+        };
+        let apart = |a: Score, b: Score| a.max(b) - a.min(b);
+
+        let second = data
+            .matches()
+            .values()
+            .filter(|r#match| r#match.round().get() == 2)
+            .collect_vec();
+        let drawn = second
+            .iter()
+            .map(|r#match| apart(points(r#match.team_a()), points(r#match.team_b())))
+            .max()
+            .unwrap();
+        // the teams drawn, played against each other as closely as they could be
+        let teams = second
+            .iter()
+            .flat_map(|r#match| [points(r#match.team_a()), points(r#match.team_b())])
+            .sorted()
+            .collect_vec();
+        let closest = teams
+            .chunks(2)
+            .map(|pair| apart(pair[0], pair[1]))
+            .max()
+            .unwrap();
+        assert_eq!(drawn, closest, "seed {seed}");
+    }
+}
+
+#[test]
+fn in_the_swiss_system_those_of_the_fewest_points_sit_out() {
+    for seed in 0..10 {
+        // 1 of 5 rankings sits out every round, the others won or lost the round before
+        let mut phase = drawn(MonsterDyp::new(2).swiss(), 5, seed);
+        play_round(&mut phase);
+        let data = phase.data();
+        let first_bye = data.byes().values().next().unwrap().ranking();
+        let losers = data.matches().values().next().unwrap().team_b().clone();
+
+        let second_bye = data.byes().values().nth(1).unwrap().ranking();
+
+        assert_ne!(second_bye, first_bye, "seed {seed}");
+        assert!(losers.contains(&second_bye), "seed {seed}");
     }
 }

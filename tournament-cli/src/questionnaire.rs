@@ -1397,6 +1397,10 @@ mod tests {
             &mut Script::new([
                 Step::Pick("Monster DYP"),
                 Step::Integer(7),
+                // opponents by points, rounds with the same partner and against the same opponent
+                Step::Accept,
+                Step::Accept,
+                Step::Accept,
                 Step::Accept,
                 Step::Accept,
                 Step::Accept,

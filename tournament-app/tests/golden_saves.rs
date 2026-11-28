@@ -337,6 +337,7 @@ const SCRIPTS: &[(&str, Script)] = &[
     ("double-elimination", double_elimination),
     ("double-elimination-24", double_elimination_24),
     ("monster-dyp", monster_dyp),
+    ("monster-dyp-by-points", monster_dyp_by_points),
     ("scored", scored),
     ("best-of", best_of),
     ("games", games),
@@ -479,6 +480,19 @@ fn monster_dyp(session: &mut Session) {
     add_phase(session, MonsterDyp::ID);
     session.start().unwrap();
     play(session, &[MatchResult::AWins, MatchResult::BWins], 5);
+}
+
+/// Opponents by points: the first round played, the second drawn from its points and partly
+/// played.
+fn monster_dyp_by_points(session: &mut Session) {
+    enter(session, &["A", "B", "C", "D", "E", "F", "G", "H", "I"]);
+    let mut draft = session.phase_draft(MonsterDyp::ID).unwrap();
+    draft
+        .set(&ConfigPath::ROOT.field("format").field("swiss"), true)
+        .unwrap();
+    session.add_phase(&PhaseForm::new(draft)).unwrap();
+    session.start().unwrap();
+    play(session, &[MatchResult::AWins, MatchResult::BWins], 3);
 }
 
 /// Scores entered, ranked by the points difference, one result chosen against its score, played to

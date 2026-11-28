@@ -563,6 +563,51 @@ a bye's worth (the points calculator's concern); a default no-op hook; counting
 a bye when scheduled (a round robin's odd field led with future byes); hiding
 unreached byes only in the standings (metrics stay wrong).
 
+## The draw of a Monster DYP
+
+A Monster DYP draws partners and opponents anew every round. Its draw stays
+random (strong and weak players teamed up are the fun of it) but avoids
+teaming up two rankings more often than `max_same_partner` and letting them
+meet more often than `max_same_opponent` (defaults 1 and 2: with 1, small
+fields would run out of opponents early). With `swiss`, teams of as many
+points together play each other.
+
+- **One pairing function** (`monster_dyp/pairing.rs`) pairs up items by a cost
+  of a pair that is only `Ord`, so pairings are compared by their costs, the
+  worst first. Greedy, most constrained first: the item whose best partner
+  left costs most, then the one with the fewest such partners, takes its best
+  partner; each item counts its best partners left and looks again only when
+  none is left, about `n²` costs per pairing. Then a local search: two pairs
+  swap partners while that lowers the worse of their costs, or keeping it, the
+  better. Ties go to the earlier item, so the round's single shuffle is all the
+  randomness, and items all equally good pair in shuffled order.
+- **A round**: the rankings of the fewest byes (in Swiss, then of the fewest
+  points) sit out; the others pair into teams by how often they were partners
+  beyond the most, the teams into matches by how often their four pairs of
+  opponents met beyond the most (the most, then the sum), in Swiss then by
+  the difference of their points. Below the most every count costs the same,
+  so the draw is as random as the limits allow. Teams are drawn before who
+  plays whom, so a round is drawn again (at most 8 times, from the same
+  stream) while it exceeds a limit, keeping the best; that costs nothing
+  where the first fits, as in large fields.
+- **Swiss draws each round once the one before is finished**, from a stream
+  of its own (`DivisionData::rng_of_round`), reading the points (a Swiss
+  Monster DYP requires them: `Plugin::declare`, which the form reads too, so
+  turning it on adds the points). A correction in place keeps the rounds
+  drawn: the format keeps nothing of the results. Without Swiss, all rounds
+  are drawn at the start, from the same per-round streams.
+- The first version, purely random, is `plugins::deprecated::MonsterDypV1`:
+  the new draw gives saved logs other matches.
+
+Rejected: an exact minimum-cost perfect matching (blossom: much code for
+little over the local search); switching strategies by the size of the field
+(the draw would change at some count, two paths to test); Swiss by groups of
+four close in points (fixes teams by strength, against the random teams);
+the standings' ranks for Swiss (finer than points, so near-random draws
+would turn into strict ones); `#[serde(default)]` fields reproducing the old
+draw (the old algorithm kept inside the new one); random tie-breaks drawing
+from the stream (one shuffle gives the same uniformity).
+
 ## Match details
 
 A result is more than who won:
@@ -1120,7 +1165,10 @@ metric (`Phase::shown`, the one rule for every consumer):
   (`PhaseForm`, `form/metrics.rs`): the operator adds a metric ("Add metric")
   and removes it again, unless something needs it; a metric a criterion or
   another metric needs is there while that is, and goes with it, also what it
-  needed in turn. The checkboxes only say where a metric is shown. After every
+  needed in turn. A plugin of another field needs what it requires as
+  configured (`PluginNode::requires`), e.g. a Monster DYP the points only to
+  draw opponents by them; a calculator what it requires whatever its
+  configuration. The checkboxes only say where a metric is shown. After every
   change the form settles the metrics: removes those neither added nor needed,
   and adds a calculator for each that has none, the one chosen before, else
   the only one, else the format's suggestion, else the only one without fields
@@ -2288,9 +2336,11 @@ The page is a PWA (files in `tournament-gui/public/`, copied next to
   debug symbols otherwise) with the `wasm-release` profile (`opt-level = "s"`,
   LTO, one codegen unit), at about the speed of `release`; `"z"` is smaller but
   much slower. CI keeps the wasm within a budget (`tournament-gui/check-size.sh`,
-  1.5 MB with gzip): a guard against a change making it much larger, not a
+  1.6 MB with gzip): a guard against a change making it much larger, not a
   target, since the page is installed once and cached; a page for visitors,
-  who load it once, would need a budget of its own.
+  who load it once, would need a budget of its own. Raised from 1.5 MB as the
+  page grew by its features (the Monster DYP's draw by about 17 KB), keeping
+  room for a few more without letting through a large new dependency.
 
 Rejected: precaching a build-time list (dx makes none); network first for
 assets (waits on a bad venue connection, and content-named assets never go

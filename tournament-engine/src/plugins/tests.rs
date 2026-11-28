@@ -556,6 +556,35 @@ fn a_monster_dyp_fits_a_competition_whose_rankings_are_single_entrants() {
     assert_eq!(check(&plugins), Ok(()));
 }
 
+#[test]
+fn a_monster_dyp_in_the_swiss_system_needs_the_points() {
+    let format = MonsterDyp::new(3).swiss();
+    let plugins = PhasePluginsBuilder::new()
+        .format(format.clone())
+        .build()
+        .unwrap();
+
+    assert_eq!(
+        check(&plugins),
+        Err(Incompatibility::FactNotProvided {
+            fact: Phrase::new("points", "the points"),
+            required_by: format!("{format:?}"),
+        })
+    );
+}
+
+#[test]
+fn a_monster_dyp_in_the_swiss_system_fits_where_the_points_are_calculated() {
+    let plugins = PhasePluginsBuilder::new()
+        .format(MonsterDyp::new(3).swiss())
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::ZERO))
+        .build()
+        .unwrap();
+
+    assert_eq!(check(&plugins), Ok(()));
+}
+
 /// A context sending qualifiers of `entrants` entrants, as a phase ranking teams of them does.
 fn coming_in(entrants: u32) -> impl FnOnce(&mut Declaration) {
     move |declaration: &mut Declaration| {

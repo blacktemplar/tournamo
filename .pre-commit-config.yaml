@@ -92,13 +92,15 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks  # Enables fast path
     rev: v6.0.0  # Used for the manifest and fallback, not fast-path detection
     hooks:
+      # TRF files end their lines in a bare CR, as TRF16 asks; the tests read them as they are
       - id: trailing-whitespace
+        exclude: ^tournament-engine/src/trf/fixtures/
       - id: check-added-large-files
       - id: check-case-conflict
       - id: check-illegal-windows-names
       # golden saves stay as their version wrote them
       - id: end-of-file-fixer
-        exclude: ^tournament-app/tests/saves/
+        exclude: ^(tournament-app/tests/saves/|tournament-engine/src/trf/fixtures/)
       - id: fix-byte-order-marker
       - id: check-json
       - id: check-toml
@@ -106,6 +108,7 @@ repos:
       - id: check-yaml
       - id: check-xml
       - id: mixed-line-ending
+        exclude: ^tournament-engine/src/trf/fixtures/
       - id: check-symlinks
       - id: destroyed-symlinks
       - id: check-merge-conflict

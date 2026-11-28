@@ -31,7 +31,7 @@ postcard.workspace = true
 rand = { workspace = true, features = ["thread_rng"] }
 serde_json.workspace = true
 # the tests, benchmarks and examples of this crate build plugins directly
-tournament-engine = { workspace = true, features = ["test-util"] }
+tournament-engine = { workspace = true, features = ["test-util", "trf"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 criterion.workspace = true
@@ -48,6 +48,9 @@ wasm-bindgen-test.workspace = true
 # for tests: production code configures plugins through a draft, which also adds the plugins they
 # imply.
 test-util = []
+# Reading and writing FIDE's Tournament Report Files (`trf`), to exchange the games of a chess
+# tournament with other tools.
+trf = []
 
 [[bench]]
 name = "large_tournament"

@@ -4,7 +4,8 @@ A container for working on Tournamo, made for letting Claude Code work without a
 (`bypassPermissions`). It has everything the hooks need, including the
 manual ones (`prek run --all-files --stage manual`): Rust stable with the wasm target, nightly
 rustfmt, wasm-pack, trunk, dx, Chromium and chromedriver, Node. Also cargo-warloc, to count lines
-of code, and gh, reading GitHub with a read-only token (*GitHub CLI* below).
+of code, perf, to profile (*Profiling* below), and gh, reading GitHub with a read-only token
+(*GitHub CLI* below).
 
 ## Using it
 
@@ -34,6 +35,14 @@ Put it into `~/.config/tournamo/gh-token` on the host (`initialize.sh` creates t
 (`ghp_...`), whose `repo` scope cannot be read-only; whether a fine-grained one only reads, it
 cannot tell, so give it no write permission. Without a token, `gh` says so and stops.
 
+## Profiling
+
+`perf` profiles what runs in the container, in user space only. Docker's seccomp profile lets its
+system call (`perf_event_open`) through only for a container with the capability `PERFMON`, which
+`compose.yaml` adds; the user `dev` holds no capability itself, so the kernel lets it profile only
+its own processes, and only while the host's `kernel.perf_event_paranoid` is at most 2 (Arch's
+default; Debian and Ubuntu raise it). Check on the host with `sysctl kernel.perf_event_paranoid`.
+
 ## What it protects
 
 Claude can do anything the user `dev` can do in the container. What it cannot do:
@@ -44,8 +53,9 @@ Claude can do anything the user `dev` can do in the container. What it cannot do
   out, and since it is enforced outside the container, even root inside could not bypass it. Every
   request is logged: `docker logs tournamo-<hash>-proxy-1`. Claude's WebSearch runs on Anthropic's
   side and still works; WebFetch reaches the allowed hosts only.
-- **Become root or change the tools.** No sudo, no capabilities, `no-new-privileges`; the
-  toolchains and Claude Code itself are owned by root.
+- **Become root or change the tools.** No sudo, no capabilities (the container's only one,
+  `PERFMON`, is held by no process of `dev`), `no-new-privileges`; the toolchains and Claude Code
+  itself are owned by root.
 - **Touch the host beyond the checkout.** Mounted are the checkout, the git repository it belongs
   to (for a worktree, the main repository's `.git`), and volumes. No home directory, no SSH keys, no
   git credentials (so no `git push`: push from the host), no Docker socket. `git fetch` does work:
@@ -76,5 +86,7 @@ Claude can do anything the user `dev` can do in the container. What it cannot do
 - **claude.ai connectors** (Gmail, Drive, ...) would be a way out the proxy cannot see, since they
   run through Anthropic; the managed settings turn them off, and `mcp-proxy.anthropic.com` is not
   allowed either.
-- **Containers are not VMs.** The kernel is shared; a kernel exploit escapes. For a stronger
+- **Containers are not VMs.** The kernel is shared; a kernel exploit escapes. `perf_event_open`,
+  open for perf (*Profiling*), is a part of the kernel with a history of such exploits; drop
+  `cap_add: [PERFMON]` from `compose.yaml` to close it. For a stronger
   boundary run Docker in a VM, or use gVisor (`runtime: runsc` in `compose.yaml`).

@@ -12,6 +12,10 @@ services:
     init: true
     # nothing to gain inside: no capabilities, no setuid
     cap_drop: [ALL]
+    # only so that Docker's seccomp profile lets perf through (perf_event_open); `dev` holds no
+    # capability, so it profiles only its own processes in user space, as the host's
+    # kernel.perf_event_paranoid (2) allows any user
+    cap_add: [PERFMON]
     security_opt: [no-new-privileges:true]
     # only on the internal network, so the proxy is the only way out
     networks: [sandbox]

@@ -1,5 +1,5 @@
 # The dev container: the toolchains of the hooks (see AGENTS.md), Chromium for the browser tests,
-# Node for Zed and its external agents, and Claude Code. Everything is installed as root and owned by
+# perf for profiling, Node for Zed and its external agents, and Claude Code. Everything is installed as root and owned by
 # root, so the user `dev` working in the container cannot change it; there is no sudo.
 FROM node:24-trixie-slim AS node
 FROM ghcr.io/astral-sh/uv:0.13 AS uv
@@ -18,6 +18,7 @@ RUN apt-get update \
         gh \
         git \
         less \
+        linux-perf \
         pkg-config \
         procps \
         python3 \

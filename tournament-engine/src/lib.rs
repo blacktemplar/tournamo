@@ -3,6 +3,8 @@ pub mod map;
 pub mod plugins;
 pub mod score;
 pub mod transitions;
+#[cfg(feature = "trf")]
+pub mod trf;
 pub mod type_map;
 
 #[cfg(feature = "test-util")]

@@ -1629,6 +1629,49 @@ phases (editing or removing one of them would need entries of its own); grouping
 actions in the app's `Session` alone (every consumer of the history would repeat
 it).
 
+## Tournament Report Files
+
+FIDE's Tournament Report File (TRF16, plus the TRF-2026 codes bbpPairings
+writes: `142`, `162`) is how chess tools exchange tournaments; the engine reads
+and writes it to test a Swiss system against bbpPairings (feature `trf`, off by
+default: a consumer that needs it turns it on). Two layers, so that the file
+and its meaning change apart:
+
+- `trf::TrfFile` mirrors the file line by line, each field of a player line as
+  its columns hold it, and knows nothing of what results mean. Lines of no
+  known code stay as they were, a line of a code and a text is a `Header`, so a
+  file is written back without losing anything; `parse` then `write` gives
+  lines that parse the same, and a written file comes back byte for byte (CR
+  line endings, as TRF16 asks and bbpPairings writes; no trailing whitespace,
+  no trailing blank rounds). The parser tolerates trailing whitespace, CR LF or
+  LF, short lines and lowercase codes, and refuses text between the columns,
+  which a misaligned file has, naming its line and column.
+- `trf::History` is what was played, in the engine's types: players with
+  their starting numbers, each round's games (`Sides` of `EntrantId`s, side A
+  white; a `Decision` for side A, `FORFEIT` and `NOT_RATED` its reasons, or a
+  double forfeit) and its unpaired players with why (`Absence`), and the
+  points of each kind of result (`Scoring`, read as bbpPairings reads `BB?`
+  and `162` lines). It is not a `Competition`: no phase format schedules the
+  pairings a file lists, and a test format that did would be thrown away once
+  the Swiss system exists, which will then produce a `History` of its matches
+  to compare them. Each player is in every round once, a game or unpaired, so
+  that what the Dutch rules need (colours, floats, byes) is derived from it
+  alone.
+
+A starting number is kept as it is, gaps too (bbpPairings pairs by them), and
+gives the player's id (a UUIDv5), so reading a file twice gives the same ids;
+lines may come in any order. Writing a history back goes into the file it came
+from (`write_into`), replacing only the points and rounds, so names, ratings and
+headers stay, as bbpPairings writes a generated tournament into its model file.
+The points a file states are checked against those its results give and differ
+only as a warning: a tool's tiebreak or acceleration may be in them.
+
+Refused rather than guessed: a bye code (`U`, `F`, `H`, `Z`) with an opponent,
+a game result without one (which bbpPairings reads as a bye, `0000 - +` as a
+pairing-allocated one), and the two entries of a game disagreeing. A game paired but not played
+(an opponent and a colour, no result) is read as a game without outcome, which
+bbpPairings refuses but a tournament program exports while a round is played.
+
 ## Dependencies this implies
 
 - `typetag` (with `inventory`, `erased_serde`) and `serde` for trait objects;

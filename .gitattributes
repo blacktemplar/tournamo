@@ -1,0 +1,2 @@
+# TRF files keep their line endings (a bare CR, or CR LF), which the tests read
+*.trf -text

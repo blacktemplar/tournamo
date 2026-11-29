@@ -822,8 +822,12 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
     };
     // the settings of the calculators, e.g. the points for a win, as far as the level of the
     // settings shows them or they differ from what they offer
-    let form = ctx.session.read().phase_form_to_edit(division.phase).ok();
-    let level = *ctx.level.read();
+    let form = ctx
+        .session
+        .read()
+        .phase_form_to_edit(division.phase)
+        .ok()
+        .map(|form| form.view_told(*ctx.level.read()));
     let phases = ctx.session.read().phases();
     let tr = ctx.translator.read();
     let headers: Vec<_> = standings
@@ -843,7 +847,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
             };
             let settings: Vec<_> = form
                 .as_ref()
-                .map(|form| form.told_of(column.calculator, level))
+                .and_then(|form| form.fields_of(column.calculator))
                 .unwrap_or_default()
                 .iter()
                 .map(|field| format!("{}: {}", tr.field_label(field), answer(&tr, &field.input)))

@@ -2125,7 +2125,12 @@ rather than snapshotting fields before they have been chosen.
   (`FormView::hidden`), so that a seeding set by someone else is no surprise;
   a field counts once, whatever its plugins hold. The basic view leaves out
   what it shows for every phase at once: the match format, and the teams of
-  the phases taking the registration. Rejected: a level
+  the phases taking the registration. Where a phase is described rather than
+  edited (its summary, the settings told beside a column of its standings),
+  it shows the fields of the level and the hidden ones that differ
+  (`PhaseForm::view_told`): what differs is what matters to a reader, and a
+  summary listing every expert field at its default (the points of a loss)
+  reads as noise. Rejected: a level
   per form, which an operator would set again in every dialog; the level
   chosen last kept in the browser, as the theme is (one advanced change made
   a basic operator advanced for every competition after it); hiding own

@@ -83,8 +83,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   won and lost. In a knockout, whoever would have met the two sides of a
   double forfeit moves on without a match. The points can give a loss played
   and a loss by forfeit points of their own (expert settings, 0 by default).
-  The settings of a metric that the standings tell beside its column are those
-  the level shows, and those differing from what they offer.
+- **Summaries by level.** The summary of a phase, and the settings of a metric
+  told beside its column in the standings, show the settings of the level
+  chosen, and those it hides only where they differ from what they offer.
 
 ## [0.5.0] - 2026-11-21
 

@@ -153,7 +153,13 @@ fn a_field_for_draws_is_left_out_without_draws() {
     };
     assert_eq!(
         names(&form, PointsCalculator::ID),
-        ["points_for_win", "points_for_draw", "points_for_bye"]
+        [
+            "points_for_win",
+            "points_for_draw",
+            "points_for_bye",
+            "points_for_loss",
+            "points_for_forfeit_loss"
+        ]
     );
 
     form.choose(&path("format"), Some(SingleElimination::ID))
@@ -164,7 +170,12 @@ fn a_field_for_draws_is_left_out_without_draws() {
 
     assert_eq!(
         names(&form, PointsCalculator::ID),
-        ["points_for_win", "points_for_bye"]
+        [
+            "points_for_win",
+            "points_for_bye",
+            "points_for_loss",
+            "points_for_forfeit_loss"
+        ]
     );
     assert_eq!(
         names(&form, SonnebornBergerCalculator::ID),

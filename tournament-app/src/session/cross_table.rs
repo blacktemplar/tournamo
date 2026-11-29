@@ -103,7 +103,8 @@ impl Session {
                     points: points.zip(outcome).map(|(points, outcome)| match outcome {
                         Outcome::Win => points.points_for_win(),
                         Outcome::Draw => points.points_for_draw(),
-                        Outcome::Loss => Score::ZERO,
+                        Outcome::Loss if r#match.was_played() => points.points_for_loss(),
+                        Outcome::Loss => points.points_for_forfeit_loss(),
                     }),
                     score,
                 });

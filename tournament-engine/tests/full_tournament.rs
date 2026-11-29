@@ -61,6 +61,7 @@ fn assert_metrics(
             wins,
             draws,
             losses,
+            forfeit_losses: 0,
             byes: 0,
         })
     );

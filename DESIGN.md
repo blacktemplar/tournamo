@@ -651,7 +651,10 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   system: no colour, the two may meet again). Nothing is made up for it: a
   forfeit is not tallied, so the balances leave it out, while it counts as a
   match won or lost wherever matches are counted (`WinsDrawsLosses`,
-  `PointsPerMatch`).
+  `PointsPerMatch`). `WinsDrawsLosses` counts the losses by forfeit among its
+  losses, so that `PointsCalculator` scores a loss played and one by forfeit
+  apart (`points_for_loss`, `points_for_forfeit_loss`, expert fields of 0, as
+  most competitions give a loss nothing; a win by forfeit scores as a win).
   Rejected: each match format declaring which of its reasons mean not played
   (every consumer would need the template to know); a forfeit's score as a
   setting of the match format (a made-up score distorts the balances).

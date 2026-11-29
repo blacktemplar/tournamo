@@ -1181,6 +1181,8 @@ mod tests {
                 "Points: points for a win",
                 "Points: points for a draw",
                 "Points: points for a bye",
+                "Points: points for a loss",
+                "Points: points for a forfeit loss",
                 "Sonneborn-Berger: weight of a beaten opponent",
                 "Sonneborn-Berger: weight of an opponent played to a draw",
                 "Compared across groups by",
@@ -1254,7 +1256,12 @@ mod tests {
             .collect();
         assert_eq!(
             points,
-            ["Points: points for a win", "Points: points for a bye"]
+            [
+                "Points: points for a win",
+                "Points: points for a bye",
+                "Points: points for a loss",
+                "Points: points for a forfeit loss"
+            ]
         );
         // the points are scored from the wins, draws and losses, which they imply
         draft.add_implied();

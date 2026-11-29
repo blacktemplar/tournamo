@@ -13,16 +13,20 @@ use crate::{
     },
 };
 
-/// How many of its matches a ranking won, drew and lost, and how many byes it had.
+/// How many of its matches a ranking won, drew and lost, how many of those losses were forfeits,
+/// and how many byes it had.
 ///
 /// Each of the first three counts orders a ranking on its own, as does the number of matches they
-/// add up to, see [`MoreWins`], [`MoreDraws`], [`FewerLosses`] and [`FewerMatchesPlayed`]. A bye is
-/// not a match, so it counts as none of them.
+/// add up to, see [`MoreWins`], [`MoreDraws`], [`FewerLosses`] and [`FewerMatchesPlayed`]. A match
+/// decided by a forfeit counts as won or lost, a bye is not a match, so it counts as none of them.
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
 pub struct WinsDrawsLosses {
     pub wins: u32,
     pub draws: u32,
     pub losses: u32,
+    /// The losses by forfeit, by one side or by both, not played.
+    #[serde(default)]
+    pub forfeit_losses: u32,
     pub byes: u32,
 }
 
@@ -173,7 +177,12 @@ impl Calculator for WinsDrawsLossesCalculator {
             |metric: &mut WinsDrawsLosses, team| match result.for_team(team) {
                 ResultOfTeam::Win => metric.wins += 1,
                 ResultOfTeam::Draw => metric.draws += 1,
-                ResultOfTeam::Loss => metric.losses += 1,
+                ResultOfTeam::Loss => {
+                    metric.losses += 1;
+                    if !r#match.was_played() {
+                        metric.forfeit_losses += 1;
+                    }
+                }
             },
         )
     }

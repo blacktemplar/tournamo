@@ -169,6 +169,7 @@ fn metric_types_of_the_engine_survive_a_round_trip() {
         wins: 3,
         draws: 1,
         losses: 2,
+        forfeit_losses: 0,
         byes: 1,
     });
 
@@ -184,6 +185,7 @@ fn metric_types_of_the_engine_survive_a_round_trip() {
             wins: 3,
             draws: 1,
             losses: 2,
+            forfeit_losses: 0,
             byes: 1,
         })
     );

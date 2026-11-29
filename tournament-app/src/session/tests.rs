@@ -147,7 +147,8 @@ impl Given {
         }
     }
 
-    /// The metrics `metrics` configured, and those they or the ranking need implied.
+    /// The metrics `metrics` configured, each field they leave out as it offers, and those they or
+    /// the ranking need implied.
     pub(crate) fn metrics(self, metrics: Vec<PluginConfig>) -> Self {
         Self {
             metrics: Some(metrics),
@@ -230,7 +231,10 @@ impl Given {
             draft = draft.with(PhasePlugins::RANKING, ranking).unwrap();
         }
         if let Some(metrics) = self.metrics {
-            draft = draft.with(PhasePlugins::METRICS, metrics).unwrap();
+            draft = draft
+                .with(PhasePlugins::METRICS, metrics)
+                .and_then(|draft| draft.with_defaults())
+                .unwrap();
         }
         let draft = draft
             .with(PhasePlugins::DIVISIONS, self.divisions)

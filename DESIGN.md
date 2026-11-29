@@ -643,6 +643,37 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   change a saved winner. A part without a winner of its own (a relay leg, an
   unfinished set) has none. `ResultReason` names a decision not reached by
   play (walkover, retired, overtime).
+- **A forfeit is a match not played**: `ResultReason::FORFEIT`, the engine's
+  one reason meaning so, decides a whole match won or lost without values or
+  parts (`Template::check`), whatever the match format; a match format need
+  not declare it, and a forfeited draw or game is refused. `Match::was_played`
+  is false for it, which formats pairing by what was played read (a Swiss
+  system: no colour, the two may meet again). Nothing is made up for it: a
+  forfeit is not tallied, so the balances leave it out, while it counts as a
+  match won or lost wherever matches are counted (`WinsDrawsLosses`,
+  `PointsPerMatch`). `WinsDrawsLosses` counts the losses by forfeit among its
+  losses, so that `PointsCalculator` scores a loss played and one by forfeit
+  apart (`points_for_loss`, `points_for_forfeit_loss`, expert fields of 0, as
+  most competitions give a loss nothing; a win by forfeit scores as a win).
+  Rejected: each match format declaring which of its reasons mean not played
+  (every consumer would need the template to know); a forfeit's score as a
+  setting of the match format (a made-up score distorts the balances).
+- **A double forfeit is a result of its own**, `MatchResult::DoubleForfeit`:
+  both sides lose a match not played, without a reason, values or parts. A new
+  variant rather than something next to the result, so that the compiler makes
+  every consumer of a result answer it (`for_team` is a loss for both).
+  A format accepts one only if it says so (`PhaseFormat::accepts_double_forfeits`,
+  false by default, since a format may need a winner, as an earlier version of
+  a plugin does that never heard of it). In a bracket, byes move on in place
+  of its winner and its loser, so whoever they would have met moves on without
+  a match; nobody moves on from a grand final lost by both (no reset). A double
+  forfeit knocks out both sides of a match annotated with `Eliminates`, even
+  in a winner bracket (`Eliminates::DoubleForfeit`), so a final lost by both
+  leaves them out in the same round, told apart by the further criteria as
+  after a draw.
+  Rejected: refusing it in a final (both lost, as both drew a match of a round
+  robin); both losers of a winner-bracket match dropping to the loser bracket
+  (it has one seat for them).
 - **The engine trusts what is reported.** 25–21 in a game to 21, or values
   disagreeing with the decision, are accepted: the referee is the authority,
   and rules vary from tournament to tournament. The engine refuses only what it
@@ -747,6 +778,16 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   jump away mid-score; ezBadminton avoids it by filling in the winner's
   score, a guess the row does not make).
 
+- **A forfeit is entered in the dialog** (`ResultForm::set_forfeit`, a
+  `Forfeit` of a side or of both, offered where the format takes it): a choice
+  below the parts, hiding them while chosen; what was entered stays in the form
+  for a forfeit taken back, but is not reported. A match decided by its winner
+  alone, which has no dialog otherwise, opens it from a quiet *Other result…*
+  below its buttons, named for what may come later (retired). A forfeit is
+  shown as won by forfeit (`MatchRow::forfeit`), in the cross table as `+` and
+  `−`, as chess writes it, whatever its points. Rejected: a forfeit button in
+  every row (three more buttons a row, for a rare result); reporting a win
+  first and editing it into a forfeit (two steps for every forfeit).
 - **A finished match is shown as reported** (`Session::reported_result`): the
   view of a `ResultForm` rebuilt from the match's contest, a result chosen
   where the values do not suggest it, so that a result reported against them
@@ -1696,7 +1737,7 @@ and its meaning change apart:
   which a misaligned file has, naming its line and column.
 - `trf::History` is what was played, in the engine's types: players with
   their starting numbers, each round's games (`Sides` of `EntrantId`s, side A
-  white; a `Decision` for side A, `FORFEIT` and `NOT_RATED` its reasons, or a
+  white; a `Decision` for side A, `ResultReason::FORFEIT` and `trf::NOT_RATED` its reasons, or a
   double forfeit) and its unpaired players with why (`Absence`), and the
   points of each kind of result (`Scoring`, read as bbpPairings reads `BB?`
   and `162` lines). It is not a `Competition`: no phase format schedules the
@@ -2084,7 +2125,12 @@ rather than snapshotting fields before they have been chosen.
   (`FormView::hidden`), so that a seeding set by someone else is no surprise;
   a field counts once, whatever its plugins hold. The basic view leaves out
   what it shows for every phase at once: the match format, and the teams of
-  the phases taking the registration. Rejected: a level
+  the phases taking the registration. Where a phase is described rather than
+  edited (its summary, the settings told beside a column of its standings),
+  it shows the fields of the level and the hidden ones that differ
+  (`PhaseForm::view_told`): what differs is what matters to a reader, and a
+  summary listing every expert field at its default (the points of a loss)
+  reads as noise. Rejected: a level
   per form, which an operator would set again in every dialog; the level
   chosen last kept in the browser, as the theme is (one advanced change made
   a basic operator advanced for every competition after it); hiding own

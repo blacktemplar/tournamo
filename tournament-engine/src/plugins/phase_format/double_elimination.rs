@@ -47,8 +47,8 @@ use crate::{
 /// halves swapped, as they come. This keeps entrants apart that met in the winner bracket for as
 /// long as any order does, as Challonge orders them.
 ///
-/// Every match is annotated with its [`DoubleEliminationRound`] and every match that can knock an
-/// entrant out with [`Eliminates`]. Draws are not allowed.
+/// Every match is annotated with its [`DoubleEliminationRound`] and with [`Eliminates`]: those of
+/// the winner bracket knock out only both sides of a double forfeit. Draws are not allowed.
 ///
 /// [`SingleElimination`]: super::single_elimination::SingleElimination
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
@@ -219,6 +219,12 @@ impl PhaseFormat for DoubleElimination {
     fn bracket(&self) -> Option<&Bracket> {
         self.bracket.as_ref()
     }
+
+    /// Both sides of a pairing lost by both move on as byes: whoever they meet moves on without a
+    /// match.
+    fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
 }
 
 /// Puts `dropping`, the losers of round `round` of the winner bracket, counted from 2, into the
@@ -241,7 +247,9 @@ fn cycled(round: u32, dropping: &mut [Source]) {
 fn bracket(phase_data: &DivisionData, grand_final_reset: bool) -> Bracket {
     let mut bracket = BracketBuilder::default();
     let winners = bracket.add_knockout(phase_data, winner_bracket_slot, |round, rounds| {
-        TypeMap::new().with(DoubleEliminationRound::Winners { round, rounds })
+        TypeMap::new()
+            .with(DoubleEliminationRound::Winners { round, rounds })
+            .with(Eliminates::DoubleForfeit)
     });
     let Some(winner_bracket_final) = winners.last() else {
         return bracket.build();

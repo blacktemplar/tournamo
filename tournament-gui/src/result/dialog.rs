@@ -3,11 +3,12 @@
 //! after asking to override, except for a part that only a choice decides, and the dialog opens
 //! overriding where a result is chosen already, e.g. that of a result edited. An edit refused for
 //! what came after the match is offered as a correction of the match alone, keeping the rest.
+//! Below the parts, the match may be decided by a forfeit instead, which hides them.
 
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::{PluginText, Text},
-    result_form::{FieldView, PartView, ResultForm},
+    result_form::{FieldView, Forfeit, PartView, ResultForm},
     view::MatchRow,
 };
 use tournament_engine::{FieldKey, MatchResult, Team};
@@ -35,6 +36,7 @@ pub fn EnterResult(
     after_report: Focus,
     from: Option<Signal<Option<ResultForm>>>,
     #[props(default)] edit: bool,
+    #[props(default)] other: bool,
 ) -> Element {
     let ctx = use_context::<Ctx>();
     // the form while the dialog is open
@@ -65,11 +67,18 @@ pub fn EnterResult(
         )
     } else if edit {
         ("edit-result", t!(tr, "edit-result-of", number = row.number))
+    } else if other {
+        (
+            "other-result",
+            t!(tr, "other-result-of", number = row.number),
+        )
     } else {
         ("open-result", t!(tr, "open-result-of", number = row.number))
     };
     let class = if more {
         "details quiet small"
+    } else if other {
+        "other-result quiet small"
     } else if edit {
         "small"
     } else {
@@ -77,6 +86,7 @@ pub fn EnterResult(
     };
     let view = entering.read().as_ref().map(ResultForm::view);
     let needs_choice = view.as_ref().is_some_and(|view| view.root.needs_choice);
+    let forfeited = view.as_ref().is_some_and(|view| view.forfeit.is_some());
     rsx! {
         button {
             class,
@@ -84,7 +94,8 @@ pub fn EnterResult(
             disabled,
             aria_label,
             onmounted: move |event| {
-                if !more {
+                // the focus goes to the buttons of the result, beside which this one is
+                if !more && !other {
                     on_mounted(event);
                 }
             },
@@ -147,11 +158,22 @@ pub fn EnterResult(
                             }
                         }
                     },
-                    ResultPart {
+                    if !forfeited {
+                        ResultPart {
+                            form: entering,
+                            part: view.root,
+                            match_format: view.match_format,
+                            overriding: overriding(),
+                            a: a.clone(),
+                            b: b.clone(),
+                        }
+                    }
+                    // below the parts, as rarely used, and since the focus trap of the dialog
+                    // moves on from the first element it can focus, whatever the focus moved to
+                    ForfeitChoice {
                         form: entering,
-                        part: view.root,
-                        match_format: view.match_format,
-                        overriding: overriding(),
+                        forfeit: view.forfeit,
+                        forfeits: view.forfeits,
                         a: a.clone(),
                         b: b.clone(),
                     }
@@ -193,7 +215,7 @@ pub fn EnterResult(
                         }
                     }
                     div { class: "dialog-buttons",
-                        if !needs_choice {
+                        if !needs_choice && !forfeited {
                             button {
                                 class: "quiet small muted override",
                                 r#type: "button",
@@ -227,6 +249,58 @@ pub fn EnterResult(
                             onclick: move |_| entering.set(None),
                             {tr.get("cancel")}
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Whether the match of `form` between `a` and `b` was decided by a forfeit, `forfeit`, one of
+/// `forfeits`, or played.
+#[component]
+fn ForfeitChoice(
+    form: Signal<Option<ResultForm>>,
+    forfeit: Option<Forfeit>,
+    forfeits: Vec<Forfeit>,
+    a: String,
+    b: String,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let value = |forfeit: Option<Forfeit>| match forfeit {
+        None => "",
+        Some(Forfeit::By(Team::A)) => "a",
+        Some(Forfeit::By(Team::B)) => "b",
+        Some(Forfeit::Both) => "both",
+    };
+    let said = |forfeit: Forfeit| match forfeit {
+        Forfeit::By(Team::A) => t!(tr, "forfeit-by", team = a.as_str()),
+        Forfeit::By(Team::B) => t!(tr, "forfeit-by", team = b.as_str()),
+        Forfeit::Both => tr.get("forfeit-both"),
+    };
+    let offered = forfeits.clone();
+    rsx! {
+        div { class: "forfeit-choice",
+            label { r#for: "result-forfeit", {tr.get("forfeit")} }
+            select {
+                id: "result-forfeit",
+                value: value(forfeit),
+                onchange: move |event: FormEvent| {
+                    let chosen = offered
+                        .iter()
+                        .copied()
+                        .find(|offered| value(Some(*offered)) == event.value());
+                    if let Some(form) = form.write().as_mut() {
+                        form.set_forfeit(chosen);
+                    }
+                },
+                option { value: "", selected: forfeit.is_none(), {tr.get("forfeit-none")} }
+                for offered in forfeits {
+                    option {
+                        value: value(Some(offered)),
+                        selected: forfeit == Some(offered),
+                        {said(offered)}
                     }
                 }
             }
@@ -392,6 +466,7 @@ fn ResultChoice(
         MatchResult::AWins => t!(tr, "wins", team = a.as_str()),
         MatchResult::BWins => t!(tr, "wins", team = b.as_str()),
         MatchResult::Draw => tr.get("draw"),
+        MatchResult::DoubleForfeit => tr.get("double-forfeit"),
     };
     let suggested = match part.suggested {
         Some(result) => t!(tr, "result-as-entered", result = said(result).as_str()),
@@ -403,6 +478,7 @@ fn ResultChoice(
         Some(MatchResult::AWins) => "a",
         Some(MatchResult::Draw) => "draw",
         Some(MatchResult::BWins) => "b",
+        Some(MatchResult::DoubleForfeit) => "double-forfeit",
     };
     let path = part.path.clone();
     if !overriding && !part.needs_choice {

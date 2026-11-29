@@ -27,6 +27,7 @@ const fn wins_draws_losses(wins: u32, draws: u32, losses: u32) -> WinsDrawsLosse
         wins,
         draws,
         losses,
+        forfeit_losses: 0,
         byes: 0,
     }
 }

@@ -116,6 +116,26 @@ pub struct PointsCalculator {
         default = Score::ONE
     )]
     points_for_bye: Score,
+    #[serde(default)]
+    #[plugin(
+        label = "points for a loss",
+        description = "a match played and lost",
+        min = 0,
+        max = 1000,
+        default = Score::ZERO,
+        level = expert
+    )]
+    points_for_loss: Score,
+    #[serde(default)]
+    #[plugin(
+        label = "points for a forfeit loss",
+        description = "a match lost without being played, since the entrant did not turn up",
+        min = 0,
+        max = 1000,
+        default = Score::ZERO,
+        level = expert
+    )]
+    points_for_forfeit_loss: Score,
 }
 
 impl PointsCalculator {
@@ -129,7 +149,24 @@ impl PointsCalculator {
             points_for_win,
             points_for_draw,
             points_for_bye: Score::ZERO,
+            points_for_loss: Score::ZERO,
+            points_for_forfeit_loss: Score::ZERO,
         }
+    }
+
+    /// Returns this calculator scoring every loss in a match played with `points_for_loss` points,
+    /// and every loss by forfeit with `points_for_forfeit_loss` points.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn with_points_for_losses(
+        mut self,
+        points_for_loss: Score,
+        points_for_forfeit_loss: Score,
+    ) -> Self {
+        self.points_for_loss = points_for_loss;
+        self.points_for_forfeit_loss = points_for_forfeit_loss;
+        self
     }
 
     /// Returns this calculator scoring every bye with `points_for_bye` points.
@@ -156,14 +193,31 @@ impl PointsCalculator {
         self.points_for_bye
     }
 
+    /// The points of a loss in a match played.
+    pub const fn points_for_loss(&self) -> Score {
+        self.points_for_loss
+    }
+
+    /// The points of a loss by forfeit, by one side or by both.
+    pub const fn points_for_forfeit_loss(&self) -> Score {
+        self.points_for_forfeit_loss
+    }
+
     fn points_of(&self, ranking_id: &RankingId, phase_data: &DivisionData) -> Points {
         let WinsDrawsLosses {
-            wins, draws, byes, ..
+            wins,
+            draws,
+            losses,
+            forfeit_losses,
+            byes,
         } = *phase_data.rankings()[ranking_id]
             .metric::<WinsDrawsLosses>()
             .unwrap();
         Points::new(
-            self.points_for_win * wins.into() + self.points_for_draw * draws.into(),
+            self.points_for_win * wins.into()
+                + self.points_for_draw * draws.into()
+                + self.points_for_loss * (losses - forfeit_losses).into()
+                + self.points_for_forfeit_loss * forfeit_losses.into(),
             self.points_for_bye * byes.into(),
         )
     }
@@ -186,8 +240,15 @@ impl Calculator for PointsCalculator {
         r#match: &Match,
         _: &OldMetrics,
     ) -> Vec<(RankingId, Points)> {
-        r#match
-            .non_losing_rankings()
+        // only the losers' points stay as they were, unless a loss scores
+        let losses_score =
+            !self.points_for_loss.is_zero() || !self.points_for_forfeit_loss.is_zero();
+        let scoring: Box<dyn Iterator<Item = &RankingId>> = if losses_score {
+            Box::new(r#match.rankings())
+        } else {
+            Box::new(r#match.non_losing_rankings())
+        };
+        scoring
             .map(|r_id| (*r_id, self.points_of(r_id, phase_data)))
             .collect()
     }

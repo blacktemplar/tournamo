@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 use vec1::vec1;
 
 use crate::{
-    entities::{Annotated, Bye, DivisionData, MatchId, NewMatch, RankingId, Team, details::Sides},
+    entities::{
+        Annotated, Bye, DivisionData, MatchId, MatchResult, NewMatch, RankingId, Team,
+        details::Sides,
+    },
     plugins::phase_format::Schedule,
     type_map::TypeMap,
 };
@@ -14,7 +17,8 @@ use crate::{
 ///
 /// A pairing is scheduled as a match as soon as both of its sides are taken, without waiting for
 /// the rest of its round. A pairing with a bye on one side is decided without a match, for the
-/// other side, which is scheduled a [`Bye`] if it is a ranking.
+/// other side, which is scheduled a [`Bye`] if it is a ranking. A pairing lost by both sides
+/// ([`MatchResult::DoubleForfeit`]) moves byes on in place of its winner and its loser.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Bracket {
     pairings: Vec<Pairing>,
@@ -230,6 +234,10 @@ impl Bracket {
                         self.in_play.push(id);
                         continue;
                     };
+                    if result == MatchResult::DoubleForfeit {
+                        self.forfeit(id, &mut to_check);
+                        continue;
+                    }
                     result
                         .winner()
                         .expect("draws are rejected since knockouts do not allow them")
@@ -274,10 +282,28 @@ impl Bracket {
         let seats = pairing
             .seats
             .map(|seat| seat.expect("a decided pairing has both seats"));
-        let moves = [
-            (pairing.winner_to, *seats.of(winner)),
-            (pairing.loser_to, *seats.of(winner.opponent())),
-        ];
+        self.seat(
+            id,
+            [*seats.of(winner), *seats.of(winner.opponent())],
+            to_check,
+        );
+    }
+
+    /// Moves byes on from `id`, lost by both sides, in place of its winner and its loser, so that
+    /// whoever they meet moves on without a match, and pushes the pairings whose seats are both
+    /// taken now to `to_check`. Nobody moves on from a pairing whose winner and loser only move on
+    /// if one of its sides wins it.
+    fn forfeit(&mut self, id: PairingId, to_check: &mut Vec<PairingId>) {
+        if self.pairings[id.0].advances_only_if_won_by.is_none() {
+            self.seat(id, [Seat::Bye, Seat::Bye], to_check);
+        }
+    }
+
+    /// Seats `winner` and `loser` of `id` in their next pairings, and pushes those whose seats are
+    /// both taken now to `to_check`.
+    fn seat(&mut self, id: PairingId, [winner, loser]: [Seat; 2], to_check: &mut Vec<PairingId>) {
+        let pairing = &self.pairings[id.0];
+        let moves = [(pairing.winner_to, winner), (pairing.loser_to, loser)];
         for (to, seat) in moves {
             let Some(Slot { pairing, side }) = to else {
                 continue;

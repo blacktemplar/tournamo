@@ -669,7 +669,7 @@ mod tests {
         use crate::{
             entities::{
                 Division, DivisionBuilder, MatchResult,
-                details::{EnteredValue, Part, Sides},
+                details::{Decision, EnteredValue, Part, ResultReason, Sides},
             },
             plugins::{
                 match_format::{BestOf, SCORE},
@@ -684,36 +684,46 @@ mod tests {
             type_map::TypeMap,
         };
 
-        /// A match of [`SCENARIO`]: its round, its teams as indices of rankings, and the score of
-        /// each game played.
-        type Played = (
-            u32,
-            &'static [usize],
-            &'static [usize],
-            &'static [(u16, u16)],
-        );
+        /// A match of [`SCENARIO`]: its round, its teams as indices of rankings, and how it was
+        /// decided.
+        type Played = (u32, &'static [usize], &'static [usize], Decided);
 
-        /// Six players playing wins, draws and losses, alone and in pairs, some knocked out (see
-        /// [`ELIMINATIONS`]), some with byes in between (see [`BYES`]).
-        const SCENARIO: [Played; 8] = [
-            (1, &[0], &[1], &[(21, 10), (15, 21), (21, 18)]),
-            (1, &[2], &[3], &[(21, 19), (19, 21)]),
-            (2, &[0, 2], &[4, 5], &[(12, 21), (17, 21)]),
-            (2, &[1], &[3], &[(21, 3), (21, 5)]),
-            (3, &[0], &[5], &[(10, 21), (21, 23)]),
-            (3, &[1], &[4], &[(21, 11), (11, 21)]),
-            (4, &[3], &[2], &[(21, 7), (7, 21), (21, 20)]),
-            (4, &[4], &[1], &[(20, 22), (19, 21)]),
+        /// How a match of [`SCENARIO`] was decided.
+        #[derive(Clone, Copy)]
+        enum Decided {
+            /// By the games played, each by its score.
+            Games(&'static [(u16, u16)]),
+            /// Without a match played: by a forfeit, or by a double forfeit.
+            Forfeit(MatchResult),
+        }
+
+        use Decided::{Forfeit, Games};
+
+        /// Six players playing wins, draws, losses and forfeits, alone and in pairs, some knocked
+        /// out (see [`ELIMINATIONS`]), some with byes in between (see [`BYES`]).
+        const SCENARIO: [Played; 10] = [
+            (1, &[0], &[1], Games(&[(21, 10), (15, 21), (21, 18)])),
+            (1, &[2], &[3], Games(&[(21, 19), (19, 21)])),
+            (2, &[0, 2], &[4, 5], Games(&[(12, 21), (17, 21)])),
+            (2, &[1], &[3], Games(&[(21, 3), (21, 5)])),
+            (3, &[0], &[5], Games(&[(10, 21), (21, 23)])),
+            (3, &[1], &[4], Games(&[(21, 11), (11, 21)])),
+            (4, &[3], &[2], Games(&[(21, 7), (7, 21), (21, 20)])),
+            (4, &[4], &[1], Games(&[(20, 22), (19, 21)])),
+            (5, &[0], &[3], Forfeit(MatchResult::BWins)),
+            (5, &[2], &[5], Forfeit(MatchResult::DoubleForfeit)),
         ];
 
         /// The matches of [`SCENARIO`] that knock someone out, by their index: one player twice,
-        /// in a draw nobody.
-        const ELIMINATIONS: [(usize, Eliminates); 5] = [
+        /// in a draw nobody, by a double forfeit both.
+        const ELIMINATIONS: [(usize, Eliminates); 7] = [
             (2, Eliminates::Loser),
             (3, Eliminates::Only(Team::B)),
             (4, Eliminates::Loser),
             (5, Eliminates::Loser),
             (7, Eliminates::Only(Team::A)),
+            (8, Eliminates::Loser),
+            (9, Eliminates::DoubleForfeit),
         ];
 
         const BYES: [ByeSpec; 5] = [(1, 4), (1, 5), (3, 2), (3, 3), (4, 0)];
@@ -766,14 +776,25 @@ mod tests {
                 .collect();
             let mut division = phase_with_annotated_matches(builder, matches, BYES.to_vec());
             for &index in order {
-                let (round, a, b, games) = SCENARIO[index];
-                division.report_match(match_id(&division, round, a, b), entered(games));
+                let (round, a, b, how) = SCENARIO[index];
+                division.report_match(match_id(&division, round, a, b), entered(how));
             }
             division
         }
 
-        /// A match of `games`, decided by who won more of them, as each game is by its score.
-        fn entered(games: &[(u16, u16)]) -> Part {
+        /// A match decided as `how` says: by who won more of its games, as each game is by its
+        /// score, or by a forfeit.
+        fn entered(how: Decided) -> Part {
+            let games = match how {
+                Games(games) => games,
+                Forfeit(MatchResult::DoubleForfeit) => {
+                    return Part::new().with_decision(MatchResult::DoubleForfeit);
+                }
+                Forfeit(result) => {
+                    return Part::new()
+                        .with_decision(Decision::new(result).with_reason(ResultReason::FORFEIT));
+                }
+            };
             let won =
                 |side: MatchResult| games.iter().filter(|(a, b)| decided(a, b) == side).count();
             games.iter().fold(

@@ -470,6 +470,10 @@ impl PhaseFormat for MonsterDyp {
             self.all_rounds(data)
         }
     }
+
+    fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

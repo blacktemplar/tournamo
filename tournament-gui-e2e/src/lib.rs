@@ -3536,6 +3536,22 @@ impl Gui {
         Ok(())
     }
 
+    /// Chooses `option` in the choice of the result in the dialog open whether a side forfeited
+    /// the match, e.g. `"Alice did not turn up"`.
+    pub async fn choose_forfeit(&self, option: &str) -> WebDriverResult<()> {
+        let option = self
+            .driver
+            .query(By::XPath(format!(
+                "//*[@role='dialog']//select[@id='result-forfeit']/option[{}='{option}']",
+                without_isolation_marks("normalize-space()")
+            )))
+            .first()
+            .await?;
+        option.click().await?;
+        Page::pause().await;
+        Ok(())
+    }
+
     /// Chooses the result `value` in the choice labelled `label` of the result in the dialog open:
     /// `"a"` for a win of the side shown first, `"b"` for one of the other, or `"draw"`, so that a
     /// test need not know which side an entrant was drawn on.

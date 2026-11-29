@@ -74,6 +74,10 @@ impl PhaseFormat for RoundRobin {
     fn accepts_correction(&self, _: &DivisionData, _: &Match, _: &Part) -> bool {
         true
     }
+
+    fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

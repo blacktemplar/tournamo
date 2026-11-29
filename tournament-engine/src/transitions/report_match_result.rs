@@ -81,7 +81,8 @@ impl ReportMatchResult {
 
 impl ReportMatchResult {
     /// Fails unless what this reports fits `match` of `division`: a draw only where the format
-    /// allows draws, and what was entered only as the match format takes it.
+    /// allows draws, a double forfeit only where it accepts them, and what was entered only as the
+    /// match format takes it.
     pub(super) fn check_fits(
         &self,
         division: &Division,
@@ -90,10 +91,14 @@ impl ReportMatchResult {
         if self.match_result() == MatchResult::Draw && !division.format().allows_draws() {
             return Err(ReportMatchResultError::DrawNotAllowed);
         }
+        if self.match_result() == MatchResult::DoubleForfeit
+            && !division.format().accepts_double_forfeits()
+        {
+            return Err(ReportMatchResultError::DoubleForfeitNotAllowed);
+        }
         division
             .match_format()
             .template(division.data(), r#match)
-            .root
             .check(&self.contest)?;
         Ok(())
     }
@@ -156,6 +161,8 @@ pub enum ReportMatchResultError {
     MatchAlreadyFinished,
     #[error("the phase format does not allow draws")]
     DrawNotAllowed,
+    #[error("the phase format does not accept a match lost by both sides")]
+    DoubleForfeitNotAllowed,
     #[error("the result does not fit the match format: {0}")]
     Misfit(#[from] Misfit),
 }

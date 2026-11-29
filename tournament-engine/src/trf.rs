@@ -60,6 +60,6 @@ pub use file::{
     TrfPlayer, TrfRound, WriteError, codes,
 };
 pub use history::{
-    Absence, Game, History, MappingError, NOT_RATED, Outcome, Player, Round, Scoring, Unpaired,
-    Warning, entrant_id,
+    Absence, Game, History, MappingError, NOT_RATED, Player, Round, Scoring, Unpaired, Warning,
+    entrant_id,
 };

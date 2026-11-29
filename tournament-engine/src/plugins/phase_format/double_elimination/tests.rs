@@ -585,9 +585,86 @@ fn the_stage_is_serialized_under_its_explicitly_chosen_tag() {
 
     assert_eq!(
         value["contest"]["annotations"],
-        serde_json::json!([{
-            "type": "tournament_engine::double_elimination_round",
-            "value": { "Winners": { "round": 1, "rounds": 1 } }
-        }])
+        serde_json::json!([
+            {
+                "type": "tournament_engine::double_elimination_round",
+                "value": { "Winners": { "round": 1, "rounds": 1 } }
+            },
+            { "type": "tournament_engine::eliminates", "value": "DoubleForfeit" }
+        ])
+    );
+}
+
+/// The open match between the entrants seeded `a` and `b`.
+fn open_match(phase: &Division, a: u32, b: u32) -> MatchId {
+    phase
+        .data()
+        .matches()
+        .values()
+        .find(|r#match| {
+            !r#match.is_finished()
+                && (
+                    seed_of(phase, &r#match.team_a()[0]),
+                    seed_of(phase, &r#match.team_b()[0]),
+                ) == (a, b)
+        })
+        .map(Match::id)
+        .unwrap()
+}
+
+/// A match of the winner bracket lost by both sides knocks both out, and whoever would have met
+/// them in either bracket moves on without a match.
+#[test]
+fn a_double_forfeit_in_the_winner_bracket_knocks_out_both() {
+    let mut phase = bracket(DoubleElimination::new(), 4);
+
+    phase.report_match_result(open_match(&phase, 1, 4), MatchResult::DoubleForfeit);
+    play_out(&mut phase, favourite);
+
+    let winners = |round| Winners { round, rounds: 2 };
+    assert_eq!(
+        schedule(&phase),
+        [
+            (1, winners(1), (1, 4)),
+            (1, winners(1), (2, 3)),
+            (4, GrandFinal, (2, 3)),
+        ]
+    );
+    assert_eq!(
+        standings(&phase),
+        [(3, Some(1)), (1, None), (2, Some(4)), (3, Some(1))]
+    );
+}
+
+/// A grand final lost by both sides is not played again, and knocks out both in it, so that only
+/// the further criteria tell them apart, as after a draw.
+#[test]
+fn a_grand_final_lost_by_both_sides_is_not_reset() {
+    let mut phase = bracket(DoubleElimination::new().with_grand_final_reset(), 4);
+    let grand_final =
+        |r#match: &Match| r#match.annotation::<DoubleEliminationRound>() == Some(&GrandFinal);
+    while let Some(r#match) = phase
+        .data()
+        .matches()
+        .values()
+        .find(|m| !m.is_finished() && !grand_final(m))
+    {
+        let result =
+            if seed_of(&phase, &r#match.team_a()[0]) < seed_of(&phase, &r#match.team_b()[0]) {
+                MatchResult::AWins
+            } else {
+                MatchResult::BWins
+            };
+        phase.report_match_result(r#match.id(), result);
+    }
+
+    phase.report_match_result(open_match(&phase, 1, 2), MatchResult::DoubleForfeit);
+    phase.create_new_matches();
+
+    assert!(phase.data().matches().values().all(Match::is_finished));
+    assert_eq!(
+        standings(&phase),
+        [(1, Some(4)), (2, Some(4)), (3, Some(3)), (4, Some(2))],
+        "the champion of the winner bracket lost once fewer"
     );
 }

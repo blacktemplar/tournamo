@@ -428,6 +428,8 @@ draw = Draw
 # the button reporting a draw, for screen readers
 draw-of = { $a } – { $b }: draw
 won = { $team } won
+# both sides lost a match without playing it
+double-forfeit = Both forfeited
 # a result and the scores it was reported with; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
 reopen = Reopen

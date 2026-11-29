@@ -499,6 +499,7 @@ fn result_text(tr: &Translator, row: &MatchRow) -> Option<String> {
         MatchResult::AWins => t!(tr, "won", team = team_name(tr, &row.a)),
         MatchResult::BWins => t!(tr, "won", team = team_name(tr, &row.b)),
         MatchResult::Draw => tr.get("draw"),
+        MatchResult::DoubleForfeit => tr.get("double-forfeit"),
     })
 }
 

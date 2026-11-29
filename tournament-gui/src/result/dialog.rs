@@ -392,6 +392,7 @@ fn ResultChoice(
         MatchResult::AWins => t!(tr, "wins", team = a.as_str()),
         MatchResult::BWins => t!(tr, "wins", team = b.as_str()),
         MatchResult::Draw => tr.get("draw"),
+        MatchResult::DoubleForfeit => tr.get("double-forfeit"),
     };
     let suggested = match part.suggested {
         Some(result) => t!(tr, "result-as-entered", result = said(result).as_str()),
@@ -403,6 +404,7 @@ fn ResultChoice(
         Some(MatchResult::AWins) => "a",
         Some(MatchResult::Draw) => "draw",
         Some(MatchResult::BWins) => "b",
+        Some(MatchResult::DoubleForfeit) => "double-forfeit",
     };
     let path = part.path.clone();
     if !overriding && !part.needs_choice {

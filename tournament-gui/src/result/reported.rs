@@ -89,6 +89,7 @@ fn ReportedPart(part: PartView, match_format: &'static str, a: String, b: String
         Some(MatchResult::AWins) => t!(tr, "wins", team = a.as_str()),
         Some(MatchResult::BWins) => t!(tr, "wins", team = b.as_str()),
         Some(MatchResult::Draw) => tr.get("draw"),
+        Some(MatchResult::DoubleForfeit) => tr.get("double-forfeit"),
         None => tr.get("result-open"),
     };
     let value = |value: Option<EnteredValue>| match value {

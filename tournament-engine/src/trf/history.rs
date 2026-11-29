@@ -58,18 +58,10 @@ pub struct Round {
 pub struct Game {
     pub sides: Sides<EntrantId>,
     pub coloured: bool,
-    /// How the game ended, `None` while it is not.
-    pub outcome: Option<Outcome>,
-}
-
-/// How a game ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Outcome {
-    /// A result for side A: won or lost when played (no reason), by forfeit
-    /// ([`ResultReason::FORFEIT`]), or in a game not rated ([`NOT_RATED`]).
-    Decided(Decision),
-    /// Both players lost by forfeit.
-    DoubleForfeit,
+    /// How the game ended, `None` while it is not: won or lost when played (no reason), by
+    /// forfeit ([`ResultReason::FORFEIT`], or a [`MatchResult::DoubleForfeit`]), or in a game not
+    /// rated ([`NOT_RATED`]).
+    pub outcome: Option<Decision>,
 }
 
 /// A player not paired in a round, and why.
@@ -520,19 +512,12 @@ impl History {
                 if let Some((game, team)) = game {
                     return match &game.outcome {
                         None => Score::ZERO,
-                        Some(Outcome::DoubleForfeit) => scoring.forfeit_loss,
-                        Some(Outcome::Decided(decision)) => {
-                            match decision.result().for_team(team) {
-                                ResultOfTeam::Win => scoring.win,
-                                ResultOfTeam::Draw => scoring.draw,
-                                ResultOfTeam::Loss
-                                    if decision.reason() == Some(&ResultReason::FORFEIT) =>
-                                {
-                                    scoring.forfeit_loss
-                                }
-                                ResultOfTeam::Loss => scoring.loss,
-                            }
-                        }
+                        Some(decision) => match decision.result().for_team(team) {
+                            ResultOfTeam::Win => scoring.win,
+                            ResultOfTeam::Draw => scoring.draw,
+                            ResultOfTeam::Loss if decision.is_forfeit() => scoring.forfeit_loss,
+                            ResultOfTeam::Loss => scoring.loss,
+                        },
                     };
                 }
                 match round
@@ -651,14 +636,14 @@ fn is_bye(code: ResultCode) -> bool {
 }
 
 /// The outcome of a game whose sides have the results `a` and `b`, `None` if they do not fit.
-fn outcome(a: Option<ResultCode>, b: Option<ResultCode>) -> Option<Option<Outcome>> {
+fn outcome(a: Option<ResultCode>, b: Option<ResultCode>) -> Option<Option<Decision>> {
     use ResultCode::*;
     let decided = |result, reason: Option<ResultReason>| {
         let decision = Decision::new(result);
-        Some(Some(Outcome::Decided(match reason {
+        Some(Some(match reason {
             Some(reason) => decision.with_reason(reason),
             None => decision,
-        })))
+        }))
     };
     let (Some(a), Some(b)) = (a, b) else {
         return (a.is_none() && b.is_none()).then_some(None);
@@ -672,22 +657,18 @@ fn outcome(a: Option<ResultCode>, b: Option<ResultCode>) -> Option<Option<Outcom
         (UnratedDraw, UnratedDraw) => decided(MatchResult::Draw, Some(NOT_RATED)),
         (ForfeitWin, ForfeitLoss) => decided(MatchResult::AWins, Some(ResultReason::FORFEIT)),
         (ForfeitLoss, ForfeitWin) => decided(MatchResult::BWins, Some(ResultReason::FORFEIT)),
-        (ForfeitLoss, ForfeitLoss) => Some(Some(Outcome::DoubleForfeit)),
+        (ForfeitLoss, ForfeitLoss) => decided(MatchResult::DoubleForfeit, None),
         _ => None,
     }
 }
 
 /// The results of the sides of a game that ended as `outcome`, or the decision TRF has no codes
 /// for.
-fn codes(outcome: Option<&Outcome>) -> Result<Sides<Option<ResultCode>>, &Decision> {
+fn codes(outcome: Option<&Decision>) -> Result<Sides<Option<ResultCode>>, &Decision> {
     use ResultCode::*;
     let both = |a, b| Ok(Sides::new(Some(a), Some(b)));
-    let Some(outcome) = outcome else {
+    let Some(decision) = outcome else {
         return Ok(Sides::new(None, None));
-    };
-    let decision = match outcome {
-        Outcome::DoubleForfeit => return both(ForfeitLoss, ForfeitLoss),
-        Outcome::Decided(decision) => decision,
     };
     let [win, draw, loss] = match decision.reason() {
         None => [Win, Draw, Loss],
@@ -703,5 +684,7 @@ fn codes(outcome: Option<&Outcome>) -> Result<Sides<Option<ResultCode>>, &Decisi
         MatchResult::AWins => both(win, loss),
         MatchResult::BWins => both(loss, win),
         MatchResult::Draw => both(draw, draw),
+        MatchResult::DoubleForfeit if decision.reason().is_none() => both(ForfeitLoss, ForfeitLoss),
+        MatchResult::DoubleForfeit => Err(decision),
     }
 }

@@ -7,7 +7,8 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     entities::{
-        Annotated, Division, DivisionBuilder, Match, MatchResult, RankingId, details::Sides,
+        Annotated, Division, DivisionBuilder, Match, MatchId, MatchResult, RankingId,
+        details::Sides,
     },
     plugins::{
         metrics_calculator::{RoundOfElimination, RoundOfEliminationCalculator},
@@ -466,4 +467,84 @@ fn the_round_of_elimination_is_that_of_the_first_loss() {
             .map(NonZeroU32::get)
     };
     assert_eq!([1, 2, 3, 4].map(out_in), [None, Some(2), Some(1), Some(1)]);
+}
+
+/// The match of `phase` between the entrants of the initial unique ranks `a` and `b`.
+fn match_between(phase: &Division, a: u32, b: u32) -> MatchId {
+    phase
+        .data()
+        .matches()
+        .values()
+        .find(|r#match| pairing_of(phase, r#match) == (a, b))
+        .map(Match::id)
+        .unwrap()
+}
+
+/// The round each entrant, by its initial unique rank from 1, was knocked out in.
+fn rounds_out(phase: &Division) -> Vec<Option<u32>> {
+    phase
+        .data()
+        .rankings()
+        .values()
+        .sorted_by_key(|ranking| ranking.initial_unique_rank())
+        .map(|ranking| {
+            ranking
+                .metric::<RoundOfElimination>()
+                .unwrap()
+                .0
+                .map(NonZeroU32::get)
+        })
+        .collect()
+}
+
+/// Whoever would have met the winner or the loser of a match lost by both sides moves on without a
+/// match, and both are out.
+#[test]
+fn a_double_forfeit_moves_byes_on() {
+    let mut phase = DivisionBuilder::new()
+        .format(SingleElimination::new().with_third_place_match())
+        .add_metric(RoundOfEliminationCalculator)
+        .add_players(4)
+        .build();
+    phase.create_new_matches();
+
+    phase.report_match_result(match_between(&phase, 1, 4), MatchResult::DoubleForfeit);
+    phase.report_match_result(match_between(&phase, 2, 3), MatchResult::AWins);
+    phase.create_new_matches();
+
+    assert_eq!(
+        pairings(&phase, 2),
+        [],
+        "neither the final nor the third place is played"
+    );
+    let byes = phase
+        .data()
+        .byes()
+        .values()
+        .map(|bye| {
+            let ranking = &phase.data().rankings()[&bye.ranking()];
+            (bye.round().get(), ranking.initial_unique_rank().get())
+        })
+        .sorted()
+        .collect_vec();
+    assert_eq!(byes, [(2, 2), (2, 3)]);
+    assert_eq!(rounds_out(&phase), [Some(1), None, Some(1), Some(1)]);
+}
+
+/// A final lost by both sides knocks both out in it, so they tie.
+#[test]
+fn a_final_lost_by_both_sides_leaves_them_tied() {
+    let mut phase = DivisionBuilder::new()
+        .format(SingleElimination::new())
+        .add_metric(RoundOfEliminationCalculator)
+        .add_players(4)
+        .build();
+    phase.create_new_matches();
+    play_round(&mut phase, 1);
+
+    phase.report_match_result(match_between(&phase, 1, 2), MatchResult::DoubleForfeit);
+    phase.create_new_matches();
+
+    assert_eq!(phase.data().matches().len(), 3);
+    assert_eq!(rounds_out(&phase), [Some(2), Some(2), Some(1), Some(1)]);
 }

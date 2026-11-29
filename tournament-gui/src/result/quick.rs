@@ -47,6 +47,7 @@ pub(super) fn QuickResult(
         Some(MatchResult::AWins) => Some(t!(tr, "wins", team = a.as_str())),
         Some(MatchResult::BWins) => Some(t!(tr, "wins", team = b.as_str())),
         Some(MatchResult::Draw) => Some(tr.get("draw")),
+        Some(MatchResult::DoubleForfeit) => Some(tr.get("double-forfeit")),
         None => Some(tr.get("result-open")),
     }
     .map(|outcome| with_parts_won(&tr, outcome, quick.parts_won));

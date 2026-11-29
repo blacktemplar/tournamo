@@ -208,6 +208,12 @@ impl PhaseFormat for SingleElimination {
     fn bracket(&self) -> Option<&Bracket> {
         self.bracket.as_ref()
     }
+
+    /// Both sides of a pairing lost by both move on as byes: whoever they meet moves on without a
+    /// match.
+    fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
 }
 
 /// The whole knockout between the rankings of `phase_data`, see [`SingleElimination`].

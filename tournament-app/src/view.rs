@@ -924,7 +924,7 @@ pub(crate) fn parts_won_of(level: &Level, part: &Part) -> Option<Sides<u32>> {
         match result {
             MatchResult::AWins => won.a += 1,
             MatchResult::BWins => won.b += 1,
-            MatchResult::Draw => {}
+            MatchResult::Draw | MatchResult::DoubleForfeit => {}
         }
     }
     decided.then_some(won)

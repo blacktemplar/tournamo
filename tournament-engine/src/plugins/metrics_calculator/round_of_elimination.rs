@@ -19,13 +19,16 @@ use crate::{
 /// Who is knocked out of the phase by losing a match, attached to the match as an annotation by
 /// the [`PhaseFormat`](crate::plugins::phase_format::PhaseFormat) that schedules it.
 ///
-/// A match without this annotation knocks out nobody, and neither does a draw.
+/// A match without this annotation knocks out nobody, and neither does a draw. A
+/// [`MatchResult::DoubleForfeit`] knocks out both sides of a match with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Eliminates {
     /// The loser is out, whichever side it is.
     Loser,
     /// Only this side is out if it loses; the other side plays on after a loss.
     Only(Team),
+    /// Nobody is out by losing it; both sides are by a double forfeit.
+    DoubleForfeit,
 }
 
 #[typetag::serde(name = "tournament_engine::eliminates")]
@@ -113,15 +116,17 @@ impl Calculator for RoundOfEliminationCalculator {
         let Some(eliminates) = r#match.annotation::<Eliminates>() else {
             return vec![];
         };
-        let Some(loser) = r#match.result().and_then(MatchResult::loser) else {
-            return vec![];
+        let result = r#match.result().expect("a reported match is finished");
+        let out = |team| match eliminates {
+            _ if result == MatchResult::DoubleForfeit => true,
+            Eliminates::Loser => result.is_lost_by(team),
+            Eliminates::Only(side) => *side == team && result.is_lost_by(team),
+            Eliminates::DoubleForfeit => false,
         };
-        if matches!(eliminates, Eliminates::Only(team) if *team != loser) {
-            return vec![];
-        }
-        r#match
-            .rankings_of(loser)
-            .iter()
+        [Team::A, Team::B]
+            .into_iter()
+            .filter(|team| out(*team))
+            .flat_map(|team| r#match.rankings_of(team))
             // a ranking knocked out twice is out since the earlier round, whichever result came
             // first
             .filter_map(|r_id| {

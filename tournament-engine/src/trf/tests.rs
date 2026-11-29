@@ -383,27 +383,23 @@ fn results_are_read_into_decisions_for_white() {
         Game {
             sides: Sides::new(two, one),
             coloured: true,
-            outcome: Some(Outcome::Decided(Decision::new(MatchResult::BWins))),
+            outcome: Some(Decision::new(MatchResult::BWins)),
         }
     );
     assert_eq!(
         game(1).outcome,
-        Some(Outcome::Decided(
-            Decision::new(MatchResult::AWins).with_reason(ResultReason::FORFEIT)
-        ))
+        Some(Decision::new(MatchResult::AWins).with_reason(ResultReason::FORFEIT))
     );
     assert_eq!(
         game(2).outcome,
-        Some(Outcome::Decided(
-            Decision::new(MatchResult::Draw).with_reason(NOT_RATED)
-        ))
+        Some(Decision::new(MatchResult::Draw).with_reason(NOT_RATED))
     );
     assert_eq!(
         *game(3),
         Game {
             sides: Sides::new(one, two),
             coloured: false,
-            outcome: Some(Outcome::DoubleForfeit),
+            outcome: Some(Decision::new(MatchResult::DoubleForfeit)),
         }
     );
     assert_eq!(game(4).outcome, None);
@@ -710,7 +706,7 @@ fn a_history_that_trf_cannot_hold_is_not_written() {
         .history();
     let game = &mut history.rounds[0].games[0];
     let forfeited_draw = Decision::new(MatchResult::Draw).with_reason(ResultReason::FORFEIT);
-    game.outcome = Some(Outcome::Decided(forfeited_draw.clone()));
+    game.outcome = Some(forfeited_draw.clone());
     assert_eq!(
         history.to_trf(),
         Err(MappingError::NoCode {

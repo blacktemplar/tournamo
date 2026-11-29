@@ -37,6 +37,12 @@ impl Decision {
         self.result
     }
 
+    /// Whether the match was decided without being played: by a forfeit
+    /// ([`ResultReason::FORFEIT`]) or a [`MatchResult::DoubleForfeit`].
+    pub fn is_forfeit(&self) -> bool {
+        self.result == MatchResult::DoubleForfeit || self.reason == Some(ResultReason::FORFEIT)
+    }
+
     /// Why the decision was reached, if not in the usual way.
     pub fn reason(&self) -> Option<&ResultReason> {
         self.reason.as_ref()

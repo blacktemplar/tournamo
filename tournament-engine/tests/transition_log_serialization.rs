@@ -419,6 +419,23 @@ fn a_reported_contest_survives_a_round_trip() {
     assert_current_is(&binary_round_trip(&machine), machine.current());
 }
 
+/// A forfeit is saved as its result with the engine's reason, a double forfeit as a result of its
+/// own.
+#[test]
+fn forfeits_are_serialized_under_their_tags() {
+    let forfeit = Decision::new(MatchResult::BWins).with_reason(ResultReason::FORFEIT);
+    let double_forfeit = Decision::new(MatchResult::DoubleForfeit);
+
+    assert_eq!(
+        serde_json::to_value(forfeit).unwrap(),
+        serde_json::json!({ "result": "BWins", "reason": "forfeit" })
+    );
+    assert_eq!(
+        serde_json::to_value(double_forfeit).unwrap(),
+        serde_json::json!({ "result": "DoubleForfeit", "reason": null })
+    );
+}
+
 /// The start is saved with the order it gives the registration, as tiers of entrant ids.
 #[test]
 fn the_start_is_serialized_with_its_order() {

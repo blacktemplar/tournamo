@@ -335,6 +335,7 @@ wins-short = Gewinnt
 draw = Unentschieden
 draw-of = { $a } – { $b }: Unentschieden
 won = { $team } hat gewonnen
+double-forfeit = Beide nicht angetreten
 # a result and the scores it was reported with; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
 reopen = Wieder öffnen

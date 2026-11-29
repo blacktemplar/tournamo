@@ -60,16 +60,21 @@ pub struct Template {
 
 impl Template {
     /// Checks that what was entered for a match, `contest`, fits this template: a forfeit
-    /// ([`ResultReason::FORFEIT`]) as a match won or lost without values or parts, anything else
-    /// as the [root](Level::check) takes it.
+    /// ([`ResultReason::FORFEIT`]) as a match won or lost, and a [`MatchResult::DoubleForfeit`]
+    /// without a reason, each without values or parts, anything else as the
+    /// [root](Level::check) takes it.
     ///
     /// # Errors
     /// Returns what does not fit first.
     pub fn check(&self, contest: &Part) -> Result<(), Misfit> {
         match contest.decision() {
-            Some(decision) if decision.reason() == Some(&ResultReason::FORFEIT) => {
+            Some(decision) if decision.is_forfeit() => {
                 if decision.result() == MatchResult::Draw {
                     Err(Misfit::ForfeitedDraw)
+                } else if let (MatchResult::DoubleForfeit, Some(reason)) =
+                    (decision.result(), decision.reason())
+                {
+                    Err(Misfit::UnknownReason(reason.clone()))
                 } else if !contest.values().is_empty() || !contest.parts().is_empty() {
                     Err(Misfit::ValuesOfForfeit)
                 } else {

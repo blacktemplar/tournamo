@@ -655,6 +655,22 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   Rejected: each match format declaring which of its reasons mean not played
   (every consumer would need the template to know); a forfeit's score as a
   setting of the match format (a made-up score distorts the balances).
+- **A double forfeit is a result of its own**, `MatchResult::DoubleForfeit`:
+  both sides lose a match not played, without a reason, values or parts. A new
+  variant rather than something next to the result, so that the compiler makes
+  every consumer of a result answer it (`for_team` is a loss for both).
+  A format accepts one only if it says so (`PhaseFormat::accepts_double_forfeits`,
+  false by default, since a format may need a winner, as an earlier version of
+  a plugin does that never heard of it). In a bracket, byes move on in place
+  of its winner and its loser, so whoever they would have met moves on without
+  a match; nobody moves on from a grand final lost by both (no reset). A double
+  forfeit knocks out both sides of a match annotated with `Eliminates`, even
+  in a winner bracket (`Eliminates::DoubleForfeit`), so a final lost by both
+  leaves them out in the same round, told apart by the further criteria as
+  after a draw.
+  Rejected: refusing it in a final (both lost, as both drew a match of a round
+  robin); both losers of a winner-bracket match dropping to the loser bracket
+  (it has one seat for them).
 - **The engine trusts what is reported.** 25–21 in a game to 21, or values
   disagreeing with the decision, are accepted: the referee is the authority,
   and rules vary from tournament to tournament. The engine refuses only what it

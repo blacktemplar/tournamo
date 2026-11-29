@@ -197,6 +197,8 @@ impl From<Vec<NewMatch>> for Schedule {
 
 mod bracket;
 pub mod double_elimination;
+#[cfg(feature = "test-util")]
+pub mod given_rounds;
 pub mod monster_dyp;
 pub mod round_robin;
 pub mod single_elimination;
@@ -206,6 +208,8 @@ pub use bracket::{Advance, Bracket, BracketPairing, BracketSide, PairingId, Seat
 // what an earlier version of a format, see `plugins::deprecated`, builds its bracket with
 pub(crate) use bracket::{BracketBuilder, Source, phase_round};
 pub use double_elimination::{DoubleElimination, DoubleEliminationRound};
+#[cfg(feature = "test-util")]
+pub use given_rounds::{Answer, GivenRounds, Pairings};
 pub use monster_dyp::MonsterDyp;
 pub use round_robin::{RoundRobin, random_rounds::RandomRounds};
 pub use single_elimination::{KnockoutRound, SingleElimination};

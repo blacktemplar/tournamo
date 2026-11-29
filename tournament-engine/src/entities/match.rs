@@ -119,6 +119,14 @@ impl NewMatch {
         self.team_a.iter().chain(self.team_b.iter())
     }
 
+    pub fn team_a(&self) -> &Vec1<RankingId> {
+        &self.team_a
+    }
+
+    pub fn team_b(&self) -> &Vec1<RankingId> {
+        &self.team_b
+    }
+
     /// The number asked for, if any.
     pub fn number(&self) -> Option<NonZeroU32> {
         self.number

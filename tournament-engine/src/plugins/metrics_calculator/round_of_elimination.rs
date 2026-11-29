@@ -4,7 +4,7 @@ use plugin_factory::{Plugin, compatibility::Declaration};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    entities::{Annotated, Bye, DivisionData, Match, MatchResult, RankingId, Team},
+    entities::{Annotated, Bye, DivisionData, Match, RankingId, Team},
     plugins::{
         Phrase,
         facts::MatchAnnotation,
@@ -20,15 +20,14 @@ use crate::{
 /// the [`PhaseFormat`](crate::plugins::phase_format::PhaseFormat) that schedules it.
 ///
 /// A match without this annotation knocks out nobody, and neither does a draw. A
-/// [`MatchResult::DoubleForfeit`] knocks out both sides of a match with it.
+/// [`MatchResult::DoubleForfeit`](crate::MatchResult::DoubleForfeit) is lost by both sides, so it
+/// knocks out both where the loser is out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Eliminates {
     /// The loser is out, whichever side it is.
     Loser,
     /// Only this side is out if it loses; the other side plays on after a loss.
     Only(Team),
-    /// Nobody is out by losing it; both sides are by a double forfeit.
-    DoubleForfeit,
 }
 
 #[typetag::serde(name = "tournament_engine::eliminates")]
@@ -118,10 +117,8 @@ impl Calculator for RoundOfEliminationCalculator {
         };
         let result = r#match.result().expect("a reported match is finished");
         let out = |team| match eliminates {
-            _ if result == MatchResult::DoubleForfeit => true,
             Eliminates::Loser => result.is_lost_by(team),
             Eliminates::Only(side) => *side == team && result.is_lost_by(team),
-            Eliminates::DoubleForfeit => false,
         };
         [Team::A, Team::B]
             .into_iter()

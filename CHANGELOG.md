@@ -80,8 +80,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   its winner alone opens the dialog from "Other result…". A forfeit is shown as
   won by forfeit, in the cross table as + and −. It has no score, so the points
   and games scored and their differences leave it out; it counts as a match
-  won and lost. In a knockout, whoever would have met the two sides of a
-  double forfeit moves on without a match. The points can give a loss played
+  won and lost. In a single elimination and the loser bracket of a double
+  elimination, both sides of a double forfeit are out, and whoever would have
+  met them moves on without a match; in the winner bracket of a double
+  elimination, both drop into the loser bracket, a coin flip deciding who
+  drops in later (from the final of the winner bracket: into the grand final,
+  which then has no reset). The points can give a loss played
   and a loss by forfeit points of their own (expert settings, 0 by default).
 - **Summaries by level.** The summary of a phase, and the settings of a metric
   told beside its column in the standings, show the settings of the level

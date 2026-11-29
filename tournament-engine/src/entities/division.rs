@@ -2,7 +2,7 @@ use std::{any::Any, num::NonZeroU32};
 
 use itertools::Itertools;
 use plugin_factory::schema::DependencyOrderedSet;
-use rand::rngs::StdRng;
+use rand::{RngExt as _, rngs::StdRng};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use vec1::Vec1;
 
@@ -13,8 +13,8 @@ use super::seed::Entropy;
 #[cfg(test)]
 use crate::Decision;
 use crate::{
-    Bye, ByeId, EntrantId, Match, MatchId, NewMatch, Part, Ranking, RankingId, Seed, Standing,
-    Standings,
+    Bye, ByeId, EntrantId, Match, MatchId, NewMatch, Part, Ranking, RankingId, Seed, Sides,
+    Standing, Standings, Team,
     map::{IdMap, Map},
     plugins::{
         PhasePlugins,
@@ -76,6 +76,18 @@ impl DivisionData {
     /// of [`Self::rng`]. Every call with the same round starts the same stream again.
     pub fn rng_of_round(&self, round: NonZeroU32) -> StdRng {
         self.seed.rng(Entropy::PhaseFormatRound(round))
+    }
+
+    /// A coin flip between the two sides of the pairing of `sides` in `round`, e.g. after both
+    /// forfeited it: drawn from the seed of this division, so the same pairing always gives the
+    /// same side.
+    pub(crate) fn coin_flip(&self, sides: Sides<RankingId>, round: NonZeroU32) -> Team {
+        let id = MatchId::derive([&sides.a, &sides.b], round);
+        if self.seed.rng(Entropy::DoubleForfeit(id)).random_bool(0.5) {
+            Team::A
+        } else {
+            Team::B
+        }
     }
 
     /// Whether any match or bye has been scheduled in this division.

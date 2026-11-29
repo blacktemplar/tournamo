@@ -556,7 +556,8 @@ enum Side {
     B,
 }
 
-/// The buttons reporting a result of the match `row`, which has none yet.
+/// The buttons reporting a result of the match `row`, which has none yet: who won, a draw where
+/// the round has one, and any other result in a dialog.
 #[component]
 fn ReportButtons(
     row: MatchRow,
@@ -604,6 +605,13 @@ fn ReportButtons(
             aria_label: t!(tr, "wins", team = b.as_str()),
             onclick: report(MatchResult::BWins),
             {tr.get("wins-short")}
+        }
+        // e.g. a forfeit, which the dialog enters
+        EnterResult {
+            row,
+            focus,
+            after_report,
+            other: true,
         }
     }
 }
@@ -812,13 +820,10 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
     let Some(standings) = ctx.session.read().standings(division) else {
         return rsx! {};
     };
-    // the settings of the calculators, e.g. the points for a win
-    let form = ctx
-        .session
-        .read()
-        .phase_form_to_edit(division.phase)
-        .ok()
-        .map(|form| form.view());
+    // the settings of the calculators, e.g. the points for a win, as far as the level of the
+    // settings shows them or they differ from what they offer
+    let form = ctx.session.read().phase_form_to_edit(division.phase).ok();
+    let level = *ctx.level.read();
     let phases = ctx.session.read().phases();
     let tr = ctx.translator.read();
     let headers: Vec<_> = standings
@@ -838,7 +843,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
             };
             let settings: Vec<_> = form
                 .as_ref()
-                .and_then(|form| form.fields_of(column.calculator))
+                .map(|form| form.told_of(column.calculator, level))
                 .unwrap_or_default()
                 .iter()
                 .map(|field| format!("{}: {}", tr.field_label(field), answer(&tr, &field.input)))

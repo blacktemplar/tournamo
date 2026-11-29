@@ -74,6 +74,17 @@ later one: a file whose `"format"` changes is migrated, not refused.
   system: every round is drawn once the one before it is finished, and teams
   play teams of as many points together; partners stay drawn at random. The
   points are needed for it, and added when it is turned on.
+- **Forfeits.** A match can be decided by a forfeit: one side did not turn up,
+  or both did not, which every format but an earlier version of the double
+  elimination takes. The dialog of a result offers it, and a match decided by
+  its winner alone opens the dialog from "Other result…". A forfeit is shown as
+  won by forfeit, in the cross table as + and −. It has no score, so the points
+  and games scored and their differences leave it out; it counts as a match
+  won and lost. In a knockout, whoever would have met the two sides of a
+  double forfeit moves on without a match. The points can give a loss played
+  and a loss by forfeit points of their own (expert settings, 0 by default).
+  The settings of a metric that the standings tell beside its column are those
+  the level shows, and those differing from what they offer.
 
 ## [0.5.0] - 2026-11-21
 

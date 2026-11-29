@@ -3,10 +3,10 @@
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::PluginText,
-    result_form::{PartView, ResultView},
+    result_form::{Forfeit, PartView, ResultView},
     view::MatchRow,
 };
-use tournament_engine::{EnteredValue, MatchResult, plugins::Phrase};
+use tournament_engine::{EnteredValue, MatchResult, Team, plugins::Phrase};
 
 use super::with_parts_won;
 use crate::{
@@ -20,10 +20,11 @@ use crate::{
 
 /// The button showing the result of the finished match `row` as it was reported, and the dialog
 /// showing it, read-only: a row of each of its parts, e.g. its games, with their values and who
-/// won them, then the match's own values and result. The button has no text: it covers the
-/// nearest positioned element around it, the match's card or pairing, so that a click anywhere on
-/// it opens the dialog, and is named for screen readers. The stylesheet underlines the score
-/// shown with it, as a link, which tells touch, without hover, that the match opens.
+/// won them, then the match's own values and result, or who forfeited it. The button has no text:
+/// it covers the nearest positioned element around it, the match's card or pairing, so that a
+/// click anywhere on it opens the dialog, and is named for screen readers. The stylesheet
+/// underlines the score shown with it, as a link, which tells touch, without hover, that the match
+/// opens.
 #[component]
 pub fn ResultDetails(row: MatchRow) -> Element {
     let ctx = use_context::<Ctx>();
@@ -32,6 +33,11 @@ pub fn ResultDetails(row: MatchRow) -> Element {
     let tr = ctx.translator.read();
     let id = row.id;
     let (a, b) = (team_name(&tr, &row.a), team_name(&tr, &row.b));
+    let forfeited = |forfeit| match forfeit {
+        Forfeit::By(Team::A) => t!(tr, "won-by-forfeit", team = b.as_str()),
+        Forfeit::By(Team::B) => t!(tr, "won-by-forfeit", team = a.as_str()),
+        Forfeit::Both => tr.get("double-forfeit"),
+    };
     rsx! {
         button {
             class: "match-details",
@@ -55,11 +61,15 @@ pub fn ResultDetails(row: MatchRow) -> Element {
             }
             if let Some(view) = shown() {
                 div { id: "result-details", class: "dialog-form",
-                    ReportedPart {
-                        part: view.root,
-                        match_format: view.match_format,
-                        a: a.clone(),
-                        b: b.clone(),
+                    if let Some(forfeit) = view.forfeit {
+                        p { class: "result-outcome", {forfeited(forfeit)} }
+                    } else {
+                        ReportedPart {
+                            part: view.root,
+                            match_format: view.match_format,
+                            a: a.clone(),
+                            b: b.clone(),
+                        }
                     }
                     div { class: "dialog-buttons",
                         button { r#type: "button", onclick: move |_| shown.set(None),

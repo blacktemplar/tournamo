@@ -492,12 +492,20 @@ fn winners_text(tr: &Translator, winners: &[Vec<Option<String>>]) -> String {
     )
 }
 
-/// What a screen shows for the result of the match `row`, e.g. "Alice won"; `None` while it has
-/// none.
+/// What a screen shows for the result of the match `row`, e.g. "Alice won" or "Alice won by
+/// forfeit"; `None` while it has none.
 fn result_text(tr: &Translator, row: &MatchRow) -> Option<String> {
+    let won = |team: &[EntrantRow]| {
+        let team = team_name(tr, team);
+        if row.forfeit {
+            t!(tr, "won-by-forfeit", team = team)
+        } else {
+            t!(tr, "won", team = team)
+        }
+    };
     Some(match row.result? {
-        MatchResult::AWins => t!(tr, "won", team = team_name(tr, &row.a)),
-        MatchResult::BWins => t!(tr, "won", team = team_name(tr, &row.b)),
+        MatchResult::AWins => won(&row.a),
+        MatchResult::BWins => won(&row.b),
         MatchResult::Draw => tr.get("draw"),
         MatchResult::DoubleForfeit => tr.get("double-forfeit"),
     })

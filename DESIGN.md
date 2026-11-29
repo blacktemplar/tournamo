@@ -778,6 +778,16 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   jump away mid-score; ezBadminton avoids it by filling in the winner's
   score, a guess the row does not make).
 
+- **A forfeit is entered in the dialog** (`ResultForm::set_forfeit`, a
+  `Forfeit` of a side or of both, offered where the format takes it): a choice
+  below the parts, hiding them while chosen; what was entered stays in the form
+  for a forfeit taken back, but is not reported. A match decided by its winner
+  alone, which has no dialog otherwise, opens it from a quiet *Other result…*
+  below its buttons, named for what may come later (retired). A forfeit is
+  shown as won by forfeit (`MatchRow::forfeit`), in the cross table as `+` and
+  `−`, as chess writes it, whatever its points. Rejected: a forfeit button in
+  every row (three more buttons a row, for a rare result); reporting a win
+  first and editing it into a forfeit (two steps for every forfeit).
 - **A finished match is shown as reported** (`Session::reported_result`): the
   view of a `ResultForm` rebuilt from the match's contest, a result chosen
   where the values do not suggest it, so that a result reported against them

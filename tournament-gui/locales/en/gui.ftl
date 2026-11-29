@@ -430,6 +430,8 @@ draw-of = { $a } – { $b }: draw
 won = { $team } won
 # both sides lost a match without playing it
 double-forfeit = Both forfeited
+# a match won since the other side did not turn up
+won-by-forfeit = { $team } won by forfeit
 # a result and the scores it was reported with; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
 reopen = Reopen
@@ -437,6 +439,14 @@ reopen-match = Reopen match { $number }
 # the result of a match whose match format enters more than who won, e.g. a score, in a dialog
 open-result = Enter result
 open-result-of = Enter result of match { $number }
+# the button opening the dialog of a match decided by its winner alone, e.g. for a forfeit
+other-result = Other result…
+other-result-of = Other result of match { $number }
+# the choice of the dialog whether a side did not turn up, so that the match was not played
+forfeit = Forfeit
+forfeit-none = None, played
+forfeit-by = { $team } did not turn up
+forfeit-both = Neither turned up
 # the button opening the dialog to correct the result of a finished match
 edit-result = Edit
 edit-result-of = Edit result of match { $number }
@@ -502,6 +512,9 @@ cross-table-open = to be played
 outcome-win = won
 outcome-draw = drawn
 outcome-loss = lost
+# how a match decided by a forfeit ended, for screen readers, shown as + and −
+outcome-win-forfeit = won by forfeit
+outcome-loss-forfeit = lost by forfeit
 # how a match ended for the team of the row, followed by the score shown for it, said by screen
 # readers; $outcome: what `outcome-win`, `outcome-draw` or `outcome-loss` say; $score: e.g. 2–1, the
 # row's first

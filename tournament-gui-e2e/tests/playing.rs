@@ -858,3 +858,41 @@ async fn a_forfeit_is_entered_as_another_result() {
     })
     .await;
 }
+
+/// Where neither side turned up, both lose the match, without playing it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_match_neither_side_turned_up_for_is_lost_by_both() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+
+        gui.click_labelled("Other result of match 1").await?;
+        gui.choose_forfeit("Neither turned up").await?;
+        gui.report_in_dialog().await?;
+
+        gui.expect_results(&["Both forfeited"]).await?;
+        gui.click("Cross table").await?;
+        gui.expect_cross_table_row_said(1, &["same", "lost by forfeit", "0"])
+            .await?;
+        gui.expect_cross_table_row_said(2, &["lost by forfeit", "same", "0"])
+            .await
+    })
+    .await;
+}
+
+/// A result reported as won is edited into a forfeit, which then decides the match alone.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_result_is_edited_into_a_forfeit() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+        gui.click_labelled("Alice wins").await?;
+
+        gui.click_labelled("Edit result of match 1").await?;
+        gui.choose_forfeit("Bob did not turn up").await?;
+        gui.save_in_dialog().await?;
+
+        gui.expect_results(&["Alice won by forfeit"]).await
+    })
+    .await;
+}

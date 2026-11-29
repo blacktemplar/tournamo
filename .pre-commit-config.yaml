@@ -43,6 +43,17 @@ repos:
         pass_filenames: false
         stages: [manual]
 
+      # the comparisons with bbpPairings, the reference implementation of FIDE's Dutch system, which
+      # take minutes and need the program, named by BBP_PAIRINGS (without it, the tests skip
+      # themselves, so the hook refuses to run): `prek run --all-files --stage manual bbp-pairings`
+      - id: bbp-pairings
+        name: bbpPairings comparison
+        entry: sh -c 'test -n "$BBP_PAIRINGS" || { echo "BBP_PAIRINGS must name bbpPairings" >&2; exit 1; } && cargo test -p tournament-engine --test bbp_pairings -- --include-ignored'
+        language: system
+        types: [rust]
+        pass_filenames: false
+        stages: [manual]
+
       # the end-to-end tests of the page, which type into it in headless Chrome (started through
       # chromedriver, which they download if needed) and need the page built by trunk. Too slow for
       # every commit, like wasm-test: `prek run --all-files --stage manual web-e2e`
@@ -94,13 +105,13 @@ repos:
     hooks:
       # TRF files end their lines in a bare CR, as TRF16 asks; the tests read them as they are
       - id: trailing-whitespace
-        exclude: ^tournament-engine/src/trf/fixtures/
+        exclude: ^tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures)/.*\.trf$
       - id: check-added-large-files
       - id: check-case-conflict
       - id: check-illegal-windows-names
       # golden saves stay as their version wrote them
       - id: end-of-file-fixer
-        exclude: ^(tournament-app/tests/saves/|tournament-engine/src/trf/fixtures/)
+        exclude: ^(tournament-app/tests/saves/|tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures)/.*\.trf$)
       - id: fix-byte-order-marker
       - id: check-json
       - id: check-toml
@@ -108,7 +119,7 @@ repos:
       - id: check-yaml
       - id: check-xml
       - id: mixed-line-ending
-        exclude: ^tournament-engine/src/trf/fixtures/
+        exclude: ^tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures)/.*\.trf$
       - id: check-symlinks
       - id: destroyed-symlinks
       - id: check-merge-conflict

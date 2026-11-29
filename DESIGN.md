@@ -1706,9 +1706,10 @@ and its meaning change apart:
   that what the Dutch rules need (colours, floats, byes) is derived from it
   alone.
 
-A starting number is kept as it is, gaps too (bbpPairings pairs by them), and
-gives the player's id (a UUIDv5), so reading a file twice gives the same ids;
-lines may come in any order. Writing a history back goes into the file it came
+A starting number is kept as it is, gaps too (a tournament program's file may
+have them, though bbpPairings refuses them), and gives the player's id (a
+UUIDv5), so reading a file twice gives the same ids; lines may come in any
+order. Writing a history back goes into the file it came
 from (`write_into`), replacing only the points and rounds, so names, ratings and
 headers stay, as bbpPairings writes a generated tournament into its model file.
 The points a file states are checked against those its results give and differ
@@ -1719,6 +1720,75 @@ a game result without one (which bbpPairings reads as a bye, `0000 - +` as a
 pairing-allocated one), and the two entries of a game disagreeing. A game paired but not played
 (an opponent and a colour, no result) is read as a game without outcome, which
 bbpPairings refuses but a tournament program exports while a round is played.
+
+### bbpPairings as the reference
+
+The Dutch system is compared with bbpPairings, the reference implementation, in
+the two directions FIDE's endorsement of a pairing program takes (a random
+tournament generator and a pairing checker), both on real competitions built
+and played through the existing transitions alone, so that the pairing code,
+metrics, byes and points take the path they take in the app
+(`tournament-engine/tests/bbp_pairings`):
+
+1. **bbpPairings' tournaments, our pairing.** A tournament bbpPairings
+   generates holds its pairing of every round given the rounds before it. Read
+   into a competition (TRF → Competition: an `AddEntrant` per starting number,
+   an `AddPhase`, `StartCompetition` ordering the entrants by starting number in
+   tiers of one, a `ReportMatchResult` per game), its phase asks the format
+   compared to pair each round and compares the answer with the file's round:
+   the same pairs, the same colours (side A white), the same bye.
+2. **Our tournaments, checked by bbpPairings.** A seeded generator of results
+   (the higher-rated side wins more often, as the Elo rating predicts, and a
+   share of the games is drawn) plays whole competitions of the format, which
+   go through Competition → TRF (rounds by `Match::round`, side A white, byes
+   as `U`, starting numbers in the order of `initial_unique_rank`) to `-c`.
+   The log of each, saved and replayed, gives the same tournament.
+
+A competition's matches come only from its format, so the rounds of a file are
+played by **`GivenRounds`** (`plugins::phase_format`, behind `test-util`): a
+generic phase format holding the given rounds (matches as sides of entrants,
+side A first, and byes; by entrant, since ranking ids exist only once the
+phase starts) and an inner format. Each time a round is complete, it asks the
+inner format what it would schedule from exactly that division and keeps the
+answer (`GivenRounds::answers`), then schedules the given round; after them it
+stops, or lets the inner format go on. Everything else of `PhaseFormat` is the
+inner format's. One replay thus compares every round, each on the history the
+file gives, and a difference in one round leaves the rounds after it to be
+compared. It only makes sense with an inner format that derives everything from
+the `DivisionView`, as the Dutch system will (#120) and the Monster DYP does: a
+format keeping state of its own (a knockout's bracket) builds it from answers
+that were thrown away. It is a test plugin, kept out of the catalog, not a way
+to import a tournament: a production plugin would freeze the whole history in
+a phase's configuration and become something saved files depend on. The app's
+TRF import logs the pairings as given instead, by changing the matches of a
+round (#4).
+
+The format compared may be partial: `FirstRound` of the tests pairs round 1
+only, and later rounds it schedules nothing for are skipped, so the Dutch
+system is compared as it grows. Unplayed games (forfeits, requested byes,
+absences) cannot be held by a competition until #65, so the comparisons use
+tournaments without them (bbpPairings' generator takes no rate of 0; the
+largest rate it takes, 2147483647, means never); the interop tests stay on
+`trf::History` and keep them: bbpPairings' own tournaments, written back from
+their history, check without a discrepancy, and the next round of arbitrary
+histories (every result and bye, other points) is paired. bbpPairings refuses
+gaps in the starting numbers, which a test pins. A round paired otherwise
+saves the request (the rounds before it, and who asked for a bye in it, a
+`trf::History` cut as a file for `bbpPairings.exe --dutch <file> -p`) in
+`target/tmp/bbp-mismatches/`, named by tournament and round. A test with the
+binary checks that bbpPairings pairs each request cut from its tournaments as
+it did, byes asked for included, which is what makes such a file reproduce the
+round; `GivenRounds` with `FirstRound` covers the converters but never writes a
+cut, so this check stays, on the history.
+
+The **fast set** runs in every `cargo test`, natively and in wasm, without the
+program: the fixtures of `tests/bbp_pairings/fixtures/` (several sizes, odd
+fields, 3-1-0 scoring), read and played round by round, their round trip TRF →
+Competition → TRF, and the replay of our competitions. Everything calling the
+program needs `BBP_PAIRINGS` and is skipped without it. The **full set** (2500
+tournaments of each direction) is `#[ignore]`d and runs in CI (the manual hook
+`bbp-pairings`, on the release of bbpPairings the workflow pins by checksum).
+The converters live in the tests until the app imports and exports TRF.
 
 ## Dependencies this implies
 

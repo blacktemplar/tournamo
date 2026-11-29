@@ -61,3 +61,7 @@ harness = false
 [[bench]]
 name = "monster_dyp"
 harness = false
+
+[[bench]]
+name = "dutch_matching"
+harness = false

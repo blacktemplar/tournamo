@@ -1852,6 +1852,53 @@ tournaments of each direction) is `#[ignore]`d and runs in CI (the manual hook
 `bbp-pairings`, on the release of bbpPairings the workflow pins by checksum).
 The converters live in the tests until the app imports and exports TRF.
 
+### The matching of the Dutch system
+
+The Dutch rules are a lexicographic order of criteria, which the pairing turns
+into edge weights (#124) of a maximum-weight matching on a general graph
+(`plugins::phase_format::dutch::matching`, #123): vertices are indices, the
+weight of an edge a function, and the module depends on no other type of the
+engine, so that it could move into a crate of its own. **Our own
+implementation**, since no crate fits: `mwmatching` takes `i32` weights only and
+is unmaintained since 2018, `blossom` matches by cardinality only, and
+`integer-blossom` (young, little used) takes a dense matrix of its weight type
+and offers no maximum cardinality. bbpPairings (Apache-2.0) has its own too; we
+took no code from it, only the observation below on updates.
+
+- **The algorithm** is the primal-dual method of Edmonds as Galil presents it
+  (1986), laid out like Joris van Rantwijk's `mwmatching.py`: `O(n³)` on dense
+  graphs, the shape of a Swiss round (everyone may meet everyone not met yet).
+  Galil's stages remove every label after each augmentation, so every free
+  vertex scans all its edges again: about `n³/4` slack computations, 40 s for
+  2000 players. An augmentation here dissolves only the two alternating trees
+  it joins; the others keep their labels, and only what they noted about the
+  dissolved trees' S-vertices (least-slack edges, vertices of T-blossoms
+  reached) is found anew. Early on the trees are small, so this scans 30 to 60
+  times fewer edges. A round of 500 players takes 30 ms natively, one of 2000
+  about 0.6 s, and under a second in wasm (benchmark `dutch_matching`, on
+  weights shaped like a round: closeness of scores above a random tiebreak).
+- **Maximum cardinality first** comes from the weights: every edge weighs
+  `c = ⌊n / 2⌋ · max + 1` more, which outweighs any matching, so the
+  maximum-weight matching has the most pairs. Unlike `mwmatching`'s maximum
+  cardinality mode, whose dual variables may turn negative, the duals then
+  stay within `0..=4 · (max + c)`: **unsigned weights**, generic over a
+  `Weight` trait implemented for the standard unsigned integers, which a wider
+  type (should the criteria need more than 128 bits) implements itself. A
+  weight too large for its type with that headroom panics; #124 picks the type
+  by the size of the field. The duals are doubled, so integers hold them.
+- **Weights in a dense matrix** (`n²` of them, as bbpPairings keeps them; 64 MB
+  of `u128` for 2000 players), read row by row on the hot path, so the weight
+  function is asked once per pair.
+- **Updates, perhaps later.** bbpPairings' Dutch pairing computes the matching
+  many times per round, changing the weights at a few vertices in between, and
+  its matcher updates the previous solution in `O(k · n²)` instead of starting
+  anew. If #124 needs that, the matcher (which already keeps its state in one
+  struct) gains it then.
+- **Tests** compare it with trying every matching on thousands of random small
+  graphs (ties and large weights included), and check on larger ones that the
+  dual variables prove the matching optimal (complementary slackness), natively
+  and in wasm.
+
 ## Dependencies this implies
 
 - `typetag` (with `inventory`, `erased_serde`) and `serde` for trait objects;

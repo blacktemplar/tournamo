@@ -770,3 +770,176 @@ fn the_coin_flip_of_a_double_forfeit_falls_the_same_every_time() {
 
     assert_eq!(played(), played());
 }
+
+/// Reports the open match of each of `results`, a winner's seed and a loser's, as won by the
+/// winner, whichever side either is on.
+fn won(phase: &mut Division, results: &[(u32, u32)]) {
+    for &(winner, loser) in results {
+        let (id, result) = match open_match_of(phase, winner, loser) {
+            (id, Team::A) => (id, MatchResult::AWins),
+            (id, Team::B) => (id, MatchResult::BWins),
+        };
+        phase.report_match_result(id, result);
+    }
+    phase.create_new_matches();
+}
+
+/// The open match between the seeds `a` and `b`, whichever side either is on, and the side of `a`.
+fn open_match_of(phase: &Division, a: u32, b: u32) -> (MatchId, Team) {
+    phase
+        .data()
+        .matches()
+        .values()
+        .filter(|r#match| !r#match.is_finished())
+        .find_map(|r#match| {
+            let seeds = (
+                seed_of(phase, &r#match.team_a()[0]),
+                seed_of(phase, &r#match.team_b()[0]),
+            );
+            match seeds {
+                _ if seeds == (a, b) => Some((r#match.id(), Team::A)),
+                _ if seeds == (b, a) => Some((r#match.id(), Team::B)),
+                _ => None,
+            }
+        })
+        .unwrap()
+}
+
+/// A match of the loser bracket lost by both sides knocks out both, who have lost twice, and
+/// whoever would have met them moves on without a match.
+#[test]
+fn a_double_forfeit_in_the_loser_bracket_knocks_out_both() {
+    let mut phase = bracket(DoubleElimination::new(), 4);
+    won(&mut phase, &[(1, 4), (2, 3)]);
+
+    phase.report_match_result(open_match_of(&phase, 3, 4).0, MatchResult::DoubleForfeit);
+    play_out(&mut phase, favourite);
+
+    assert!(
+        !schedule(&phase).iter().any(|(_, stage, _)| *stage
+            == Losers {
+                round: 2,
+                rounds: 2
+            }),
+        "2 moves on from the final of the loser bracket without a match"
+    );
+    assert_eq!(
+        standings(&phase),
+        [(1, None), (2, Some(4)), (3, Some(2)), (3, Some(2))]
+    );
+}
+
+/// The final of the loser bracket lost by both knocks out both, so the champion of the winner
+/// bracket wins the grand final without a match, which is not played again.
+#[test]
+fn a_final_of_the_loser_bracket_lost_by_both_leaves_the_grand_final_to_the_winner_bracket() {
+    let mut phase = bracket(DoubleElimination::new().with_grand_final_reset(), 4);
+    won(&mut phase, &[(1, 4), (2, 3)]);
+    won(&mut phase, &[(1, 2), (3, 4)]);
+
+    phase.report_match_result(open_match_of(&phase, 2, 3).0, MatchResult::DoubleForfeit);
+    phase.create_new_matches();
+
+    assert!(phase.data().matches().values().all(Match::is_finished));
+    assert!(
+        !schedule(&phase)
+            .iter()
+            .any(|(_, stage, _)| matches!(stage, GrandFinal | GrandFinalReset))
+    );
+    assert_eq!(
+        standings(&phase),
+        [(1, None), (2, Some(3)), (2, Some(3)), (4, Some(2))]
+    );
+}
+
+/// A grand final without a reset lost by both knocks out both in it, so that the further criteria
+/// tell them apart, as after a draw: the champion of the winner bracket lost once fewer.
+#[test]
+fn a_grand_final_without_a_reset_lost_by_both_knocks_out_both() {
+    let mut phase = bracket(DoubleElimination::new(), 4);
+    won(&mut phase, &[(1, 4), (2, 3)]);
+    won(&mut phase, &[(1, 2), (3, 4)]);
+    won(&mut phase, &[(3, 2)]);
+
+    phase.report_match_result(open_match_of(&phase, 1, 3).0, MatchResult::DoubleForfeit);
+    phase.create_new_matches();
+
+    assert_eq!(
+        standings(&phase),
+        [(1, Some(4)), (3, Some(3)), (2, Some(4)), (4, Some(2))]
+    );
+}
+
+/// Of three entrants, the best has a bye in the first round: after a double forfeit of the other
+/// two, the one dropping in later meets the best in the final of the winner bracket, who moves on
+/// without a match, and the other meets the bye of the loser bracket, so the two play each other
+/// in the final of the loser bracket.
+#[test]
+fn a_double_forfeit_among_byes_still_lets_both_play_on() {
+    let mut phase = bracket(DoubleElimination::new(), 3);
+
+    phase.report_match_result(open_match(&phase, 2, 3), MatchResult::DoubleForfeit);
+    play_out(&mut phase, favourite);
+
+    let played: Vec<_> = schedule(&phase)
+        .into_iter()
+        .map(|(round, stage, (a, b))| (round, stage, [a.min(b), a.max(b)]))
+        .collect();
+    assert_eq!(
+        played,
+        [
+            (
+                1,
+                Winners {
+                    round: 1,
+                    rounds: 2
+                },
+                [2, 3]
+            ),
+            (
+                3,
+                Losers {
+                    round: 2,
+                    rounds: 2
+                },
+                [2, 3]
+            ),
+            (4, GrandFinal, [1, 2]),
+        ]
+    );
+    assert_eq!(standings(&phase), [(1, None), (2, Some(4)), (3, Some(3))]);
+}
+
+/// Two who each lost a match of the first round by a double forfeit and go on later meet in the
+/// final of the winner bracket: as if they forfeited it too, one drops into the loser bracket, the
+/// other goes into the grand final, which then knocks out its loser.
+#[test]
+fn those_going_on_later_meeting_in_the_final_of_the_winner_bracket_both_play_on() {
+    let mut phase = bracket(DoubleElimination::new().with_grand_final_reset(), 4);
+
+    for (a, b) in [(1, 4), (2, 3)] {
+        phase.report_match_result(open_match(&phase, a, b), MatchResult::DoubleForfeit);
+    }
+    play_out(&mut phase, favourite);
+
+    let schedule = schedule(&phase);
+    assert!(
+        !schedule
+            .iter()
+            .any(|(_, stage, _)| matches!(stage, Winners { round: 2, .. } | GrandFinalReset)),
+        "{schedule:?}"
+    );
+    let mut played_on: Vec<_> = schedule
+        .iter()
+        .filter(|(round, ..)| *round > 1)
+        .flat_map(|(_, _, (a, b))| [*a, *b])
+        .collect();
+    played_on.sort_unstable();
+    played_on.dedup();
+    assert_eq!(played_on, [1, 2, 3, 4], "everyone plays on");
+    let still_in = standings(&phase)
+        .into_iter()
+        .filter(|(_, out)| out.is_none())
+        .count();
+    assert_eq!(still_in, 1);
+}

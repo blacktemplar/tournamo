@@ -222,6 +222,14 @@ mod tests {
         );
     }
 
+    /// It takes no match lost by both sides, which the latest version does: it never heard of one,
+    /// and its winner bracket would knock out both.
+    #[test]
+    fn it_takes_no_double_forfeit() {
+        assert!(!DoubleEliminationV1::new().accepts_double_forfeits());
+        assert!(DoubleElimination::new().accepts_double_forfeits());
+    }
+
     /// From 17 entrants on, entrants who met in the winner bracket can meet again in round 4 of
     /// the loser bracket, which the latest version puts off.
     #[test]

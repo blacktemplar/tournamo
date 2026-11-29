@@ -668,7 +668,7 @@ mod tests {
         use super::*;
         use crate::{
             entities::{
-                Division, DivisionBuilder, MatchResult,
+                AbsenceKind, ByeKind, Division, DivisionBuilder, MatchResult,
                 details::{Decision, EnteredValue, Part, ResultReason, Sides},
             },
             plugins::{
@@ -676,7 +676,7 @@ mod tests {
                 metrics_calculator::{
                     round_of_elimination::Eliminates,
                     test_utils::{
-                        AnnotatedMatchSpec, ByeSpec, match_id, phase_with_annotated_matches,
+                        AnnotatedMatchSpec, KindedByeSpec, match_id, phase_with_annotated_matches,
                     },
                 },
                 tests::UNORDERABLE,
@@ -726,7 +726,16 @@ mod tests {
             (9, Eliminates::Only(Team::B)),
         ];
 
-        const BYES: [ByeSpec; 5] = [(1, 4), (1, 5), (3, 2), (3, 3), (4, 0)];
+        /// Byes of every kind, so that each counts in any order too.
+        const BYES: [KindedByeSpec; 7] = [
+            (1, 4, ByeKind::Allocated),
+            (1, 5, ByeKind::Allocated),
+            (3, 2, ByeKind::Absence(AbsenceKind::FullPointBye)),
+            (3, 3, ByeKind::Absence(AbsenceKind::HalfPointBye)),
+            (4, 0, ByeKind::Absence(AbsenceKind::ZeroPointBye)),
+            (4, 5, ByeKind::Absence(AbsenceKind::Absent)),
+            (5, 1, ByeKind::Allocated),
+        ];
 
         /// `calculator` with every calculator of a metric it reads, however far back, each
         /// configured with the answers its fields offer.

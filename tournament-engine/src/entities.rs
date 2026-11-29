@@ -1,3 +1,4 @@
+mod absence;
 mod annotated;
 mod bye;
 pub mod columns;
@@ -13,12 +14,14 @@ mod seed;
 mod source;
 pub mod standings;
 
+pub use absence::{Absence, AbsenceKind};
 pub use annotated::Annotated;
-pub use bye::Bye;
+pub use bye::{Bye, ByeKind};
 pub(crate) use competition::entrants_per_qualifier;
 pub use competition::{Competition, Placed};
 #[cfg(feature = "test-util")]
 pub use division::builder::DivisionBuilder;
+pub(crate) use division::forfeit_by;
 pub use division::{Division, DivisionData, DivisionView};
 pub use entrant::Entrant;
 pub use ids::{ByeId, EntrantId, MatchId, PhaseId, RankingId};

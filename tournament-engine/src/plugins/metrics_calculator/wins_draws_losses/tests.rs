@@ -3,7 +3,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    entities::{Division, DivisionBuilder, MatchResult},
+    entities::{AbsenceKind, ByeKind, Division, DivisionBuilder, MatchResult},
     plugins::metrics_calculator::test_utils::{self, MatchSpec, match_id},
 };
 
@@ -29,6 +29,10 @@ const fn wins_draws_losses(wins: u32, draws: u32, losses: u32) -> WinsDrawsLosse
         losses,
         forfeit_losses: 0,
         byes: 0,
+        full_point_byes: 0,
+        half_point_byes: 0,
+        zero_point_byes: 0,
+        absences: 0,
     }
 }
 
@@ -270,4 +274,36 @@ fn fewer_played_matches_are_better() {
         ),
         Comparison::Equal
     );
+}
+
+#[test]
+fn each_kind_of_bye_is_counted_on_its_own() {
+    let mut byes = vec![(1, 0, ByeKind::Allocated), (2, 0, ByeKind::Allocated)];
+    byes.extend(
+        AbsenceKind::ALL
+            .into_iter()
+            .zip(3..)
+            .map(|(kind, round)| (round, 0, ByeKind::Absence(kind))),
+    );
+    let phase = test_utils::phase_with_annotated_matches(
+        DivisionBuilder::new()
+            .add_players(1)
+            .add_metric(WinsDrawsLossesCalculator),
+        vec![],
+        byes,
+    );
+
+    let metric = metric_of(&phase, 0);
+
+    assert_eq!(
+        (
+            metric.byes,
+            metric.full_point_byes,
+            metric.half_point_byes,
+            metric.zero_point_byes,
+            metric.absences
+        ),
+        (2, 1, 1, 1, 1)
+    );
+    assert_eq!(metric.matches_played(), 0);
 }

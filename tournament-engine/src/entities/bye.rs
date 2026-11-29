@@ -2,7 +2,7 @@ use std::num::NonZeroU32;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Annotated, ByeId, RankingId, map::IdAble, type_map::TypeMap};
+use crate::{AbsenceKind, Annotated, ByeId, RankingId, map::IdAble, type_map::TypeMap};
 #[cfg(doc)]
 use crate::{
     Match,
@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// A round of a phase in which a ranking has no match to play, as decided by the
-/// [`PhaseFormat`] that schedules it.
+/// [`PhaseFormat`] that schedules it, or as the operator said, see [`Self::kind`].
 ///
 /// A bye has no result to report. It counts once its ranking [reaches](Self::is_reached) it, as
 /// if it were a match reported as soon as it can be played: then the metrics of its ranking are
@@ -23,6 +23,18 @@ pub struct Bye {
     round: NonZeroU32,
     pub(super) reached: bool,
     annotations: TypeMap,
+    #[serde(default)]
+    kind: ByeKind,
+}
+
+/// Why a ranking has a [`Bye`].
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ByeKind {
+    /// The format left it without a match, e.g. with an odd number of rankings.
+    #[default]
+    Allocated,
+    /// It is [absent](crate::Absence) from the round, of this kind.
+    Absence(AbsenceKind),
 }
 
 impl IdAble for Bye {
@@ -34,6 +46,7 @@ impl IdAble for Bye {
 }
 
 impl Bye {
+    /// A bye the format leaves `ranking` with in `round`.
     pub fn new(ranking: RankingId, round: NonZeroU32) -> Self {
         let id = ByeId::derive(ranking, round);
         Self {
@@ -42,7 +55,21 @@ impl Bye {
             round,
             reached: false,
             annotations: TypeMap::new(),
+            kind: ByeKind::Allocated,
         }
+    }
+
+    /// The bye of `ranking` absent from `round`, of `kind`.
+    pub(crate) fn of_absence(ranking: RankingId, round: NonZeroU32, kind: AbsenceKind) -> Self {
+        Self {
+            kind: ByeKind::Absence(kind),
+            ..Self::new(ranking, round)
+        }
+    }
+
+    /// Why the ranking has this bye.
+    pub fn kind(&self) -> ByeKind {
+        self.kind
     }
 
     pub fn id(&self) -> ByeId {

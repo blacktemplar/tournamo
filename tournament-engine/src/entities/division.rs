@@ -1,4 +1,4 @@
-use std::{any::Any, num::NonZeroU32};
+use std::{any::Any, collections::VecDeque, num::NonZeroU32};
 
 use itertools::Itertools;
 use plugin_factory::schema::DependencyOrderedSet;
@@ -10,11 +10,9 @@ use vec1::Vec1;
 pub(super) mod builder;
 
 use super::seed::Entropy;
-#[cfg(test)]
-use crate::Decision;
 use crate::{
-    Bye, ByeId, EntrantId, Match, MatchId, NewMatch, Part, Ranking, RankingId, Seed, Sides,
-    Standing, Standings, Team,
+    Absence, Bye, ByeId, Decision, EntrantId, Match, MatchId, MatchResult, NewMatch, Part, Ranking,
+    RankingId, ResultReason, Seed, Sides, Standing, Standings, Team,
     map::{IdMap, Map},
     plugins::{
         PhasePlugins,
@@ -35,13 +33,15 @@ pub struct Division {
     number_base: u32,
 }
 
-/// Everything a [`Division`] holds but its plugins: its rankings, matches, byes and seed. Where
-/// the rankings stand depends on how the division ranks them, see [`Division::standings`].
+/// Everything a [`Division`] holds but its plugins: its rankings, matches, byes, absences and
+/// seed. Where the rankings stand depends on how the division ranks them, see
+/// [`Division::standings`].
 #[derive(Debug)]
 pub struct DivisionData {
     rankings: IdMap<Ranking>,
     matches: IdMap<Match>,
     byes: IdMap<Bye>,
+    absences: Vec<Absence>,
     seed: Seed,
 }
 
@@ -58,6 +58,23 @@ impl DivisionData {
     /// The byes of this division, in the order they were scheduled in.
     pub fn byes(&self) -> &IdMap<Bye> {
         &self.byes
+    }
+
+    /// The absences of the rankings of this division, in the order they were marked in; no two of
+    /// a ranking cover the same round.
+    pub fn absences(&self) -> &[Absence] {
+        &self.absences
+    }
+
+    /// The absence of `ranking` from `round`, if it is absent from it.
+    ///
+    /// A [`PhaseFormat`] leaving absent rankings out of the rounds it pairs (see
+    /// [`PhaseFormat::leaves_out_absent`]) schedules no match of a ranking in a round it is absent
+    /// from, nor a bye: the division gives it the bye of its absence.
+    pub fn absence_of(&self, ranking: RankingId, round: NonZeroU32) -> Option<&Absence> {
+        self.absences
+            .iter()
+            .find(|absence| absence.ranking() == ranking && absence.covers(round))
     }
 
     /// The seed of this division: that of its phase.
@@ -93,6 +110,59 @@ impl DivisionData {
     /// Whether any match or bye has been scheduled in this division.
     pub fn has_schedule(&self) -> bool {
         !self.matches.is_empty() || !self.byes.is_empty()
+    }
+
+    /// The rounds in which any match or bye has been scheduled, each once.
+    fn paired_rounds(&self) -> impl Iterator<Item = NonZeroU32> {
+        self.matches
+            .values()
+            .map(Match::round)
+            .chain(self.byes.values().map(Bye::round))
+            .unique()
+    }
+
+    /// Whether any match or bye has been scheduled in `round`.
+    pub(crate) fn is_paired(&self, round: NonZeroU32) -> bool {
+        self.matches
+            .values()
+            .any(|r#match| r#match.round() == round)
+            || self.byes.values().any(|bye| bye.round() == round)
+    }
+
+    /// Whether `ranking` has a match or a bye in `round`.
+    pub(crate) fn has_slot(&self, ranking: RankingId, round: NonZeroU32) -> bool {
+        self.matches
+            .values()
+            .any(|r#match| r#match.round() == round && r#match.rankings().contains(&ranking))
+            || self
+                .byes
+                .values()
+                .any(|bye| bye.round() == round && bye.ranking() == ranking)
+    }
+
+    /// Whether a ranking of `team` of `match` is absent from its round.
+    pub(crate) fn is_absent_from(&self, r#match: &Match, team: Team) -> bool {
+        r#match
+            .rankings_of(team)
+            .iter()
+            .any(|ranking| self.absence_of(*ranking, r#match.round()).is_some())
+    }
+
+    /// How the absences decide `match`, open or not, if a ranking absent from its round plays it:
+    /// lost by forfeit by the absent side, or by both where each has one.
+    pub(crate) fn absences_decide(&self, r#match: &Match) -> Option<Decision> {
+        forfeit_by(Sides::from_fn(|team| self.is_absent_from(r#match, team)))
+    }
+}
+
+/// How a match is lost by forfeit by the sides `absent`: by the absent side, by both where both
+/// are, `None` where neither is.
+pub(crate) fn forfeit_by(absent: Sides<bool>) -> Option<Decision> {
+    match (absent.a, absent.b) {
+        (false, false) => None,
+        (true, true) => Some(Decision::new(MatchResult::DoubleForfeit)),
+        (true, false) => Some(Decision::new(MatchResult::BWins).with_reason(ResultReason::FORFEIT)),
+        (false, true) => Some(Decision::new(MatchResult::AWins).with_reason(ResultReason::FORFEIT)),
     }
 }
 
@@ -215,6 +285,7 @@ impl Division {
                 rankings: IdMap::new(),
                 matches: IdMap::new(),
                 byes: IdMap::new(),
+                absences: Vec::new(),
                 seed,
             },
             plugins,
@@ -302,21 +373,151 @@ impl Division {
     }
 
     /// Adds the matches and byes the format schedules next, numbered after `highest` (see
-    /// [`Self::start`]), and updates the metrics for every new bye its ranking reaches.
+    /// [`Self::start`]), and updates the metrics for every new bye its ranking reaches. A new
+    /// match of a ranking absent from its round is lost by forfeit at once, which schedules again.
     pub(crate) fn schedule(&mut self, highest: &mut u32) {
-        let Schedule { matches, byes } = self.plugins.schedule(&self.data);
+        let scheduled = self.schedule_once(highest);
+        self.forfeit_absent(scheduled, highest);
+    }
+
+    /// Adds the matches and byes the format schedules next, as [`Self::schedule`] does, and the
+    /// byes of the rankings absent from a round it schedules for the first time, and returns the
+    /// ids of the new matches.
+    fn schedule_once(&mut self, highest: &mut u32) -> Vec<MatchId> {
+        let Schedule { matches, mut byes } = self.plugins.schedule(&self.data);
         let reserved = self
             .format()
             .highest_number()
             .map_or(0, |number| number.get().saturating_add(self.number_base));
         let matches = DivisionData::number(matches, self.number_base, reserved, highest);
         self.data.debug_check(&matches, &byes);
+        if !self.data.absences.is_empty() {
+            let rounds = matches
+                .iter()
+                .map(Match::round)
+                .chain(byes.iter().map(Bye::round))
+                .unique()
+                .filter(|round| !self.data.is_paired(*round))
+                .collect_vec();
+            for round in rounds {
+                let paired = |ranking: RankingId| {
+                    matches
+                        .iter()
+                        .any(|m| m.round() == round && m.rankings().contains(&ranking))
+                        || byes
+                            .iter()
+                            .any(|b| b.round() == round && b.ranking() == ranking)
+                };
+                byes.extend(
+                    self.data
+                        .absences
+                        .iter()
+                        .filter(|absence| absence.covers(round) && !paired(absence.ranking()))
+                        .map(|absence| Bye::of_absence(absence.ranking(), round, absence.kind()))
+                        .collect_vec(),
+                );
+            }
+        }
+        let new_match_ids = matches.iter().map(Match::id).collect();
         let new_bye_ids: Vec<_> = byes.iter().map(Bye::id).collect();
         self.data.matches.extend(matches);
         self.data.byes.extend(byes);
         // The format is not asked again afterwards, even though a bye reached may have changed the
         // standings: only a reported result makes it schedule.
         self.reach_byes(new_bye_ids);
+        new_match_ids
+    }
+
+    /// Loses by forfeit each open match of `candidates`, in this order, that a ranking absent from
+    /// its round plays, and each match scheduled after that of which the same holds, in the order
+    /// they are scheduled.
+    fn forfeit_absent(&mut self, candidates: Vec<MatchId>, highest: &mut u32) {
+        if self.data.absences.is_empty() {
+            return;
+        }
+        let mut candidates = VecDeque::from(candidates);
+        while let Some(match_id) = candidates.pop_front() {
+            let r#match = &self.data.matches[&match_id];
+            if r#match.is_finished() {
+                continue;
+            }
+            if let Some(decision) = self.data.absences_decide(r#match) {
+                self.enter(match_id, Part::new().with_decision(decision));
+                candidates.extend(self.schedule_once(highest));
+            }
+        }
+    }
+
+    /// Marks `absence` and gives its ranking the bye of it for every round already paired without
+    /// it, and loses by forfeit every match of the ranking without a result in a round it covers,
+    /// scheduling what follows, numbered after `highest` (see [`Self::start`]). A match of such a
+    /// round lost by forfeit since its other side is absent is corrected in place to a double
+    /// forfeit, the metrics calculated anew by `calculators`, as configured for the phase (see
+    /// [`Self::correct`]).
+    ///
+    /// # Panics
+    /// Panics if the ranking is not one of this division, or with debug assertions if it is
+    /// already absent from a round `absence` covers.
+    pub(crate) fn mark_absent(
+        &mut self,
+        absence: Absence,
+        calculators: DependencyOrderedSet<dyn MetricsCalculator>,
+        highest: &mut u32,
+    ) {
+        let ranking = absence.ranking();
+        assert!(self.data.rankings.contains_key(&ranking));
+        debug_assert!(
+            self.data
+                .absences
+                .iter()
+                .all(|other| other.ranking() != ranking || !other.overlaps(&absence))
+        );
+        self.data.absences.push(absence);
+        let rounds = self
+            .data
+            .paired_rounds()
+            .filter(|round| absence.covers(*round) && !self.data.has_slot(ranking, *round))
+            .collect_vec();
+        let byes = rounds
+            .into_iter()
+            .map(|round| Bye::of_absence(ranking, round, absence.kind()))
+            .collect_vec();
+        let bye_ids = byes.iter().map(Bye::id).collect_vec();
+        self.data.byes.extend(byes);
+        self.reach_byes(bye_ids);
+        let decided: Vec<_> = self
+            .data
+            .matches
+            .values()
+            .filter(|r#match| {
+                r#match.is_finished()
+                    && absence.covers(r#match.round())
+                    && r#match.rankings().contains(&ranking)
+            })
+            .map(|r#match| (r#match.id(), self.data.absences_decide(r#match)))
+            .collect();
+        if !decided.is_empty() {
+            for (match_id, decision) in decided {
+                let decision = decision.expect("the ranking is absent");
+                let r#match = self.data.matches.get_mut(&match_id).unwrap();
+                r#match.contest.enter(Part::new().with_decision(decision));
+                self.tally(match_id);
+            }
+            self.recount(calculators);
+        }
+        let candidates = self
+            .data
+            .matches
+            .values()
+            .filter(|r#match| {
+                !r#match.is_finished()
+                    && absence.covers(r#match.round())
+                    && r#match.rankings().contains(&ranking)
+            })
+            .sorted_by_key(|r#match| r#match.round())
+            .map(Match::id)
+            .collect();
+        self.forfeit_absent(candidates, highest);
     }
 
     /// Marks those of the byes `candidates` (in this order) whose ranking has no open match in an
@@ -386,6 +587,13 @@ impl Division {
     /// # Panics
     /// Panics if the match is finished, or `entered` has no decision.
     pub(crate) fn report(&mut self, match_id: MatchId, entered: Part, highest: &mut u32) {
+        self.enter(match_id, entered);
+        self.schedule(highest);
+    }
+
+    /// Finishes the match `match_id` with what was `entered` for it, as [`Self::report`] does, but
+    /// schedules nothing.
+    fn enter(&mut self, match_id: MatchId, entered: Part) {
         assert!(entered.decision().is_some(), "a report decides its match");
         let r#match = self.data.matches.get_mut(&match_id).unwrap();
         assert!(!r#match.is_finished());
@@ -412,7 +620,6 @@ impl Division {
             .map(Bye::id)
             .collect();
         self.reach_byes(candidates);
-        self.schedule(highest);
     }
 
     /// Corrects the finished match `match_id` in place to what was `entered` for it: its decision,
@@ -555,6 +762,7 @@ impl Serialize for Division {
             ranking_ids_ordered_by_unique_rank: Vec<RankingId>,
             matches: &'a IdMap<Match>,
             byes: &'a IdMap<Bye>,
+            absences: &'a [Absence],
             seed: Seed,
         }
         #[derive(Serialize)]
@@ -603,6 +811,7 @@ impl Serialize for Division {
                     .collect(),
                 matches: &self.data.matches,
                 byes: &self.data.byes,
+                absences: &self.data.absences,
                 seed: self.data.seed,
             },
             number_base: self.number_base,
@@ -628,6 +837,8 @@ impl<'de> Deserialize<'de> for Division {
             _ranking_ids_ordered_by_unique_rank: Vec<RankingId>,
             matches: IdMap<Match>,
             byes: IdMap<Bye>,
+            #[serde(default)]
+            absences: Vec<Absence>,
             seed: Seed,
         }
         #[derive(Deserialize)]
@@ -665,6 +876,7 @@ impl<'de> Deserialize<'de> for Division {
                 rankings,
                 matches: saved.data.matches,
                 byes: saved.data.byes,
+                absences: saved.data.absences,
                 seed: saved.data.seed,
             },
             number_base: saved.number_base,

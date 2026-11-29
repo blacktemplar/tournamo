@@ -87,6 +87,17 @@ later one: a file whose `"format"` changes is migrated, not refused.
   drops in later (from the final of the winner bracket: into the grand final,
   which then has no reset). The points can give a loss played
   and a loss by forfeit points of their own (expert settings, 0 by default).
+- **Absences and byes asked for.** An entrant of a started phase can be
+  marked absent from some of its rounds, or from a round on to the end: their
+  matches of those rounds without a result are lost by forfeit, by both sides
+  where both are absent, and a round paired without them gives them a bye.
+  Where the round is not paired yet, a full-, half- or zero-point bye can be
+  asked for instead; a Monster DYP drawn by points draws without them. A
+  knockout takes an absence only from a round already paired for the entrant.
+  An absence is taken back, or ended earlier, while no later result depends
+  on it. The points give each kind of bye points of their own (expert
+  settings: 1, ½, 0, and 0 for an absence). Older versions cannot open a
+  competition with an absence.
 - **Summaries by level.** The summary of a phase, and the settings of a metric
   told beside its column in the standings, show the settings of the level
   chosen, and those it hides only where they differ from what they offer.

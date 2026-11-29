@@ -63,6 +63,7 @@ fn assert_metrics(
             losses,
             forfeit_losses: 0,
             byes: 0,
+            ..Default::default()
         })
     );
     assert_eq!(ranking.metric::<Points>().map(Points::total), Some(points));

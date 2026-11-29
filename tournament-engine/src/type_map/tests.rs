@@ -171,6 +171,7 @@ fn metric_types_of_the_engine_survive_a_round_trip() {
         losses: 2,
         forfeit_losses: 0,
         byes: 1,
+        ..Default::default()
     });
 
     let map = round_trip(&map);
@@ -187,6 +188,7 @@ fn metric_types_of_the_engine_survive_a_round_trip() {
             losses: 2,
             forfeit_losses: 0,
             byes: 1,
+            ..Default::default()
         })
     );
 }

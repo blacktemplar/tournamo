@@ -144,6 +144,19 @@ pub trait PhaseFormat: Plugin + DynClone {
     fn accepts_double_forfeits(&self) -> bool {
         false
     }
+
+    /// Whether this format never schedules a match or a bye of a ranking in a round it is absent
+    /// from ([`DivisionData::absence_of`]), so that a ranking may be marked absent from rounds
+    /// not paired yet, as for a format pairing round by round. A match scheduled before the
+    /// absence was marked is lost by forfeit instead.
+    ///
+    /// By default not, since a format may have to pair a ranking where it stands, as a knockout
+    /// does: then a ranking can only be marked absent from rounds in which it has a match already.
+    /// A format scheduling every match when the phase starts, before any absence, leaves them out
+    /// too.
+    fn leaves_out_absent(&self) -> bool {
+        false
+    }
 }
 
 dyn_clone::clone_trait_object!(PhaseFormat);

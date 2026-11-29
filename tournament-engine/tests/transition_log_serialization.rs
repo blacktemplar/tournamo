@@ -16,11 +16,12 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tournament_engine::{
-    AddEntrant, AddPhase, Annotated, Competition, CompetitionStateMachine,
+    Absence, AbsenceKind, AddEntrant, AddPhase, Annotated, Competition, CompetitionStateMachine,
     CompetitionStateMachineExt, CorrectMatchResult, Decision, EnteredValue, Entrant, EntrantId,
-    EntryMeta, FieldKey, Match, MatchId, MatchResult, Part, Phase, PhaseId, PhasePluginsBuilder,
-    RemoveEntrant, ReportMatchResult, ResultReason, Score, Seed, SetCompetitionSeed, Sides, Source,
-    SourceOf, StartCompetition, StartPhase, Timestamp, TypeMapValue,
+    EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult, Part, Phase, PhaseId,
+    PhasePluginsBuilder, RemoveEntrant, ReportMatchResult, ResultReason, Score, Seed,
+    SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition, StartPhase, Timestamp,
+    TypeMapValue,
     plugins::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
@@ -415,6 +416,44 @@ fn a_reported_contest_survives_a_round_trip() {
     );
     assert!(contest.parts()[1].decision().is_none());
 
+    assert_current_is(&round_trip(&machine), machine.current());
+    assert_current_is(&binary_round_trip(&machine), machine.current());
+}
+
+/// An absence is saved with its ranking, its rounds and its kind, each kind under its pinned tag.
+#[test]
+fn an_absence_is_saved_under_its_pinned_tags() {
+    let mut machine = played_competition();
+    let phase = &machine.current().phases()[&phase_id()];
+    let r#final = matches_of_round(phase, 2)[0];
+    let ranking = phase.divisions()[0].data().matches()[&r#final].team_a()[0];
+    let final_round = NonZeroU32::new(2).unwrap();
+    let absence = Absence::new(ranking, final_round, Some(final_round), AbsenceKind::Absent);
+    let marked = machine
+        .apply_new(
+            MarkAbsent::new(phase_id(), absence).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+
+    let log = serialized_log(&machine);
+    let entry = log
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["id"] == json!(marked))
+        .unwrap();
+    assert_eq!(
+        entry["kind"]["Apply"],
+        json!({ "MarkAbsent": {
+            "phase_id": phase_id(),
+            "absence": { "ranking": ranking, "from": 2, "until": 2, "kind": "Absent" },
+        } })
+    );
+    assert_eq!(
+        AbsenceKind::ALL.map(|kind| serde_json::to_value(kind).unwrap()),
+        ["FullPointBye", "HalfPointBye", "ZeroPointBye", "Absent"].map(|tag| json!(tag))
+    );
     assert_current_is(&round_trip(&machine), machine.current());
     assert_current_is(&binary_round_trip(&machine), machine.current());
 }

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     entities::{DivisionData, DivisionView, Team},
     plugins::{
-        facts::{MatchAnnotation, NoDraws},
+        facts::{MatchAnnotation, NoAbsenceByes, NoDraws},
         metrics_calculator::{
             round_of_elimination::{Eliminates, LaterElimination, RoundOfEliminationCalculator},
             wins_draws_losses::{FewerLosses, WinsDrawsLossesCalculator},
@@ -110,7 +110,8 @@ fn declare_static(declaration: &mut Declaration) {
     declaration
         .provide(MatchAnnotation::<DoubleEliminationRound>::new())
         .provide(MatchAnnotation::<Eliminates>::new())
-        .provide(NoDraws);
+        .provide(NoDraws)
+        .provide(NoAbsenceByes);
 }
 
 /// The stage of a [`DoubleElimination`] a match belongs to, attached to every match it schedules as

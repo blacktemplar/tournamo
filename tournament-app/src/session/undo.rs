@@ -206,6 +206,9 @@ impl Session {
                 CompetitionTransition::SetCompetitionSeed(_) => {
                     unreachable!("the seed is applied outside the history")
                 }
+                CompetitionTransition::MarkAbsent(_) => {
+                    unreachable!("a session marks no absence")
+                }
             },
             LogEntryKind::Replace { target, with } => match with {
                 CompetitionTransition::AddPhase(added) => {

@@ -374,6 +374,26 @@ impl Phase {
         self.divisions[index].report(match_id, entered, highest);
     }
 
+    /// The division holding the ranking `ranking`, with its index.
+    pub fn division_of_ranking(&self, ranking: &RankingId) -> Option<(usize, &Division)> {
+        self.divisions
+            .iter()
+            .enumerate()
+            .find(|(_, division)| division.data().rankings().contains_key(ranking))
+    }
+
+    /// Marks `absence` in the division of its ranking, see [`Division::mark_absent`].
+    ///
+    /// # Panics
+    /// Panics if no division holds the ranking, or as [`Division::mark_absent`] does.
+    pub(crate) fn mark_absent(&mut self, absence: crate::Absence, highest: &mut u32) {
+        let (index, _) = self
+            .division_of_ranking(&absence.ranking())
+            .expect("a division holds the ranking");
+        let calculators = self.plugins.metrics().clone();
+        self.divisions[index].mark_absent(absence, calculators, highest);
+    }
+
     /// Corrects the finished match `match_id` in place, see [`Division::correct`], its division's
     /// metrics calculated anew by the calculators as configured for the phase.
     ///

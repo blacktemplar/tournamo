@@ -1,11 +1,12 @@
 use std::num::NonZeroU32;
 
-use plugin_factory::{Plugin, config::PluginConfig, register};
+use plugin_factory::{Plugin, compatibility::Declaration, config::PluginConfig, register};
 use serde::{Deserialize, Serialize};
 
 use crate::{
     entities::{DivisionData, DivisionView, Match, details::Part},
     plugins::{
+        facts::NoAbsenceByes,
         metrics_calculator::{
             buchholz::{MoreSonnebornBerger, SonnebornBergerCalculator},
             points::{MorePoints, PointsCalculator},
@@ -18,6 +19,11 @@ use crate::{
 mod circle;
 pub mod random_rounds;
 
+/// Provides [`NoAbsenceByes`], for a format scheduling every round when the phase starts.
+fn provide_no_absence_byes(declaration: &mut Declaration) {
+    declaration.provide(NoAbsenceByes);
+}
+
 use circle::Circle;
 
 /// Everyone plays everyone once. With an odd number of rankings, every ranking has a bye in one of
@@ -28,7 +34,8 @@ use circle::Circle;
 #[plugin(
     id = "tournament_engine::round_robin",
     label = "round robin",
-    description = "everyone plays everyone"
+    description = "everyone plays everyone",
+    declare_static = provide_no_absence_byes
 )]
 pub struct RoundRobin;
 
@@ -76,6 +83,11 @@ impl PhaseFormat for RoundRobin {
     }
 
     fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
+
+    /// Every match is scheduled when the phase starts, before any absence.
+    fn leaves_out_absent(&self) -> bool {
         true
     }
 }

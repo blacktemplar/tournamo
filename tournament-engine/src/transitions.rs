@@ -10,13 +10,14 @@ use undoable_state_machine::{
 
 use crate::{
     SourceOf,
-    entities::{Competition, MatchId, PhaseId},
+    entities::{Absence, Competition, MatchId, PhaseId},
 };
 
 pub mod add_entrant;
 pub mod add_phase;
 pub mod correct_match_result;
 pub mod entry_meta;
+pub mod mark_absent;
 pub mod remove_entrant;
 pub mod report_match_result;
 pub mod set_competition_seed;
@@ -27,6 +28,7 @@ pub use add_entrant::{AddEntrant, AddEntrantError};
 pub use add_phase::{AddPhase, AddPhaseError};
 pub use correct_match_result::{CorrectMatchResult, CorrectMatchResultError};
 pub use entry_meta::{EntryMeta, Timestamp};
+pub use mark_absent::{MarkAbsent, MarkAbsentError};
 pub use remove_entrant::{RemoveEntrant, RemoveEntrantError};
 pub use report_match_result::{ReportMatchResult, ReportMatchResultError};
 pub use set_competition_seed::SetCompetitionSeed;
@@ -59,6 +61,7 @@ pub enum CompetitionTransition {
     ReportMatchResult(ReportMatchResult),
     StartPhase(StartPhase),
     CorrectMatchResult(CorrectMatchResult),
+    MarkAbsent(MarkAbsent),
 }
 
 /// `$body` with `$transition` bound to the transition `$self`, a `CompetitionTransition`, holds,
@@ -74,6 +77,7 @@ macro_rules! with_transition {
             Self::ReportMatchResult($transition) => $body,
             Self::StartPhase($transition) => $body,
             Self::CorrectMatchResult($transition) => $body,
+            Self::MarkAbsent($transition) => $body,
         }
     };
 }
@@ -106,7 +110,8 @@ from_transitions!(
     StartCompetition,
     ReportMatchResult,
     StartPhase,
-    CorrectMatchResult
+    CorrectMatchResult,
+    MarkAbsent
 );
 
 /// The state machine of a competition, driven by transitions that can be persisted, each entry of
@@ -224,6 +229,23 @@ pub enum UnstartPhaseError {
     /// the start otherwise.
     #[error(transparent)]
     Rejected(#[from] StateMachineError),
+}
+
+/// Why an absence could not be taken back or changed.
+#[derive(Debug, Error)]
+pub enum ChangeAbsenceError {
+    /// No [`MarkAbsent`] in effect marked this absence.
+    #[error("the absence is not marked")]
+    NotMarked,
+    /// The absence changed to does not apply in place of the one marked, e.g. since a round it
+    /// covers is played.
+    #[error(transparent)]
+    Refused(TransitionError),
+    /// The change was rejected by the state machine, because a later change in the log depends
+    /// on the absence, e.g. the result of a match scheduled after a match it lost by forfeit. The
+    /// error names the change that would no longer apply.
+    #[error(transparent)]
+    Rejected(StateMachineError),
 }
 
 /// A change to the log that is not made, for [`CompetitionStateMachineExt::conflicts_of`].
@@ -600,6 +622,46 @@ pub trait CompetitionStateMachineExt {
     /// [`UnstartPhaseError::Rejected`], which only undoing it finds out.
     fn started_by(&self, phase_id: PhaseId) -> Result<TransitionId, UnstartPhaseError>;
 
+    /// Takes back `absence` of the phase `phase_id` by undoing the [`MarkAbsent`] in effect that
+    /// marked it, as an action of the session of `history`, and returns the id of the undo entry
+    /// appended for that: the matches it lost by forfeit are open again, and the byes it gave
+    /// are gone.
+    ///
+    /// # Errors
+    /// Returns [`ChangeAbsenceError::NotMarked`] if no [`MarkAbsent`] in effect marked it, and
+    /// [`ChangeAbsenceError::Rejected`] if a later change in the log depends on it. In either case
+    /// neither the log nor `history` changes.
+    fn take_back_absence(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        absence: &Absence,
+        meta: EntryMeta,
+    ) -> Result<TransitionId, ChangeAbsenceError>;
+
+    /// Changes `absence` of the phase `phase_id` to `with` by replacing the [`MarkAbsent`] in
+    /// effect that marked it, as an action of the session of `history`, and returns the id of the
+    /// entry appended for that, e.g. to end it before a later round: what the rounds both cover
+    /// got stays as it is.
+    ///
+    /// # Errors
+    /// Returns [`ChangeAbsenceError::NotMarked`] if no [`MarkAbsent`] in effect marked it,
+    /// [`ChangeAbsenceError::Refused`] if `with` would not apply in its place, and
+    /// [`ChangeAbsenceError::Rejected`] if a later change in the log does not apply after it. In
+    /// either case neither the log nor `history` changes.
+    fn change_absence(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        absence: &Absence,
+        with: Absence,
+        meta: EntryMeta,
+    ) -> Result<TransitionId, ChangeAbsenceError>;
+
+    /// The id of the [`MarkAbsent`] entry in effect that marked `absence` in the phase `phase_id`;
+    /// `None` if there is none.
+    fn marked_by(&self, phase_id: PhaseId, absence: &Absence) -> Option<TransitionId>;
+
     /// The id of the log entry in effect that reported the result of the match `match_id` of the
     /// phase `phase_id`: the latest [`ReportMatchResult`] in effect for it, which
     /// [`Self::undo_match_result`] undoes. `None` if there is none.
@@ -907,6 +969,62 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
                 _ => None,
             })
             .ok_or(UnstartPhaseError::NotStarted)
+    }
+
+    fn take_back_absence(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        absence: &Absence,
+        meta: EntryMeta,
+    ) -> Result<TransitionId, ChangeAbsenceError> {
+        let target = self
+            .marked_by(phase_id, absence)
+            .ok_or(ChangeAbsenceError::NotMarked)?;
+        let id = TransitionId::new();
+        history
+            .apply(self, LogEntry::new(id, LogEntryKind::Undo(target), meta))
+            .map_err(ChangeAbsenceError::Rejected)?;
+        Ok(id)
+    }
+
+    fn change_absence(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        absence: &Absence,
+        with: Absence,
+        meta: EntryMeta,
+    ) -> Result<TransitionId, ChangeAbsenceError> {
+        let target = self
+            .marked_by(phase_id, absence)
+            .ok_or(ChangeAbsenceError::NotMarked)?;
+        let with = CompetitionTransition::from(MarkAbsent::new(phase_id, with));
+        let id = TransitionId::new();
+        history
+            .apply(
+                self,
+                LogEntry::new(id, LogEntryKind::Replace { target, with }, meta),
+            )
+            .map_err(|error| match error {
+                // the state machine names a replacement that does not apply by the replacing entry
+                StateMachineError::Transition(failed, error) if failed == id => {
+                    ChangeAbsenceError::Refused(error)
+                }
+                error => ChangeAbsenceError::Rejected(error),
+            })?;
+        Ok(id)
+    }
+
+    fn marked_by(&self, phase_id: PhaseId, absence: &Absence) -> Option<TransitionId> {
+        self.rev_in_effect_applied().find_map(|(id, transition)| {
+            matches!(
+                transition,
+                CompetitionTransition::MarkAbsent(marked)
+                    if marked.phase_id() == phase_id && marked.absence() == absence
+            )
+            .then_some(id)
+        })
     }
 
     fn reported_by(&self, phase_id: PhaseId, match_id: MatchId) -> Option<TransitionId> {

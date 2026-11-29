@@ -1385,3 +1385,34 @@ fn a_metric_only_needed_is_not_marked() {
         .unwrap();
     assert_eq!(row.item.as_ref().unwrap().mark, None);
 }
+
+/// Where a plugin is described, its fields are told as far as the level shows them, and beyond it
+/// where they differ from what they offer.
+#[test]
+fn the_fields_told_of_are_those_shown_and_those_differing() {
+    let mut form = new_form();
+    let told = |form: &PhaseForm, level| -> Vec<&'static str> {
+        form.told_of(PointsCalculator::ID, level)
+            .iter()
+            .map(|field| field.name)
+            .collect()
+    };
+    assert_eq!(
+        told(&form, Level::Advanced),
+        ["points_for_win", "points_for_draw", "points_for_bye"]
+    );
+
+    form.enter(&path("metrics[1].points_for_forfeit_loss"), "1")
+        .unwrap();
+
+    assert_eq!(
+        told(&form, Level::Advanced),
+        [
+            "points_for_win",
+            "points_for_draw",
+            "points_for_bye",
+            "points_for_forfeit_loss"
+        ]
+    );
+    assert_eq!(told(&form, Level::Expert).len(), 5);
+}

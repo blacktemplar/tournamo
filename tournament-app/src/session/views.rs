@@ -6,8 +6,8 @@ use std::{
 };
 
 use tournament_engine::{
-    Annotated as _, Bye, Division, DivisionData, EntrantId, Match, PhaseId, Ranking, RankingId,
-    Standing, Table, TypeMap,
+    Annotated as _, Bye, Decision, Division, DivisionData, EntrantId, Match, PhaseId, Ranking,
+    RankingId, Standing, Table, TypeMap,
     entities::columns::Rule,
     plugins::{
         match_format::Parts,
@@ -555,6 +555,7 @@ impl Session {
             a: self.team(data, r#match.team_a()),
             b: self.team(data, r#match.team_b()),
             result: r#match.result(),
+            forfeit: r#match.decision().is_some_and(Decision::is_forfeit),
             scores: view::scores(&root, r#match),
             parts_won: view::parts_won(&root, r#match),
             details: !root.fields.is_empty() || !matches!(root.parts, Parts::None),

@@ -1,7 +1,9 @@
+use tournament_engine::Team;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
+use crate::result_form::Forfeit;
 
 #[test]
 fn a_reported_result_comes_with_its_match() {
@@ -16,6 +18,26 @@ fn a_reported_result_comes_with_its_match() {
         reported.row,
         MatchRow {
             result: Some(MatchResult::BWins),
+            ..first
+        }
+    );
+}
+
+/// A match decided by a forfeit says so, to tell it from a match won by play.
+#[test]
+fn a_forfeit_comes_with_its_match_saying_so() {
+    let mut session = Given::new().started();
+    let first = matches(&session).remove(0);
+    let mut form = session.result_form(session.first(), first.id).unwrap();
+    form.set_forfeit(Some(Forfeit::By(Team::B)));
+
+    let reported = session.report_form(&form).unwrap();
+
+    assert_eq!(
+        reported.row,
+        MatchRow {
+            result: Some(MatchResult::AWins),
+            forfeit: true,
             ..first
         }
     );

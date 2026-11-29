@@ -1022,6 +1022,24 @@ impl PhaseForm {
         self.view_at(Level::Expert)
     }
 
+    /// The fields of the plugin `id`, as [`FormView::fields_of`] has them, that an operator of
+    /// `level` is told of where the plugin is described, e.g. beside a column of standings: those
+    /// the form shows at `level`, and those it hides that differ from what is expected of them
+    /// ([`FormField::mark`]).
+    pub fn told_of(&self, id: &str, level: Level) -> Vec<FormField> {
+        let shown = self.view_at(level);
+        let shown = shown.fields_of(id).unwrap_or_default();
+        let all = self.view();
+        all.fields_of(id)
+            .unwrap_or_default()
+            .iter()
+            .filter(|field| {
+                field.mark.is_some() || shown.iter().any(|shown| shown.path == field.path)
+            })
+            .cloned()
+            .collect()
+    }
+
     /// What the form shows now to an operator of `level`: the fields up to it, of the plugins
     /// chosen too. A field of a higher level is hidden, with every field of the plugins answering
     /// it, and stays as it is answered; what is wrong with it is said with the form as a whole.

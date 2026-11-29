@@ -52,12 +52,15 @@ impl Session {
             .undone_reports
             .get(&(phase, id))
             .filter(|undone| undone.template == template);
+        let double_forfeits = division.format().accepts_double_forfeits();
         let format = dyn_clone::clone_box(format);
         let form = match undone {
             Some(undone) => ResultForm::reported(phase, id, format, template, &undone.contest),
             None => ResultForm::new(phase, id, format, template),
         };
-        Ok(form.in_language(self.language))
+        Ok(form
+            .with_double_forfeits(double_forfeits)
+            .in_language(self.language))
     }
 
     /// The [template](ResultForm::template) of the [form](Self::result_form) of the match `id` of
@@ -87,7 +90,8 @@ impl Session {
             dyn_clone::clone_box(format),
             template,
             r#match.contest(),
-        );
+        )
+        .with_double_forfeits(division.format().accepts_double_forfeits());
         Some(form.view())
     }
 
@@ -224,7 +228,8 @@ impl Session {
             dyn_clone::clone_box(format),
             template,
             r#match.contest(),
-        );
+        )
+        .with_double_forfeits(division.format().accepts_double_forfeits());
         Ok(form.in_language(self.language))
     }
 

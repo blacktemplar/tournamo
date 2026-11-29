@@ -4,7 +4,7 @@ use plugin_factory::{Plugin, compatibility::Declaration};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    entities::{Annotated, Bye, DivisionData, Match, MatchResult, RankingId, Team},
+    entities::{Annotated, Bye, DivisionData, Match, RankingId, Team},
     plugins::{
         Phrase,
         facts::MatchAnnotation,
@@ -19,7 +19,9 @@ use crate::{
 /// Who is knocked out of the phase by losing a match, attached to the match as an annotation by
 /// the [`PhaseFormat`](crate::plugins::phase_format::PhaseFormat) that schedules it.
 ///
-/// A match without this annotation knocks out nobody, and neither does a draw.
+/// A match without this annotation knocks out nobody, and neither does a draw. A
+/// [`MatchResult::DoubleForfeit`](crate::MatchResult::DoubleForfeit) is lost by both sides, so it
+/// knocks out both where the loser is out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Eliminates {
     /// The loser is out, whichever side it is.
@@ -113,15 +115,15 @@ impl Calculator for RoundOfEliminationCalculator {
         let Some(eliminates) = r#match.annotation::<Eliminates>() else {
             return vec![];
         };
-        let Some(loser) = r#match.result().and_then(MatchResult::loser) else {
-            return vec![];
+        let result = r#match.result().expect("a reported match is finished");
+        let out = |team| match eliminates {
+            Eliminates::Loser => result.is_lost_by(team),
+            Eliminates::Only(side) => *side == team && result.is_lost_by(team),
         };
-        if matches!(eliminates, Eliminates::Only(team) if *team != loser) {
-            return vec![];
-        }
-        r#match
-            .rankings_of(loser)
-            .iter()
+        [Team::A, Team::B]
+            .into_iter()
+            .filter(|team| out(*team))
+            .flat_map(|team| r#match.rankings_of(team))
             // a ranking knocked out twice is out since the earlier round, whichever result came
             // first
             .filter_map(|r_id| {

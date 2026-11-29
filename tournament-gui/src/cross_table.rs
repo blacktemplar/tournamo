@@ -104,15 +104,19 @@ pub fn CrossTable(division: DivisionRef, heading: Option<String>) -> Element {
 
 /// A match in a cell: how it ended for the row's team, nothing while it has no result. It shows
 /// the result at its highest level, the row's team first, e.g. the games won of a best of, or else
-/// the points of the result, or else `1`, `½`, `0`, and says how it ended, followed by the score
-/// or the points it shows, if any, e.g. "won, 2–1"; a click on a match entered in more detail than
-/// who won opens its details.
+/// `+` and `−` for a forfeit, or else the points of the result, or else `1`, `½`, `0`, and says how
+/// it ended, followed by the score or the points it shows, if any, e.g. "won, 2–1"; a click on a
+/// match entered in more detail than who won opens its details.
 #[component]
 fn Cell(played: CrossMatch) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
-    // tinted by how it ended, a win also bold, which screen readers are told
+    // tinted by how it ended, a win also bold, which screen readers are told; a forfeit as chess
+    // writes it, whatever its points
+    let forfeit = played.row.forfeit;
     let (number, outcome, class) = match played.outcome {
+        Some(Outcome::Win) if forfeit => ("+", "outcome-win-forfeit", "win"),
+        Some(Outcome::Loss) if forfeit => ("\u{2212}", "outcome-loss-forfeit", "loss"),
         Some(Outcome::Win) => ("1", "outcome-win", "win"),
         Some(Outcome::Draw) => ("½", "outcome-draw", "draw"),
         Some(Outcome::Loss) => ("0", "outcome-loss", "loss"),
@@ -139,7 +143,7 @@ fn Cell(played: CrossMatch) -> Element {
             (score, said)
         }
         None => match played.points {
-            Some(points) => {
+            Some(points) if !forfeit => {
                 let said = t!(
                     tr,
                     "outcome-with-points",
@@ -148,7 +152,7 @@ fn Cell(played: CrossMatch) -> Element {
                 );
                 (tr.number(points.get()), said)
             }
-            None => (number.to_owned(), outcome),
+            _ => (number.to_owned(), outcome),
         },
     };
     let row = played.row;

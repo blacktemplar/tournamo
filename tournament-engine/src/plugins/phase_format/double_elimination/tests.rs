@@ -591,3 +591,182 @@ fn the_stage_is_serialized_under_its_explicitly_chosen_tag() {
         }])
     );
 }
+
+/// The open match between the entrants seeded `a` and `b`.
+fn open_match(phase: &Division, a: u32, b: u32) -> MatchId {
+    phase
+        .data()
+        .matches()
+        .values()
+        .find(|r#match| {
+            !r#match.is_finished()
+                && (
+                    seed_of(phase, &r#match.team_a()[0]),
+                    seed_of(phase, &r#match.team_b()[0]),
+                ) == (a, b)
+        })
+        .map(Match::id)
+        .unwrap()
+}
+
+/// The seeds that play a match of the loser bracket, in the order they first do.
+fn in_loser_bracket(phase: &Division) -> Vec<u32> {
+    let mut seeds = Vec::new();
+    for (_, stage, (a, b)) in schedule(phase) {
+        if matches!(stage, Losers { .. }) {
+            for seed in [a, b] {
+                if !seeds.contains(&seed) {
+                    seeds.push(seed);
+                }
+            }
+        }
+    }
+    seeds
+}
+
+/// A match of the winner bracket lost by both sides is a loss for both, who each keep their second
+/// life: a coin flip sends one into the loser bracket as its loser, the other where the loser of
+/// the next match of the winner bracket goes, whose other side moves on without a match.
+#[test]
+fn a_double_forfeit_in_the_winner_bracket_sends_both_into_the_loser_bracket() {
+    let mut phase = bracket(DoubleElimination::new(), 4);
+
+    phase.report_match_result(open_match(&phase, 1, 4), MatchResult::DoubleForfeit);
+    play_out(&mut phase, favourite);
+
+    let schedule = schedule(&phase);
+    let rounds_of = |seed| -> Vec<_> {
+        schedule
+            .iter()
+            .filter(|(_, stage, (a, b))| matches!(stage, Losers { .. }) && [*a, *b].contains(&seed))
+            .map(|(round, ..)| *round)
+            .collect()
+    };
+    let (first, second) = (rounds_of(1), rounds_of(4));
+    assert!(
+        (first.first() == Some(&2)) != (second.first() == Some(&2)),
+        "one of them drops in at once, the other later: {schedule:?}"
+    );
+    assert!(
+        !schedule.iter().any(|(_, stage, _)| *stage
+            == Winners {
+                round: 2,
+                rounds: 2
+            }),
+        "the final of the winner bracket is not played"
+    );
+    assert_eq!(
+        standings(&phase),
+        [(1, None), (2, Some(4)), (4, Some(2)), (3, Some(3))],
+        "1 comes back through the loser bracket and wins the grand final"
+    );
+}
+
+/// In the final of the winner bracket, a coin flip sends one of the two into the loser bracket
+/// and the other into the grand final, which then knocks out its loser, without a reset: both have
+/// lost once.
+#[test]
+fn a_final_of_the_winner_bracket_lost_by_both_leads_to_a_grand_final_without_reset() {
+    let mut phase = bracket(DoubleElimination::new().with_grand_final_reset(), 4);
+    for (a, b) in [(1, 4), (2, 3)] {
+        phase.report_match_result(open_match(&phase, a, b), MatchResult::AWins);
+    }
+    phase.create_new_matches();
+
+    phase.report_match_result(open_match(&phase, 1, 2), MatchResult::DoubleForfeit);
+    play_out(&mut phase, favourite);
+
+    let grand_finals: Vec<_> = phase
+        .data()
+        .matches()
+        .values()
+        .filter(|r#match| {
+            matches!(
+                r#match.annotation::<DoubleEliminationRound>(),
+                Some(GrandFinal | GrandFinalReset)
+            )
+        })
+        .collect();
+    assert_eq!(grand_finals.len(), 1, "no reset");
+    assert_eq!(
+        grand_finals[0].annotation::<Eliminates>(),
+        Some(&Eliminates::Loser)
+    );
+    assert_eq!(in_loser_bracket(&phase).len(), 3);
+    assert_eq!(
+        standings(&phase),
+        [(1, None), (2, Some(4)), (3, Some(3)), (4, Some(2))]
+    );
+}
+
+/// Two who each lost a match of the winner bracket by a double forfeit and meet as the ones going
+/// on later go on as if they forfeited that match too: every one of them plays in the loser
+/// bracket, and the bracket plays out to one champion.
+#[test]
+fn those_going_on_later_from_two_double_forfeits_both_drop_in() {
+    let mut phase = bracket(DoubleElimination::new(), 8);
+
+    for (a, b) in [(1, 8), (4, 5)] {
+        phase.report_match_result(open_match(&phase, a, b), MatchResult::DoubleForfeit);
+    }
+    play_out(&mut phase, favourite);
+
+    let mut dropped = in_loser_bracket(&phase);
+    dropped.retain(|seed| [1, 4, 5, 8].contains(seed));
+    dropped.sort_unstable();
+    assert_eq!(dropped, [1, 4, 5, 8]);
+    let still_in = standings(&phase)
+        .into_iter()
+        .filter(|(_, out)| out.is_none())
+        .count();
+    assert_eq!(still_in, 1);
+}
+
+/// A grand final lost by both sides is not played again: the champion of the loser bracket, who
+/// lost twice now, is out, and the champion of the winner bracket, who lost once, is the only one
+/// left.
+#[test]
+fn a_grand_final_lost_by_both_sides_is_won_by_the_champion_of_the_winner_bracket() {
+    let mut phase = bracket(DoubleElimination::new().with_grand_final_reset(), 4);
+    let grand_final =
+        |r#match: &Match| r#match.annotation::<DoubleEliminationRound>() == Some(&GrandFinal);
+    while let Some(r#match) = phase
+        .data()
+        .matches()
+        .values()
+        .find(|m| !m.is_finished() && !grand_final(m))
+    {
+        let result =
+            if seed_of(&phase, &r#match.team_a()[0]) < seed_of(&phase, &r#match.team_b()[0]) {
+                MatchResult::AWins
+            } else {
+                MatchResult::BWins
+            };
+        phase.report_match_result(r#match.id(), result);
+    }
+
+    phase.report_match_result(open_match(&phase, 1, 2), MatchResult::DoubleForfeit);
+    phase.create_new_matches();
+
+    assert!(phase.data().matches().values().all(Match::is_finished));
+    assert_eq!(
+        standings(&phase),
+        [(1, None), (2, Some(4)), (3, Some(3)), (4, Some(2))]
+    );
+}
+
+/// The coin flip after a double forfeit comes from the seed of the division, so the same results
+/// give the same bracket every time, as replaying the log of a competition does.
+#[test]
+fn the_coin_flip_of_a_double_forfeit_falls_the_same_every_time() {
+    let played = || {
+        let mut phase = bracket(DoubleElimination::new(), 8);
+        for (a, b) in [(1, 8), (3, 6)] {
+            phase.report_match_result(open_match(&phase, a, b), MatchResult::DoubleForfeit);
+        }
+        play_out(&mut phase, favourite);
+        schedule(&phase)
+    };
+
+    assert_eq!(played(), played());
+}

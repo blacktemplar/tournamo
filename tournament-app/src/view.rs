@@ -215,6 +215,8 @@ pub struct MatchRow {
     pub a: Vec<EntrantRow>,
     pub b: Vec<EntrantRow>,
     pub result: Option<MatchResult>,
+    /// Whether the match was decided by a forfeit, of one side or of both, without being played.
+    pub forfeit: bool,
     /// The scores of the match once finished, as entered: its own, or else those of its parts in
     /// order, e.g. the games of a best of; none if it has none. Said in the operator's language by
     /// [`Translator::scores`](crate::i18n::Translator::scores).
@@ -924,7 +926,7 @@ pub(crate) fn parts_won_of(level: &Level, part: &Part) -> Option<Sides<u32>> {
         match result {
             MatchResult::AWins => won.a += 1,
             MatchResult::BWins => won.b += 1,
-            MatchResult::Draw => {}
+            MatchResult::Draw | MatchResult::DoubleForfeit => {}
         }
     }
     decided.then_some(won)

@@ -229,6 +229,8 @@ pub(super) struct Generator<'a, T> {
     /// What a hidden field is compared with where it answers it, e.g. the overrides of the phase
     /// of a template that fit; elsewhere what the field offers.
     pub(super) baseline: Option<&'a Config>,
+    /// Whether a field the level hides is shown where it differs from that, e.g. in a summary.
+    pub(super) differing: bool,
 }
 
 impl<T: Configurable> Generator<'_, T> {
@@ -420,9 +422,11 @@ impl<T: Configurable> Generator<'_, T> {
             .fold(Hidden::default(), Hidden::and)
     }
 
-    /// Whether the enumerated field is shown at the level, or anyway.
+    /// Whether the enumerated field is shown at the level, anyway, or as it differs.
     pub(super) fn shows(&self, node: &FieldNode) -> bool {
-        node.field.level() <= self.level || self.anyway.contains(&node.path)
+        node.field.level() <= self.level
+            || self.anyway.contains(&node.path)
+            || (self.differing && self.differs(node))
     }
 
     /// Whether the enumerated field is answered otherwise than the baseline or else than it

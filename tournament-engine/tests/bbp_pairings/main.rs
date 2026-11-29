@@ -147,8 +147,8 @@ mod with_binary {
 
     use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
     use tournament_engine::{
-        Decision, EntrantId, MatchResult, Sides,
-        trf::{Absence, FORFEIT, Game, NOT_RATED, Outcome, Player, Round, Unpaired, entrant_id},
+        Decision, EntrantId, MatchResult, ResultReason, Sides,
+        trf::{Absence, Game, NOT_RATED, Player, Round, Unpaired, entrant_id},
     };
 
     use super::*;
@@ -536,10 +536,10 @@ mod with_binary {
         }
         let decided = |result, reason| {
             let decision = Decision::new(result);
-            Outcome::Decided(match reason {
+            match reason {
                 Some(reason) => decision.with_reason(reason),
                 None => decision,
-            })
+            }
         };
         let outcomes = [
             decided(MatchResult::AWins, None),
@@ -548,17 +548,14 @@ mod with_binary {
             decided(MatchResult::AWins, Some(NOT_RATED)),
             decided(MatchResult::BWins, Some(NOT_RATED)),
             decided(MatchResult::Draw, Some(NOT_RATED)),
-            decided(MatchResult::AWins, Some(FORFEIT)),
-            decided(MatchResult::BWins, Some(FORFEIT)),
-            Outcome::DoubleForfeit,
+            decided(MatchResult::AWins, Some(ResultReason::FORFEIT)),
+            decided(MatchResult::BWins, Some(ResultReason::FORFEIT)),
+            Decision::new(MatchResult::DoubleForfeit),
         ];
         let order = |id: EntrantId| number_of(players, id);
         for pair in to_pair.chunks(2) {
             let outcome = outcomes[rng.random_range(0..outcomes.len())].clone();
-            let forfeited = match &outcome {
-                Outcome::DoubleForfeit => true,
-                Outcome::Decided(decision) => decision.reason() == Some(&FORFEIT),
-            };
+            let forfeited = outcome.is_forfeit();
             // a game forfeited may have been so before the colours were drawn; then side A is the
             // lower starting number
             let coloured = !forfeited || rng.random_bool(0.5);

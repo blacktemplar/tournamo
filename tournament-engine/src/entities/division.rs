@@ -2,7 +2,7 @@ use std::{any::Any, num::NonZeroU32};
 
 use itertools::Itertools;
 use plugin_factory::schema::DependencyOrderedSet;
-use rand::rngs::StdRng;
+use rand::{RngExt as _, rngs::StdRng};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use vec1::Vec1;
 
@@ -13,8 +13,8 @@ use super::seed::Entropy;
 #[cfg(test)]
 use crate::Decision;
 use crate::{
-    Bye, ByeId, EntrantId, Match, MatchId, NewMatch, Part, Ranking, RankingId, Seed, Standing,
-    Standings,
+    Bye, ByeId, EntrantId, Match, MatchId, NewMatch, Part, Ranking, RankingId, Seed, Sides,
+    Standing, Standings, Team,
     map::{IdMap, Map},
     plugins::{
         PhasePlugins,
@@ -76,6 +76,18 @@ impl DivisionData {
     /// of [`Self::rng`]. Every call with the same round starts the same stream again.
     pub fn rng_of_round(&self, round: NonZeroU32) -> StdRng {
         self.seed.rng(Entropy::PhaseFormatRound(round))
+    }
+
+    /// A coin flip between the two sides of the pairing of `sides` in `round`, e.g. after both
+    /// forfeited it: drawn from the seed of this division, so the same pairing always gives the
+    /// same side.
+    pub(crate) fn coin_flip(&self, sides: Sides<RankingId>, round: NonZeroU32) -> Team {
+        let id = MatchId::derive([&sides.a, &sides.b], round);
+        if self.seed.rng(Entropy::DoubleForfeit(id)).random_bool(0.5) {
+            Team::A
+        } else {
+            Team::B
+        }
     }
 
     /// Whether any match or bye has been scheduled in this division.
@@ -378,11 +390,7 @@ impl Division {
         let r#match = self.data.matches.get_mut(&match_id).unwrap();
         assert!(!r#match.is_finished());
         r#match.contest.enter(entered);
-        let tallies = self
-            .plugins
-            .match_format()
-            .tally(&self.data, &self.data.matches[&match_id]);
-        self.data.matches.get_mut(&match_id).unwrap().tallies = tallies;
+        self.tally(match_id);
         for ranking_id in self.data.matches[&match_id].rankings() {
             let ranking = self.data.rankings.get_mut(ranking_id).unwrap();
             ranking.played_matches.push(match_id);
@@ -427,12 +435,19 @@ impl Division {
         let r#match = self.data.matches.get_mut(&match_id).unwrap();
         assert!(r#match.is_finished());
         r#match.contest.enter(entered);
-        let tallies = self
-            .plugins
-            .match_format()
-            .tally(&self.data, &self.data.matches[&match_id]);
-        self.data.matches.get_mut(&match_id).unwrap().tallies = tallies;
+        self.tally(match_id);
         self.recount(calculators);
+    }
+
+    /// Tallies the finished match `match_id` as its match format does, unless it was not played.
+    fn tally(&mut self, match_id: MatchId) {
+        let r#match = &self.data.matches[&match_id];
+        let tallies = if r#match.was_played() {
+            self.plugins.match_format().tally(&self.data, r#match)
+        } else {
+            TypeMap::new()
+        };
+        self.data.matches.get_mut(&match_id).unwrap().tallies = tallies;
     }
 
     /// Calculates every metric anew by `calculators`: from its default value, as if every finished

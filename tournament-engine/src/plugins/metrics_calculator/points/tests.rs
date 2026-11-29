@@ -3,7 +3,10 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    entities::{Division, DivisionBuilder, MatchResult},
+    entities::{
+        Division, DivisionBuilder, MatchResult,
+        details::{Decision, ResultReason},
+    },
     plugins::metrics_calculator::{
         test_utils::{self, MatchSpec, match_id},
         wins_draws_losses::WinsDrawsLossesCalculator,
@@ -219,6 +222,40 @@ fn the_points_of_a_bye_add_to_those_of_matches() {
     );
     assert_eq!(points_of(&phase, 0), score("3"));
     assert_eq!(points_of(&phase, 1), score("1"));
+}
+
+/// A loss scores as it was lost: played, by a forfeit, or by a forfeit of both sides.
+#[test]
+fn a_loss_scores_by_whether_it_was_played() {
+    let scoring = THREE_ONE.with_points_for_losses(Score::ONE, Score::ZERO);
+    let matches = vec![
+        (1, vec![0], vec![1]),
+        (1, vec![2], vec![3]),
+        (2, vec![0], vec![2]),
+    ];
+    let mut phase = phase_with(4, matches, scoring);
+    let forfeit = Decision::new(MatchResult::BWins).with_reason(ResultReason::FORFEIT);
+
+    phase.report_match_result(match_id(&phase, 1, &[0], &[1]), MatchResult::AWins);
+    phase.report_match_result(match_id(&phase, 1, &[2], &[3]), forfeit);
+    phase.report_match_result(match_id(&phase, 2, &[0], &[2]), MatchResult::DoubleForfeit);
+
+    assert_eq!(points_of(&phase, 0), score("3"), "a win, a double forfeit");
+    assert_eq!(points_of(&phase, 1), score("1"), "a loss played");
+    assert_eq!(points_of(&phase, 2), score("0"), "two losses by forfeit");
+    assert_eq!(points_of(&phase, 3), score("3"), "a win by forfeit");
+}
+
+/// The points of a loss are an expert's, since most competitions give it none.
+#[test]
+fn the_points_of_losses_are_for_experts() {
+    use plugin_factory::schema::{Configurable as _, Level};
+
+    let schema = PointsCalculator::schema();
+    let level = |name| schema.field_named(name).map(|field| field.level());
+
+    assert_eq!(level("points_for_loss"), Some(Level::Expert));
+    assert_eq!(level("points_for_forfeit_loss"), Some(Level::Expert));
 }
 
 #[test]

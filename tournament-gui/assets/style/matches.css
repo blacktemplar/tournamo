@@ -221,6 +221,12 @@
   justify-self: center;
 }
 
+/* any other result of a match decided by its winner alone, e.g. a forfeit: below its buttons */
+.match .other-result {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
 /* a result entered below the pairing, in the columns of the card: a row per part, e.g. per game,
  * each side's value centred below its name, as the buttons of a win are, the number of the part
  * between them; then the buttons, and what they say below them */
@@ -427,6 +433,12 @@
   .match .enter-result {
     grid-column: 2;
     grid-row: 2 / span 2;
+  }
+
+  /* across the card, so that its words do not widen the column of the buttons */
+  .match .other-result {
+    grid-column: 1 / -1;
+    grid-row: 5;
   }
 
   /* below the pairing, across the card: the values of each part side by side, wrapping where they

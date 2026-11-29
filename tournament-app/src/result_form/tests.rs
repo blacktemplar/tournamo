@@ -1055,3 +1055,70 @@ fn a_score_is_read_as_it_is_written() {
         }
     }
 }
+
+/// A forfeit decides the match alone: what was entered stays in the form, but is not reported.
+#[test]
+fn a_forfeit_is_reported_without_what_was_entered() {
+    let (mut session, id) = started(PluginConfig::of::<Scored>());
+    let mut form = session.result_form(session.first(), id).unwrap();
+    score(&mut form, &[], 21, 17);
+
+    form.set_forfeit(Some(Forfeit::By(Team::A)));
+
+    assert_eq!(form.result(), Some(MatchResult::BWins));
+    assert_eq!(form.quick_entry(), None);
+    session.report_form(&form).unwrap();
+    let r#match = the_match(session.competition());
+    assert_eq!(
+        r#match.decision(),
+        Some(&Decision::new(MatchResult::BWins).with_reason(ResultReason::FORFEIT))
+    );
+    assert!(r#match.contest().values().is_empty());
+}
+
+/// Taking a forfeit back reports what was entered again.
+#[test]
+fn a_forfeit_taken_back_leaves_what_was_entered() {
+    let (session, id) = started(PluginConfig::of::<Scored>());
+    let mut form = session.result_form(session.first(), id).unwrap();
+    score(&mut form, &[], 21, 17);
+
+    form.set_forfeit(Some(Forfeit::By(Team::A)));
+    form.set_forfeit(None);
+
+    assert_eq!(form.result(), Some(MatchResult::AWins));
+    assert_eq!(form.view().forfeit, None);
+}
+
+/// Both sides may forfeit where the format takes a match lost by both.
+#[test]
+fn a_forfeit_of_both_sides_is_offered_where_the_format_takes_one() {
+    let (mut session, id) = started(PluginConfig::of::<WinnerOnly>());
+    let mut form = session.result_form(session.first(), id).unwrap();
+    assert_eq!(
+        form.view().forfeits,
+        [Forfeit::By(Team::A), Forfeit::By(Team::B), Forfeit::Both]
+    );
+
+    form.set_forfeit(Some(Forfeit::Both));
+    session.report_form(&form).unwrap();
+
+    assert_eq!(
+        the_match(session.competition()).result(),
+        Some(MatchResult::DoubleForfeit)
+    );
+}
+
+/// The form of a match reported as a forfeit starts out at the forfeit.
+#[test]
+fn a_reported_forfeit_is_edited_as_one() {
+    let (mut session, id) = started(PluginConfig::of::<Scored>());
+    let mut form = session.result_form(session.first(), id).unwrap();
+    form.set_forfeit(Some(Forfeit::By(Team::B)));
+    session.report_form(&form).unwrap();
+
+    let edited = session.edit_form(session.first(), id).unwrap();
+
+    assert_eq!(edited.view().forfeit, Some(Forfeit::By(Team::B)));
+    assert_eq!(edited.result(), Some(MatchResult::AWins));
+}

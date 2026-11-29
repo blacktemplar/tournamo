@@ -944,6 +944,7 @@ impl PhaseForm {
             anyway,
             elsewhere,
             baseline,
+            differing: false,
         }
     }
 
@@ -985,14 +986,14 @@ impl PhaseForm {
         {
             elsewhere.push(Path::ROOT.field(PhasePlugins::TEAMS));
         }
-        self.view_showing(Level::Basic, anyway, &elsewhere)
+        self.view_showing(Level::Basic, anyway, &elsewhere, false)
     }
 
     /// The field of the match format, with the fields of its plugin up to `level`, as the view
     /// at `level` would show it if it showed the field, with what is wrong with it.
     pub fn match_format_field(&self, level: Level) -> Option<FormField> {
         let path = Path::ROOT.field(PhasePlugins::MATCH_FORMAT);
-        self.view_showing(level, std::slice::from_ref(&path), &[])
+        self.view_showing(level, std::slice::from_ref(&path), &[], false)
             .fields
             .into_iter()
             .find(|field| field.path == path)
@@ -1022,6 +1023,13 @@ impl PhaseForm {
         self.view_at(Level::Expert)
     }
 
+    /// What an operator of `level` is told of the phase where it is described rather than edited,
+    /// e.g. in its summary or beside a column of its standings: the fields the form shows at
+    /// `level`, and those it hides that differ from what is expected of them.
+    pub fn view_told(&self, level: Level) -> FormView {
+        self.view_showing(level, &[], &[], true)
+    }
+
     /// What the form shows now to an operator of `level`: the fields up to it, of the plugins
     /// chosen too. A field of a higher level is hidden, with every field of the plugins answering
     /// it, and stays as it is answered; what is wrong with it is said with the form as a whole.
@@ -1031,12 +1039,19 @@ impl PhaseForm {
         if level == Level::Basic {
             return self.view_basic(self.basic_fields());
         }
-        self.view_showing(level, &[], &[])
+        self.view_showing(level, &[], &[], false)
     }
 
     /// What the form shows to an operator of `level`, and the fields of `anyway` whatever their
-    /// level, without those of `elsewhere`.
-    fn view_showing(&self, level: Level, anyway: &[Path], elsewhere: &[Path]) -> FormView {
+    /// level, and if `differing` those hidden that differ from what is expected of them, without
+    /// those of `elsewhere`.
+    fn view_showing(
+        &self,
+        level: Level,
+        anyway: &[Path],
+        elsewhere: &[Path],
+        differing: bool,
+    ) -> FormView {
         let completed = self.completed();
         let issues = completed.build().err().unwrap_or_default();
         let nodes = self.draft.fields();
@@ -1050,7 +1065,10 @@ impl PhaseForm {
             .overrides
             .as_ref()
             .map(|overrides| expected::fitting_all(&self.draft, overrides, &irrelevant));
-        let generator = self.generator(level, anyway, elsewhere, baseline.as_ref());
+        let generator = Generator {
+            differing,
+            ..self.generator(level, anyway, elsewhere, baseline.as_ref())
+        };
         let mut fields = generator.fields(&nodes, None, &completed_nodes, &whole);
         marks::mark(
             &self.draft,

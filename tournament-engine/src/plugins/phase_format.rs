@@ -134,6 +134,16 @@ pub trait PhaseFormat: Plugin + DynClone {
         let _ = phase;
         r#match.result() == corrected.decision().map(Decision::result)
     }
+
+    /// Whether a match may be lost by both sides, as a [`MatchResult::DoubleForfeit`]. A format
+    /// accepting one has to schedule on after it, e.g. with nobody moving on from it.
+    ///
+    /// By default not, since a format may need a winner.
+    ///
+    /// [`MatchResult::DoubleForfeit`]: crate::MatchResult::DoubleForfeit
+    fn accepts_double_forfeits(&self) -> bool {
+        false
+    }
 }
 
 dyn_clone::clone_trait_object!(PhaseFormat);

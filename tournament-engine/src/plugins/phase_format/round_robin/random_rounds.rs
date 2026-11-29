@@ -103,6 +103,10 @@ impl PhaseFormat for RandomRounds {
         }
         schedule
     }
+
+    fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]

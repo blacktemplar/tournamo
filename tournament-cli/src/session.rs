@@ -1161,7 +1161,15 @@ impl Session {
             Some(MatchResult::AWins) => format!("{a} beat {b}"),
             Some(MatchResult::BWins) => format!("{b} beat {a}"),
             Some(MatchResult::Draw) => "draw".to_owned(),
+            Some(MatchResult::DoubleForfeit) => "both forfeited".to_owned(),
             None => "open".to_owned(),
+        };
+        let text = if r#match.decision().is_some_and(|decision| {
+            decision.is_forfeit() && decision.result() != MatchResult::DoubleForfeit
+        }) {
+            format!("{text} by forfeit")
+        } else {
+            text
         };
         let root = division
             .match_format()

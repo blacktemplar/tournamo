@@ -152,6 +152,10 @@ impl Calculator for PointsBalanceCalculator {
         r#match: &Match,
         _: &OldMetrics,
     ) -> Vec<(RankingId, PointsBalance)> {
+        // a forfeit scores nothing, and its tallies are not made up
+        if !r#match.was_played() {
+            return Vec::new();
+        }
         let PointsScored(points) = *r#match
             .tally::<PointsScored>()
             .expect("the match format tallies the points scored");
@@ -225,7 +229,7 @@ mod tests {
     use crate::{
         entities::{
             Division, DivisionBuilder, MatchResult,
-            details::{EnteredValue, FieldKey, Part, Sides},
+            details::{Decision, EnteredValue, FieldKey, Part, ResultReason, Sides},
         },
         plugins::{
             match_format::Scored,
@@ -305,6 +309,22 @@ mod tests {
             metric_of::<PointsDifference>(&phase, 2),
             PointsDifference(16)
         );
+    }
+
+    #[test]
+    fn a_forfeit_scores_nothing() {
+        let matches = vec![(1, vec![0], vec![1]), (2, vec![0], vec![2])];
+        let mut phase = phase(3, matches, Vec::new());
+        report(&mut phase, 1, &[0], &[1], (21, 17));
+
+        let forfeit = Decision::new(MatchResult::BWins).with_reason(ResultReason::FORFEIT);
+        phase.report_match(
+            match_id(&phase, 2, &[0], &[2]),
+            Part::new().with_decision(forfeit),
+        );
+
+        assert_eq!(metric_of::<PointsBalance>(&phase, 0), balance(21, 17));
+        assert_eq!(metric_of::<PointsBalance>(&phase, 2), balance(0, 0));
     }
 
     #[test]

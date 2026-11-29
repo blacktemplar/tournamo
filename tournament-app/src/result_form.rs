@@ -19,6 +19,9 @@
 //! ([`Session::reported_result`](crate::session::Session::reported_result)), and corrected in a
 //! form starting out at that result ([`Session::edit_form`](crate::session::Session::edit_form)).
 //!
+//! A match may also be decided without being played, by a [`Forfeit`] of one side or, where the
+//! format takes one, of both ([`ResultForm::set_forfeit`]): then nothing entered is reported.
+//!
 //! A result chosen by hand overrides the one suggested, which is rare: a screen may offer the
 //! choice only on request, except for a part that only a choice decides
 //! ([`PartView::needs_choice`]) and a form with a result chosen already, e.g. that of a result
@@ -56,8 +59,51 @@ pub struct ResultForm {
     format: Box<dyn MatchFormat>,
     template: Template,
     root: Entry,
+    /// Who forfeited the match, which then is reported as decided by that alone.
+    forfeit: Option<Forfeit>,
+    /// Whether the format of the phase takes a match lost by both sides.
+    double_forfeits: bool,
     /// The language numbers are typed in, see [`Self::in_language`].
     language: Language,
+}
+
+/// Who forfeited a match, which was decided by that without being played, see
+/// [`ResultForm::set_forfeit`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Forfeit {
+    /// This side did not turn up, so the other one won.
+    By(Team),
+    /// Neither side did, so both lost.
+    Both,
+}
+
+impl Forfeit {
+    /// The forfeit `decision` says, if it is one.
+    pub fn of(decision: &Decision) -> Option<Self> {
+        if !decision.is_forfeit() {
+            return None;
+        }
+        Some(match decision.result().winner() {
+            Some(winner) => Self::By(winner.opponent()),
+            None => Self::Both,
+        })
+    }
+
+    /// The result of the match it decided.
+    pub fn result(self) -> MatchResult {
+        match self {
+            Self::By(Team::A) => MatchResult::BWins,
+            Self::By(Team::B) => MatchResult::AWins,
+            Self::Both => MatchResult::DoubleForfeit,
+        }
+    }
+
+    fn decision(self) -> Decision {
+        match self {
+            Self::By(_) => Decision::new(self.result()).with_reason(ResultReason::FORFEIT),
+            Self::Both => Decision::new(MatchResult::DoubleForfeit),
+        }
+    }
 }
 
 /// What was entered for a part.
@@ -161,8 +207,13 @@ pub struct ResultView {
     /// The id of the match format, whose message translates the phrases of the parts, see
     /// [`Translator::plugin_phrase`](crate::i18n::Translator::plugin_phrase).
     pub match_format: &'static str,
-    /// The match itself.
+    /// The match itself: what was entered for it, which a forfeit leaves unreported.
     pub root: PartView,
+    /// Who forfeited the match, if anyone.
+    pub forfeit: Option<Forfeit>,
+    /// The forfeits the match may be decided by, as offered: by side A, by side B, and by both
+    /// where the format takes it.
+    pub forfeits: Vec<Forfeit>,
 }
 
 /// A part of a match in a [`ResultView`].
@@ -334,6 +385,8 @@ impl ResultForm {
             format,
             template,
             root: Entry::default(),
+            forfeit: None,
+            double_forfeits: false,
             language: Language::default(),
         }
     }
@@ -356,15 +409,29 @@ impl ResultForm {
         template: Template,
         contest: &Part,
     ) -> Self {
-        let root = Entry::reported(&*format, &template.root, contest);
+        let forfeit = contest.decision().and_then(Forfeit::of);
+        let root = match forfeit {
+            Some(_) => Entry::default(),
+            None => Entry::reported(&*format, &template.root, contest),
+        };
         Self {
             phase,
             match_id,
             format,
             template,
             root,
+            forfeit,
+            double_forfeits: false,
             language: Language::default(),
         }
+    }
+
+    /// This form offering a [`Forfeit::Both`] if `accepted`, as the format of the phase takes a
+    /// match lost by both sides.
+    #[must_use]
+    pub(crate) fn with_double_forfeits(mut self, accepted: bool) -> Self {
+        self.double_forfeits = accepted;
+        self
     }
 
     /// The match whose result this is.
@@ -527,6 +594,7 @@ impl ResultForm {
             return Err(ScoresRefused::NotWhole);
         };
         self.root = Entry::default();
+        self.forfeit = None;
         for (path, key, score) in entries {
             self.set_value(path.as_slice(), &key, Team::A, score.a);
             self.set_value(&path, &key, Team::B, score.b);
@@ -539,13 +607,13 @@ impl ResultForm {
     /// of one level with a single field and no parts of their own, e.g. the score of each game of a
     /// best of. A match decided by its winner alone takes none, and neither does one of parts of
     /// several levels, e.g. the rubbers of a fixture, nor one with more entered than values, e.g. a
-    /// result chosen by hand, of a result edited.
+    /// result chosen by hand, of a result edited, or a forfeit.
     ///
     /// What the row enters goes into this form as [`enter`](Self::enter) or
     /// [`set_value`](Self::set_value) do; a result is never chosen there, so the form is reported
     /// as it suggests.
     pub fn quick_entry(&self) -> Option<QuickEntry> {
-        if !self.root.has_only_values() {
+        if !self.root.has_only_values() || self.forfeit.is_some() {
             return None;
         }
         let level = &self.template.root;
@@ -613,6 +681,19 @@ impl ResultForm {
         self.root.follow_suggestions();
     }
 
+    /// Decides the match by `forfeit`, without anything entered for it reported, which stays for
+    /// a forfeit taken back with `None`.
+    ///
+    /// # Panics
+    /// Panics if the form does not [offer](ResultView::forfeits) `forfeit`.
+    pub fn set_forfeit(&mut self, forfeit: Option<Forfeit>) {
+        assert!(
+            forfeit != Some(Forfeit::Both) || self.double_forfeits,
+            "a forfeit the form offers"
+        );
+        self.forfeit = forfeit;
+    }
+
     /// Says why the part at `path` was decided, if not in the usual way.
     ///
     /// # Panics
@@ -621,10 +702,13 @@ impl ResultForm {
         self.root.at(&self.template.root, path).reason = reason;
     }
 
-    /// The result of the match, as the [view](Self::view) shows it: `None` while neither chosen
-    /// nor suggested.
+    /// The result of the match: that of its forfeit, or else the one the [view](Self::view) shows,
+    /// `None` while neither chosen nor suggested.
     pub fn result(&self) -> Option<MatchResult> {
-        self.view().root.result
+        match self.forfeit {
+            Some(forfeit) => Some(forfeit.result()),
+            None => self.view().root.result,
+        }
     }
 
     /// Whether anything typed into the form was not taken, see [`Self::enter`].
@@ -645,11 +729,17 @@ impl ResultForm {
     }
 
     pub fn view(&self) -> ResultView {
+        let mut forfeits = vec![Forfeit::By(Team::A), Forfeit::By(Team::B)];
+        if self.double_forfeits {
+            forfeits.push(Forfeit::Both);
+        }
         ResultView {
             match_format: plugin_factory::id_of(&*self.format),
             root: self
                 .part_view(&self.template.root, &self.root, Vec::new())
                 .0,
+            forfeit: self.forfeit,
+            forfeits,
         }
     }
 
@@ -660,10 +750,16 @@ impl ResultForm {
     }
 
     /// The match as entered, with its decision, if it says or suggests one, the parts after the
-    /// last one with anything entered left out: what is reported.
+    /// last one with anything entered left out, or else decided by its forfeit alone: what is
+    /// reported.
     pub(crate) fn report(&self) -> Part {
-        self.part_view(&self.template.root, &self.root, Vec::new())
-            .1
+        match self.forfeit {
+            Some(forfeit) => Part::new().with_decision(forfeit.decision()),
+            None => {
+                self.part_view(&self.template.root, &self.root, Vec::new())
+                    .1
+            }
+        }
     }
 
     /// The view of the part `entry` makes up at `level`, at `path`, with that part.

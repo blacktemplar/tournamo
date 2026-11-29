@@ -129,7 +129,8 @@
   margin-inline-end: auto;
 }
 
-.result-choice {
+.result-choice,
+.forfeit-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

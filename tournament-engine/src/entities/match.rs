@@ -1,6 +1,5 @@
 use std::num::NonZeroU32;
 
-use itertools::Either;
 use serde::{Deserialize, Serialize};
 use vec1::Vec1;
 
@@ -21,29 +20,34 @@ pub enum MatchResult {
     AWins,
     BWins,
     Draw,
+    /// Both sides lost by forfeit, without a match played.
+    DoubleForfeit,
 }
 
 impl MatchResult {
-    /// The team that won, or `None` for a draw.
+    /// The team that won, or `None` for a draw or a double forfeit.
     pub fn winner(self) -> Option<Team> {
         match self {
             MatchResult::AWins => Some(Team::A),
             MatchResult::BWins => Some(Team::B),
-            MatchResult::Draw => None,
+            MatchResult::Draw | MatchResult::DoubleForfeit => None,
         }
     }
 
-    /// The team that lost, or `None` for a draw.
-    pub fn loser(self) -> Option<Team> {
-        self.winner().map(Team::opponent)
+    /// Whether `team` lost.
+    pub fn is_lost_by(self, team: Team) -> bool {
+        self.for_team(team) == ResultOfTeam::Loss
     }
 
     /// What this result is for `team`.
     pub fn for_team(self, team: Team) -> ResultOfTeam {
-        match self.winner() {
-            Some(winner) if winner == team => ResultOfTeam::Win,
-            Some(_) => ResultOfTeam::Loss,
-            None => ResultOfTeam::Draw,
+        match self {
+            MatchResult::Draw => ResultOfTeam::Draw,
+            MatchResult::DoubleForfeit => ResultOfTeam::Loss,
+            MatchResult::AWins | MatchResult::BWins if self.winner() == Some(team) => {
+                ResultOfTeam::Win
+            }
+            MatchResult::AWins | MatchResult::BWins => ResultOfTeam::Loss,
         }
     }
 }
@@ -227,10 +231,11 @@ impl Match {
 
     pub fn non_losing_rankings(&self) -> impl Iterator<Item = &RankingId> {
         // technically no team is losing yet if result is not finished
-        match self.result().and_then(MatchResult::winner) {
-            Some(winner) => Either::Left(self.rankings_of(winner).iter()),
-            None => Either::Right(self.rankings()),
-        }
+        self.rankings()
+            .filter(|ranking| match (self.result(), self.team_of(ranking)) {
+                (Some(result), Some(team)) => !result.is_lost_by(team),
+                _ => true,
+            })
     }
 
     /// The round this match is played in. A ranking plays at most once per round, and its matches
@@ -265,8 +270,16 @@ impl Match {
         self.decision().is_some()
     }
 
-    /// The tally `T` of this match, see [`MatchFormat::tally`]: `None` while it is not finished, or
-    /// if its match format does not tally `T`.
+    /// Whether this match was played: finished, and not decided by a forfeit
+    /// ([`ResultReason::FORFEIT`](crate::ResultReason::FORFEIT) or
+    /// [`MatchResult::DoubleForfeit`]).
+    pub fn was_played(&self) -> bool {
+        self.decision()
+            .is_some_and(|decision| !decision.is_forfeit())
+    }
+
+    /// The tally `T` of this match, see [`MatchFormat::tally`]: `None` while it is not finished, if
+    /// it was not [played](Self::was_played), or if its match format does not tally `T`.
     pub fn tally<T: TypeMapValue>(&self) -> Option<&T> {
         self.tallies.get::<T>()
     }

@@ -226,6 +226,27 @@ fn the_bracket_of_a_double_elimination_shows_where_the_losers_drop() {
     assert!(grand_final[1].pairings[0].only_if_needed);
 }
 
+/// After a double forfeit in the winner bracket, the one going on later drops into the loser
+/// bracket without playing the final of the winner bracket, whose other side moves on as by a bye.
+#[test]
+fn a_side_dropping_in_later_after_a_double_forfeit_shows_as_a_bye() {
+    let mut session = Given::new().format(DoubleElimination::ID).started();
+    let first = numbered(&session, 1);
+
+    session
+        .report(session.first(), first, MatchResult::DoubleForfeit)
+        .unwrap();
+
+    let bracket = session.bracket(session.only()).unwrap();
+    let winners = columns(&bracket.sections[0]);
+    assert_eq!(
+        winners[1].1,
+        [["bye".to_owned(), "winner of #2".to_owned()]]
+    );
+    play_out(&mut session, "");
+    assert!(session.bracket(session.only()).is_some());
+}
+
 /// Of five entrants, three have byes in the first round, whose pairings are left out: the first
 /// column is drawn in the rows of the second, its one match level with the pairing it leads to,
 /// which names who moved on by a bye.

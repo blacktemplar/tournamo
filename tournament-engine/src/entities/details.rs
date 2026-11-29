@@ -37,6 +37,12 @@ impl Decision {
         self.result
     }
 
+    /// Whether the match was decided without being played: by a forfeit
+    /// ([`ResultReason::FORFEIT`]) or a [`MatchResult::DoubleForfeit`].
+    pub fn is_forfeit(&self) -> bool {
+        self.result == MatchResult::DoubleForfeit || self.reason == Some(ResultReason::FORFEIT)
+    }
+
     /// Why the decision was reached, if not in the usual way.
     pub fn reason(&self) -> Option<&ResultReason> {
         self.reason.as_ref()
@@ -56,6 +62,11 @@ impl From<MatchResult> for Decision {
 pub struct ResultReason(Cow<'static, str>);
 
 impl ResultReason {
+    /// The reason of a match decided without being played, since a side did not turn up: a
+    /// walkover. Every match format takes it for a whole match won or lost, without values or
+    /// parts, see [`Template::check`](crate::plugins::match_format::Template::check).
+    pub const FORFEIT: Self = Self::new("forfeit");
+
     pub const fn new(key: &'static str) -> Self {
         Self(Cow::Borrowed(key))
     }

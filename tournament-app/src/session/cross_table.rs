@@ -89,6 +89,7 @@ impl Session {
                 Some(MatchResult::AWins) => [Some(Outcome::Win), Some(Outcome::Loss)],
                 Some(MatchResult::BWins) => [Some(Outcome::Loss), Some(Outcome::Win)],
                 Some(MatchResult::Draw) => [Some(Outcome::Draw); 2],
+                Some(MatchResult::DoubleForfeit) => [Some(Outcome::Loss); 2],
             };
             let score = view::top_score(division, r#match);
             let scores = [score, score.map(|score| Sides::new(score.b, score.a))];
@@ -102,7 +103,8 @@ impl Session {
                     points: points.zip(outcome).map(|(points, outcome)| match outcome {
                         Outcome::Win => points.points_for_win(),
                         Outcome::Draw => points.points_for_draw(),
-                        Outcome::Loss => Score::ZERO,
+                        Outcome::Loss if r#match.was_played() => points.points_for_loss(),
+                        Outcome::Loss => points.points_for_forfeit_loss(),
                     }),
                     score,
                 });

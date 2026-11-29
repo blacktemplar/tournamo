@@ -4,7 +4,7 @@ use plugin_factory::Plugin;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    entities::{Bye, DivisionData, Match, RankingId},
+    entities::{Bye, DivisionData, Match, RankingId, Team},
     plugins::{
         Phrase,
         metrics_calculator::{
@@ -81,12 +81,10 @@ impl Calculator for RoundOfFirstLossCalculator {
         _: &OldMetrics,
     ) -> Vec<(RankingId, RoundOfFirstLoss)> {
         let result = r#match.result().expect("a reported match is finished");
-        let Some(loser) = result.loser() else {
-            return vec![]; // nothing to update
-        };
-        r#match
-            .rankings_of(loser)
-            .iter()
+        [Team::A, Team::B]
+            .into_iter()
+            .filter(|team| result.is_lost_by(*team))
+            .flat_map(|team| r#match.rankings_of(team))
             .map(|r_id| {
                 let old_value = phase_data.rankings()[r_id]
                     .metric::<RoundOfFirstLoss>()

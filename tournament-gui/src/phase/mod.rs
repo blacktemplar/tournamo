@@ -349,7 +349,8 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
         return rsx! {};
     };
     let actions = ctx.actions();
-    let view = form.view();
+    // as far as the level of the settings shows them, or they differ from what they offer
+    let view = form.view_told(*ctx.level.read());
     let columns = summary::columns(&ctx.translator.read(), &view);
     let started = ctx
         .session

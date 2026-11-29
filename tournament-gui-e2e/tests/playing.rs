@@ -835,3 +835,26 @@ async fn undo_and_redo_announce_what_they_did() {
     })
     .await;
 }
+
+/// A match decided by its winner alone takes any other result in a dialog, such as a forfeit,
+/// which the list and the cross table show as one, as chess writes it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_forfeit_is_entered_as_another_result() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+
+        gui.click_labelled("Other result of match 1").await?;
+        gui.choose_forfeit("Alice did not turn up").await?;
+        gui.page.check_accessibility().await?;
+        gui.report_in_dialog().await?;
+
+        gui.expect_results(&["Bob won by forfeit"]).await?;
+        gui.click("Cross table").await?;
+        gui.expect_cross_table_row(1, &["same", "+\nwon by forfeit", "1"])
+            .await?;
+        gui.expect_cross_table_row(2, &["\u{2212}\nlost by forfeit", "same", "0"])
+            .await
+    })
+    .await;
+}

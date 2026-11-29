@@ -5,14 +5,14 @@ use std::num::NonZeroU32;
 
 use tournament_engine::{
     AddEntrant, AddPhase, Competition, CompetitionStateMachine, Division, Entrant, EntrantId,
-    EntryMeta, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult, Sides,
-    StartCompetition,
+    EntryMeta, MatchResult, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId,
+    ReportMatchResult, Sides, StartCompetition,
     plugin_factory::downcast_ref,
     plugins::{
         metrics_calculator::{MorePoints, PointsCalculator, WinsDrawsLossesCalculator},
         phase_format::{GivenRounds, Pairings, PhaseFormat},
     },
-    trf::{Absence, Game, History, Outcome, Player, Round, Scoring, Unpaired},
+    trf::{Absence, Game, History, Player, Round, Scoring, Unpaired},
     uuid::Uuid,
 };
 use vec1::vec1;
@@ -64,10 +64,14 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
         let entrant = |ranking: &RankingId| division.data().rankings()[ranking].entrants()[0];
         let mut reports = Vec::new();
         for game in &round.games {
-            let Some(Outcome::Decided(decision)) = &game.outcome else {
-                assert_eq!(game.outcome, None, "round {number}: a double forfeit (#65)");
+            let Some(decision) = &game.outcome else {
                 continue;
             };
+            assert_ne!(
+                decision.result(),
+                MatchResult::DoubleForfeit,
+                "round {number}: a double forfeit (#65)"
+            );
             assert_eq!(
                 decision.reason(),
                 None,
@@ -206,7 +210,7 @@ pub fn history_of(competition: &Competition) -> History {
                     Game {
                         sides: Sides::new(side(m.team_a()), side(m.team_b())),
                         coloured: true,
-                        outcome: m.decision().cloned().map(Outcome::Decided),
+                        outcome: m.decision().cloned(),
                     }
                 })
                 .collect();

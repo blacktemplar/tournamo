@@ -50,7 +50,8 @@ use crate::{
 /// assert_eq!(
 ///     format!("{:?}", knockout.metrics()),
 ///     "DependencyOrderedSet([WinsDrawsLossesCalculator, PointsCalculator { points_for_win: \
-///      3, points_for_draw: 1, points_for_bye: 0 }])"
+///      3, points_for_draw: 1, points_for_bye: 0, points_for_loss: 0, points_for_forfeit_loss: 0 \
+///      }])"
 /// );
 /// # Ok::<(), tournament_engine::plugin_factory::schema::DependencyOrderedSetError>(())
 /// ```

@@ -16,7 +16,7 @@ use crate::{
         },
         phase_format::{
             PhaseFormat, PhaseSuggestions, Schedule, Stage,
-            bracket::{Bracket, BracketBuilder, Source, phase_round},
+            bracket::{Bracket, BracketBuilder, OnDoubleForfeit, Source, phase_round},
         },
     },
     type_map::{TypeMap, TypeMapValue},
@@ -49,6 +49,13 @@ use crate::{
 ///
 /// Every match is annotated with its [`DoubleEliminationRound`] and every match that can knock an
 /// entrant out with [`Eliminates`]. Draws are not allowed.
+///
+/// A double forfeit is a loss for both sides, each keeping the lives left. Below the final of the
+/// winner bracket, a coin flip sends one of them into the loser bracket as the loser of the match,
+/// the other where the loser of the next one of the winner bracket goes, whose other side moves on
+/// without a match. In the final of the winner bracket, the coin flip sends one into the loser
+/// bracket, the other into the grand final, which then knocks out its loser, without a reset. In
+/// the loser bracket, both are out; in the grand final, whoever loses it is out.
 ///
 /// [`SingleElimination`]: super::single_elimination::SingleElimination
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
@@ -219,6 +226,12 @@ impl PhaseFormat for DoubleElimination {
     fn bracket(&self) -> Option<&Bracket> {
         self.bracket.as_ref()
     }
+
+    /// Both sides of a pairing lost by both move on as byes: whoever they meet moves on without a
+    /// match.
+    fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
 }
 
 /// Puts `dropping`, the losers of round `round` of the winner bracket, counted from 2, into the
@@ -305,6 +318,17 @@ fn bracket(phase_data: &DivisionData, grand_final_reset: bool) -> Bracket {
         );
         bracket.advance_only_if_won_by(grand_final, Team::B);
     }
+    // a double forfeit in the winner bracket knocks out nobody
+    for pairing in winners[..winners.len() - 1].iter().flatten() {
+        bracket.on_double_forfeit(*pairing, OnDoubleForfeit::DropLater);
+    }
+    let decider = TypeMap::new()
+        .with(DoubleEliminationRound::GrandFinal)
+        .with(Eliminates::Loser);
+    bracket.on_double_forfeit(
+        winner_bracket_final[0],
+        OnDoubleForfeit::OnToDecider(decider),
+    );
     bracket.build()
 }
 

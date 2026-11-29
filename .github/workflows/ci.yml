@@ -45,6 +45,33 @@ jobs:
         with:
           extra-args: --all-files --stage manual wasm-test
 
+  # the comparisons with bbpPairings, of the release pinned here (the program and its checksum)
+  bbp-pairings:
+    runs-on: ubuntu-latest
+    env:
+      BBP_VERSION: v6.0.0
+      BBP_SHA256: bffd2d5a4dc9d86eb3d9886339e8ca446d88683f77559f0889ea0d2040e7d827
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: |
+          archive="bbpPairings-$BBP_VERSION-x86_64-pc-linux.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/BieremaBoyzProgramming/bbpPairings/releases/download/$BBP_VERSION/$archive"
+          echo "$BBP_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "BBP_PAIRINGS=$RUNNER_TEMP/bbpPairings-$BBP_VERSION/bbpPairings.exe" >> "$GITHUB_ENV"
+      - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
+        with:
+          extra-args: --all-files --stage manual bbp-pairings
+      # the request of each round paired otherwise, for `bbpPairings.exe --dutch <file> -p`
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: bbp-mismatches
+          path: target/tmp/bbp-mismatches
+
   # the end-to-end tests of the page in headless Chrome, both of which come with the runner image
   web-e2e:
     runs-on: ubuntu-latest

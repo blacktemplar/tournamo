@@ -35,6 +35,8 @@ tournament-engine = { workspace = true, features = ["test-util", "trf"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 criterion.workspace = true
+# a temporary directory for each call of bbpPairings (tests/bbp_pairings)
+tempfile.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 # the log ids and some seeds are random, and in the browser randomness comes from JavaScript, which

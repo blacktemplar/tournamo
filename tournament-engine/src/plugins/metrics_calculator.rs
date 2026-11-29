@@ -715,7 +715,7 @@ mod tests {
         ];
 
         /// The matches of [`SCENARIO`] that knock someone out, by their index: one player twice,
-        /// in a draw nobody, by a double forfeit both.
+        /// in a draw nobody, by a double forfeit one side or both.
         const ELIMINATIONS: [(usize, Eliminates); 7] = [
             (2, Eliminates::Loser),
             (3, Eliminates::Only(Team::B)),
@@ -723,7 +723,7 @@ mod tests {
             (5, Eliminates::Loser),
             (7, Eliminates::Only(Team::A)),
             (8, Eliminates::Loser),
-            (9, Eliminates::DoubleForfeit),
+            (9, Eliminates::Only(Team::B)),
         ];
 
         const BYES: [ByeSpec; 5] = [(1, 4), (1, 5), (3, 2), (3, 3), (4, 0)];

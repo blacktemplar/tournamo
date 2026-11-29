@@ -188,7 +188,9 @@ impl Session {
                 (Some(Seat::Ranking(ranking)), _) => {
                     BracketEntry::Team(self.team(data, &[ranking]))
                 }
-                (Some(Seat::Bye), _) => BracketEntry::Bye,
+                // a side lost before by a double forfeit, who goes on without playing here, which
+                // the other side moves on from as from a bye
+                (Some(Seat::Bye | Seat::Forfeited(_)), _) => BracketEntry::Bye,
                 (None, Some(Advance::WinnerOf(from) | Advance::LoserOf(from)))
                     if only_byes(&from) =>
                 {

@@ -17,8 +17,9 @@ use crate::{
 ///
 /// A pairing is scheduled as a match as soon as both of its sides are taken, without waiting for
 /// the rest of its round. A pairing with a bye on one side is decided without a match, for the
-/// other side, which is scheduled a [`Bye`] if it is a ranking. A pairing lost by both sides
-/// ([`MatchResult::DoubleForfeit`]) moves byes on in place of its winner and its loser.
+/// other side, which is scheduled a [`Bye`] if it is a ranking. What a pairing lost by both sides
+/// ([`MatchResult::DoubleForfeit`]) does is the format's: both out, or both going on, one of them
+/// as a [`Seat::Forfeited`] or into the next pairing.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Bracket {
     pairings: Vec<Pairing>,
@@ -90,6 +91,29 @@ pub enum Seat {
     Ranking(RankingId),
     /// Nobody, so the other side moves on without a match.
     Bye,
+    /// A ranking that lost a pairing before by a double forfeit and goes on as this pairing's
+    /// loser without playing it, e.g. into the loser bracket of a double elimination; the other
+    /// side moves on without a match.
+    Forfeited(RankingId),
+}
+
+/// What a pairing of a [`Bracket`] lost by both sides ([`MatchResult::DoubleForfeit`]) does, as
+/// its format decides when building the bracket.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub(crate) enum OnDoubleForfeit {
+    /// Both are out: byes move on in place of its winner and its loser, so that whoever they meet
+    /// moves on without a match. Nobody moves on from a pairing whose winner and loser only move
+    /// on if one of its sides wins it.
+    #[default]
+    BothOut,
+    /// A coin flip decides: one side moves on as its loser, the other as the loser of the pairing
+    /// its winner moves on to, without playing it ([`Seat::Forfeited`]), e.g. both dropping into
+    /// the loser bracket of a double elimination, one of them later.
+    DropLater,
+    /// A coin flip decides: one side moves on as its loser, the other as its winner, to the
+    /// pairing it moves on to, which then moves nobody on and is annotated with the annotations
+    /// given, e.g. a grand final knocking out its loser rather than played again.
+    OnToDecider(TypeMap),
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -113,6 +137,12 @@ struct Pairing {
     advances_only_if_won_by: Option<Team>,
     /// The number of its match, see [`BracketPairing::number`].
     number: Option<NonZeroU32>,
+    #[serde(default)]
+    on_double_forfeit: OnDoubleForfeit,
+    /// Whether nobody moves on from it, as a double forfeit before it decided, see
+    /// [`OnDoubleForfeit::OnToDecider`].
+    #[serde(default)]
+    decisive: bool,
 }
 
 /// A [`Bracket`] being built: its pairings are added, then [`BracketBuilder::build`] numbers them.
@@ -235,7 +265,7 @@ impl Bracket {
                         continue;
                     };
                     if result == MatchResult::DoubleForfeit {
-                        self.forfeit(id, &mut to_check);
+                        self.forfeit(id, Sides::new(a, b), phase_data, &mut to_check);
                         continue;
                     }
                     result
@@ -255,6 +285,25 @@ impl Bracket {
                     Team::B
                 }
                 (Seat::Bye, Seat::Bye) => Team::A,
+                (Seat::Ranking(a), Seat::Forfeited(_)) => {
+                    let bye =
+                        Bye::new(a, pairing.round).with_annotations(pairing.annotations.clone());
+                    new_byes.push((id, bye));
+                    Team::A
+                }
+                (Seat::Forfeited(_), Seat::Ranking(b)) => {
+                    let bye =
+                        Bye::new(b, pairing.round).with_annotations(pairing.annotations.clone());
+                    new_byes.push((id, bye));
+                    Team::B
+                }
+                (Seat::Bye, Seat::Forfeited(_)) => Team::A,
+                (Seat::Forfeited(_), Seat::Bye) => Team::B,
+                // two lost before by double forfeits meet: as if they forfeited this one too
+                (Seat::Forfeited(a), Seat::Forfeited(b)) => {
+                    self.forfeit(id, Sides::new(a, b), phase_data, &mut to_check);
+                    continue;
+                }
             };
             self.decide(id, winner, &mut to_check);
         }
@@ -273,29 +322,62 @@ impl Bracket {
     /// and pushes those whose seats are both taken now to `to_check`.
     fn decide(&mut self, id: PairingId, winner: Team, to_check: &mut Vec<PairingId>) {
         let pairing = &self.pairings[id.0];
-        if pairing
-            .advances_only_if_won_by
-            .is_some_and(|side| side != winner)
+        if pairing.decisive
+            || pairing
+                .advances_only_if_won_by
+                .is_some_and(|side| side != winner)
         {
             return;
         }
         let seats = pairing
             .seats
             .map(|seat| seat.expect("a decided pairing has both seats"));
-        self.seat(
-            id,
-            [*seats.of(winner), *seats.of(winner.opponent())],
-            to_check,
-        );
+        // a ranking lost before goes on as the loser, now with a ranking's seat
+        let loser = match *seats.of(winner.opponent()) {
+            Seat::Forfeited(ranking) => Seat::Ranking(ranking),
+            seat => seat,
+        };
+        self.seat(id, [*seats.of(winner), loser], to_check);
     }
 
-    /// Moves byes on from `id`, lost by both sides, in place of its winner and its loser, so that
-    /// whoever they meet moves on without a match, and pushes the pairings whose seats are both
-    /// taken now to `to_check`. Nobody moves on from a pairing whose winner and loser only move on
-    /// if one of its sides wins it.
-    fn forfeit(&mut self, id: PairingId, to_check: &mut Vec<PairingId>) {
-        if self.pairings[id.0].advances_only_if_won_by.is_none() {
-            self.seat(id, [Seat::Bye, Seat::Bye], to_check);
+    /// Moves the rankings of `sides` on from `id`, which both lost, as its [`OnDoubleForfeit`]
+    /// says, a coin flip of `phase_data` deciding between them where it takes one, and pushes the
+    /// pairings whose seats are both taken now to `to_check`.
+    fn forfeit(
+        &mut self,
+        id: PairingId,
+        sides: Sides<RankingId>,
+        phase_data: &DivisionData,
+        to_check: &mut Vec<PairingId>,
+    ) {
+        let pairing = &self.pairings[id.0];
+        let rule = pairing.on_double_forfeit.clone();
+        let stays = pairing.decisive || pairing.advances_only_if_won_by.is_some();
+        let (winner_to, round) = (pairing.winner_to, pairing.round);
+        let flipped = || {
+            let on = phase_data.coin_flip(sides, round);
+            (*sides.of(on), *sides.of(on.opponent()))
+        };
+        match rule {
+            OnDoubleForfeit::BothOut => {
+                if !stays {
+                    self.seat(id, [Seat::Bye, Seat::Bye], to_check);
+                }
+            }
+            OnDoubleForfeit::DropLater => {
+                let (later, now) = flipped();
+                self.seat(id, [Seat::Forfeited(later), Seat::Ranking(now)], to_check);
+            }
+            OnDoubleForfeit::OnToDecider(annotations) => {
+                let (on, now) = flipped();
+                let to = winner_to
+                    .expect("a pairing whose winner moves on to its decider")
+                    .pairing;
+                let decider = &mut self.pairings[to.0];
+                decider.decisive = true;
+                decider.annotations = annotations;
+                self.seat(id, [Seat::Ranking(on), Seat::Ranking(now)], to_check);
+            }
         }
     }
 
@@ -362,8 +444,15 @@ impl BracketBuilder {
             loser_to: None,
             advances_only_if_won_by: None,
             number: None,
+            on_double_forfeit: OnDoubleForfeit::BothOut,
+            decisive: false,
         });
         id
+    }
+
+    /// Lets a double forfeit of `pairing` do as `rule` says, rather than knock out both sides.
+    pub(crate) fn on_double_forfeit(&mut self, pairing: PairingId, rule: OnDoubleForfeit) {
+        self.0.pairings[pairing.0].on_double_forfeit = rule;
     }
 
     /// Lets the winner and the loser of `pairing` only move on if `side` wins it.

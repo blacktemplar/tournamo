@@ -664,16 +664,37 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   every consumer of a result answer it (`for_team` is a loss for both).
   A format accepts one only if it says so (`PhaseFormat::accepts_double_forfeits`,
   false by default, since a format may need a winner, as an earlier version of
-  a plugin does that never heard of it). In a bracket, byes move on in place
-  of its winner and its loser, so whoever they would have met moves on without
-  a match; nobody moves on from a grand final lost by both (no reset). A double
-  forfeit knocks out both sides of a match annotated with `Eliminates`, even
-  in a winner bracket (`Eliminates::DoubleForfeit`), so a final lost by both
-  leaves them out in the same round, told apart by the further criteria as
-  after a draw.
-  Rejected: refusing it in a final (both lost, as both drew a match of a round
-  robin); both losers of a winner-bracket match dropping to the loser bracket
-  (it has one seat for them).
+  a plugin does that never heard of it). A double forfeit is a loss for both,
+  each keeping the lives left; in a bracket, what it does is the format's
+  (`OnDoubleForfeit`, set per pairing when building it):
+  - **Both out** (the default, every pairing of a single elimination and the
+    loser bracket): byes move on in place of its winner and its loser, so
+    whoever they would have met moves on without a match; nobody moves on from
+    a grand final lost by both (no reset). As both lose, `Eliminates::Loser`
+    knocks out both, `Eliminates::Only(side)` only that side: the champion of
+    the winner bracket, who lost once, wins a grand final with a reset lost by
+    both; a final lost by both leaves them out in the same round, told apart by
+    the further criteria as after a draw.
+  - **Drop later** (the winner bracket of a double elimination below its
+    final): a coin flip (`DivisionData::coin_flip`, from the seed, so a replay
+    flips the same) sends one into the loser bracket as the loser, the other on
+    as `Seat::Forfeited`, which goes on as the loser of the next pairing without
+    playing it, whose other side moves on with a bye: both keep their second
+    life, the coin deciding who drops in later. Two such seats meeting are a
+    double forfeit of that pairing.
+  - **On to the decider** (the final of the winner bracket): the coin flip sends
+    one into the loser bracket, the other into the grand final, which then
+    knocks out its loser, without a reset (both sides have lost once).
+
+  Nobody loses a pairing without a match: the elimination round and the losses
+  of everyone come from matches. Rejected: knocking out both in the winner
+  bracket (a double elimination always leaves a second chance); the coin
+  winner losing the next pairing without playing it (no match would record the
+  loss, so the ranks could not count it), which a single elimination's
+  match for third place would need after a semifinal lost by both (Dave, who
+  gets it as a bye, ties with the two who did not turn up; left until a
+  pairing can be lost without a match, with withdrawals); refusing a double
+  forfeit in a final (both lost, as both drew a match of a round robin).
 - **The engine trusts what is reported.** 25–21 in a game to 21, or values
   disagreeing with the decision, are accepted: the referee is the authority,
   and rules vary from tournament to tournament. The engine refuses only what it

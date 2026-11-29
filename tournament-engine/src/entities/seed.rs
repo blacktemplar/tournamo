@@ -4,6 +4,8 @@ use rand::rngs::StdRng;
 use rand_seeder::Seeder;
 use serde::{Deserialize, Serialize};
 
+use super::MatchId;
+
 /// The source of all randomness of a competition, or of one of its phases.
 ///
 /// Every random stream is derived from a seed and some entropy, so replaying the same transitions
@@ -42,4 +44,8 @@ pub(crate) enum Entropy {
     ///
     /// [`DivisionData::rng_of_round`]: crate::DivisionData::rng_of_round
     PhaseFormatRound(NonZeroU32),
+    /// The coin flip after a double forfeit of a match, see [`DivisionData::coin_flip`].
+    ///
+    /// [`DivisionData::coin_flip`]: crate::DivisionData::coin_flip
+    DoubleForfeit(MatchId),
 }

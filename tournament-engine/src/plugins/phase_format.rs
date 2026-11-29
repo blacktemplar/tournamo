@@ -197,6 +197,7 @@ impl From<Vec<NewMatch>> for Schedule {
 
 mod bracket;
 pub mod double_elimination;
+pub mod dutch;
 #[cfg(feature = "test-util")]
 pub mod given_rounds;
 pub mod monster_dyp;

@@ -2,7 +2,7 @@
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::{Decision, MatchResult, Score, Sides};
+use crate::{Decision, MatchResult, ResultReason, Score, Sides};
 
 /// Tournaments bbpPairings generated (`bbpPairings.exe --dutch -g [config] -o <file> -s <seed>`):
 /// 60 players and 5 rounds by default (seed 7); 9 players and 5 rounds with forfeits, retirements
@@ -389,7 +389,7 @@ fn results_are_read_into_decisions_for_white() {
     assert_eq!(
         game(1).outcome,
         Some(Outcome::Decided(
-            Decision::new(MatchResult::AWins).with_reason(FORFEIT)
+            Decision::new(MatchResult::AWins).with_reason(ResultReason::FORFEIT)
         ))
     );
     assert_eq!(
@@ -709,7 +709,7 @@ fn a_history_that_trf_cannot_hold_is_not_written() {
         .player(2, &["1 b 0"])
         .history();
     let game = &mut history.rounds[0].games[0];
-    let forfeited_draw = Decision::new(MatchResult::Draw).with_reason(FORFEIT);
+    let forfeited_draw = Decision::new(MatchResult::Draw).with_reason(ResultReason::FORFEIT);
     game.outcome = Some(Outcome::Decided(forfeited_draw.clone()));
     assert_eq!(
         history.to_trf(),

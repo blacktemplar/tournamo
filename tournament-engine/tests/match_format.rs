@@ -1,8 +1,10 @@
 //! The match format of a phase: what a report has to fit, and what it tallies.
 
 use tournament_engine::{
-    CompetitionStateMachine, Decision, EnteredValue, EntryMeta, FieldKey, MatchResult, Part,
-    ReportMatchResult, ResultReason, Score, Sides,
+    CompetitionStateMachine, CompetitionTransition, Decision, EnteredValue, EntryMeta, FieldKey,
+    MatchResult, Part, ReportMatchResult, ResultReason, Score, Sides,
+    plugins::match_format::Misfit, transitions::ReportMatchResultError,
+    undoable_state_machine::Transition,
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -86,4 +88,57 @@ fn a_decided_match_holds_the_tallies_of_its_rules() {
         .unwrap();
 
     assert_eq!(tally(&machine), Some(GamesWon(Sides::new(1, 2))));
+}
+
+/// Every match format takes a forfeit for the whole match, won or lost, without anything entered;
+/// the match counts as not played, so nothing is tallied.
+#[test]
+fn a_forfeit_is_a_match_won_or_lost_without_values() {
+    let (mut machine, open) = games::competition_entering_games();
+    let forfeit = |result| {
+        ReportMatchResult::new(
+            games::phase_id(),
+            open,
+            Decision::new(result).with_reason(ResultReason::FORFEIT),
+        )
+    };
+    let game = || Part::new().with_value(FieldKey::new("points"), games::count(21, 3));
+    let forfeited_game = Part::new()
+        .with_decision(Decision::new(MatchResult::AWins).with_reason(ResultReason::FORFEIT));
+
+    let misfits = [
+        (forfeit(MatchResult::Draw), Misfit::ForfeitedDraw),
+        (
+            forfeit(MatchResult::AWins).with_value(FieldKey::new("games"), games::count(2, 0)),
+            Misfit::ValuesOfForfeit,
+        ),
+        (
+            forfeit(MatchResult::AWins).with_part(game()),
+            Misfit::ValuesOfForfeit,
+        ),
+        (
+            ReportMatchResult::new(games::phase_id(), open, MatchResult::AWins)
+                .with_part(forfeited_game),
+            Misfit::UnknownReason(ResultReason::FORFEIT),
+        ),
+    ];
+    for (report, misfit) in misfits {
+        let error = CompetitionTransition::from(report)
+            .check_applicable(machine.current())
+            .unwrap_err();
+        assert!(matches!(
+            error.downcast_ref::<ReportMatchResultError>(),
+            Some(ReportMatchResultError::Misfit(refused)) if *refused == misfit
+        ));
+    }
+
+    machine
+        .apply_new(forfeit(MatchResult::BWins).into(), EntryMeta::default())
+        .unwrap();
+    let r#match = &machine.current().phases()[&games::phase_id()].divisions()[0]
+        .data()
+        .matches()[&open];
+    assert!(r#match.is_finished());
+    assert!(!r#match.was_played());
+    assert_eq!(r#match.tally::<GamesWon>(), None);
 }

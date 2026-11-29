@@ -265,8 +265,15 @@ impl Match {
         self.decision().is_some()
     }
 
-    /// The tally `T` of this match, see [`MatchFormat::tally`]: `None` while it is not finished, or
-    /// if its match format does not tally `T`.
+    /// Whether this match was played: finished, and not decided by a forfeit
+    /// ([`ResultReason::FORFEIT`](crate::ResultReason::FORFEIT)).
+    pub fn was_played(&self) -> bool {
+        self.decision()
+            .is_some_and(|decision| decision.reason() != Some(&crate::ResultReason::FORFEIT))
+    }
+
+    /// The tally `T` of this match, see [`MatchFormat::tally`]: `None` while it is not finished, if
+    /// it was not [played](Self::was_played), or if its match format does not tally `T`.
     pub fn tally<T: TypeMapValue>(&self) -> Option<&T> {
         self.tallies.get::<T>()
     }

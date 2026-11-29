@@ -643,6 +643,18 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   change a saved winner. A part without a winner of its own (a relay leg, an
   unfinished set) has none. `ResultReason` names a decision not reached by
   play (walkover, retired, overtime).
+- **A forfeit is a match not played**: `ResultReason::FORFEIT`, the engine's
+  one reason meaning so, decides a whole match won or lost without values or
+  parts (`Template::check`), whatever the match format; a match format need
+  not declare it, and a forfeited draw or game is refused. `Match::was_played`
+  is false for it, which formats pairing by what was played read (a Swiss
+  system: no colour, the two may meet again). Nothing is made up for it: a
+  forfeit is not tallied, so the balances leave it out, while it counts as a
+  match won or lost wherever matches are counted (`WinsDrawsLosses`,
+  `PointsPerMatch`).
+  Rejected: each match format declaring which of its reasons mean not played
+  (every consumer would need the template to know); a forfeit's score as a
+  setting of the match format (a made-up score distorts the balances).
 - **The engine trusts what is reported.** 25–21 in a game to 21, or values
   disagreeing with the decision, are accepted: the referee is the authority,
   and rules vary from tournament to tournament. The engine refuses only what it
@@ -1696,7 +1708,7 @@ and its meaning change apart:
   which a misaligned file has, naming its line and column.
 - `trf::History` is what was played, in the engine's types: players with
   their starting numbers, each round's games (`Sides` of `EntrantId`s, side A
-  white; a `Decision` for side A, `FORFEIT` and `NOT_RATED` its reasons, or a
+  white; a `Decision` for side A, `ResultReason::FORFEIT` and `trf::NOT_RATED` its reasons, or a
   double forfeit) and its unpaired players with why (`Absence`), and the
   points of each kind of result (`Scoring`, read as bbpPairings reads `BB?`
   and `162` lines). It is not a `Competition`: no phase format schedules the

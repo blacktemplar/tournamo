@@ -56,6 +56,11 @@ impl From<MatchResult> for Decision {
 pub struct ResultReason(Cow<'static, str>);
 
 impl ResultReason {
+    /// The reason of a match decided without being played, since a side did not turn up: a
+    /// walkover. Every match format takes it for a whole match won or lost, without values or
+    /// parts, see [`Template::check`](crate::plugins::match_format::Template::check).
+    pub const FORFEIT: Self = Self::new("forfeit");
+
     pub const fn new(key: &'static str) -> Self {
         Self(Cow::Borrowed(key))
     }

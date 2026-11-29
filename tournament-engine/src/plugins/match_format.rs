@@ -40,7 +40,8 @@ pub trait MatchFormat: Plugin + DynClone {
     /// [`MatchTally`](crate::plugins::facts::MatchTally) the match format provides.
     ///
     /// The contest fits the [`template`](Self::template), but is not checked against the rules of
-    /// any sport: a tally takes what was entered, as it was entered.
+    /// any sport: a tally takes what was entered, as it was entered. A match not
+    /// [played](Match::was_played) is not tallied.
     fn tally(&self, phase_data: &DivisionData, r#match: &Match) -> TypeMap;
 
     /// The result the values and parts of `part`, at `level` of the template, suggest, for a
@@ -55,6 +56,29 @@ dyn_clone::clone_trait_object!(MatchFormat);
 #[derive(Debug, Clone, PartialEq)]
 pub struct Template {
     pub root: Level,
+}
+
+impl Template {
+    /// Checks that what was entered for a match, `contest`, fits this template: a forfeit
+    /// ([`ResultReason::FORFEIT`]) as a match won or lost without values or parts, anything else
+    /// as the [root](Level::check) takes it.
+    ///
+    /// # Errors
+    /// Returns what does not fit first.
+    pub fn check(&self, contest: &Part) -> Result<(), Misfit> {
+        match contest.decision() {
+            Some(decision) if decision.reason() == Some(&ResultReason::FORFEIT) => {
+                if decision.result() == MatchResult::Draw {
+                    Err(Misfit::ForfeitedDraw)
+                } else if !contest.values().is_empty() || !contest.parts().is_empty() {
+                    Err(Misfit::ValuesOfForfeit)
+                } else {
+                    Ok(())
+                }
+            }
+            _ => self.root.check(contest),
+        }
+    }
 }
 
 /// What a part of a match at one level looks like: a match, a game, a set, a rubber, a leg.
@@ -139,6 +163,10 @@ pub enum Misfit {
     UnknownReason(ResultReason),
     #[error("there are more parts than are played")]
     TooManyParts,
+    #[error("a forfeit is a match won or lost")]
+    ForfeitedDraw,
+    #[error("a forfeit has no values or parts")]
+    ValuesOfForfeit,
 }
 
 /// The parts a part is played in.

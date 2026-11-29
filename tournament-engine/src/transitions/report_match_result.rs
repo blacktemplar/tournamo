@@ -93,7 +93,6 @@ impl ReportMatchResult {
         division
             .match_format()
             .template(division.data(), r#match)
-            .root
             .check(&self.contest)?;
         Ok(())
     }

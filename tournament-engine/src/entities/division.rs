@@ -378,11 +378,7 @@ impl Division {
         let r#match = self.data.matches.get_mut(&match_id).unwrap();
         assert!(!r#match.is_finished());
         r#match.contest.enter(entered);
-        let tallies = self
-            .plugins
-            .match_format()
-            .tally(&self.data, &self.data.matches[&match_id]);
-        self.data.matches.get_mut(&match_id).unwrap().tallies = tallies;
+        self.tally(match_id);
         for ranking_id in self.data.matches[&match_id].rankings() {
             let ranking = self.data.rankings.get_mut(ranking_id).unwrap();
             ranking.played_matches.push(match_id);
@@ -427,12 +423,19 @@ impl Division {
         let r#match = self.data.matches.get_mut(&match_id).unwrap();
         assert!(r#match.is_finished());
         r#match.contest.enter(entered);
-        let tallies = self
-            .plugins
-            .match_format()
-            .tally(&self.data, &self.data.matches[&match_id]);
-        self.data.matches.get_mut(&match_id).unwrap().tallies = tallies;
+        self.tally(match_id);
         self.recount(calculators);
+    }
+
+    /// Tallies the finished match `match_id` as its match format does, unless it was not played.
+    fn tally(&mut self, match_id: MatchId) {
+        let r#match = &self.data.matches[&match_id];
+        let tallies = if r#match.was_played() {
+            self.plugins.match_format().tally(&self.data, r#match)
+        } else {
+            TypeMap::new()
+        };
+        self.data.matches.get_mut(&match_id).unwrap().tallies = tallies;
     }
 
     /// Calculates every metric anew by `calculators`: from its default value, as if every finished

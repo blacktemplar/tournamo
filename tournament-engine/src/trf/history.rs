@@ -8,8 +8,6 @@ use uuid::{Uuid, uuid};
 use super::file::{Colour, Line, PointKind, ResultCode, RoundsCode, TrfFile, TrfPlayer, TrfRound};
 use crate::{Decision, EntrantId, MatchResult, ResultOfTeam, ResultReason, Score, Sides, Team};
 
-/// The reason of the [`Decision`] of a game lost by forfeit (`+` and `-`).
-pub const FORFEIT: ResultReason = ResultReason::new("forfeit");
 /// The reason of the [`Decision`] of a game played but not rated (`W`, `D` and `L`).
 pub const NOT_RATED: ResultReason = ResultReason::new("not_rated");
 
@@ -67,8 +65,8 @@ pub struct Game {
 /// How a game ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
-    /// A result for side A: won or lost when played (no reason), by forfeit ([`FORFEIT`]), or in a
-    /// game not rated ([`NOT_RATED`]).
+    /// A result for side A: won or lost when played (no reason), by forfeit
+    /// ([`ResultReason::FORFEIT`]), or in a game not rated ([`NOT_RATED`]).
     Decided(Decision),
     /// Both players lost by forfeit.
     DoubleForfeit,
@@ -472,8 +470,8 @@ impl History {
     /// # Errors
     /// If a starting number is 0 or given twice, a game or unpaired player is no player, a player
     /// is paired twice in a round, an outcome has no code in TRF (a draw by forfeit, or a reason
-    /// other than [`FORFEIT`] and [`NOT_RATED`]), or the players of the file and the history
-    /// differ. Then `file` is left as it was.
+    /// other than [`ResultReason::FORFEIT`] and [`NOT_RATED`]), or the players of the file and the
+    /// history differ. Then `file` is left as it was.
     pub fn write_into(&self, file: &mut TrfFile) -> Result<(), MappingError> {
         let mut entries = self.entries()?;
         for player in file.players() {
@@ -527,7 +525,9 @@ impl History {
                             match decision.result().for_team(team) {
                                 ResultOfTeam::Win => scoring.win,
                                 ResultOfTeam::Draw => scoring.draw,
-                                ResultOfTeam::Loss if decision.reason() == Some(&FORFEIT) => {
+                                ResultOfTeam::Loss
+                                    if decision.reason() == Some(&ResultReason::FORFEIT) =>
+                                {
                                     scoring.forfeit_loss
                                 }
                                 ResultOfTeam::Loss => scoring.loss,
@@ -670,8 +670,8 @@ fn outcome(a: Option<ResultCode>, b: Option<ResultCode>) -> Option<Option<Outcom
         (UnratedWin, UnratedLoss) => decided(MatchResult::AWins, Some(NOT_RATED)),
         (UnratedLoss, UnratedWin) => decided(MatchResult::BWins, Some(NOT_RATED)),
         (UnratedDraw, UnratedDraw) => decided(MatchResult::Draw, Some(NOT_RATED)),
-        (ForfeitWin, ForfeitLoss) => decided(MatchResult::AWins, Some(FORFEIT)),
-        (ForfeitLoss, ForfeitWin) => decided(MatchResult::BWins, Some(FORFEIT)),
+        (ForfeitWin, ForfeitLoss) => decided(MatchResult::AWins, Some(ResultReason::FORFEIT)),
+        (ForfeitLoss, ForfeitWin) => decided(MatchResult::BWins, Some(ResultReason::FORFEIT)),
         (ForfeitLoss, ForfeitLoss) => Some(Some(Outcome::DoubleForfeit)),
         _ => None,
     }
@@ -692,7 +692,9 @@ fn codes(outcome: Option<&Outcome>) -> Result<Sides<Option<ResultCode>>, &Decisi
     let [win, draw, loss] = match decision.reason() {
         None => [Win, Draw, Loss],
         Some(reason) if *reason == NOT_RATED => [UnratedWin, UnratedDraw, UnratedLoss],
-        Some(reason) if *reason == FORFEIT && decision.result() != MatchResult::Draw => {
+        Some(reason)
+            if *reason == ResultReason::FORFEIT && decision.result() != MatchResult::Draw =>
+        {
             [ForfeitWin, Draw, ForfeitLoss]
         }
         Some(_) => return Err(decision),

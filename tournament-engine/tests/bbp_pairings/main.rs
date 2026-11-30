@@ -9,6 +9,7 @@
 //! <https://github.com/BieremaBoyzProgramming/bbpPairings>), and is skipped without it; the full
 //! set is `#[ignore]`d: `cargo test -p tournament-engine --test bbp_pairings -- --include-ignored`.
 
+mod chess;
 mod convert;
 mod directions;
 mod first_round;
@@ -19,10 +20,14 @@ mod request;
 use convert::{competition_of, history_of};
 use directions::{compare, play};
 use first_round::FirstRound;
+use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use request::initial_colour;
 use tournament_engine::{
-    CompetitionStateMachine, Score,
-    trf::{Colour, History, Scoring, TrfFile},
+    CompetitionStateMachine, Decision, EntrantId, MatchResult, ResultReason, Score, Sides,
+    trf::{
+        Absence, Colour, Game, History, NOT_RATED, Player, Round, Scoring, TrfFile, Unpaired,
+        entrant_id,
+    },
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -35,6 +40,22 @@ const FIXTURES: [(&str, &str); 5] = [
     ("points-3-1-0", include_str!("fixtures/points-3-1-0.trf")),
     ("large-40", include_str!("fixtures/large-40.trf")),
     ("odd-large-61", include_str!("fixtures/odd-large-61.trf")),
+];
+
+/// Tournaments bbpPairings generated with every kind of game and bye its generator makes.
+const WITH_UNPLAYED: [(&str, &str); 3] = [
+    (
+        "bbp-default",
+        include_str!("../../src/trf/fixtures/bbp-default.trf"),
+    ),
+    (
+        "bbp-odd",
+        include_str!("../../src/trf/fixtures/bbp-odd.trf"),
+    ),
+    (
+        "bbp-points",
+        include_str!("../../src/trf/fixtures/bbp-points.trf"),
+    ),
 ];
 
 fn history(text: &str) -> History {
@@ -80,6 +101,69 @@ fn every_fixture_comes_back_from_its_competition() {
         let machine = competition_of(&history, Box::new(first_round_of(&history)));
         assert_eq!(history_of(machine.current()), history, "{name}");
         assert_eq!(history_of(replayed(&machine).current()), history, "{name}");
+    }
+}
+
+/// `history` with every game as coloured: a competition does not know which forfeits were decided
+/// before the colours were.
+fn coloured(mut history: History) -> History {
+    for game in history.rounds.iter_mut().flat_map(|round| &mut round.games) {
+        game.coloured = true;
+    }
+    history
+}
+
+#[test]
+fn every_tournament_with_games_not_played_comes_back_from_its_competition() {
+    for (name, text) in WITH_UNPLAYED {
+        let history = history(text);
+        let machine = competition_of(&history, Box::new(first_round_of(&history)));
+        assert_eq!(
+            history_of(machine.current()),
+            coloured(history.clone()),
+            "{name}"
+        );
+        assert_eq!(
+            history_of(replayed(&machine).current()),
+            coloured(history),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn any_history_comes_back_from_its_competition() {
+    let mut rng = StdRng::seed_from_u64(65);
+    for state in 0..100 {
+        let players: Vec<Player> = (1..=rng.random_range(2..=12))
+            .map(|number| Player {
+                id: entrant_id(number),
+                number,
+            })
+            .collect();
+        let rounds = (0..rng.random_range(1..=4))
+            .map(|_| arbitrary_round(&mut rng, &players))
+            .collect();
+        let history = History {
+            players,
+            rounds,
+            scoring: Scoring {
+                win: Score::new(2.0),
+                loss: Score::new(0.5),
+                forfeit_loss: Score::new(0.25),
+                zero_point_bye: Score::new(0.5),
+                pairing_allocated_bye: Score::new(1.5),
+                ..Scoring::default()
+            },
+            total_rounds: None,
+            first_colour: None,
+        };
+        let machine = competition_of(&history, Box::new(FirstRound::new(true)));
+        assert_eq!(
+            history_of(machine.current()),
+            coloured(history),
+            "state {state}"
+        );
     }
 }
 
@@ -145,12 +229,6 @@ mod with_binary {
         thread,
     };
 
-    use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
-    use tournament_engine::{
-        Decision, EntrantId, MatchResult, ResultReason, Sides,
-        trf::{Absence, Game, NOT_RATED, Player, Round, Unpaired, entrant_id},
-    };
-
     use super::*;
     use crate::{
         convert::{describe, pairings_of},
@@ -159,21 +237,17 @@ mod with_binary {
         request::Request,
     };
 
-    /// Tournaments bbpPairings generated with every kind of game and bye its generator makes.
-    const WITH_UNPLAYED: [(&str, &str); 3] = [
-        (
-            "bbp-default",
-            include_str!("../../src/trf/fixtures/bbp-default.trf"),
-        ),
-        (
-            "bbp-odd",
-            include_str!("../../src/trf/fixtures/bbp-odd.trf"),
-        ),
-        (
-            "bbp-points",
-            include_str!("../../src/trf/fixtures/bbp-points.trf"),
-        ),
-    ];
+    /// `history` as a competition plays it ([`competition_of`], then [`history_of`]), with the
+    /// number of rounds and the initial colour of `history`, which a competition does not know
+    /// yet: every game coloured, the rest as it was.
+    fn through_competition(history: &History) -> History {
+        let machine = competition_of(history, Box::new(first_round_of(history)));
+        History {
+            total_rounds: history.total_rounds,
+            first_colour: history.first_colour,
+            ..history_of(machine.current())
+        }
+    }
 
     /// Small tournaments of each kind bbpPairings generates: by default, with forfeits,
     /// retirements and half-point byes, and with other points.
@@ -254,8 +328,8 @@ mod with_binary {
         let generated: Vec<_> = generated.collect();
         assert!(generated.len() >= 8, "bbpPairings generates tournaments");
         for (name, history) in fixtures.chain(generated) {
-            // the file as the engine writes it, which keeps the games, the points and nothing else
-            let rewritten = history.to_trf().unwrap();
+            // the file of the competition, which keeps the games, the points and nothing else
+            let rewritten = through_competition(&history).to_trf().unwrap();
             let discrepancies = bbp
                 .check(&rewritten)
                 .unwrap_or_else(|failure| panic!("{name}: {failure}"));
@@ -271,7 +345,8 @@ mod with_binary {
         let mut rng = StdRng::seed_from_u64(118);
         let mut paired = 0;
         for state in 0..300 {
-            let request = arbitrary_request(&mut rng);
+            let mut request = arbitrary_request(&mut rng);
+            request.history = through_competition(&request.history);
             let file = request.to_trf();
             match bbp.pair(&file) {
                 Ok(pairing) => {
@@ -338,6 +413,7 @@ mod with_binary {
                 let Some(history) = generated(&bbp, name, &config, seed) else {
                     continue;
                 };
+                let history = through_competition(&history);
                 for (round, played) in (1..).zip(&history.rounds) {
                     let request = Request::cut(&history, round);
                     let paired = bbp
@@ -363,7 +439,7 @@ mod with_binary {
             return;
         };
         for (name, config) in fast_configs() {
-            let config = config.all_played();
+            let config = config.all_present();
             for seed in 0..8 {
                 let Some(history) = generated(&bbp, name, &config, seed) else {
                     continue;
@@ -422,7 +498,7 @@ mod with_binary {
                 points_for_draw: (index % 3 == 2).then_some(1.0),
                 ..Config::default()
             }
-            .all_played();
+            .all_present();
             let name = format!("full-{index}-seed-{seed}");
             if let Some(history) = generated(&bbp, &name, &config, seed) {
                 let comparison = compare(&name, &history, Box::new(first_round_of(&history)));
@@ -506,84 +582,97 @@ mod with_binary {
             absent,
         }
     }
+}
 
-    fn arbitrary_round(rng: &mut StdRng, players: &[Player]) -> Round {
-        let mut ids: Vec<EntrantId> = players.iter().map(|player| player.id).collect();
-        ids.shuffle(rng);
-        let absences = [
-            Absence::FullPointBye,
-            Absence::HalfPointBye,
-            Absence::ZeroPointBye,
-            Absence::NotPaired,
-        ];
-        let mut round = Round::default();
-        let mut to_pair = Vec::new();
-        for id in ids {
-            if rng.random_bool(0.15) {
-                round.unpaired.push(Unpaired {
-                    player: id,
-                    absence: absences[rng.random_range(0..absences.len())],
-                });
-            } else {
-                to_pair.push(id);
-            }
+/// A round of any results and byes TRF holds among `players`, not following any system of pairing,
+/// with a game at least: a round of byes alone, finished once paired, would leave the next one of
+/// a competition unpaired, since only a result asks the format again.
+fn arbitrary_round(rng: &mut StdRng, players: &[Player]) -> Round {
+    loop {
+        let round = any_round(rng, players);
+        if !round.games.is_empty() {
+            return round;
         }
-        if to_pair.len() % 2 == 1 {
+    }
+}
+
+/// A round of any results and byes TRF holds among `players`, maybe without a game.
+fn any_round(rng: &mut StdRng, players: &[Player]) -> Round {
+    let mut ids: Vec<EntrantId> = players.iter().map(|player| player.id).collect();
+    ids.shuffle(rng);
+    let absences = [
+        Absence::FullPointBye,
+        Absence::HalfPointBye,
+        Absence::ZeroPointBye,
+        Absence::NotPaired,
+    ];
+    let mut round = Round::default();
+    let mut to_pair = Vec::new();
+    for id in ids {
+        if rng.random_bool(0.15) {
             round.unpaired.push(Unpaired {
-                player: to_pair.pop().expect("an odd number"),
-                absence: Absence::PairingAllocatedBye,
+                player: id,
+                absence: absences[rng.random_range(0..absences.len())],
             });
+        } else {
+            to_pair.push(id);
         }
-        let decided = |result, reason| {
-            let decision = Decision::new(result);
-            match reason {
-                Some(reason) => decision.with_reason(reason),
-                None => decision,
-            }
+    }
+    if to_pair.len() % 2 == 1 {
+        round.unpaired.push(Unpaired {
+            player: to_pair.pop().expect("an odd number"),
+            absence: Absence::PairingAllocatedBye,
+        });
+    }
+    let decided = |result, reason| {
+        let decision = Decision::new(result);
+        match reason {
+            Some(reason) => decision.with_reason(reason),
+            None => decision,
+        }
+    };
+    let outcomes = [
+        decided(MatchResult::AWins, None),
+        decided(MatchResult::BWins, None),
+        decided(MatchResult::Draw, None),
+        decided(MatchResult::AWins, Some(NOT_RATED)),
+        decided(MatchResult::BWins, Some(NOT_RATED)),
+        decided(MatchResult::Draw, Some(NOT_RATED)),
+        decided(MatchResult::AWins, Some(ResultReason::FORFEIT)),
+        decided(MatchResult::BWins, Some(ResultReason::FORFEIT)),
+        Decision::new(MatchResult::DoubleForfeit),
+    ];
+    let order = |id: EntrantId| number_of(players, id);
+    for pair in to_pair.chunks(2) {
+        let outcome = outcomes[rng.random_range(0..outcomes.len())].clone();
+        let forfeited = outcome.is_forfeit();
+        // a game forfeited may have been so before the colours were drawn; then side A is the
+        // lower starting number
+        let coloured = !forfeited || rng.random_bool(0.5);
+        let (a, b) = if coloured || order(pair[0]) < order(pair[1]) {
+            (pair[0], pair[1])
+        } else {
+            (pair[1], pair[0])
         };
-        let outcomes = [
-            decided(MatchResult::AWins, None),
-            decided(MatchResult::BWins, None),
-            decided(MatchResult::Draw, None),
-            decided(MatchResult::AWins, Some(NOT_RATED)),
-            decided(MatchResult::BWins, Some(NOT_RATED)),
-            decided(MatchResult::Draw, Some(NOT_RATED)),
-            decided(MatchResult::AWins, Some(ResultReason::FORFEIT)),
-            decided(MatchResult::BWins, Some(ResultReason::FORFEIT)),
-            Decision::new(MatchResult::DoubleForfeit),
-        ];
-        let order = |id: EntrantId| number_of(players, id);
-        for pair in to_pair.chunks(2) {
-            let outcome = outcomes[rng.random_range(0..outcomes.len())].clone();
-            let forfeited = outcome.is_forfeit();
-            // a game forfeited may have been so before the colours were drawn; then side A is the
-            // lower starting number
-            let coloured = !forfeited || rng.random_bool(0.5);
-            let (a, b) = if coloured || order(pair[0]) < order(pair[1]) {
-                (pair[0], pair[1])
-            } else {
-                (pair[1], pair[0])
-            };
-            round.games.push(Game {
-                sides: Sides::new(a, b),
-                coloured,
-                outcome: Some(outcome),
-            });
-        }
-        round
-            .games
-            .sort_by_key(|game| order(game.sides.a).min(order(game.sides.b)));
-        round
-            .unpaired
-            .sort_by_key(|unpaired| order(unpaired.player));
-        round
+        round.games.push(Game {
+            sides: Sides::new(a, b),
+            coloured,
+            outcome: Some(outcome),
+        });
     }
+    round
+        .games
+        .sort_by_key(|game| order(game.sides.a).min(order(game.sides.b)));
+    round
+        .unpaired
+        .sort_by_key(|unpaired| order(unpaired.player));
+    round
+}
 
-    fn number_of(players: &[Player], id: EntrantId) -> u16 {
-        players
-            .iter()
-            .find(|player| player.id == id)
-            .expect("a player")
-            .number
-    }
+fn number_of(players: &[Player], id: EntrantId) -> u16 {
+    players
+        .iter()
+        .find(|player| player.id == id)
+        .expect("a player")
+        .number
 }

@@ -480,24 +480,28 @@ impl Session {
                     .map(move |source| (taker.id(), *source))
             })
             .collect();
-        let taker_of = move |unique_rank: NonZeroU32| {
+        // by place, which a withdrawn row has none of that a source takes
+        let taker_of = move |place: Option<NonZeroU32>| {
+            let place = place?;
             takers
                 .iter()
-                .find(|(_, source)| source.takes(unique_rank))
+                .find(|(_, source)| source.takes(place))
                 .map(|(taker, _)| *taker)
         };
         // for every ranking, its place in its division where it is compared across parallel
         // divisions, and its overall unique rank
-        let mut compared_by: HashMap<RankingId, (Option<NonZeroU32>, NonZeroU32)> = HashMap::new();
+        let mut compared_by: HashMap<RankingId, (Option<NonZeroU32>, Option<NonZeroU32>)> =
+            HashMap::new();
         // for every place compared by, the phases its rows go to
         let mut goes_to: HashMap<NonZeroU32, Vec<Option<PhaseId>>> = HashMap::new();
         if let Some(phase) = competition.phase(&phase) {
             let across = side_by_side(phase);
             for row in phase.standings().iter() {
                 let by = across.then(|| row.in_division().unique_rank());
-                compared_by.insert(row.ranking().id(), (by, row.unique_rank()));
+                let place = (!row.is_withdrawn()).then(|| row.place());
+                compared_by.insert(row.ranking().id(), (by, place));
                 if let Some(by) = by {
-                    let to = taker_of(row.unique_rank());
+                    let to = taker_of(place);
                     let phases = goes_to.entry(by).or_default();
                     if !phases.contains(&to) {
                         phases.push(to);
@@ -506,8 +510,8 @@ impl Session {
             }
         }
         move |ranking: RankingId| {
-            let &(by, unique_rank) = compared_by.get(&ranking)?;
-            let to = taker_of(unique_rank)?;
+            let &(by, place) = compared_by.get(&ranking)?;
+            let to = taker_of(place)?;
             let how = if by.is_some_and(|by| goes_to[&by].len() > 1) {
                 Advancing::Compared
             } else {

@@ -209,8 +209,8 @@ impl Session {
                 CompetitionTransition::MarkAbsent(marked) => {
                     Action::MarkAbsent(self.absence_row(marked.phase_id(), marked.absence()))
                 }
-                CompetitionTransition::WithdrawEntrant(_) => {
-                    unreachable!("a session withdraws no entrant")
+                CompetitionTransition::WithdrawEntrant(withdrawn) => {
+                    Action::Withdraw(self.entrant_row(&withdrawn.entrant_id()))
                 }
             },
             LogEntryKind::Replace { target, with } => match with {
@@ -245,9 +245,12 @@ impl Session {
                 Some(CompetitionTransition::MarkAbsent(marked)) => {
                     Action::TakeBackAbsence(self.absence_row(marked.phase_id(), marked.absence()))
                 }
+                Some(CompetitionTransition::WithdrawEntrant(withdrawn)) => {
+                    Action::Reinstate(self.entrant_row(&withdrawn.entrant_id()))
+                }
                 _ => unreachable!(
                     "the only undo a session takes as an action reopens a match, removes a \
-                     phase, undoes a start or takes back an absence"
+                     phase, undoes a start, takes back an absence or a withdrawal"
                 ),
             },
         }

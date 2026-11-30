@@ -412,7 +412,12 @@ impl Session {
             tournament_engine::SourceOf::Registration => self.competition().entrants().len(),
             tournament_engine::SourceOf::Phase(id) => self.phase(id).map_or(0, |phase| {
                 if phase.is_started() {
-                    phase.standings().len()
+                    // a withdrawn row goes on to no phase
+                    phase
+                        .standings()
+                        .iter()
+                        .filter(|row| !row.is_withdrawn())
+                        .count()
                 } else {
                     teams_formed(
                         phase.plugins().teams(),
@@ -467,6 +472,7 @@ mod storage;
 pub(crate) mod tests;
 mod undo;
 mod views;
+mod withdrawals;
 
 /// Why a phase cannot start with the entrants its sources take, see [`Session::cannot_start`].
 pub(crate) enum CannotStart {

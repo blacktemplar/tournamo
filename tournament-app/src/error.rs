@@ -511,6 +511,31 @@ pub enum AbsenceError {
     Rejected(TransitionError),
 }
 
+/// Why an entrant was not withdrawn, or their withdrawal not taken back, see
+/// [`Session::withdraw`](crate::session::Session::withdraw).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum WithdrawError {
+    /// Before the start, an entrant is removed instead.
+    NotStarted,
+    UnknownEntrant,
+    AlreadyWithdrawn,
+    NotWithdrawn,
+    /// This phase, started, took places of the entrant's phase after theirs, which the
+    /// withdrawal would move up.
+    ShiftsStartedPhase(PhaseName),
+    /// The results of the matches of these numbers (see
+    /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
+    /// the withdrawal; they have to be undone first.
+    DependedOnBy(Vec<usize>),
+    /// A later change depends on the withdrawal.
+    DependedOn,
+    /// A phase that started with a field the withdrawal changed; undoing its start allows it.
+    PhaseStarted(PhaseName),
+    /// The engine refused for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
 /// The numbers of matches as a message lists them: `5, 7, 9`.
 fn listed(numbers: &[usize]) -> String {
     numbers
@@ -605,6 +630,10 @@ pub(crate) enum Refusal {
     DrawNotAllowed,
     /// An absence that does not apply, as [`AbsenceError`] says.
     Absence(AbsenceRefusal),
+    /// A withdrawal of an entrant withdrawn already.
+    AlreadyWithdrawn,
+    /// A withdrawal moving up places this phase, started, took.
+    ShiftsStartedPhase(tournament_engine::PhaseId),
 }
 
 /// Why the engine refused an absence, see [`Refusal::Absence`].
@@ -667,6 +696,17 @@ impl Refusal {
                 engine::StartCompetitionError::UnknownEntrant(_)
                 | engine::StartCompetitionError::EntrantTwice(_)
                 | engine::StartCompetitionError::FieldDoesNotFit { .. } => None,
+            };
+        }
+        if let Some(error) = error.downcast_ref() {
+            return match error {
+                engine::WithdrawEntrantError::NotStarted => Some(Self::Started),
+                engine::WithdrawEntrantError::UnknownEntrant => Some(Self::UnknownEntrant),
+                engine::WithdrawEntrantError::AlreadyWithdrawn => Some(Self::AlreadyWithdrawn),
+                engine::WithdrawEntrantError::ShiftsStartedPhase(phase) => {
+                    Some(Self::ShiftsStartedPhase(*phase))
+                }
+                engine::WithdrawEntrantError::Forfeit(_) => None,
             };
         }
         if let Some(error) = error.downcast_ref() {
@@ -1106,6 +1146,28 @@ impl Message for AbsenceError {
                 .with("count", numbers.len())
                 .with("numbers", listed(numbers)),
             Self::DependedOn => Text::new("error-absence-depended-on"),
+            Self::PhaseStarted(phase) => {
+                Text::new("error-later-phase-started").with("phase", phase.clone())
+            }
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
+impl Message for WithdrawError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NotStarted => Text::new("error-withdraw-not-started"),
+            Self::UnknownEntrant => Text::new("error-unknown-entrant"),
+            Self::AlreadyWithdrawn => Text::new("error-already-withdrawn"),
+            Self::NotWithdrawn => Text::new("error-not-withdrawn"),
+            Self::ShiftsStartedPhase(phase) => {
+                Text::new("error-withdraw-shifts-phase").with("phase", phase.clone())
+            }
+            Self::DependedOnBy(numbers) => Text::new("error-withdrawal-depended-on-by")
+                .with("count", numbers.len())
+                .with("numbers", listed(numbers)),
+            Self::DependedOn => Text::new("error-withdrawal-depended-on"),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }

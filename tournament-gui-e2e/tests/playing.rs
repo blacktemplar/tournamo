@@ -924,3 +924,31 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
     })
     .await;
 }
+
+/// An entrant who leaves is withdrawn under the entrants: they lose their matches left by
+/// forfeit, and the standings say so, until the withdrawal is taken back.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_withdrawn_entrant_loses_by_forfeit_until_the_withdrawal_is_taken_back() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+
+        gui.click("Entrants").await?;
+        gui.click_labelled("Withdraw Alice").await?;
+        gui.expect_announcement("Alice is withdrawn.").await?;
+        gui.page.check_accessibility().await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_no_dialog().await?;
+        gui.expect_results(&["Bob won by forfeit"]).await?;
+        gui.expect_withdrawn_in_standings(1).await?;
+
+        gui.click("Entrants").await?;
+        gui.click_labelled("Take back the withdrawal of Alice")
+            .await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_no_dialog().await?;
+        gui.expect_results(&[]).await?;
+        gui.expect_withdrawn_in_standings(0).await
+    })
+    .await;
+}

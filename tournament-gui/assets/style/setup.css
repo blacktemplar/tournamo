@@ -101,3 +101,10 @@
 #entrant-list .rating-error:empty {
   display: contents;
 }
+
+/* an entrant who withdrew, next to their name in the list and in the standings */
+.withdrawn-tag {
+  color: var(--text-muted);
+  font-size: 0.9em;
+  font-weight: normal;
+}

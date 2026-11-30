@@ -961,7 +961,13 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                                         span { class: "place", "{row.rank}" }
                                     }
                                 }
-                                th { class: "name", scope: "row", {team_name(&tr, &row.entrants)} }
+                                th { class: "name", scope: "row",
+                                    {team_name(&tr, &row.entrants)}
+                                    if row.withdrawn {
+                                        " "
+                                        span { class: "withdrawn-tag", {tr.get("withdrawn")} }
+                                    }
+                                }
                                 for (column, cell) in standings.columns.iter().zip(row.cells) {
                                     td { class: metric_class(&cell),
                                         {cell_text(&tr, column.metric, cell.as_ref())}
@@ -1031,7 +1037,13 @@ fn ComparedStandings(compared: Compared) -> Element {
                     tbody {
                         for row in compared.rows {
                             tr {
-                                th { class: "name", scope: "row", {team_name(&tr, &row.entrants)} }
+                                th { class: "name", scope: "row",
+                                    {team_name(&tr, &row.entrants)}
+                                    if row.withdrawn {
+                                        " "
+                                        span { class: "withdrawn-tag", {tr.get("withdrawn")} }
+                                    }
+                                }
                                 td { class: "division", {division_letter(row.division)} }
                                 for (column , cell) in compared.columns.iter().zip(row.cells) {
                                     td { class: metric_class(&cell),

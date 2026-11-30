@@ -127,6 +127,15 @@ error-absence-depended-on-by = { $count ->
         [one] das Ergebnis von Spiel { $numbers } hängt von dieser Abwesenheit ab; zuerst muss Spiel { $numbers } wieder geöffnet werden
        *[other] die Ergebnisse der Spiele { $numbers } hängen von dieser Abwesenheit ab; zuerst müssen die Spiele { $numbers } wieder geöffnet werden
     }
+error-withdraw-not-started = der Wettbewerb hat noch nicht begonnen; stattdessen den Teilnehmer entfernen
+error-already-withdrawn = der Teilnehmer hat sich bereits zurückgezogen
+error-not-withdrawn = der Teilnehmer hat sich nicht zurückgezogen
+error-withdraw-shifts-phase = { $phase } hat mit Plätzen nach dem des Teilnehmers begonnen, die der Rückzug nachrücken ließe
+error-withdrawal-depended-on = ein späteres Ergebnis hängt von diesem Rückzug ab; zuerst muss jenes Spiel wieder geöffnet werden
+error-withdrawal-depended-on-by = { $count ->
+        [one] das Ergebnis von Spiel { $numbers } hängt von diesem Rückzug ab; zuerst muss Spiel { $numbers } wieder geöffnet werden
+       *[other] die Ergebnisse der Spiele { $numbers } hängen von diesem Rückzug ab; zuerst müssen die Spiele { $numbers } wieder geöffnet werden
+    }
 error-match-not-reported-to-edit = das Spiel hat kein Ergebnis, das geändert werden könnte
 error-edit-depended-on = so geändert passt ein späteres Ergebnis nicht mehr; zuerst muss jenes Spiel wieder geöffnet werden
 error-edit-does-not-fit = { $count ->

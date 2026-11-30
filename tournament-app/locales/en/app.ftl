@@ -155,6 +155,17 @@ error-absence-depended-on-by = { $count ->
         [one] the result of match { $numbers } depends on this absence; reopen that match first
        *[other] the results of matches { $numbers } depend on this absence; reopen those matches first
     }
+error-withdraw-not-started = the competition has not started; remove the entrant instead
+error-already-withdrawn = the entrant has withdrawn already
+error-not-withdrawn = the entrant has not withdrawn
+error-withdraw-shifts-phase = { $phase } has started with places after the entrant's, which the withdrawal would move up
+error-withdrawal-depended-on = a later result depends on this withdrawal; reopen that match first
+# $count: how many matches have a result depending on the withdrawal; $numbers: their numbers,
+# e.g. "5, 7, 9"
+error-withdrawal-depended-on-by = { $count ->
+        [one] the result of match { $numbers } depends on this withdrawal; reopen that match first
+       *[other] the results of matches { $numbers } depend on this withdrawal; reopen those matches first
+    }
 error-match-not-reported-to-edit = the match has no result that could be edited
 error-edit-depended-on = changed this way, a later result no longer fits; reopen that match first
 # $count: how many matches have a result that no longer fits the one edited; $numbers: their

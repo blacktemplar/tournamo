@@ -17,13 +17,19 @@ mod first_round;
 mod harness;
 mod request;
 
+use std::{collections::HashSet, num::NonZeroU32};
+
 use convert::{competition_of, history_of};
 use directions::{compare, play};
 use first_round::FirstRound;
 use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use request::initial_colour;
+use serde::{Deserialize, Serialize};
 use tournament_engine::{
-    CompetitionStateMachine, Decision, EntrantId, MatchResult, ResultReason, Score, Sides,
+    Bye, CompetitionStateMachine, Decision, DivisionView, EntrantId, Match, MatchResult,
+    ResultReason, Score, Sides,
+    plugin_factory::{Plugin, PluginType, downcast_ref},
+    plugins::phase_format::{GivenRounds, PhaseFormat, Schedule},
     trf::{
         Absence, Colour, Game, History, NOT_RATED, Player, Round, Scoring, TrfFile, Unpaired,
         entrant_id,
@@ -165,6 +171,65 @@ fn any_history_comes_back_from_its_competition() {
             "state {state}"
         );
     }
+}
+
+/// A probe of what a format sees when asked to pair: a bye for every ranking not absent from the
+/// round after the last one scheduled, and nothing once every given round is.
+#[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
+#[plugin(id = "test::present", label = "present")]
+struct Present;
+
+#[typetag::serde(name = <Present as PluginType>::ID)]
+impl PhaseFormat for Present {
+    fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
+        let data = phase.data();
+        let round = data
+            .matches()
+            .values()
+            .map(Match::round)
+            .chain(data.byes().values().map(Bye::round))
+            .max()
+            .map_or(NonZeroU32::MIN, |round| round.saturating_add(1));
+        Schedule {
+            matches: Vec::new(),
+            byes: data
+                .rankings()
+                .keys()
+                .filter(|ranking| data.absence_of(**ranking, round).is_none())
+                .map(|ranking| Bye::new(*ranking, round))
+                .collect(),
+        }
+    }
+}
+
+#[test]
+fn a_format_pairs_each_round_after_the_first_knowing_who_is_absent_from_it() {
+    let (_, text) = WITH_UNPLAYED[2];
+    let history = history(text);
+    let machine = competition_of(&history, Box::new(Present));
+    let division = convert::division(machine.current());
+    let given = downcast_ref::<GivenRounds, _>(division.format()).unwrap();
+    let mut asked = 0;
+    for (number, (round, answer)) in (1..)
+        .zip(history.rounds.iter().zip(given.answers()))
+        .skip(1)
+    {
+        let round_number = NonZeroU32::new(number).unwrap();
+        let present: HashSet<EntrantId> = answer.round(round_number).byes.into_iter().collect();
+        let expected: HashSet<EntrantId> = history
+            .players
+            .iter()
+            .map(|player| player.id)
+            .filter(|id| {
+                !round.unpaired.iter().any(|unpaired| {
+                    unpaired.player == *id && unpaired.absence != Absence::PairingAllocatedBye
+                })
+            })
+            .collect();
+        assert_eq!(present, expected, "round {number}");
+        asked += usize::from(expected.len() < history.players.len());
+    }
+    assert!(asked > 0, "a round after the first has a player absent");
 }
 
 #[test]

@@ -1901,8 +1901,10 @@ only, and later rounds it schedules nothing for are skipped, so the Dutch
 system is compared as it grows. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other
 than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
-round once it is paired, with the bye they asked for (`F`, `H`, `Z`) or none (a
-blank round), scored by every kind of points TRF has; a game not rated takes a
+round before it is paired, i.e. before the last result of the round before, so
+that the format compared pairs it without them (round 1, paired at the start,
+once it is), with the bye they asked for (`F`, `H`, `Z`) or none (a blank
+round), scored by every kind of points TRF has; a game not rated takes a
 test match format declaring its reason. The interop tests go through a
 competition as well (TRF → Competition → TRF): bbpPairings' own tournaments
 check without a discrepancy, the next round of arbitrary histories (every

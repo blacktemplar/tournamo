@@ -26,12 +26,13 @@ pub fn phase() -> PhaseId {
 
 /// The competition of the tournament `history`: an entrant per player, by their ids, a phase of
 /// [`GivenRounds`] of its rounds around `inner`, scored by its scoring, the start ordering the
-/// entrants by starting number, and round by round, once it is paired, each player not paired
-/// other than for the pairing-allocated bye marked absent from it with the bye they asked for, and
-/// the result of each game reported, forfeits too.
+/// entrants by starting number, and round by round the result of each game reported, forfeits
+/// too. Each player not paired in a round other than for the pairing-allocated bye is marked
+/// absent from it with the bye they asked for, before the round is paired, so that `inner` pairs
+/// it without them: before the last result of the round before.
 ///
 /// A player absent from the first round is paired in it by `inner` all the same, since the round
-/// is paired at the start, before anyone can be marked absent.
+/// is paired at the start, before anyone can be marked absent; they are marked absent once it is.
 ///
 /// # Panics
 /// If `inner` needs metrics besides the points and the wins, draws and losses.
@@ -55,33 +56,45 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
     );
     let order = history.players.iter().map(|player| vec1![player.id]);
     apply(&mut machine, StartCompetition::new(order.collect()).into());
-    for (number, round) in (1..).zip(&history.rounds) {
-        let division = division(machine.current());
-        let round_number = NonZeroU32::new(number).expect("from 1");
-        let entrant = |ranking: &RankingId| division.data().rankings()[ranking].entrants()[0];
-        let ranking_of = |player: EntrantId| {
-            division
-                .data()
-                .rankings()
-                .values()
-                .find(|ranking| ranking.entrants()[0] == player)
-                .expect("a ranking of every player")
-                .id()
+    let ranking_of: Vec<(EntrantId, RankingId)> = division(machine.current())
+        .data()
+        .rankings()
+        .values()
+        .map(|ranking| (ranking.entrants()[0], ranking.id()))
+        .collect();
+    // who is absent from the round at `index`
+    let absences = |index: usize| -> Vec<MarkAbsent> {
+        let Some(round) = history.rounds.get(index) else {
+            return Vec::new();
         };
-        let absences: Vec<_> = round
+        let number = u32::try_from(index + 1)
+            .ok()
+            .and_then(NonZeroU32::new)
+            .expect("fewer than 2^32 rounds");
+        round
             .unpaired
             .iter()
             .filter_map(|unpaired| {
                 let kind = kind_of(unpaired.absence)?;
-                let absence = tournament_engine::Absence::new(
-                    ranking_of(unpaired.player),
-                    round_number,
-                    Some(round_number),
-                    kind,
-                );
+                let (_, ranking) = ranking_of
+                    .iter()
+                    .find(|(player, _)| *player == unpaired.player)
+                    .expect("a ranking of every player");
+                let absence = tournament_engine::Absence::new(*ranking, number, Some(number), kind);
                 Some(MarkAbsent::new(phase(), absence))
             })
-            .collect();
+            .collect()
+    };
+    for absence in absences(0) {
+        apply(&mut machine, absence.into());
+    }
+    for (index, round) in history.rounds.iter().enumerate() {
+        let division = division(machine.current());
+        let round_number = u32::try_from(index + 1)
+            .ok()
+            .and_then(NonZeroU32::new)
+            .expect("fewer than 2^32 rounds");
+        let entrant = |ranking: &RankingId| division.data().rankings()[ranking].entrants()[0];
         let mut reports = Vec::new();
         for game in &round.games {
             let Some(decision) = &game.outcome else {
@@ -103,7 +116,8 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
                 decision.clone(),
             ));
         }
-        for absence in absences {
+        // the next round is paired with the last result of this one
+        for absence in absences(index + 1) {
             apply(&mut machine, absence.into());
         }
         for report in reports {

@@ -539,8 +539,8 @@ pub struct StandingRow {
     /// Where the row goes on to from here, as the standings are now; `None` if no phase takes it.
     pub advances: Option<Advance>,
     /// Whether the team has withdrawn, see
-    /// [`Session::withdraw`](crate::session::Session::withdraw): it stands where its results put
-    /// it, but goes on to no other phase.
+    /// [`Session::withdraw`](crate::session::Session::withdraw): it ranks after the others and
+    /// goes on to no other phase.
     pub withdrawn: bool,
     /// The line drawn below the row where the rows going on alike end, see [`Cut`].
     pub cut: Option<Cut>,

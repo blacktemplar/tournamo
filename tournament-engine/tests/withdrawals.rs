@@ -228,6 +228,13 @@ fn a_withdrawn_entrant_loses_their_matches_left_and_keeps_their_results() {
         .map(|s| (s.is_withdrawn(), s.ranking().id()))
         .unwrap();
     assert!(row.0);
+    // ranked after everyone else
+    let last = phase
+        .standings()
+        .iter()
+        .last()
+        .map(|s| (s.ranking().id(), s.rank().get()));
+    assert_eq!(last, Some((row.1, 4)));
     // a result counts as played for everyone, the forfeits as forfeits
     let record = phase.divisions()[0].data().rankings()[&row.1]
         .metric::<WinsDrawsLosses>()
@@ -256,14 +263,14 @@ fn an_entrant_withdraws_once_and_only_after_the_start() {
     ));
 }
 
-/// A qualification of six, whose best two go to the phase `2`, the next two to the phase `3`.
+/// A qualification of eight, whose best three go to the phase `2`, the next two to the phase `3`.
 fn qualification_and_two_finals() -> CompetitionStateMachine {
     started(
-        6,
+        8,
         vec![
             AddPhase::new(phase(1), round_robin().build().unwrap()),
-            AddPhase::new(phase(2), knockout()).with_sources(vec1![places(phase(1), 1, 2)]),
-            AddPhase::new(phase(3), knockout()).with_sources(vec1![places(phase(1), 3, 4)]),
+            AddPhase::new(phase(2), knockout()).with_sources(vec1![places(phase(1), 1, 3)]),
+            AddPhase::new(phase(3), knockout()).with_sources(vec1![places(phase(1), 4, 5)]),
         ],
     )
 }
@@ -286,37 +293,80 @@ fn field(machine: &CompetitionStateMachine, phase_id: PhaseId) -> Vec<EntrantId>
     field
 }
 
-#[test]
-fn the_next_place_moves_up_past_an_entrant_withdrawn() {
-    let mut machine = qualification_and_two_finals();
-    play_out(&mut machine, phase(1));
+/// The entrants of the phase `phase_id`, best first.
+fn standings(machine: &CompetitionStateMachine, phase_id: PhaseId) -> Vec<(EntrantId, u32)> {
+    machine.current().phases()[&phase_id]
+        .standings()
+        .iter()
+        .map(|s| (s.ranking().entrants()[0], s.rank().get()))
+        .collect()
+}
 
-    // the winner of the qualification leaves before the finals
-    withdraw(&mut machine, entrant(0));
-    start(&mut machine, phase(2));
-    start(&mut machine, phase(3));
-
-    assert_eq!(field(&machine, phase(2)), [entrant(1), entrant(2)]);
-    assert_eq!(field(&machine, phase(3)), [entrant(3), entrant(4)]);
-    // placed after everyone else of the qualification, who did not go on either
-    let placed = machine
+/// Every entrant with their place in the competition, best first.
+fn ranking(machine: &CompetitionStateMachine) -> Vec<(EntrantId, u32)> {
+    machine
         .current()
         .ranking()
         .into_iter()
-        .map(|placed| placed.entrant)
-        .collect::<Vec<_>>();
-    assert_eq!(placed.last(), Some(&entrant(0)));
+        .map(|placed| (placed.entrant, placed.place.get()))
+        .collect()
 }
 
 #[test]
-fn a_withdrawal_does_not_shift_places_a_started_phase_took() {
+fn the_next_place_moves_up_past_an_entrant_withdrawn() {
+    for later_first in [false, true] {
+        let mut machine = qualification_and_two_finals();
+        play_out(&mut machine, phase(1));
+
+        // the winner of the qualification leaves before the finals
+        withdraw(&mut machine, entrant(0));
+        // in either order, the finals take the same places
+        if later_first {
+            start(&mut machine, phase(3));
+            start(&mut machine, phase(2));
+        } else {
+            start(&mut machine, phase(2));
+            start(&mut machine, phase(3));
+        }
+
+        assert_eq!(
+            field(&machine, phase(2)),
+            [entrant(1), entrant(2), entrant(3)]
+        );
+        assert_eq!(field(&machine, phase(3)), [entrant(4), entrant(5)]);
+        // ranked after everyone else of the qualification, and placed after them
+        assert_eq!(standings(&machine, phase(1)).last(), Some(&(entrant(0), 8)));
+        assert_eq!(ranking(&machine).last(), Some(&(entrant(0), 8)));
+    }
+}
+
+#[test]
+fn nobody_moves_up_past_places_a_started_phase_took() {
     let mut machine = qualification_and_two_finals();
     play_out(&mut machine, phase(1));
     start(&mut machine, phase(3));
+    assert_eq!(field(&machine, phase(3)), [entrant(3), entrant(4)]);
 
-    let refused = refusal(&machine, entrant(0));
+    // the winner of the qualification leaves once the places after theirs are taken
+    withdraw(&mut machine, entrant(0));
+    start(&mut machine, phase(2));
 
-    assert!(matches!(refused, WithdrawEntrantError::ShiftsStartedPhase(p) if p == phase(3)));
+    // the phase `2` is one short: the next place plays in the phase `3`
+    assert_eq!(field(&machine, phase(2)), [entrant(1), entrant(2)]);
+    assert_eq!(standings(&machine, phase(1)).last(), Some(&(entrant(0), 8)));
+    let ranking = ranking(&machine);
+    let place_of = |of: EntrantId| ranking.iter().find(|(e, _)| *e == of).unwrap().1;
+    // the phase `2`, the phase `3`, the rest of the qualification, the entrant withdrawn
+    assert!(place_of(entrant(1)) < place_of(entrant(3)));
+    assert_eq!(
+        ranking[4..],
+        [
+            (entrant(5), 5),
+            (entrant(6), 6),
+            (entrant(7), 7),
+            (entrant(0), 8)
+        ]
+    );
 }
 
 #[test]

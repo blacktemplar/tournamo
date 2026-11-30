@@ -26,13 +26,31 @@ impl<'a> HierarchicalRanker<'a> {
     /// The ranks satisfy the following invariant: ordered by rank, the first ranking has rank 1 and
     /// every following one has either the rank of its predecessor or rank `index + 1`. Equal ranks
     /// are therefore ties, and the rank after a tie skips the tied ranks.
+    ///
+    /// Rankings that have withdrawn (see [`DivisionData::withdrawals`]) rank after all the others,
+    /// by the slice rankers among themselves.
     pub(crate) fn rank<'d>(&self, data: &'d DivisionData) -> Vec<(&'d Ranking, NonZeroU32)> {
+        let scope = RankingScope::Division(data);
         let mut ranked: Vec<(&Ranking, NonZeroU32)> = data
             .rankings()
             .values()
             .map(|ranking| (ranking, NonZeroU32::MIN))
             .collect();
-        self.rank_tied(RankingScope::Division(data), &mut ranked);
+        if data.withdrawals().is_empty() {
+            self.rank_tied(scope, &mut ranked);
+            return ranked;
+        }
+        let (mut ranked, withdrawn): (Vec<_>, Vec<_>) = ranked
+            .into_iter()
+            .partition(|(ranking, _)| !data.is_withdrawn(ranking.id()));
+        self.rank_tied(scope, &mut ranked);
+        let after = NonZeroU32::MIN.saturating_add(ranked.len() as u32);
+        let mut withdrawn: Vec<_> = withdrawn
+            .into_iter()
+            .map(|(ranking, _)| (ranking, after))
+            .collect();
+        self.rank_tied(scope, &mut withdrawn);
+        ranked.extend(withdrawn);
         ranked
     }
 

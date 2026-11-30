@@ -599,15 +599,20 @@ competition, is absent to the end from the first round it has no result of
 (`DivisionData::withdrawals`, kept apart from absences and going before them),
 so its matches left are lost by forfeit, a team's with any of its members.
 Results it has stay, also for its opponents' metrics (FIDE's way of counting
-unplayed games is #132), and it stands where its results put it. It goes on to
-no later phase: each row of the overall standings has a `place`, its unique
-rank among the rows not withdrawn, withdrawn rows after them, and sources take
-places, so the next place moves up (a phase taking the last places may get
-fewer); the competition ranking places a withdrawn row after the rest of its
-phase. A withdrawal whose places a started phase took already is refused, so
-that what a phase took never changes; a phase not started yet takes no place
-of the registration with the entrant, without moving the next one up, since the
-phases of the registration started with the competition.
+unplayed games is #132), but it ranks after every row not withdrawn, in its
+division's standings, its phase's and so the competition ranking, by its
+results among the rows withdrawn: one rule everywhere, rather than a row standing
+by its results in its phase but last in the competition. It goes on to no later
+phase: each row of the overall standings has a `place`, which sources take; it
+is the unique rank, unless a withdrawn row holds a place, so the next place
+moves up (a phase taking the last places may get fewer). A row withdrawn from a
+finished phase while a started phase had taken places of it after its own holds
+its place (`Phase::held`): nobody moves up past places taken, so what a started
+phase took never changes, and the phase taking the place held starts one short.
+Refusing that withdrawal instead would leave the operator no way to record an
+entrant who has left. A phase not started yet takes no place of the
+registration with the entrant, without moving the next one up, since the phases
+of the registration started with the competition.
 
 Rejected: an entity of its own with a calculator hook of its own (every
 calculator answering what a bye already answers); separate transitions for a

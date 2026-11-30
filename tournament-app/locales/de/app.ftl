@@ -130,7 +130,6 @@ error-absence-depended-on-by = { $count ->
 error-withdraw-not-started = der Wettbewerb hat noch nicht begonnen; stattdessen den Teilnehmer entfernen
 error-already-withdrawn = der Teilnehmer hat sich bereits zurückgezogen
 error-not-withdrawn = der Teilnehmer hat sich nicht zurückgezogen
-error-withdraw-shifts-phase = { $phase } hat mit Plätzen nach dem des Teilnehmers begonnen, die der Rückzug nachrücken ließe
 error-withdrawal-depended-on = ein späteres Ergebnis hängt von diesem Rückzug ab; zuerst muss jenes Spiel wieder geöffnet werden
 error-withdrawal-depended-on-by = { $count ->
         [one] das Ergebnis von Spiel { $numbers } hängt von diesem Rückzug ab; zuerst muss Spiel { $numbers } wieder geöffnet werden

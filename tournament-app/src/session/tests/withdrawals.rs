@@ -31,6 +31,8 @@ fn a_withdrawn_entrant_loses_the_matches_left_and_is_marked_in_the_standings() {
         .map(|row| names(&row.entrants)[0])
         .collect();
     assert_eq!(withdrawn, ["Alice"]);
+    let last = standings.rows.last().unwrap();
+    assert_eq!((names(&last.entrants)[0], last.withdrawn), ("Alice", true));
 }
 
 #[test]

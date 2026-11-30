@@ -28,12 +28,13 @@ impl Session {
 
     /// Withdraws the entrant `id` from the competition, see [`WithdrawEntrant`]: they lose their
     /// matches left in the phase they play in by forfeit, a team with any of its members, keep
-    /// the results they have, and go on to no later phase, where the next place moves up. Undo
-    /// takes it back.
+    /// the results they have, rank after the others of the phase, and go on to no later phase,
+    /// where the next place moves up, but never past places a started phase took. Undo takes it
+    /// back.
     ///
     /// # Errors
     /// Returns an error before the start, for an entrant unknown or withdrawn already, and where
-    /// a started phase took places after theirs.
+    /// a match of theirs cannot be lost by forfeit.
     pub fn withdraw(&mut self, id: EntrantId) -> Result<EntrantRow, WithdrawError> {
         let meta = self.meta();
         self.history
@@ -43,9 +44,6 @@ impl Session {
                     Refusal::Started => Some(WithdrawError::NotStarted),
                     Refusal::UnknownEntrant => Some(WithdrawError::UnknownEntrant),
                     Refusal::AlreadyWithdrawn => Some(WithdrawError::AlreadyWithdrawn),
-                    Refusal::ShiftsStartedPhase(phase) => self
-                        .name_of_phase(phase)
-                        .map(WithdrawError::ShiftsStartedPhase),
                     _ => None,
                 })
             })?;

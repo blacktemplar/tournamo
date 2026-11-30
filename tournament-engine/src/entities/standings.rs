@@ -86,42 +86,60 @@ pub struct PhaseStandings<'a> {
 
 impl<'a> PhaseStandings<'a> {
     /// The standings of `rows`, each the row of a division's standings, its division and overall
-    /// rank, ordered by overall rank and ties by their lot; those `withdrawn` says have withdrawn
-    /// get their places after the others.
+    /// rank, ordered by overall rank and ties by their lot, except that those `withdrawn` says
+    /// have withdrawn rank after all the others. A row withdrawn keeps the place `held` gives it,
+    /// if any; the rows not withdrawn take the other places in order, and the rest of the rows
+    /// withdrawn the places after them.
     pub(crate) fn new(
         mut rows: Vec<(Standing<'a>, usize, NonZeroU32)>,
         withdrawn: impl Fn(&Standing<'a>, usize) -> bool,
+        held: impl Fn(&Standing<'a>) -> Option<NonZeroU32>,
     ) -> Self {
         rows.sort_by_key(|&(standing, _, rank)| (rank, standing.ranking().lot()));
         debug_assert!(ranks_are_valid(rows.iter().map(|&(_, _, rank)| rank)));
         let mut rows: Vec<_> = rows
             .into_iter()
-            .zip(NonZeroU32::MIN..)
-            .map(|((standing, division, rank), unique_rank)| PhaseStanding {
-                standing,
-                division,
-                rank,
-                unique_rank,
-                withdrawn: withdrawn(&standing, division),
-                place: unique_rank,
+            .map(|(standing, division, rank)| {
+                (standing, division, rank, withdrawn(&standing, division))
             })
             .collect();
-        let mut by_place: Vec<_> = (0..rows.len()).collect();
         // stable, so each side keeps the order of the standings
-        by_place.sort_by_key(|&index| rows[index].withdrawn);
-        for (index, place) in by_place.into_iter().zip(NonZeroU32::MIN..) {
-            rows[index].place = place;
-        }
-        Self { rows }
-    }
-
-    /// The rows by [`PhaseStanding::place`]: those not withdrawn by unique rank, then those
-    /// withdrawn.
-    pub fn by_place(&self) -> impl Iterator<Item = &PhaseStanding<'a>> {
-        self.rows
+        rows.sort_by_key(|&(.., withdrawn)| withdrawn);
+        let held: Vec<_> = rows
             .iter()
-            .filter(|row| !row.withdrawn)
-            .chain(self.rows.iter().filter(|row| row.withdrawn))
+            .filter(|&&(.., withdrawn)| withdrawn)
+            .filter_map(|(standing, ..)| {
+                held(standing).map(|place| (standing.ranking().id(), place))
+            })
+            .collect();
+        let mut free = (NonZeroU32::MIN..).filter(|place| held.iter().all(|&(_, p)| p != *place));
+        // (whether withdrawn, rank given, rank) of the row before: ties stay ties on each side
+        let mut before: Option<(bool, NonZeroU32, NonZeroU32)> = None;
+        let rows = rows
+            .into_iter()
+            .zip(NonZeroU32::MIN..)
+            .map(|((standing, division, given, withdrawn), unique_rank)| {
+                let rank = match before {
+                    Some((was, was_given, rank)) if was == withdrawn && was_given == given => rank,
+                    _ => unique_rank,
+                };
+                before = Some((withdrawn, given, rank));
+                let place = held
+                    .iter()
+                    .find(|&&(ranking, _)| ranking == standing.ranking().id())
+                    .map(|&(_, place)| place)
+                    .unwrap_or_else(|| free.next().expect("fewer rows than places"));
+                PhaseStanding {
+                    standing,
+                    division,
+                    rank,
+                    unique_rank,
+                    withdrawn,
+                    place,
+                }
+            })
+            .collect();
+        Self { rows }
     }
 
     /// Best first, i.e. by [`PhaseStanding::unique_rank`].
@@ -182,14 +200,16 @@ impl<'a> PhaseStanding<'a> {
 
     /// Whether the ranking has withdrawn, see
     /// [`DivisionData::withdrawals`](crate::DivisionData::withdrawals): it goes on to no other
-    /// phase, and stands where its results put it.
+    /// phase, and ranks after the rankings not withdrawn.
     pub fn is_withdrawn(&self) -> bool {
         self.withdrawn
     }
 
     /// The place of the ranking that a [`Source`](crate::Source) of a later phase takes: its
-    /// [unique rank](Self::unique_rank) among the rankings not withdrawn, which come first; a
-    /// withdrawn ranking has a place after them, which no source takes.
+    /// [unique rank](Self::unique_rank), unless rankings withdrawn hold places before it. A
+    /// ranking withdrawn while a started phase had taken places of this phase after its own holds
+    /// that place, so that those places stay as they were taken; any other ranking withdrawn has a
+    /// place after the others. No source takes the place of a ranking withdrawn.
     pub fn place(&self) -> NonZeroU32 {
         self.place
     }

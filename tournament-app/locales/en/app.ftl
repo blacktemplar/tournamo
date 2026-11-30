@@ -158,7 +158,6 @@ error-absence-depended-on-by = { $count ->
 error-withdraw-not-started = the competition has not started; remove the entrant instead
 error-already-withdrawn = the entrant has withdrawn already
 error-not-withdrawn = the entrant has not withdrawn
-error-withdraw-shifts-phase = { $phase } has started with places after the entrant's, which the withdrawal would move up
 error-withdrawal-depended-on = a later result depends on this withdrawal; reopen that match first
 # $count: how many matches have a result depending on the withdrawal; $numbers: their numbers,
 # e.g. "5, 7, 9"

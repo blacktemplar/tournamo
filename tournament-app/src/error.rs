@@ -521,9 +521,6 @@ pub enum WithdrawError {
     UnknownEntrant,
     AlreadyWithdrawn,
     NotWithdrawn,
-    /// This phase, started, took places of the entrant's phase after theirs, which the
-    /// withdrawal would move up.
-    ShiftsStartedPhase(PhaseName),
     /// The results of the matches of these numbers (see
     /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
     /// the withdrawal; they have to be undone first.
@@ -632,8 +629,6 @@ pub(crate) enum Refusal {
     Absence(AbsenceRefusal),
     /// A withdrawal of an entrant withdrawn already.
     AlreadyWithdrawn,
-    /// A withdrawal moving up places this phase, started, took.
-    ShiftsStartedPhase(tournament_engine::PhaseId),
 }
 
 /// Why the engine refused an absence, see [`Refusal::Absence`].
@@ -703,9 +698,6 @@ impl Refusal {
                 engine::WithdrawEntrantError::NotStarted => Some(Self::Started),
                 engine::WithdrawEntrantError::UnknownEntrant => Some(Self::UnknownEntrant),
                 engine::WithdrawEntrantError::AlreadyWithdrawn => Some(Self::AlreadyWithdrawn),
-                engine::WithdrawEntrantError::ShiftsStartedPhase(phase) => {
-                    Some(Self::ShiftsStartedPhase(*phase))
-                }
                 engine::WithdrawEntrantError::Forfeit(_) => None,
             };
         }
@@ -1161,9 +1153,6 @@ impl Message for WithdrawError {
             Self::UnknownEntrant => Text::new("error-unknown-entrant"),
             Self::AlreadyWithdrawn => Text::new("error-already-withdrawn"),
             Self::NotWithdrawn => Text::new("error-not-withdrawn"),
-            Self::ShiftsStartedPhase(phase) => {
-                Text::new("error-withdraw-shifts-phase").with("phase", phase.clone())
-            }
             Self::DependedOnBy(numbers) => Text::new("error-withdrawal-depended-on-by")
                 .with("count", numbers.len())
                 .with("numbers", listed(numbers)),

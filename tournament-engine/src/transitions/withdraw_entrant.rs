@@ -6,7 +6,7 @@ use super::report_match_result::{ReportMatchResult, ReportMatchResultError};
 #[cfg(doc)]
 use crate::{Absence, CompetitionStateMachineExt, DivisionData, PhaseStanding};
 use crate::{
-    EntrantId, PhaseId, Sides,
+    EntrantId, Sides,
     entities::{Competition, forfeit_by},
 };
 
@@ -16,13 +16,13 @@ use crate::{
 /// competition, withdraws from the rest of it (a team with all its members): it is absent to the
 /// end from the first round it has no result of (see [`DivisionData::withdrawals`]), so that its
 /// matches without a result are lost by forfeit, and its results stay as they are, also for the
-/// metrics of its opponents. It stands where its results put it, but goes on to no later phase:
-/// the next place moves up (see [`PhaseStanding::place`]), and a phase not started yet takes no
-/// place of the registration with the entrant. Taken back by undoing the entry, see
-/// [`CompetitionStateMachineExt::reinstate`].
+/// metrics of its opponents. It ranks after the rankings of the phase not withdrawn and goes on to
+/// no later phase: the next place moves up, but never past places a started phase took (see
+/// [`PhaseStanding::place`]), and a phase not started yet takes no place of the registration with
+/// the entrant. Taken back by undoing the entry, see [`CompetitionStateMachineExt::reinstate`].
 ///
 /// Applying it fails with a [`WithdrawEntrantError`] before the start, for an entrant unknown or
-/// withdrawn already, and where the places a started phase took of the phase would shift.
+/// withdrawn already, and where a match of theirs cannot be lost by forfeit.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WithdrawEntrant {
     entrant_id: EntrantId,
@@ -48,10 +48,6 @@ pub enum WithdrawEntrantError {
     UnknownEntrant,
     #[error("the entrant has withdrawn already")]
     AlreadyWithdrawn,
-    /// The entrant's phase is finished, and this phase, started, takes places of it after the
-    /// entrant's, which would no longer be those it took.
-    #[error("a later phase took places after the entrant's")]
-    ShiftsStartedPhase(PhaseId),
     /// A match of the entrant cannot be lost by forfeit, e.g. by both sides in a format that
     /// needs a winner.
     #[error(transparent)]
@@ -79,22 +75,6 @@ impl WithdrawEntrant {
             return Ok(());
         }
         if phase.is_finished() {
-            let standings = phase.standings();
-            let place = standings
-                .iter()
-                .find(|standing| standing.ranking().id() == ranking)
-                .expect("a ranking of the phase stands in it")
-                .place();
-            let shifted = competition.phases().values().find(|taker| {
-                taker.is_started()
-                    && taker.sources().iter().any(|source| {
-                        source.of() == crate::SourceOf::Phase(phase.id())
-                            && source.to().is_none_or(|to| to >= place)
-                    })
-            });
-            if let Some(taker) = shifted {
-                return Err(WithdrawEntrantError::ShiftsStartedPhase(taker.id()));
-            }
             return Ok(());
         }
         if !division.format().accepts_double_forfeits() {

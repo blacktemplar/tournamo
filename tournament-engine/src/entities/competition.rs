@@ -122,8 +122,10 @@ impl Competition {
         self.withdrawn.push(entrant);
         let latest = self
             .latest_phase_of(&entrant)
-            .map(|(phase, index, ranking)| (phase.id(), index, ranking));
-        if let Some((phase, index, ranking)) = latest
+            .map(|(phase, index, ranking)| {
+                (phase.id(), index, ranking, self.held_place(phase, ranking))
+            });
+        if let Some((phase, index, ranking, held)) = latest
             && !self.phases[&phase].divisions()[index]
                 .data()
                 .is_withdrawn(ranking)
@@ -131,8 +133,32 @@ impl Competition {
             self.phases
                 .get_mut(&phase)
                 .expect("the phase exists")
-                .withdraw(index, ranking, &mut self.highest_number);
+                .withdraw(index, ranking, held, &mut self.highest_number);
         }
+    }
+
+    /// The place the ranking `ranking` of `phase` holds once it withdraws (see
+    /// [`PhaseStanding::place`]): its place, if `phase` is finished and a started phase took places
+    /// of it after that one, so that nobody moves up past those.
+    fn held_place(&self, phase: &Phase, ranking: RankingId) -> Option<NonZeroU32> {
+        if !phase.is_finished() {
+            return None;
+        }
+        let place = phase
+            .standings()
+            .iter()
+            .find(|standing| standing.ranking().id() == ranking)?
+            .place();
+        self.phases
+            .values()
+            .any(|taker| {
+                taker.is_started()
+                    && taker.sources().iter().any(|source| {
+                        source.of() == SourceOf::Phase(phase.id())
+                            && source.to().is_none_or(|to| to > place)
+                    })
+            })
+            .then_some(place)
     }
 
     /// The lot of `entrant`, i.e. their place in [`Self::lots`]; `None` before the start.
@@ -373,7 +399,7 @@ impl Competition {
                     };
                     field.extend(
                         from.standings()
-                            .by_place()
+                            .iter()
                             .filter(|standing| {
                                 !standing.is_withdrawn() && source.takes(standing.place())
                             })
@@ -442,9 +468,9 @@ impl Competition {
             .flatten()
     }
 
-    /// The number of entrants in the rows of the overall standings of the phase `phase_id` before
-    /// the row of `place` (see [`PhaseStanding::place`]); each row
-    /// the phase does not have (yet) counts as many as a ranking of it stands for, see
+    /// The number of entrants in the rows of the overall standings of the phase `phase_id` with
+    /// a place before `place` (see [`PhaseStanding::place`]), not counting rows withdrawn; each
+    /// place the phase does not have (yet) counts as many as a ranking of it stands for, see
     /// [`Self::entrants_per_ranking`], or else as one.
     fn entrants_before(&self, phase_id: &PhaseId, place: NonZeroU32) -> u32 {
         let rows = place.get() - 1;
@@ -452,10 +478,14 @@ impl Competition {
             return rows;
         };
         let standings = phase.standings();
-        let known: Vec<_> = standings.by_place().take(rows as usize).collect();
-        let missing = rows - known.len() as u32;
+        let known: Vec<_> = standings
+            .iter()
+            .filter(|standing| standing.place() < place)
+            .collect();
+        let missing = rows.saturating_sub(known.len() as u32);
         let entrants: u32 = known
             .iter()
+            .filter(|standing| !standing.is_withdrawn())
             .map(|standing| standing.ranking().entrants().len() as u32)
             .sum();
         let per_ranking = self
@@ -465,8 +495,8 @@ impl Competition {
     }
 
     /// The ranking, slot, unique slot and taker (the phase taking it on, if any) of each row of
-    /// the overall standings of the phase `phase_id`, by place (see
-    /// [`PhaseStanding::place`]): withdrawn rows after the others. Slots count entrants, so that
+    /// the overall standings of the phase `phase_id`, best first (withdrawn rows after the others,
+    /// see [`PhaseStanding::is_withdrawn`]). Slots count entrants, so that
     /// rows of phases of teams of different sizes compare: a row's slot is the slot its phase
     /// starts at plus the entrants of the rows before it, where a cut goes through rows sharing a
     /// rank those before the first row of its side of the cut, its unique slot those before it.
@@ -493,7 +523,7 @@ impl Competition {
         let standings = phase.standings();
         // the entrants in the rows before each row
         let before: Vec<u32> = standings
-            .by_place()
+            .iter()
             .scan(0, |entrants, standing| {
                 let before = *entrants;
                 *entrants += standing.ranking().entrants().len() as u32;
@@ -504,22 +534,18 @@ impl Competition {
         // a cut through a rank is not decided, so its rows stay together
         let finished = phase.is_finished();
         let side = |taker: Option<PhaseId>| taker.filter(|_| finished);
-        let mut first_of: Map<(bool, NonZeroU32, Option<PhaseId>), u32> = Map::default();
-        for (standing, &before) in standings.by_place().zip(&before) {
+        let mut first_of: Map<(NonZeroU32, Option<PhaseId>), u32> = Map::default();
+        for (standing, &before) in standings.iter().zip(&before) {
             first_of
-                .entry((
-                    standing.is_withdrawn(),
-                    standing.rank(),
-                    side(taker(standing)),
-                ))
+                .entry((standing.rank(), side(taker(standing))))
                 .or_insert(before);
         }
         standings
-            .by_place()
+            .iter()
             .zip(before)
             .map(|(standing, before)| {
                 let taker = taker(standing);
-                let first = first_of[&(standing.is_withdrawn(), standing.rank(), side(taker))];
+                let first = first_of[&(standing.rank(), side(taker))];
                 (standing.ranking(), start + first, start + before, taker)
             })
             .collect()

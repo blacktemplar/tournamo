@@ -68,6 +68,7 @@ mod times;
 mod undo;
 mod versions;
 mod views;
+mod withdrawals;
 
 impl Session {
     /// The first phase, the only one of most tests.

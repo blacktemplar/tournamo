@@ -25,6 +25,7 @@ pub use transitions::{
     AddEntrant, AddPhase, CompetitionStateMachine, CompetitionStateMachineExt,
     CompetitionTransition, CorrectMatchResult, EntryMeta, MarkAbsent, RemoveEntrant,
     ReportMatchResult, SetCompetitionSeed, StartCompetition, StartPhase, Timestamp,
+    WithdrawEntrant,
 };
 pub use type_map::{TypeMap, TypeMapValue};
 // the crates the API of this one is written in, so that a user does not have to depend on them

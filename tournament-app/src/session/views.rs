@@ -514,6 +514,7 @@ impl Session {
                             .then(|| place.and_then(Medal::of))
                             .flatten(),
                         advances,
+                        withdrawn: division.data().is_withdrawn(ranking.id()),
                         cut: None,
                     }
                 })

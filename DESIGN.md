@@ -576,19 +576,43 @@ whether it was played does:
   (its id as any bye's, so a ranking has one per round), when marked and when
   the format schedules the round, so every ranking has a match or a bye in
   every round paired; the format leaves it out.
-- **New matches never include a ranking absent from their round.** A format
-  says it honours that (`PhaseFormat::leaves_out_absent`): the Monster DYP
-  draws among those not absent; a format scheduling everything when the phase
-  starts does so trivially. Elsewhere, e.g. a knockout, which must pair a
-  ranking where the bracket puts it, an absence may only cover rounds with a
-  match of the ranking already; a knockout taking absences of rounds not paired
-  needs a pairing lost without a match (#65, with withdrawals).
+- **New matches never include a ranking absent from their round, where the
+  format can help it.** A format pairing round by round leaves it out (the
+  Monster DYP draws among those not absent); one scheduling everything when the
+  phase starts does so trivially. A format that has to pair a ranking where it
+  stands, a knockout's bracket, pairs it all the same, and the match is lost by
+  forfeit at once: the opponent's walkover, which every metric and the cross
+  table see as a match won. Only a format taking no double forfeit (an earlier
+  version of the double elimination) takes absences only of rounds with a
+  match of the ranking already, since it might pair two absent rankings.
 - **Taken back by undoing its entry, changed by replacing it**
   (`take_back_absence`, `change_absence`): no transition of its own, and the
   conflicts with later results are found as for any change.
 - `PointsCalculator` scores each kind with an expert field (1, 0.5, 0, 0 by
   default); `WinsDrawsLosses` counts each kind apart from the byes the format
   leaves (`byes`), so Buchholz and the like see the points as for any bye.
+
+**Withdrawals.** An entrant withdraws from the whole competition
+(`WithdrawEntrant`; taken back by undoing its entry, `reinstate`): their ranking
+of the latest started phase they play in, the one placing them in the
+competition, is absent to the end from the first round it has no result of
+(`DivisionData::withdrawals`, kept apart from absences and going before them),
+so its matches left are lost by forfeit, a team's with any of its members.
+Results it has stay, also for its opponents' metrics (FIDE's way of counting
+unplayed games is #132), but it ranks after every row not withdrawn, in its
+division's standings, its phase's and so the competition ranking, by its
+results among the rows withdrawn: one rule everywhere, rather than a row standing
+by its results in its phase but last in the competition. It goes on to no later
+phase: each row of the overall standings has a `place`, which sources take; it
+is the unique rank, unless a withdrawn row holds a place, so the next place
+moves up (a phase taking the last places may get fewer). A row withdrawn from a
+finished phase while a started phase had taken places of it after its own holds
+its place (`Phase::held`): nobody moves up past places taken, so what a started
+phase took never changes, and the phase taking the place held starts one short.
+Refusing that withdrawal instead would leave the operator no way to record an
+entrant who has left. A phase not started yet takes no place of the
+registration with the entrant, without moving the next one up, since the phases
+of the registration started with the competition.
 
 Rejected: an entity of its own with a calculator hook of its own (every
 calculator answering what a bye already answers); separate transitions for a

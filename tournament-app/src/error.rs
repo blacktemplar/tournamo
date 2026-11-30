@@ -490,8 +490,8 @@ pub enum AbsenceError {
     Played(NonZeroU32),
     /// A bye was asked for a round paired for the team already.
     Paired(NonZeroU32),
-    /// The format may still pair the team in this round, e.g. a knockout, so it cannot be absent
-    /// from it yet.
+    /// The format may still pair the team in this round, possibly with another absent team, and
+    /// takes no match lost by both.
     NotPaired(NonZeroU32),
     /// The format gives no bye asked for, e.g. since it pairs every round at the start.
     ByesNotTaken,
@@ -506,6 +506,28 @@ pub enum AbsenceError {
     /// A later result depends on the absence as it is.
     DependedOn,
     /// A phase taking entrants from the phase has started; undoing its start allows the change.
+    PhaseStarted(PhaseName),
+    /// The engine refused for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
+/// Why an entrant was not withdrawn, or their withdrawal not taken back, see
+/// [`Session::withdraw`](crate::session::Session::withdraw).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum WithdrawError {
+    /// Before the start, an entrant is removed instead.
+    NotStarted,
+    UnknownEntrant,
+    AlreadyWithdrawn,
+    NotWithdrawn,
+    /// The results of the matches of these numbers (see
+    /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
+    /// the withdrawal; they have to be undone first.
+    DependedOnBy(Vec<usize>),
+    /// A later change depends on the withdrawal.
+    DependedOn,
+    /// A phase that started with a field the withdrawal changed; undoing its start allows it.
     PhaseStarted(PhaseName),
     /// The engine refused for a reason this crate does not know.
     Rejected(TransitionError),
@@ -605,6 +627,8 @@ pub(crate) enum Refusal {
     DrawNotAllowed,
     /// An absence that does not apply, as [`AbsenceError`] says.
     Absence(AbsenceRefusal),
+    /// A withdrawal of an entrant withdrawn already.
+    AlreadyWithdrawn,
 }
 
 /// Why the engine refused an absence, see [`Refusal::Absence`].
@@ -667,6 +691,14 @@ impl Refusal {
                 engine::StartCompetitionError::UnknownEntrant(_)
                 | engine::StartCompetitionError::EntrantTwice(_)
                 | engine::StartCompetitionError::FieldDoesNotFit { .. } => None,
+            };
+        }
+        if let Some(error) = error.downcast_ref() {
+            return match error {
+                engine::WithdrawEntrantError::NotStarted => Some(Self::Started),
+                engine::WithdrawEntrantError::UnknownEntrant => Some(Self::UnknownEntrant),
+                engine::WithdrawEntrantError::AlreadyWithdrawn => Some(Self::AlreadyWithdrawn),
+                engine::WithdrawEntrantError::Forfeit(_) => None,
             };
         }
         if let Some(error) = error.downcast_ref() {
@@ -1106,6 +1138,25 @@ impl Message for AbsenceError {
                 .with("count", numbers.len())
                 .with("numbers", listed(numbers)),
             Self::DependedOn => Text::new("error-absence-depended-on"),
+            Self::PhaseStarted(phase) => {
+                Text::new("error-later-phase-started").with("phase", phase.clone())
+            }
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
+impl Message for WithdrawError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NotStarted => Text::new("error-withdraw-not-started"),
+            Self::UnknownEntrant => Text::new("error-unknown-entrant"),
+            Self::AlreadyWithdrawn => Text::new("error-already-withdrawn"),
+            Self::NotWithdrawn => Text::new("error-not-withdrawn"),
+            Self::DependedOnBy(numbers) => Text::new("error-withdrawal-depended-on-by")
+                .with("count", numbers.len())
+                .with("numbers", listed(numbers)),
+            Self::DependedOn => Text::new("error-withdrawal-depended-on"),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }

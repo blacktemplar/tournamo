@@ -51,6 +51,11 @@ pub enum Announcement {
     TookBackAbsence(AbsenceRow),
     /// An absence changed, as it is now.
     ChangedAbsence(AbsenceRow),
+    /// An entrant withdrawn, see
+    /// [`Session::withdraw`](tournament_app::session::Session::withdraw).
+    Withdrew(EntrantRow),
+    /// The withdrawal of an entrant taken back.
+    Reinstated(EntrantRow),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -164,6 +169,12 @@ impl Announcement {
                     absence = absence_text(tr, row)
                 )
             }
+            Self::Withdrew(withdrawn) => {
+                t!(tr, "announce-withdrew", name = entrant(withdrawn))
+            }
+            Self::Reinstated(reinstated) => {
+                t!(tr, "announce-reinstated", name = entrant(reinstated))
+            }
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
             Self::Redone(action) => t!(tr, "announce-redone", action = action_text(tr, action)),
             Self::Copied => tr.get("announce-copied"),
@@ -223,6 +234,16 @@ fn action_text(tr: &Translator, action: &Action) -> String {
             tr,
             "action-take-back-absence",
             name = team_name(tr, &row.entrants),
+        ),
+        Action::Withdraw(withdrawn) => t!(
+            tr,
+            "action-withdraw",
+            name = team_name(tr, std::slice::from_ref(withdrawn)),
+        ),
+        Action::Reinstate(reinstated) => t!(
+            tr,
+            "action-reinstate",
+            name = team_name(tr, std::slice::from_ref(reinstated)),
         ),
         Action::ChangeAbsence(row) => t!(
             tr,

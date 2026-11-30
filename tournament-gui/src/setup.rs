@@ -284,8 +284,12 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
     // why the new name was refused, shown at its field until it is changed
     let mut error = use_signal(|| None::<Text>);
     use_cleared_on_language_change(ctx.translator, error);
+    // why withdrawing it, or taking that back, was refused
+    let mut withdraw_error = use_signal(|| None::<Text>);
+    use_cleared_on_language_change(ctx.translator, withdraw_error);
     let actions = ctx.actions();
     let started = ctx.session.read().competition().is_started();
+    let withdrawn = ctx.session.read().is_withdrawn(row.id);
     let tr = ctx.translator.read();
     let item = format!("#entrant-list > li:nth-child({})", position + 1);
     let field = format!("entrant-new-name-{position}");
@@ -303,9 +307,31 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
         let seed = row.seed;
         let rated = row.clone();
         let rename_to = row.name.clone().unwrap_or_default();
+        let id = row.id;
+        let withdraw_button = format!("{item} .withdraw");
+        let withdraw = move |_| {
+            let done = if withdrawn {
+                ctx.try_act(|session| session.reinstate(id))
+                    .map(Announcement::Reinstated)
+            } else {
+                ctx.try_act(|session| session.withdraw(id))
+                    .map(Announcement::Withdrew)
+            };
+            match done {
+                Ok(announcement) => {
+                    withdraw_error.set(None);
+                    ctx.announce(announcement);
+                    focus_later(&[&withdraw_button]);
+                }
+                Err(why) => withdraw_error.set(Some(why)),
+            }
+        };
         return rsx! {
             li {
                 span { class: "name", "{name}" }
+                if withdrawn {
+                    span { class: "withdrawn-tag", {tr.get("withdrawn")} }
+                }
                 // wrapping together below the name where the row is too narrow
                 span { class: "controls",
                     if ratings {
@@ -326,6 +352,24 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
                         onclick: move |_| renaming.set(Some(rename_to.clone())),
                         icons::Pencil {}
                     }
+                    // once started, an entrant leaving withdraws instead of being removed
+                    if started {
+                        button {
+                            class: "small quiet withdraw",
+                            disabled: !ctx.changes(),
+                            aria_label: if withdrawn {
+                                t!(tr, "reinstate-entrant", name = name.as_str())
+                            } else {
+                                t!(tr, "withdraw-entrant", name = name.as_str())
+                            },
+                            onclick: withdraw,
+                            if withdrawn {
+                                {tr.get("reinstate")}
+                            } else {
+                                {tr.get("withdraw")}
+                            }
+                        }
+                    }
                     // the entrants are fixed once the competition has started
                     if !started {
                     button {
@@ -344,6 +388,11 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
                         },
                         {tr.get("remove")}
                     }
+                    }
+                }
+                p { class: "error", role: "alert",
+                    if let Some(why) = withdraw_error() {
+                        {tr.sentence(&why)}
                     }
                 }
             }

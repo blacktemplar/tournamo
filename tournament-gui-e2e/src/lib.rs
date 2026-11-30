@@ -3587,6 +3587,17 @@ impl Gui {
             .await
     }
 
+    /// Waits until the standings mark `count` teams as withdrawn.
+    ///
+    /// # Panics
+    /// Panics if they do not in time.
+    pub async fn expect_withdrawn_in_standings(&self, count: usize) -> WebDriverResult<()> {
+        let withdrawn = vec!["withdrawn"; count];
+        self.page
+            .expect_texts(By::Css("#standing-list .withdrawn-tag"), &withdrawn)
+            .await
+    }
+
     /// Waits until the matches of the round shown lost by forfeit since a side is absent are
     /// `count`, each saying so in place of its buttons.
     ///

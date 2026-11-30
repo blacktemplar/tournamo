@@ -538,6 +538,10 @@ pub struct StandingRow {
     pub medal: Option<Medal>,
     /// Where the row goes on to from here, as the standings are now; `None` if no phase takes it.
     pub advances: Option<Advance>,
+    /// Whether the team has withdrawn, see
+    /// [`Session::withdraw`](crate::session::Session::withdraw): it ranks after the others and
+    /// goes on to no other phase.
+    pub withdrawn: bool,
     /// The line drawn below the row where the rows going on alike end, see [`Cut`].
     pub cut: Option<Cut>,
 }
@@ -912,6 +916,11 @@ pub enum Action {
     /// An absence changed, see
     /// [`Session::change_absence`](crate::session::Session::change_absence): as it is now.
     ChangeAbsence(AbsenceRow),
+    /// An entrant withdrawn, see [`Session::withdraw`](crate::session::Session::withdraw).
+    Withdraw(EntrantRow),
+    /// The withdrawal of an entrant taken back, see
+    /// [`Session::reinstate`](crate::session::Session::reinstate).
+    Reinstate(EntrantRow),
 }
 
 /// A team of a phase [absent](Absence) from some of its rounds, see

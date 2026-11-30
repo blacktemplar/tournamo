@@ -108,11 +108,6 @@ impl PhaseFormat for RandomRounds {
     fn accepts_double_forfeits(&self) -> bool {
         true
     }
-
-    /// Every match is scheduled when the phase starts, before any absence.
-    fn leaves_out_absent(&self) -> bool {
-        true
-    }
 }
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ use undoable_state_machine::{
 
 use crate::{
     SourceOf,
-    entities::{Absence, Competition, MatchId, PhaseId},
+    entities::{Absence, Competition, EntrantId, MatchId, PhaseId},
 };
 
 pub mod add_entrant;
@@ -23,6 +23,7 @@ pub mod report_match_result;
 pub mod set_competition_seed;
 pub mod start_competition;
 pub mod start_phase;
+pub mod withdraw_entrant;
 
 pub use add_entrant::{AddEntrant, AddEntrantError};
 pub use add_phase::{AddPhase, AddPhaseError};
@@ -34,6 +35,7 @@ pub use report_match_result::{ReportMatchResult, ReportMatchResultError};
 pub use set_competition_seed::SetCompetitionSeed;
 pub use start_competition::{StartCompetition, StartCompetitionError};
 pub use start_phase::{StartPhase, StartPhaseError};
+pub use withdraw_entrant::{WithdrawEntrant, WithdrawEntrantError};
 
 /// A transition of a [`Competition`], as a transition log holds it: one of the transitions of this
 /// module.
@@ -62,6 +64,7 @@ pub enum CompetitionTransition {
     StartPhase(StartPhase),
     CorrectMatchResult(CorrectMatchResult),
     MarkAbsent(MarkAbsent),
+    WithdrawEntrant(WithdrawEntrant),
 }
 
 /// `$body` with `$transition` bound to the transition `$self`, a `CompetitionTransition`, holds,
@@ -78,6 +81,7 @@ macro_rules! with_transition {
             Self::StartPhase($transition) => $body,
             Self::CorrectMatchResult($transition) => $body,
             Self::MarkAbsent($transition) => $body,
+            Self::WithdrawEntrant($transition) => $body,
         }
     };
 }
@@ -111,7 +115,8 @@ from_transitions!(
     ReportMatchResult,
     StartPhase,
     CorrectMatchResult,
-    MarkAbsent
+    MarkAbsent,
+    WithdrawEntrant
 );
 
 /// The state machine of a competition, driven by transitions that can be persisted, each entry of
@@ -246,6 +251,20 @@ pub enum ChangeAbsenceError {
     /// error names the change that would no longer apply.
     #[error(transparent)]
     Rejected(StateMachineError),
+}
+
+/// Why a withdrawal could not be taken back.
+#[derive(Debug, Error)]
+pub enum ReinstateError {
+    /// No [`WithdrawEntrant`] in effect withdrew the entrant.
+    #[error("the entrant has not withdrawn")]
+    NotWithdrawn,
+    /// The undo was rejected by the state machine, because a later change in the log depends on
+    /// the withdrawal, e.g. the result of a match scheduled after a match it lost by forfeit, or
+    /// the start of a phase it changed the field of. The error names the change that would no
+    /// longer apply.
+    #[error(transparent)]
+    Rejected(#[from] StateMachineError),
 }
 
 /// A change to the log that is not made, for [`CompetitionStateMachineExt::conflicts_of`].
@@ -658,6 +677,25 @@ pub trait CompetitionStateMachineExt {
         meta: EntryMeta,
     ) -> Result<TransitionId, ChangeAbsenceError>;
 
+    /// Takes back the withdrawal of the entrant `entrant_id` by undoing the [`WithdrawEntrant`] in
+    /// effect that withdrew them, as an action of the session of `history`, and returns the id of
+    /// the undo entry appended for that.
+    ///
+    /// # Errors
+    /// Returns [`ReinstateError::NotWithdrawn`] if no [`WithdrawEntrant`] in effect withdrew them,
+    /// and [`ReinstateError::Rejected`] if a later change in the log depends on it. In either case
+    /// neither the log nor `history` changes.
+    fn reinstate(
+        &mut self,
+        history: &mut SessionHistory,
+        entrant_id: EntrantId,
+        meta: EntryMeta,
+    ) -> Result<TransitionId, ReinstateError>;
+
+    /// The id of the [`WithdrawEntrant`] entry in effect that withdrew the entrant `entrant_id`;
+    /// `None` if there is none.
+    fn withdrawn_by(&self, entrant_id: EntrantId) -> Option<TransitionId>;
+
     /// The id of the [`MarkAbsent`] entry in effect that marked `absence` in the phase `phase_id`;
     /// `None` if there is none.
     fn marked_by(&self, phase_id: PhaseId, absence: &Absence) -> Option<TransitionId>;
@@ -1014,6 +1052,31 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
                 error => ChangeAbsenceError::Rejected(error),
             })?;
         Ok(id)
+    }
+
+    fn reinstate(
+        &mut self,
+        history: &mut SessionHistory,
+        entrant_id: EntrantId,
+        meta: EntryMeta,
+    ) -> Result<TransitionId, ReinstateError> {
+        let target = self
+            .withdrawn_by(entrant_id)
+            .ok_or(ReinstateError::NotWithdrawn)?;
+        let id = TransitionId::new();
+        history.apply(self, LogEntry::new(id, LogEntryKind::Undo(target), meta))?;
+        Ok(id)
+    }
+
+    fn withdrawn_by(&self, entrant_id: EntrantId) -> Option<TransitionId> {
+        self.rev_in_effect_applied().find_map(|(id, transition)| {
+            matches!(
+                transition,
+                CompetitionTransition::WithdrawEntrant(withdrawn)
+                    if withdrawn.entrant_id() == entrant_id
+            )
+            .then_some(id)
+        })
     }
 
     fn marked_by(&self, phase_id: PhaseId, absence: &Absence) -> Option<TransitionId> {

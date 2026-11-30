@@ -21,7 +21,7 @@ use tournament_engine::{
     EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult, Part, Phase, PhaseId,
     PhasePluginsBuilder, RemoveEntrant, ReportMatchResult, ResultReason, Score, Seed,
     SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition, StartPhase, Timestamp,
-    TypeMapValue,
+    TypeMapValue, WithdrawEntrant,
     plugins::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
@@ -453,6 +453,32 @@ fn an_absence_is_saved_under_its_pinned_tags() {
     assert_eq!(
         AbsenceKind::ALL.map(|kind| serde_json::to_value(kind).unwrap()),
         ["FullPointBye", "HalfPointBye", "ZeroPointBye", "Absent"].map(|tag| json!(tag))
+    );
+    assert_current_is(&round_trip(&machine), machine.current());
+    assert_current_is(&binary_round_trip(&machine), machine.current());
+}
+
+/// A withdrawal is saved with the entrant under its pinned tag.
+#[test]
+fn a_withdrawal_is_saved_under_its_pinned_tag() {
+    let mut machine = played_competition();
+    let withdrawn = machine
+        .apply_new(
+            WithdrawEntrant::new(entrant_id(0)).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+
+    let log = serialized_log(&machine);
+    let entry = log
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["id"] == json!(withdrawn))
+        .unwrap();
+    assert_eq!(
+        entry["kind"]["Apply"],
+        json!({ "WithdrawEntrant": { "entrant_id": entrant_id(0) } })
     );
     assert_current_is(&round_trip(&machine), machine.current());
     assert_current_is(&binary_round_trip(&machine), machine.current());

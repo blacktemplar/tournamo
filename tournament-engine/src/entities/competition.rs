@@ -10,8 +10,8 @@ use super::seed::Entropy;
 #[cfg(doc)]
 use crate::plugins::teams::Teams;
 use crate::{
-    Columns, Entrant, EntrantId, MatchId, Origin, Part, Phase, PhaseId, Qualifier, Ranking,
-    RankingId, Seed, Source, SourceOf,
+    Columns, Entrant, EntrantId, MatchId, Origin, Part, Phase, PhaseId, PhaseStanding, Qualifier,
+    Ranking, RankingId, Seed, Source, SourceOf,
     map::{IdMap, Map},
     plugins::{PhasePlugins, teams::TeamsView, template::TemplateOrigin},
 };
@@ -31,6 +31,9 @@ pub struct Competition {
     registration: Vec<EntrantId>,
     /// The highest number of a match so far, or kept for the matches of a division, 0 for none.
     highest_number: u32,
+    /// The entrants withdrawn, in the order they withdrew.
+    #[serde(default)]
+    withdrawn: Vec<EntrantId>,
 }
 
 /// Where an entrant is placed in the competition, see [`Competition::ranking`].
@@ -85,6 +88,77 @@ impl Competition {
     /// given it is [`Self::lots`].
     pub fn registration(&self) -> &[EntrantId] {
         &self.registration
+    }
+
+    /// The entrants withdrawn from the competition, in the order they withdrew, see
+    /// [`WithdrawEntrant`](crate::WithdrawEntrant).
+    pub fn withdrawn(&self) -> &[EntrantId] {
+        &self.withdrawn
+    }
+
+    /// The latest started phase `entrant` plays in, which places them, with the index of their
+    /// division and their ranking there; `None` if they play in no started phase.
+    pub fn latest_phase_of(&self, entrant: &EntrantId) -> Option<(&Phase, usize, RankingId)> {
+        self.phases.values().rev().find_map(|phase| {
+            phase
+                .divisions()
+                .iter()
+                .enumerate()
+                .find_map(|(index, division)| {
+                    let ranking = division
+                        .data()
+                        .rankings()
+                        .values()
+                        .find(|ranking| ranking.entrants().contains(entrant))?;
+                    Some((phase, index, ranking.id()))
+                })
+        })
+    }
+
+    /// Withdraws `entrant`: their ranking of the latest started phase they play in withdraws from
+    /// the rest of it, see [`Phase::withdraw`], and a phase not started yet takes no place of the
+    /// registration with them.
+    pub(crate) fn withdraw(&mut self, entrant: EntrantId) {
+        self.withdrawn.push(entrant);
+        let latest = self
+            .latest_phase_of(&entrant)
+            .map(|(phase, index, ranking)| {
+                (phase.id(), index, ranking, self.held_place(phase, ranking))
+            });
+        if let Some((phase, index, ranking, held)) = latest
+            && !self.phases[&phase].divisions()[index]
+                .data()
+                .is_withdrawn(ranking)
+        {
+            self.phases
+                .get_mut(&phase)
+                .expect("the phase exists")
+                .withdraw(index, ranking, held, &mut self.highest_number);
+        }
+    }
+
+    /// The place the ranking `ranking` of `phase` holds once it withdraws (see
+    /// [`PhaseStanding::place`]): its place, if `phase` is finished and a started phase took places
+    /// of it after that one, so that nobody moves up past those.
+    fn held_place(&self, phase: &Phase, ranking: RankingId) -> Option<NonZeroU32> {
+        if !phase.is_finished() {
+            return None;
+        }
+        let place = phase
+            .standings()
+            .iter()
+            .find(|standing| standing.ranking().id() == ranking)?
+            .place();
+        self.phases
+            .values()
+            .any(|taker| {
+                taker.is_started()
+                    && taker.sources().iter().any(|source| {
+                        source.of() == SourceOf::Phase(phase.id())
+                            && source.to().is_none_or(|to| to > place)
+                    })
+            })
+            .then_some(place)
     }
 
     /// The lot of `entrant`, i.e. their place in [`Self::lots`]; `None` before the start.
@@ -311,7 +385,9 @@ impl Competition {
                         self.registration
                             .iter()
                             .zip(NonZeroU32::MIN..)
-                            .filter(|&(_, place)| source.takes(place))
+                            .filter(|&(entrant, place)| {
+                                source.takes(place) && !self.withdrawn.contains(entrant)
+                            })
                             .map(|(entrant, place)| {
                                 Qualifier::new(vec1![*entrant], Origin::Registration { place })
                             }),
@@ -324,7 +400,9 @@ impl Competition {
                     field.extend(
                         from.standings()
                             .iter()
-                            .filter(|standing| source.takes(standing.unique_rank()))
+                            .filter(|standing| {
+                                !standing.is_withdrawn() && source.takes(standing.place())
+                            })
                             .map(|standing| {
                                 Qualifier::new(
                                     standing.ranking().entrants().clone(),
@@ -390,18 +468,24 @@ impl Competition {
             .flatten()
     }
 
-    /// The number of entrants in the rows of the overall standings of the phase `phase_id` before
-    /// the row of `unique_rank`; each row the phase does not have (yet) counts as many as a
-    /// ranking of it stands for, see [`Self::entrants_per_ranking`], or else as one.
-    fn entrants_before(&self, phase_id: &PhaseId, unique_rank: NonZeroU32) -> u32 {
-        let rows = unique_rank.get() - 1;
+    /// The number of entrants in the rows of the overall standings of the phase `phase_id` with
+    /// a place before `place` (see [`PhaseStanding::place`]), not counting rows withdrawn; each
+    /// place the phase does not have (yet) counts as many as a ranking of it stands for, see
+    /// [`Self::entrants_per_ranking`], or else as one.
+    fn entrants_before(&self, phase_id: &PhaseId, place: NonZeroU32) -> u32 {
+        let rows = place.get() - 1;
         let Some(phase) = self.phase(phase_id) else {
             return rows;
         };
         let standings = phase.standings();
-        let known = standings.iter().take(rows as usize);
-        let missing = rows - known.len() as u32;
+        let known: Vec<_> = standings
+            .iter()
+            .filter(|standing| standing.place() < place)
+            .collect();
+        let missing = rows.saturating_sub(known.len() as u32);
         let entrants: u32 = known
+            .iter()
+            .filter(|standing| !standing.is_withdrawn())
             .map(|standing| standing.ranking().entrants().len() as u32)
             .sum();
         let per_ranking = self
@@ -411,7 +495,8 @@ impl Competition {
     }
 
     /// The ranking, slot, unique slot and taker (the phase taking it on, if any) of each row of
-    /// the overall standings of the phase `phase_id`, best first. Slots count entrants, so that
+    /// the overall standings of the phase `phase_id`, best first (withdrawn rows after the others,
+    /// see [`PhaseStanding::is_withdrawn`]). Slots count entrants, so that
     /// rows of phases of teams of different sizes compare: a row's slot is the slot its phase
     /// starts at plus the entrants of the rows before it, where a cut goes through rows sharing a
     /// rank those before the first row of its side of the cut, its unique slot those before it.
@@ -420,14 +505,17 @@ impl Competition {
             return Vec::new();
         };
         let start = start.get();
-        // the phase taking each unique rank on, if any
-        let taker = |unique_rank: NonZeroU32| {
+        // the phase taking each row on, if any
+        let taker = |standing: &PhaseStanding| {
+            if standing.is_withdrawn() {
+                return None;
+            }
             self.phases.values().find_map(|taker| {
                 taker
                     .sources()
                     .iter()
                     .any(|source| {
-                        source.of() == SourceOf::Phase(*phase_id) && source.takes(unique_rank)
+                        source.of() == SourceOf::Phase(*phase_id) && source.takes(standing.place())
                     })
                     .then(|| taker.id())
             })
@@ -449,14 +537,14 @@ impl Competition {
         let mut first_of: Map<(NonZeroU32, Option<PhaseId>), u32> = Map::default();
         for (standing, &before) in standings.iter().zip(&before) {
             first_of
-                .entry((standing.rank(), side(taker(standing.unique_rank()))))
+                .entry((standing.rank(), side(taker(standing))))
                 .or_insert(before);
         }
         standings
             .iter()
             .zip(before)
             .map(|(standing, before)| {
-                let taker = taker(standing.unique_rank());
+                let taker = taker(standing);
                 let first = first_of[&(standing.rank(), side(taker))];
                 (standing.ranking(), start + first, start + before, taker)
             })

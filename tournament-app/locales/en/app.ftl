@@ -144,7 +144,7 @@ error-absent-no-rounds = the last round comes before the first
 error-absent-already = absent from round { $round } already
 error-absent-played = round { $round } has a result of this entrant already
 error-absent-paired = round { $round } is paired already, so no bye can be asked for it; mark the entrant absent instead
-error-absent-not-paired = round { $round } is not paired yet, and this format cannot leave the entrant out of it
+error-absent-not-paired = round { $round } is not paired yet, and this format might pair two absent entrants, which it does not take
 error-absent-no-byes = this format pairs every round at the start, so no bye can be asked for; mark the entrant absent instead
 error-absent-double-forfeit = both sides of a match would be absent, which this format does not take
 error-absence-not-marked = this absence is not marked
@@ -154,6 +154,16 @@ error-absence-depended-on = a later result depends on this absence; reopen that 
 error-absence-depended-on-by = { $count ->
         [one] the result of match { $numbers } depends on this absence; reopen that match first
        *[other] the results of matches { $numbers } depend on this absence; reopen those matches first
+    }
+error-withdraw-not-started = the competition has not started; remove the entrant instead
+error-already-withdrawn = the entrant has withdrawn already
+error-not-withdrawn = the entrant has not withdrawn
+error-withdrawal-depended-on = a later result depends on this withdrawal; reopen that match first
+# $count: how many matches have a result depending on the withdrawal; $numbers: their numbers,
+# e.g. "5, 7, 9"
+error-withdrawal-depended-on-by = { $count ->
+        [one] the result of match { $numbers } depends on this withdrawal; reopen that match first
+       *[other] the results of matches { $numbers } depend on this withdrawal; reopen those matches first
     }
 error-match-not-reported-to-edit = the match has no result that could be edited
 error-edit-depended-on = changed this way, a later result no longer fits; reopen that match first

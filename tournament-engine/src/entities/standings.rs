@@ -86,18 +86,57 @@ pub struct PhaseStandings<'a> {
 
 impl<'a> PhaseStandings<'a> {
     /// The standings of `rows`, each the row of a division's standings, its division and overall
-    /// rank, ordered by overall rank and ties by their lot.
-    pub(crate) fn new(mut rows: Vec<(Standing<'a>, usize, NonZeroU32)>) -> Self {
+    /// rank, ordered by overall rank and ties by their lot, except that those `withdrawn` says
+    /// have withdrawn rank after all the others. A row withdrawn keeps the place `held` gives it,
+    /// if any; the rows not withdrawn take the other places in order, and the rest of the rows
+    /// withdrawn the places after them.
+    pub(crate) fn new(
+        mut rows: Vec<(Standing<'a>, usize, NonZeroU32)>,
+        withdrawn: impl Fn(&Standing<'a>, usize) -> bool,
+        held: impl Fn(&Standing<'a>) -> Option<NonZeroU32>,
+    ) -> Self {
         rows.sort_by_key(|&(standing, _, rank)| (rank, standing.ranking().lot()));
         debug_assert!(ranks_are_valid(rows.iter().map(|&(_, _, rank)| rank)));
+        let mut rows: Vec<_> = rows
+            .into_iter()
+            .map(|(standing, division, rank)| {
+                (standing, division, rank, withdrawn(&standing, division))
+            })
+            .collect();
+        // stable, so each side keeps the order of the standings
+        rows.sort_by_key(|&(.., withdrawn)| withdrawn);
+        let held: Vec<_> = rows
+            .iter()
+            .filter(|&&(.., withdrawn)| withdrawn)
+            .filter_map(|(standing, ..)| {
+                held(standing).map(|place| (standing.ranking().id(), place))
+            })
+            .collect();
+        let mut free = (NonZeroU32::MIN..).filter(|place| held.iter().all(|&(_, p)| p != *place));
+        // (whether withdrawn, rank given, rank) of the row before: ties stay ties on each side
+        let mut before: Option<(bool, NonZeroU32, NonZeroU32)> = None;
         let rows = rows
             .into_iter()
             .zip(NonZeroU32::MIN..)
-            .map(|((standing, division, rank), unique_rank)| PhaseStanding {
-                standing,
-                division,
-                rank,
-                unique_rank,
+            .map(|((standing, division, given, withdrawn), unique_rank)| {
+                let rank = match before {
+                    Some((was, was_given, rank)) if was == withdrawn && was_given == given => rank,
+                    _ => unique_rank,
+                };
+                before = Some((withdrawn, given, rank));
+                let place = held
+                    .iter()
+                    .find(|&&(ranking, _)| ranking == standing.ranking().id())
+                    .map(|&(_, place)| place)
+                    .unwrap_or_else(|| free.next().expect("fewer rows than places"));
+                PhaseStanding {
+                    standing,
+                    division,
+                    rank,
+                    unique_rank,
+                    withdrawn,
+                    place,
+                }
             })
             .collect();
         Self { rows }
@@ -127,6 +166,8 @@ pub struct PhaseStanding<'a> {
     division: usize,
     rank: NonZeroU32,
     unique_rank: NonZeroU32,
+    withdrawn: bool,
+    place: NonZeroU32,
 }
 
 impl<'a> PhaseStanding<'a> {
@@ -155,6 +196,22 @@ impl<'a> PhaseStanding<'a> {
     /// [`rank`](Self::rank) with ties broken by their [`Ranking::lot`].
     pub fn unique_rank(&self) -> NonZeroU32 {
         self.unique_rank
+    }
+
+    /// Whether the ranking has withdrawn, see
+    /// [`DivisionData::withdrawals`](crate::DivisionData::withdrawals): it goes on to no other
+    /// phase, and ranks after the rankings not withdrawn.
+    pub fn is_withdrawn(&self) -> bool {
+        self.withdrawn
+    }
+
+    /// The place of the ranking that a [`Source`](crate::Source) of a later phase takes: its
+    /// [unique rank](Self::unique_rank), unless rankings withdrawn hold places before it. A
+    /// ranking withdrawn while a started phase had taken places of this phase after its own holds
+    /// that place, so that those places stay as they were taken; any other ranking withdrawn has a
+    /// place after the others. No source takes the place of a ranking withdrawn.
+    pub fn place(&self) -> NonZeroU32 {
+        self.place
     }
 }
 

@@ -27,7 +27,7 @@ use crate::{
 };
 #[cfg(doc)]
 use crate::{
-    Competition,
+    Competition, PhaseStanding,
     plugins::{draw::Draw, phase_format::PhaseFormat, seeding::Seeding},
 };
 
@@ -47,6 +47,8 @@ pub struct Phase {
     started: bool,
     /// Empty until the phase is started.
     divisions: Vec<Division>,
+    /// The places rankings withdrawn hold, see [`PhaseStanding::place`].
+    held: Vec<(RankingId, NonZeroU32)>,
 }
 
 impl IdAble for Phase {
@@ -78,6 +80,7 @@ impl Phase {
             seed,
             started: false,
             divisions: Vec::new(),
+            held: Vec::new(),
         }
     }
 
@@ -244,7 +247,20 @@ impl Phase {
             }
             (_, DivisionOrder::Parallel) => self.parallel_rows(divisions.collect()),
         };
-        PhaseStandings::new(rows)
+        PhaseStandings::new(
+            rows,
+            |standing, division| {
+                self.divisions[division]
+                    .data()
+                    .is_withdrawn(standing.ranking().id())
+            },
+            |standing| {
+                self.held
+                    .iter()
+                    .find(|&&(ranking, _)| ranking == standing.ranking().id())
+                    .map(|&(_, place)| place)
+            },
+        )
     }
 
     /// The rows of the overall standings of parallel divisions with the `standings` of each: by
@@ -382,6 +398,20 @@ impl Phase {
             .find(|(_, division)| division.data().rankings().contains_key(ranking))
     }
 
+    /// Withdraws the ranking `ranking` of the division at `index`, see [`Division::withdraw`],
+    /// holding the place `held`, if any, see [`PhaseStanding::place`].
+    pub(crate) fn withdraw(
+        &mut self,
+        index: usize,
+        ranking: RankingId,
+        held: Option<NonZeroU32>,
+        highest: &mut u32,
+    ) {
+        self.held.extend(held.map(|place| (ranking, place)));
+        let calculators = self.plugins.metrics().clone();
+        self.divisions[index].withdraw(ranking, calculators, highest);
+    }
+
     /// Marks `absence` in the division of its ranking, see [`Division::mark_absent`].
     ///
     /// # Panics
@@ -422,6 +452,8 @@ impl<'de> Deserialize<'de> for Phase {
             seed: Seed,
             started: bool,
             divisions: Vec<Division>,
+            #[serde(default)]
+            held: Vec<(RankingId, NonZeroU32)>,
         }
 
         let saved = Saved::deserialize(deserializer)?;
@@ -437,6 +469,7 @@ impl<'de> Deserialize<'de> for Phase {
             seed: saved.seed,
             started: saved.started,
             divisions: saved.divisions,
+            held: saved.held,
         })
     }
 }

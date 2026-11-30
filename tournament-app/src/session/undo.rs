@@ -209,6 +209,9 @@ impl Session {
                 CompetitionTransition::MarkAbsent(marked) => {
                     Action::MarkAbsent(self.absence_row(marked.phase_id(), marked.absence()))
                 }
+                CompetitionTransition::WithdrawEntrant(_) => {
+                    unreachable!("a session withdraws no entrant")
+                }
             },
             LogEntryKind::Replace { target, with } => match with {
                 CompetitionTransition::AddPhase(added) => {

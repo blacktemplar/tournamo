@@ -592,6 +592,23 @@ whether it was played does:
   default); `WinsDrawsLosses` counts each kind apart from the byes the format
   leaves (`byes`), so Buchholz and the like see the points as for any bye.
 
+**Withdrawals.** An entrant withdraws from the whole competition
+(`WithdrawEntrant`; taken back by undoing its entry, `reinstate`): their ranking
+of the latest started phase they play in, the one placing them in the
+competition, is absent to the end from the first round it has no result of
+(`DivisionData::withdrawals`, kept apart from absences and going before them),
+so its matches left are lost by forfeit, a team's with any of its members.
+Results it has stay, also for its opponents' metrics (FIDE's way of counting
+unplayed games is #132), and it stands where its results put it. It goes on to
+no later phase: each row of the overall standings has a `place`, its unique
+rank among the rows not withdrawn, withdrawn rows after them, and sources take
+places, so the next place moves up (a phase taking the last places may get
+fewer); the competition ranking places a withdrawn row after the rest of its
+phase. A withdrawal whose places a started phase took already is refused, so
+that what a phase took never changes; a phase not started yet takes no place
+of the registration with the entrant, without moving the next one up, since the
+phases of the registration started with the competition.
+
 Rejected: an entity of its own with a calculator hook of its own (every
 calculator answering what a bye already answers); separate transitions for a
 bye asked for, an absence and a withdrawal (the same rule thrice); a

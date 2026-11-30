@@ -98,6 +98,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
   on it. The points give each kind of bye points of their own (expert
   settings: 1, ½, 0, and 0 for an absence). Older versions cannot open a
   competition with an absence.
+- **Withdrawals.** An entrant who leaves the competition is withdrawn: they
+  lose their matches left by forfeit in the phase they play in (a team with
+  any of its members), keep the results they have, also for their opponents'
+  tiebreaks, and stand where those put them, but go on to no later phase: the
+  next place moves up. A knockout pairs them as its bracket says, and their
+  match is lost at once. A withdrawal is taken back while no later result
+  depends on it; it is refused where a later phase has already taken places
+  after theirs. Older versions cannot open a competition with a withdrawal.
 - **Summaries by level.** The summary of a phase, and the settings of a metric
   told beside its column in the standings, show the settings of the level
   chosen, and those it hides only where they differ from what they offer.

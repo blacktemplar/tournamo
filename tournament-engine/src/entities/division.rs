@@ -42,6 +42,8 @@ pub struct DivisionData {
     matches: IdMap<Match>,
     byes: IdMap<Bye>,
     absences: Vec<Absence>,
+    /// Absences to the end, as [`Division::withdraw`] marks them.
+    withdrawals: Vec<Absence>,
     seed: Seed,
 }
 
@@ -66,15 +68,37 @@ impl DivisionData {
         &self.absences
     }
 
-    /// The absence of `ranking` from `round`, if it is absent from it.
+    /// The withdrawals of the rankings of this division, each an absence to the end of the phase
+    /// of [`AbsenceKind::Absent`](crate::AbsenceKind::Absent), from the first round the ranking
+    /// had no result of when it withdrew, in the order they were made; at most one per ranking.
+    /// A withdrawal goes before an [absence](Self::absences) of the same round.
+    pub fn withdrawals(&self) -> &[Absence] {
+        &self.withdrawals
+    }
+
+    /// Whether `ranking` has withdrawn, see [`Self::withdrawals`].
+    pub fn is_withdrawn(&self, ranking: RankingId) -> bool {
+        self.withdrawals
+            .iter()
+            .any(|withdrawal| withdrawal.ranking() == ranking)
+    }
+
+    /// The absence of `ranking` from `round`, if it is absent from it: its withdrawal, if it
+    /// covers the round, else its absence.
     ///
     /// A [`PhaseFormat`] pairing round by round leaves a ranking out of a round it is absent from,
     /// with no match and no bye: the division gives it the bye of its absence. A match a format
     /// schedules for it all the same, e.g. one a bracket has to pair, is lost by forfeit at once.
     pub fn absence_of(&self, ranking: RankingId, round: NonZeroU32) -> Option<&Absence> {
-        self.absences
+        self.withdrawals
             .iter()
+            .chain(&self.absences)
             .find(|absence| absence.ranking() == ranking && absence.covers(round))
+    }
+
+    /// Whether any ranking is absent from any round.
+    fn has_absences(&self) -> bool {
+        !self.absences.is_empty() || !self.withdrawals.is_empty()
     }
 
     /// The seed of this division: that of its phase.
@@ -119,6 +143,21 @@ impl DivisionData {
             .map(Match::round)
             .chain(self.byes.values().map(Bye::round))
             .unique()
+    }
+
+    /// The round a withdrawal of `ranking` starts with: the first in which it has a match without
+    /// a result, or else the first not paired yet.
+    pub(crate) fn withdrawn_from(&self, ranking: RankingId) -> NonZeroU32 {
+        self.matches
+            .values()
+            .filter(|r#match| !r#match.is_finished() && r#match.rankings().contains(&ranking))
+            .map(Match::round)
+            .min()
+            .unwrap_or_else(|| {
+                self.paired_rounds()
+                    .max()
+                    .map_or(NonZeroU32::MIN, |last| last.saturating_add(1))
+            })
     }
 
     /// Whether any match or bye has been scheduled in `round`.
@@ -292,6 +331,7 @@ impl Division {
                 matches: IdMap::new(),
                 byes: IdMap::new(),
                 absences: Vec::new(),
+                withdrawals: Vec::new(),
                 seed,
             },
             plugins,
@@ -397,7 +437,7 @@ impl Division {
             .map_or(0, |number| number.get().saturating_add(self.number_base));
         let matches = DivisionData::number(matches, self.number_base, reserved, highest);
         self.data.debug_check(&matches, &byes);
-        if !self.data.absences.is_empty() {
+        if self.data.has_absences() {
             let rounds = matches
                 .iter()
                 .map(Match::round)
@@ -416,10 +456,13 @@ impl Division {
                 };
                 byes.extend(
                     self.data
-                        .absences
-                        .iter()
-                        .filter(|absence| absence.covers(round) && !paired(absence.ranking()))
-                        .map(|absence| Bye::of_absence(absence.ranking(), round, absence.kind()))
+                        .rankings
+                        .keys()
+                        .filter(|ranking| !paired(**ranking))
+                        .filter_map(|ranking| {
+                            let absence = self.data.absence_of(*ranking, round)?;
+                            Some(Bye::of_absence(*ranking, round, absence.kind()))
+                        })
                         .collect_vec(),
                 );
             }
@@ -438,7 +481,7 @@ impl Division {
     /// its round plays, and each match scheduled after that of which the same holds, in the order
     /// they are scheduled.
     fn forfeit_absent(&mut self, candidates: Vec<MatchId>, highest: &mut u32) {
-        if self.data.absences.is_empty() {
+        if !self.data.has_absences() {
             return;
         }
         let mut candidates = VecDeque::from(candidates);
@@ -470,14 +513,46 @@ impl Division {
         calculators: DependencyOrderedSet<dyn MetricsCalculator>,
         highest: &mut u32,
     ) {
-        let ranking = absence.ranking();
-        assert!(self.data.rankings.contains_key(&ranking));
         debug_assert!(
             self.data
-                .absences
+                .withdrawals
                 .iter()
-                .all(|other| other.ranking() != ranking || !other.overlaps(&absence))
+                .chain(&self.data.absences)
+                .all(|other| other.ranking() != absence.ranking() || !other.overlaps(&absence))
         );
+        self.absent(absence, false, calculators, highest);
+    }
+
+    /// Withdraws `ranking` from the rest of the phase: absent to the end (see
+    /// [`DivisionData::withdrawals`]) from the first round in which it has a match without a
+    /// result, or else the first round not paired yet, as [`Self::mark_absent`] marks an absence;
+    /// the results it has, also of later rounds, stay as they are.
+    ///
+    /// # Panics
+    /// Panics if the ranking is not one of this division, or with debug assertions if it has
+    /// withdrawn already.
+    pub(crate) fn withdraw(
+        &mut self,
+        ranking: RankingId,
+        calculators: DependencyOrderedSet<dyn MetricsCalculator>,
+        highest: &mut u32,
+    ) {
+        debug_assert!(!self.data.is_withdrawn(ranking));
+        let from = self.data.withdrawn_from(ranking);
+        let withdrawal = Absence::new(ranking, from, None, crate::AbsenceKind::Absent);
+        self.absent(withdrawal, true, calculators, highest);
+    }
+
+    /// Marks `absence`, a withdrawal if `withdrawal`, as [`Self::mark_absent`] says.
+    fn absent(
+        &mut self,
+        absence: Absence,
+        withdrawal: bool,
+        calculators: DependencyOrderedSet<dyn MetricsCalculator>,
+        highest: &mut u32,
+    ) {
+        let ranking = absence.ranking();
+        assert!(self.data.rankings.contains_key(&ranking));
         // the matches of its rounds an absence of the other side lost already; a result reported
         // stays as it is
         let forced: Vec<_> = self
@@ -491,7 +566,11 @@ impl Division {
             })
             .map(Match::id)
             .collect();
-        self.data.absences.push(absence);
+        if withdrawal {
+            self.data.withdrawals.push(absence);
+        } else {
+            self.data.absences.push(absence);
+        }
         let rounds = self
             .data
             .paired_rounds()
@@ -774,6 +853,7 @@ impl Serialize for Division {
             matches: &'a IdMap<Match>,
             byes: &'a IdMap<Bye>,
             absences: &'a [Absence],
+            withdrawals: &'a [Absence],
             seed: Seed,
         }
         #[derive(Serialize)]
@@ -823,6 +903,7 @@ impl Serialize for Division {
                 matches: &self.data.matches,
                 byes: &self.data.byes,
                 absences: &self.data.absences,
+                withdrawals: &self.data.withdrawals,
                 seed: self.data.seed,
             },
             number_base: self.number_base,
@@ -850,6 +931,8 @@ impl<'de> Deserialize<'de> for Division {
             byes: IdMap<Bye>,
             #[serde(default)]
             absences: Vec<Absence>,
+            #[serde(default)]
+            withdrawals: Vec<Absence>,
             seed: Seed,
         }
         #[derive(Deserialize)]
@@ -888,6 +971,7 @@ impl<'de> Deserialize<'de> for Division {
                 matches: saved.data.matches,
                 byes: saved.data.byes,
                 absences: saved.data.absences,
+                withdrawals: saved.data.withdrawals,
                 seed: saved.data.seed,
             },
             number_base: saved.number_base,

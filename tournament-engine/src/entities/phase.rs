@@ -244,7 +244,11 @@ impl Phase {
             }
             (_, DivisionOrder::Parallel) => self.parallel_rows(divisions.collect()),
         };
-        PhaseStandings::new(rows)
+        PhaseStandings::new(rows, |standing, division| {
+            self.divisions[division]
+                .data()
+                .is_withdrawn(standing.ranking().id())
+        })
     }
 
     /// The rows of the overall standings of parallel divisions with the `standings` of each: by
@@ -380,6 +384,12 @@ impl Phase {
             .iter()
             .enumerate()
             .find(|(_, division)| division.data().rankings().contains_key(ranking))
+    }
+
+    /// Withdraws the ranking `ranking` of the division at `index`, see [`Division::withdraw`].
+    pub(crate) fn withdraw(&mut self, index: usize, ranking: RankingId, highest: &mut u32) {
+        let calculators = self.plugins.metrics().clone();
+        self.divisions[index].withdraw(ranking, calculators, highest);
     }
 
     /// Marks `absence` in the division of its ranking, see [`Division::mark_absent`].

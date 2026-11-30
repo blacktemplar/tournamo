@@ -1,0 +1,416 @@
+//! Entrants withdrawing from a started competition.
+
+use std::num::NonZeroU32;
+
+use tournament_engine::{
+    AddEntrant, AddPhase, CompetitionStateMachine, CompetitionStateMachineExt,
+    CompetitionTransition, Entrant, EntrantId, EntryMeta, Match, MatchId, MatchResult, PhaseId,
+    PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult, Score, Seed,
+    SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase, WithdrawEntrant,
+    plugins::{
+        metrics_calculator::{
+            LaterFirstLoss, MorePoints, RoundOfFirstLossCalculator, WinsDrawsLosses,
+            WinsDrawsLossesCalculator, points::PointsCalculator,
+        },
+        phase_format::SingleElimination,
+        teams::RandomPairs,
+    },
+    transitions::{ReinstateError, WithdrawEntrantError},
+    undoable_state_machine::{SessionHistory, Transition},
+    uuid::Uuid,
+};
+use vec1::{Vec1, vec1};
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen_test::wasm_bindgen_test as test;
+
+const SEED: Seed = Seed::new(*b"withdrawals!");
+
+fn phase(id: u128) -> PhaseId {
+    PhaseId::new(Uuid::from_u128(id))
+}
+
+fn entrant(entrant: u128) -> EntrantId {
+    EntrantId::new(Uuid::from_u128(entrant))
+}
+
+fn round(round: u32) -> NonZeroU32 {
+    NonZeroU32::new(round).unwrap()
+}
+
+/// The places `from..=to` of the phase `of`.
+fn places(of: PhaseId, from: u32, to: u32) -> Source {
+    Source::new(SourceOf::Phase(of), round(from), Some(round(to)))
+}
+
+/// A round robin ranked by points.
+fn round_robin() -> PhasePluginsBuilder {
+    PhasePluginsBuilder::new()
+        .add_ranking(MorePoints)
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+}
+
+/// A knockout ranked by the round of the first loss.
+fn knockout() -> PhasePlugins {
+    PhasePluginsBuilder::new()
+        .format(SingleElimination::new())
+        .add_ranking(LaterFirstLoss)
+        .add_metric(RoundOfFirstLossCalculator)
+        .build()
+        .unwrap()
+}
+
+/// A competition of `entrants` entrants started with the phases `phases`, the first of them fed
+/// by the registration.
+fn started(entrants: u128, phases: Vec<AddPhase>) -> CompetitionStateMachine {
+    let mut machine = CompetitionStateMachine::default();
+    machine
+        .apply_new(SetCompetitionSeed::new(SEED).into(), EntryMeta::default())
+        .unwrap();
+    for id in 0..entrants {
+        machine
+            .apply_new(
+                AddEntrant::new(Entrant::new(entrant(id))).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
+    for added in phases {
+        machine
+            .apply_new(added.into(), EntryMeta::default())
+            .unwrap();
+    }
+    // the registration in the order of the ids, which the lots then follow too
+    let order = (0..entrants).map(|id| vec1![entrant(id)]).collect();
+    machine
+        .apply_new(StartCompetition::new(order).into(), EntryMeta::default())
+        .unwrap();
+    machine
+}
+
+/// A round robin of four, the phase `1`.
+fn round_robin_of_four() -> CompetitionStateMachine {
+    started(
+        4,
+        vec![AddPhase::new(phase(1), round_robin().build().unwrap())],
+    )
+}
+
+fn matches(machine: &CompetitionStateMachine, phase_id: PhaseId) -> Vec<&Match> {
+    machine.current().phases()[&phase_id]
+        .divisions()
+        .iter()
+        .flat_map(|division| division.data().matches().values())
+        .collect()
+}
+
+/// The ranking of `entrant` in the phase `phase_id`.
+fn ranking_of(machine: &CompetitionStateMachine, phase_id: PhaseId, of: EntrantId) -> RankingId {
+    machine.current().phases()[&phase_id]
+        .standings()
+        .iter()
+        .find(|standing| standing.ranking().entrants().contains(&of))
+        .unwrap()
+        .ranking()
+        .id()
+}
+
+/// The matches of `entrant` in the phase `phase_id`, by round.
+fn matches_of(machine: &CompetitionStateMachine, phase_id: PhaseId, of: EntrantId) -> Vec<&Match> {
+    let ranking = ranking_of(machine, phase_id, of);
+    let mut found: Vec<_> = matches(machine, phase_id)
+        .into_iter()
+        .filter(|m| m.rankings().any(|r| *r == ranking))
+        .collect();
+    found.sort_by_key(|m| m.round());
+    found
+}
+
+fn report(
+    machine: &mut CompetitionStateMachine,
+    phase_id: PhaseId,
+    id: MatchId,
+    result: MatchResult,
+) {
+    machine
+        .apply_new(
+            ReportMatchResult::new(phase_id, id, result).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+}
+
+/// Reports every open match of the phase `phase_id` as won by the side with the lower id, so that
+/// a round robin ends in the order of the ids.
+fn play_out(machine: &mut CompetitionStateMachine, phase_id: PhaseId) {
+    loop {
+        let open: Vec<_> = matches(machine, phase_id)
+            .into_iter()
+            .filter(|m| !m.is_finished())
+            .map(|m| {
+                let division = machine.current().phases()[&phase_id]
+                    .division_of(&m.id())
+                    .unwrap()
+                    .1
+                    .data();
+                let first = |team: &Vec1<RankingId>| division.rankings()[&team[0]].entrants()[0];
+                let a_wins =
+                    number(machine, first(m.team_a())) < number(machine, first(m.team_b()));
+                (
+                    m.id(),
+                    if a_wins {
+                        MatchResult::AWins
+                    } else {
+                        MatchResult::BWins
+                    },
+                )
+            })
+            .collect();
+        if open.is_empty() {
+            return;
+        }
+        for (id, result) in open {
+            report(machine, phase_id, id, result);
+        }
+    }
+}
+
+/// The place of `of` in the registration, which the start orders by id.
+fn number(machine: &CompetitionStateMachine, of: EntrantId) -> usize {
+    machine
+        .current()
+        .registration()
+        .iter()
+        .position(|registered| *registered == of)
+        .unwrap()
+}
+
+fn withdraw(machine: &mut CompetitionStateMachine, of: EntrantId) {
+    machine
+        .apply_new(WithdrawEntrant::new(of).into(), EntryMeta::default())
+        .unwrap();
+}
+
+#[track_caller]
+fn refusal(machine: &CompetitionStateMachine, of: EntrantId) -> WithdrawEntrantError {
+    let error = CompetitionTransition::from(WithdrawEntrant::new(of))
+        .check_applicable(machine.current())
+        .expect_err("the withdrawal is refused");
+    match error.downcast::<WithdrawEntrantError>() {
+        Ok(error) => *error,
+        Err(error) => panic!("refused for another reason: {error}"),
+    }
+}
+
+#[test]
+fn a_withdrawn_entrant_loses_their_matches_left_and_keeps_their_results() {
+    let mut machine = round_robin_of_four();
+    let alice = entrant(0);
+    // the third round first, out of order
+    let third = matches_of(&machine, phase(1), alice)[2].id();
+    report(&mut machine, phase(1), third, MatchResult::Draw);
+
+    withdraw(&mut machine, alice);
+
+    let decided: Vec<_> = matches_of(&machine, phase(1), alice)
+        .iter()
+        .map(|m| (m.round().get(), m.decision().map(|d| d.is_forfeit())))
+        .collect();
+    assert_eq!(
+        decided,
+        [(1, Some(true)), (2, Some(true)), (3, Some(false))]
+    );
+    let phase = &machine.current().phases()[&phase(1)];
+    let row = phase
+        .standings()
+        .iter()
+        .find(|s| s.ranking().entrants().contains(&alice))
+        .map(|s| (s.is_withdrawn(), s.ranking().id()))
+        .unwrap();
+    assert!(row.0);
+    // a result counts as played for everyone, the forfeits as forfeits
+    let record = phase.divisions()[0].data().rankings()[&row.1]
+        .metric::<WinsDrawsLosses>()
+        .copied()
+        .unwrap();
+    assert_eq!((record.draws, record.forfeit_losses), (1, 2));
+    assert_eq!(machine.current().withdrawn(), [alice]);
+}
+
+#[test]
+fn an_entrant_withdraws_once_and_only_after_the_start() {
+    let mut machine = round_robin_of_four();
+    withdraw(&mut machine, entrant(0));
+
+    assert!(matches!(
+        refusal(&machine, entrant(0)),
+        WithdrawEntrantError::AlreadyWithdrawn
+    ));
+    assert!(matches!(
+        refusal(&machine, entrant(9)),
+        WithdrawEntrantError::UnknownEntrant
+    ));
+    assert!(matches!(
+        refusal(&CompetitionStateMachine::default(), entrant(0)),
+        WithdrawEntrantError::NotStarted
+    ));
+}
+
+/// A qualification of six, whose best two go to the phase `2`, the next two to the phase `3`.
+fn qualification_and_two_finals() -> CompetitionStateMachine {
+    started(
+        6,
+        vec![
+            AddPhase::new(phase(1), round_robin().build().unwrap()),
+            AddPhase::new(phase(2), knockout()).with_sources(vec1![places(phase(1), 1, 2)]),
+            AddPhase::new(phase(3), knockout()).with_sources(vec1![places(phase(1), 3, 4)]),
+        ],
+    )
+}
+
+fn start(machine: &mut CompetitionStateMachine, phase_id: PhaseId) {
+    machine
+        .apply_new(StartPhase::new(phase_id).into(), EntryMeta::default())
+        .unwrap();
+}
+
+/// The entrants the phase `phase_id` started with.
+fn field(machine: &CompetitionStateMachine, phase_id: PhaseId) -> Vec<EntrantId> {
+    let mut field: Vec<_> = machine.current().phases()[&phase_id].divisions()[0]
+        .data()
+        .rankings()
+        .values()
+        .map(|ranking| ranking.entrants()[0])
+        .collect();
+    field.sort_by_key(|entrant| number(machine, *entrant));
+    field
+}
+
+#[test]
+fn the_next_place_moves_up_past_an_entrant_withdrawn() {
+    let mut machine = qualification_and_two_finals();
+    play_out(&mut machine, phase(1));
+
+    // the winner of the qualification leaves before the finals
+    withdraw(&mut machine, entrant(0));
+    start(&mut machine, phase(2));
+    start(&mut machine, phase(3));
+
+    assert_eq!(field(&machine, phase(2)), [entrant(1), entrant(2)]);
+    assert_eq!(field(&machine, phase(3)), [entrant(3), entrant(4)]);
+    // placed after everyone else of the qualification, who did not go on either
+    let placed = machine
+        .current()
+        .ranking()
+        .into_iter()
+        .map(|placed| placed.entrant)
+        .collect::<Vec<_>>();
+    assert_eq!(placed.last(), Some(&entrant(0)));
+}
+
+#[test]
+fn a_withdrawal_does_not_shift_places_a_started_phase_took() {
+    let mut machine = qualification_and_two_finals();
+    play_out(&mut machine, phase(1));
+    start(&mut machine, phase(3));
+
+    let refused = refusal(&machine, entrant(0));
+
+    assert!(matches!(refused, WithdrawEntrantError::ShiftsStartedPhase(p) if p == phase(3)));
+}
+
+#[test]
+fn a_knockout_forfeits_the_match_of_an_entrant_withdrawn() {
+    let mut machine = started(4, vec![AddPhase::new(phase(1), knockout())]);
+    play_out_round(&mut machine, 1);
+    let winner = matches(&machine, phase(1))
+        .into_iter()
+        .find(|m| m.round() == round(2))
+        .unwrap()
+        .team_a()[0];
+    let winner = machine.current().phases()[&phase(1)].divisions()[0]
+        .data()
+        .rankings()[&winner]
+        .entrants()[0];
+
+    withdraw(&mut machine, winner);
+
+    let r#final = matches_of(&machine, phase(1), winner)[1];
+    assert!(r#final.decision().is_some_and(|d| d.is_forfeit()));
+    assert!(machine.current().phases()[&phase(1)].is_finished());
+}
+
+/// Reports every open match of the round `round` of the phase `1`, see [`play_out`].
+fn play_out_round(machine: &mut CompetitionStateMachine, of: u32) {
+    let open: Vec<_> = matches(machine, phase(1))
+        .into_iter()
+        .filter(|m| !m.is_finished() && m.round() == round(of))
+        .map(Match::id)
+        .collect();
+    for id in open {
+        report(machine, phase(1), id, MatchResult::AWins);
+    }
+}
+
+#[test]
+fn a_team_withdraws_with_a_member() {
+    let mut machine = started(
+        8,
+        vec![AddPhase::new(
+            phase(1),
+            round_robin().teams(RandomPairs).build().unwrap(),
+        )],
+    );
+
+    withdraw(&mut machine, entrant(0));
+
+    let ranking = ranking_of(&machine, phase(1), entrant(0));
+    let data = machine.current().phases()[&phase(1)].divisions()[0].data();
+    assert!(data.is_withdrawn(ranking));
+    assert!(
+        matches_of(&machine, phase(1), entrant(0))
+            .iter()
+            .all(|m| m.decision().is_some_and(|d| d.is_forfeit()))
+    );
+    // the other member withdraws as well, which changes nothing more
+    let partner = data.rankings()[&ranking]
+        .entrants()
+        .iter()
+        .copied()
+        .find(|e| *e != entrant(0))
+        .unwrap();
+    withdraw(&mut machine, partner);
+    assert_eq!(machine.current().withdrawn(), [entrant(0), partner]);
+}
+
+#[test]
+fn a_withdrawal_is_taken_back_while_nothing_depends_on_it() {
+    let mut machine = round_robin_of_four();
+    withdraw(&mut machine, entrant(0));
+    let mut history = SessionHistory::new();
+
+    machine
+        .reinstate(&mut history, entrant(0), EntryMeta::default())
+        .unwrap();
+
+    assert!(machine.current().withdrawn().is_empty());
+    assert!(
+        matches_of(&machine, phase(1), entrant(0))
+            .iter()
+            .all(|m| !m.is_finished())
+    );
+    assert!(matches!(
+        machine.reinstate(&mut history, entrant(0), EntryMeta::default()),
+        Err(ReinstateError::NotWithdrawn)
+    ));
+
+    // the final of a knockout scheduled after a forfeit depends on it
+    let mut machine = started(4, vec![AddPhase::new(phase(1), knockout())]);
+    withdraw(&mut machine, entrant(0));
+    play_out_round(&mut machine, 1);
+    play_out_round(&mut machine, 2);
+    assert!(matches!(
+        machine.reinstate(&mut history, entrant(0), EntryMeta::default()),
+        Err(ReinstateError::Rejected(_))
+    ));
+}

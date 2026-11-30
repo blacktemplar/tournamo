@@ -86,11 +86,15 @@ pub struct PhaseStandings<'a> {
 
 impl<'a> PhaseStandings<'a> {
     /// The standings of `rows`, each the row of a division's standings, its division and overall
-    /// rank, ordered by overall rank and ties by their lot.
-    pub(crate) fn new(mut rows: Vec<(Standing<'a>, usize, NonZeroU32)>) -> Self {
+    /// rank, ordered by overall rank and ties by their lot; those `withdrawn` says have withdrawn
+    /// get their places after the others.
+    pub(crate) fn new(
+        mut rows: Vec<(Standing<'a>, usize, NonZeroU32)>,
+        withdrawn: impl Fn(&Standing<'a>, usize) -> bool,
+    ) -> Self {
         rows.sort_by_key(|&(standing, _, rank)| (rank, standing.ranking().lot()));
         debug_assert!(ranks_are_valid(rows.iter().map(|&(_, _, rank)| rank)));
-        let rows = rows
+        let mut rows: Vec<_> = rows
             .into_iter()
             .zip(NonZeroU32::MIN..)
             .map(|((standing, division, rank), unique_rank)| PhaseStanding {
@@ -98,9 +102,26 @@ impl<'a> PhaseStandings<'a> {
                 division,
                 rank,
                 unique_rank,
+                withdrawn: withdrawn(&standing, division),
+                place: unique_rank,
             })
             .collect();
+        let mut by_place: Vec<_> = (0..rows.len()).collect();
+        // stable, so each side keeps the order of the standings
+        by_place.sort_by_key(|&index| rows[index].withdrawn);
+        for (index, place) in by_place.into_iter().zip(NonZeroU32::MIN..) {
+            rows[index].place = place;
+        }
         Self { rows }
+    }
+
+    /// The rows by [`PhaseStanding::place`]: those not withdrawn by unique rank, then those
+    /// withdrawn.
+    pub fn by_place(&self) -> impl Iterator<Item = &PhaseStanding<'a>> {
+        self.rows
+            .iter()
+            .filter(|row| !row.withdrawn)
+            .chain(self.rows.iter().filter(|row| row.withdrawn))
     }
 
     /// Best first, i.e. by [`PhaseStanding::unique_rank`].
@@ -127,6 +148,8 @@ pub struct PhaseStanding<'a> {
     division: usize,
     rank: NonZeroU32,
     unique_rank: NonZeroU32,
+    withdrawn: bool,
+    place: NonZeroU32,
 }
 
 impl<'a> PhaseStanding<'a> {
@@ -155,6 +178,20 @@ impl<'a> PhaseStanding<'a> {
     /// [`rank`](Self::rank) with ties broken by their [`Ranking::lot`].
     pub fn unique_rank(&self) -> NonZeroU32 {
         self.unique_rank
+    }
+
+    /// Whether the ranking has withdrawn, see
+    /// [`DivisionData::withdrawals`](crate::DivisionData::withdrawals): it goes on to no other
+    /// phase, and stands where its results put it.
+    pub fn is_withdrawn(&self) -> bool {
+        self.withdrawn
+    }
+
+    /// The place of the ranking that a [`Source`](crate::Source) of a later phase takes: its
+    /// [unique rank](Self::unique_rank) among the rankings not withdrawn, which come first; a
+    /// withdrawn ranking has a place after them, which no source takes.
+    pub fn place(&self) -> NonZeroU32 {
+        self.place
     }
 }
 

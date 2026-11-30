@@ -576,13 +576,15 @@ whether it was played does:
   (its id as any bye's, so a ranking has one per round), when marked and when
   the format schedules the round, so every ranking has a match or a bye in
   every round paired; the format leaves it out.
-- **New matches never include a ranking absent from their round.** A format
-  says it honours that (`PhaseFormat::leaves_out_absent`): the Monster DYP
-  draws among those not absent; a format scheduling everything when the phase
-  starts does so trivially. Elsewhere, e.g. a knockout, which must pair a
-  ranking where the bracket puts it, an absence may only cover rounds with a
-  match of the ranking already; a knockout taking absences of rounds not paired
-  needs a pairing lost without a match (#65, with withdrawals).
+- **New matches never include a ranking absent from their round, where the
+  format can help it.** A format pairing round by round leaves it out (the
+  Monster DYP draws among those not absent); one scheduling everything when the
+  phase starts does so trivially. A format that has to pair a ranking where it
+  stands, a knockout's bracket, pairs it all the same, and the match is lost by
+  forfeit at once: the opponent's walkover, which every metric and the cross
+  table see as a match won. Only a format taking no double forfeit (an earlier
+  version of the double elimination) takes absences only of rounds with a
+  match of the ranking already, since it might pair two absent rankings.
 - **Taken back by undoing its entry, changed by replacing it**
   (`take_back_absence`, `change_absence`): no transition of its own, and the
   conflicts with later results are found as for any change.

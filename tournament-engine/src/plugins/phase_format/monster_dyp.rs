@@ -509,12 +509,6 @@ impl PhaseFormat for MonsterDyp {
     fn accepts_double_forfeits(&self) -> bool {
         true
     }
-
-    /// In the Swiss system, every round is drawn between the rankings not absent from it, and
-    /// otherwise every round is drawn when the phase starts, before any absence.
-    fn leaves_out_absent(&self) -> bool {
-        true
-    }
 }
 
 #[cfg(test)]

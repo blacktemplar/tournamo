@@ -68,9 +68,9 @@ impl DivisionData {
 
     /// The absence of `ranking` from `round`, if it is absent from it.
     ///
-    /// A [`PhaseFormat`] leaving absent rankings out of the rounds it pairs (see
-    /// [`PhaseFormat::leaves_out_absent`]) schedules no match of a ranking in a round it is absent
-    /// from, nor a bye: the division gives it the bye of its absence.
+    /// A [`PhaseFormat`] pairing round by round leaves a ranking out of a round it is absent from,
+    /// with no match and no bye: the division gives it the bye of its absence. A match a format
+    /// schedules for it all the same, e.g. one a bracket has to pair, is lost by forfeit at once.
     pub fn absence_of(&self, ranking: RankingId, round: NonZeroU32) -> Option<&Absence> {
         self.absences
             .iter()
@@ -478,6 +478,19 @@ impl Division {
                 .iter()
                 .all(|other| other.ranking() != ranking || !other.overlaps(&absence))
         );
+        // the matches of its rounds an absence of the other side lost already; a result reported
+        // stays as it is
+        let forced: Vec<_> = self
+            .data
+            .matches
+            .values()
+            .filter(|r#match| {
+                absence.covers(r#match.round())
+                    && r#match.rankings().contains(&ranking)
+                    && self.data.is_decided_by_absence(r#match)
+            })
+            .map(Match::id)
+            .collect();
         self.data.absences.push(absence);
         let rounds = self
             .data
@@ -491,20 +504,12 @@ impl Division {
         let bye_ids = byes.iter().map(Bye::id).collect_vec();
         self.data.byes.extend(byes);
         self.reach_byes(bye_ids);
-        let decided: Vec<_> = self
-            .data
-            .matches
-            .values()
-            .filter(|r#match| {
-                r#match.is_finished()
-                    && absence.covers(r#match.round())
-                    && r#match.rankings().contains(&ranking)
-            })
-            .map(|r#match| (r#match.id(), self.data.absences_decide(r#match)))
-            .collect();
-        if !decided.is_empty() {
-            for (match_id, decision) in decided {
-                let decision = decision.expect("the ranking is absent");
+        if !forced.is_empty() {
+            for match_id in forced {
+                let decision = self
+                    .data
+                    .absences_decide(&self.data.matches[&match_id])
+                    .expect("the ranking is absent");
                 let r#match = self.data.matches.get_mut(&match_id).unwrap();
                 r#match.contest.enter(Part::new().with_decision(decision));
                 self.tally(match_id);

@@ -92,8 +92,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   matches of those rounds without a result are lost by forfeit, by both sides
   where both are absent, and a round paired without them gives them a bye.
   Where the round is not paired yet, a full-, half- or zero-point bye can be
-  asked for instead; a Monster DYP drawn by points draws without them. A
-  knockout takes an absence only from a round already paired for the entrant.
+  asked for instead; a Monster DYP drawn by points draws without them, a
+  knockout pairs them as its bracket says and their match is lost at once.
   An absence is taken back, or ended earlier, while no later result depends
   on it. The points give each kind of bye points of their own (expert
   settings: 1, ½, 0, and 0 for an absence). Older versions cannot open a

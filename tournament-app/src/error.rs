@@ -490,8 +490,8 @@ pub enum AbsenceError {
     Played(NonZeroU32),
     /// A bye was asked for a round paired for the team already.
     Paired(NonZeroU32),
-    /// The format may still pair the team in this round, e.g. a knockout, so it cannot be absent
-    /// from it yet.
+    /// The format may still pair the team in this round, possibly with another absent team, and
+    /// takes no match lost by both.
     NotPaired(NonZeroU32),
     /// The format gives no bye asked for, e.g. since it pairs every round at the start.
     ByesNotTaken,

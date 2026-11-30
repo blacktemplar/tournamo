@@ -24,10 +24,9 @@ use crate::{
 ///
 /// Applying it fails with a [`MarkAbsentError`]: a round already played or, for a bye asked for,
 /// already paired for the ranking cannot be covered, nor one the ranking is absent from already,
-/// nor, unless the format [leaves absent rankings out][leaves], one without a match of the
-/// ranking yet; and a bye is asked for only where the format gives one.
-///
-/// [leaves]: crate::plugins::phase_format::PhaseFormat::leaves_out_absent
+/// nor, where the format takes no double forfeit, one without a match of the ranking yet, since
+/// it may pair it with another absent ranking; and a bye is asked for only where the format gives
+/// one.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MarkAbsent {
     phase_id: PhaseId,
@@ -75,8 +74,8 @@ pub enum MarkAbsentError {
     /// absent from it, but has a bye in it.
     #[error("round {0} is paired")]
     Paired(NonZeroU32),
-    /// The format may pair the ranking in this round, or in every round from it on, and cannot
-    /// leave it out.
+    /// The format may pair the ranking in this round, or in every round from it on, possibly with
+    /// another absent ranking, and takes no double forfeit.
     #[error("round {0} is not paired yet")]
     NotPaired(NonZeroU32),
     /// A match of the ranking in a round it would be absent from cannot be lost by forfeit, e.g. by
@@ -152,7 +151,8 @@ impl MarkAbsent {
         {
             return Err(MarkAbsentError::Paired(bye.round()));
         }
-        if !division.format().leaves_out_absent() {
+        // a match scheduled later between two absent rankings is a double forfeit
+        if !division.format().accepts_double_forfeits() {
             let Some(until) = absence.until() else {
                 return Err(MarkAbsentError::NotPaired(absence.from()));
             };

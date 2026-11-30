@@ -11,7 +11,7 @@ use crate::{
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, RankingId, details::Part},
     map::Map,
     plugins::{
-        facts::{CalculatesMetric, EntrantsPerRanking},
+        facts::{CalculatesMetric, EntrantsPerRanking, NoAbsenceByes},
         metrics_calculator::{
             points::{MorePoints, Points, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
@@ -145,19 +145,28 @@ impl MonsterDyp {
     fn declare(&self, declaration: &mut Declaration) {
         if self.swiss {
             declaration.require::<CalculatesMetric<Points>>(Phrase::new("points", "the points"));
+        } else {
+            // every round is drawn when the phase starts
+            declaration.provide(NoAbsenceByes);
         }
     }
 
-    /// A round drawn between the rankings of `history`, given what they played before, and, in
-    /// the Swiss system, their points (by index): of a few draws, the first teaming up and
-    /// letting meet none too often, or else the one doing so least.
-    fn draw_round(&self, rng: &mut impl Rng, history: &History, points: Option<&[Score]>) -> Round {
+    /// A round drawn between the rankings `present` of `history` (by index, in order), given what
+    /// they played before, and, in the Swiss system, their points (by index): of a few draws, the
+    /// first teaming up and letting meet none too often, or else the one doing so least.
+    fn draw_round(
+        &self,
+        rng: &mut impl Rng,
+        history: &History,
+        present: &[usize],
+        points: Option<&[Score]>,
+    ) -> Round {
         // the teams are drawn before who plays whom, so a draw can leave nothing but opponents
         // met too often where another one would not: drawing again finds one most of the time
         // the first did not, and costs nothing where it did
         let mut best: Option<(TooOften, Round)> = None;
         for _ in 0..ATTEMPTS {
-            let round = self.draw_once(rng, history, points);
+            let round = self.draw_once(rng, history, present, points);
             let too_often = self.too_often(history, &round);
             if too_often == TooOften::default() {
                 return round;
@@ -190,10 +199,16 @@ impl MonsterDyp {
     }
 
     /// A round drawn as [`Self::draw_round`] draws each of its draws.
-    fn draw_once(&self, rng: &mut impl Rng, history: &History, points: Option<&[Score]>) -> Round {
-        let len = history.byes.len();
+    fn draw_once(
+        &self,
+        rng: &mut impl Rng,
+        history: &History,
+        present: &[usize],
+        points: Option<&[Score]>,
+    ) -> Round {
+        let len = present.len();
         // everything below picks the first in this order of what is equally good
-        let mut order = (0..len).collect_vec();
+        let mut order = present.to_vec();
         order.shuffle(rng);
         let sitting_out = order
             .iter()
@@ -249,10 +264,11 @@ impl MonsterDyp {
     fn all_rounds(&self, data: &DivisionData) -> Schedule {
         let ranking_ids = data.rankings().keys().copied().collect_vec();
         let mut history = History::new(ranking_ids.len());
+        let everyone = (0..ranking_ids.len()).collect_vec();
         let mut schedule = Schedule::default();
         for round in 1..=self.rounds {
             let round = NonZeroU32::new(round).expect("rounds are counted from 1");
-            let drawn = self.draw_round(&mut data.rng_of_round(round), &history, None);
+            let drawn = self.draw_round(&mut data.rng_of_round(round), &history, &everyone, None);
             history.record(&drawn);
             drawn.schedule(round, &ranking_ids, &mut schedule);
         }
@@ -261,9 +277,15 @@ impl MonsterDyp {
 
     /// The next round in the Swiss system, if the last one is finished.
     fn next_round(&self, data: &DivisionData) -> Schedule {
-        // the matches are kept in scheduling order, so only the last round's are looked at, not
-        // every match after every result
-        let last = data.matches().values().next_back().map(Match::round);
+        // the matches and byes are kept in scheduling order, so only the last round's are looked
+        // at, not every match after every result; a round without a match (too few present) has
+        // a bye
+        let last = data
+            .matches()
+            .values()
+            .next_back()
+            .map(Match::round)
+            .max(data.byes().values().next_back().map(Bye::round));
         let round = match last {
             None => NonZeroU32::MIN,
             Some(last) if last.get() >= self.rounds => return Schedule::default(),
@@ -281,6 +303,14 @@ impl MonsterDyp {
             }
         };
         let ranking_ids = data.rankings().keys().copied().collect_vec();
+        let present = ranking_ids
+            .iter()
+            .positions(|ranking| data.absence_of(*ranking, round).is_none())
+            .collect_vec();
+        if present.len() < 4 {
+            // nobody plays, so nothing would schedule the rounds after it
+            return Schedule::default();
+        }
         let history = History::of(data);
         let points = data
             .rankings()
@@ -291,7 +321,12 @@ impl MonsterDyp {
                     .map_or(Score::ZERO, Points::total)
             })
             .collect_vec();
-        let drawn = self.draw_round(&mut data.rng_of_round(round), &history, Some(&points));
+        let drawn = self.draw_round(
+            &mut data.rng_of_round(round),
+            &history,
+            &present,
+            Some(&points),
+        );
         let mut schedule = Schedule::default();
         drawn.schedule(round, &ranking_ids, &mut schedule);
         schedule
@@ -472,6 +507,12 @@ impl PhaseFormat for MonsterDyp {
     }
 
     fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
+
+    /// In the Swiss system, every round is drawn between the rankings not absent from it, and
+    /// otherwise every round is drawn when the phase starts, before any absence.
+    fn leaves_out_absent(&self) -> bool {
         true
     }
 }

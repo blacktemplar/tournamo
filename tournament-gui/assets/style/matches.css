@@ -528,3 +528,37 @@
   margin-inline-start: var(--space-2);
   font-weight: 600;
 }
+
+/* in place of the buttons of a match lost by forfeit since a side is absent: it goes with the
+ * absence, changed in the dialog of the absences */
+.by-absence {
+  justify-self: end;
+  color: var(--text-muted);
+}
+
+@media (width < 30rem) {
+  .match.finished .by-absence {
+    grid-column: 2;
+    grid-row: 4;
+  }
+}
+
+/* the absences of the dialog: what each is, then changing its last round and taking it back */
+.absence-list {
+  padding: 0;
+  list-style: none;
+}
+
+.absence-list > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.absence-list .row {
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+.absence-list input.number {
+  width: 8rem;
+}

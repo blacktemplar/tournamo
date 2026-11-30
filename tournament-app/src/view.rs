@@ -4,8 +4,8 @@
 use std::num::NonZeroU32;
 
 use tournament_engine::{
-    Decision, Division, EnteredValue, EntrantId, Match, MatchId, MatchResult, Part, PhaseId, Score,
-    Sides, Source, SourceOf,
+    Absence, AbsenceKind, Decision, Division, EnteredValue, EntrantId, Match, MatchId, MatchResult,
+    Part, PhaseId, Score, Sides, Source, SourceOf,
     plugins::{
         draw::DivisionOrder,
         match_format::{Level, Parts},
@@ -217,6 +217,9 @@ pub struct MatchRow {
     pub result: Option<MatchResult>,
     /// Whether the match was decided by a forfeit, of one side or of both, without being played.
     pub forfeit: bool,
+    /// Whether the forfeit is that of a side [absent](AbsenceRow) from the round, which goes with
+    /// the absence: the result is not edited or reopened, but the absence taken back or changed.
+    pub by_absence: bool,
     /// The scores of the match once finished, as entered: its own, or else those of its parts in
     /// order, e.g. the games of a best of; none if it has none. Said in the operator's language by
     /// [`Translator::scores`](crate::i18n::Translator::scores).
@@ -295,6 +298,9 @@ fn fold(text: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ByeRow {
     pub entrants: Vec<EntrantRow>,
+    /// The kind of its absence, if it is absent from the round, else `None`: the format left it
+    /// without a match.
+    pub absence: Option<AbsenceKind>,
     /// The stage the format names the bye by, only if the matches and byes of its round belong to
     /// more than one stage, e.g. a bye of the loser bracket in a round of the winner bracket.
     pub stage: Option<StageName>,
@@ -898,6 +904,29 @@ pub enum Action {
     Reopen(MatchRow),
     /// A result replaced, see [`Edited::row`]: the match with the result it was given.
     EditResult(MatchRow),
+    /// A team marked absent, see
+    /// [`Session::mark_absent`](crate::session::Session::mark_absent).
+    MarkAbsent(AbsenceRow),
+    /// An absence taken back, as it was.
+    TakeBackAbsence(AbsenceRow),
+    /// An absence changed, see
+    /// [`Session::change_absence`](crate::session::Session::change_absence): as it is now.
+    ChangeAbsence(AbsenceRow),
+}
+
+/// A team of a phase [absent](Absence) from some of its rounds, see
+/// [`Session::absences`](crate::session::Session::absences).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AbsenceRow {
+    pub phase: PhaseId,
+    pub entrants: Vec<EntrantRow>,
+    /// The first round it is absent from.
+    pub from: NonZeroU32,
+    /// The last round it is absent from, `None` for every round from [`Self::from`] on.
+    pub until: Option<NonZeroU32>,
+    pub kind: AbsenceKind,
+    /// The absence, to take back or change.
+    pub absence: Absence,
 }
 
 /// The parts of `r#match`, of the template `root`, each side won, as [`MatchRow::parts_won`]

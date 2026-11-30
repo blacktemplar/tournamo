@@ -1,0 +1,426 @@
+//! Rankings absent from rounds: byes asked for, absences, and the forfeits they lead to.
+
+use std::num::NonZeroU32;
+
+use tournament_engine::{
+    Absence, AbsenceKind, AddEntrant, AddPhase, ByeKind, CompetitionStateMachine,
+    CompetitionStateMachineExt, CompetitionTransition, Decision, Division, Entrant, EntrantId,
+    EntryMeta, MarkAbsent, Match, MatchId, MatchResult, PhaseId, PhasePluginsBuilder, RankingId,
+    ReportMatchResult, ResultReason, Score, StartCompetition, Team,
+    plugins::{
+        metrics_calculator::{
+            WinsDrawsLosses, WinsDrawsLossesCalculator,
+            points::{Points, PointsCalculator},
+        },
+        phase_format::{MonsterDyp, SingleElimination},
+    },
+    transitions::{ChangeAbsenceError, MarkAbsentError},
+    undoable_state_machine::{SessionHistory, Transition},
+    uuid::Uuid,
+};
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen_test::wasm_bindgen_test as test;
+
+fn phase_id() -> PhaseId {
+    PhaseId::new(Uuid::from_u128(0xab5))
+}
+
+fn round(round: u32) -> NonZeroU32 {
+    NonZeroU32::new(round).unwrap()
+}
+
+/// A started competition of `entrants` entrants playing a phase of `plugins`.
+fn started(entrants: u128, plugins: PhasePluginsBuilder) -> CompetitionStateMachine {
+    let mut machine = CompetitionStateMachine::default();
+    for entrant in 0..entrants {
+        let entrant = Entrant::new(EntrantId::new(Uuid::from_u128(entrant)));
+        machine
+            .apply_new(AddEntrant::new(entrant).into(), EntryMeta::default())
+            .unwrap();
+    }
+    machine
+        .apply_new(
+            AddPhase::new(phase_id(), plugins.build().unwrap()).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    machine
+        .apply_new(StartCompetition::default().into(), EntryMeta::default())
+        .unwrap();
+    machine
+}
+
+fn division(machine: &CompetitionStateMachine) -> &Division {
+    &machine.current().phases()[&phase_id()].divisions()[0]
+}
+
+/// The ranking at `index` in the order the division started with.
+fn ranking(machine: &CompetitionStateMachine, index: usize) -> RankingId {
+    *division(machine)
+        .data()
+        .rankings()
+        .keys()
+        .nth(index)
+        .unwrap()
+}
+
+/// The matches of `ranking` in `round`.
+fn matches_of(machine: &CompetitionStateMachine, ranking: RankingId, round: u32) -> Vec<&Match> {
+    division(machine)
+        .data()
+        .matches()
+        .values()
+        .filter(|m| m.round().get() == round && m.rankings().any(|r| *r == ranking))
+        .collect()
+}
+
+/// The one match of `ranking` in `round`.
+#[track_caller]
+fn match_of(machine: &CompetitionStateMachine, ranking: RankingId, round: u32) -> &Match {
+    let [only] = matches_of(machine, ranking, round)[..] else {
+        panic!("one match of the ranking in round {round}");
+    };
+    only
+}
+
+/// `ranking` absent of `kind` from the round `from` until `until`.
+fn absence(ranking: RankingId, from: u32, until: Option<u32>, kind: AbsenceKind) -> Absence {
+    Absence::new(ranking, round(from), until.map(round), kind)
+}
+
+fn mark(machine: &mut CompetitionStateMachine, absence: Absence) {
+    machine
+        .apply_new(
+            MarkAbsent::new(phase_id(), absence).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+}
+
+#[track_caller]
+fn refusal(machine: &CompetitionStateMachine, absence: Absence) -> MarkAbsentError {
+    let error = CompetitionTransition::from(MarkAbsent::new(phase_id(), absence))
+        .check_applicable(machine.current())
+        .expect_err("the absence is refused");
+    match error.downcast::<MarkAbsentError>() {
+        Ok(error) => *error,
+        Err(error) => panic!("refused for another reason: {error}"),
+    }
+}
+
+fn report(machine: &mut CompetitionStateMachine, r#match: MatchId, result: MatchResult) {
+    let report = ReportMatchResult::new(phase_id(), r#match, result);
+    machine
+        .apply_new(report.into(), EntryMeta::default())
+        .unwrap();
+}
+
+/// How a match is lost by forfeit by `team`.
+fn forfeited_by(team: Team) -> Decision {
+    let result = match team {
+        Team::A => MatchResult::BWins,
+        Team::B => MatchResult::AWins,
+    };
+    Decision::new(result).with_reason(ResultReason::FORFEIT)
+}
+
+#[test]
+fn an_open_match_of_a_round_absent_from_is_lost_by_forfeit() {
+    let mut machine = started(4, PhasePluginsBuilder::new());
+    let absent = ranking(&machine, 0);
+
+    mark(
+        &mut machine,
+        absence(absent, 2, Some(2), AbsenceKind::Absent),
+    );
+
+    let forfeited = match_of(&machine, absent, 2);
+    let team = forfeited.team_of(&absent).unwrap();
+    assert_eq!(forfeited.decision(), Some(&forfeited_by(team)));
+    assert!(!match_of(&machine, absent, 1).is_finished());
+    assert!(!match_of(&machine, absent, 3).is_finished());
+}
+
+#[test]
+fn an_absence_to_the_end_forfeits_every_match_left() {
+    let mut machine = started(4, PhasePluginsBuilder::new());
+    let absent = ranking(&machine, 0);
+    let first = match_of(&machine, absent, 1).id();
+    report(&mut machine, first, MatchResult::Draw);
+
+    mark(&mut machine, absence(absent, 2, None, AbsenceKind::Absent));
+
+    let result = |round| match_of(&machine, absent, round).decision().cloned();
+    assert_eq!(result(1).map(|d| d.result()), Some(MatchResult::Draw));
+    assert!(result(2).unwrap().is_forfeit());
+    assert!(result(3).unwrap().is_forfeit());
+}
+
+/// The opponent of `ranking` in its match of `round`.
+fn opponent(machine: &CompetitionStateMachine, ranking: RankingId, round: u32) -> RankingId {
+    match_of(machine, ranking, round)
+        .rankings()
+        .copied()
+        .find(|r| *r != ranking)
+        .unwrap()
+}
+
+#[test]
+fn a_match_both_sides_are_absent_from_is_a_double_forfeit() {
+    let mut machine = started(
+        4,
+        PhasePluginsBuilder::new().add_metric(WinsDrawsLossesCalculator),
+    );
+    let first = ranking(&machine, 0);
+    let opponent = opponent(&machine, first, 1);
+    mark(
+        &mut machine,
+        absence(opponent, 1, Some(1), AbsenceKind::Absent),
+    );
+
+    mark(&mut machine, absence(first, 1, None, AbsenceKind::Absent));
+
+    let decision = match_of(&machine, first, 1).decision().unwrap();
+    assert_eq!(decision.result(), MatchResult::DoubleForfeit);
+    // the opponent's win counted no more
+    let record = |ranking| {
+        *division(&machine).data().rankings()[&ranking]
+            .metric::<WinsDrawsLosses>()
+            .unwrap()
+    };
+    assert_eq!((record(first).wins, record(first).losses), (0, 3));
+    assert_eq!(record(opponent).forfeit_losses, 1);
+}
+
+#[test]
+fn a_round_played_cannot_be_covered() {
+    let mut machine = started(4, PhasePluginsBuilder::new());
+    let absent = ranking(&machine, 0);
+    let first = match_of(&machine, absent, 1).id();
+    report(&mut machine, first, MatchResult::AWins);
+
+    let refused = refusal(&machine, absence(absent, 1, Some(2), AbsenceKind::Absent));
+
+    assert!(matches!(refused, MarkAbsentError::Played(r) if r == round(1)));
+}
+
+#[test]
+fn a_bye_cannot_be_asked_for_a_round_paired() {
+    let machine = monster_dyp();
+    let absent = ranking(&machine, 0);
+
+    let refused = refusal(
+        &machine,
+        absence(absent, 1, Some(2), AbsenceKind::HalfPointBye),
+    );
+
+    assert!(matches!(refused, MarkAbsentError::Paired(r) if r == round(1)));
+}
+
+#[test]
+fn a_format_pairing_every_round_ahead_takes_no_bye_asked_for() {
+    let machine = started(4, PhasePluginsBuilder::new());
+
+    let refused = refusal(
+        &machine,
+        absence(ranking(&machine, 0), 4, None, AbsenceKind::FullPointBye),
+    );
+
+    assert!(matches!(refused, MarkAbsentError::ByesNotTaken));
+}
+
+#[test]
+fn a_ranking_is_absent_from_a_round_once() {
+    let mut machine = started(4, PhasePluginsBuilder::new());
+    let absent = ranking(&machine, 0);
+    mark(
+        &mut machine,
+        absence(absent, 2, Some(3), AbsenceKind::Absent),
+    );
+
+    let refused = refusal(&machine, absence(absent, 1, Some(2), AbsenceKind::Absent));
+
+    assert!(matches!(refused, MarkAbsentError::AlreadyAbsent(r) if r == round(2)));
+}
+
+#[test]
+fn an_absence_ends_no_earlier_than_it_starts() {
+    let machine = started(4, PhasePluginsBuilder::new());
+
+    let refused = refusal(
+        &machine,
+        absence(ranking(&machine, 0), 3, Some(2), AbsenceKind::Absent),
+    );
+
+    assert!(matches!(refused, MarkAbsentError::NoRounds));
+}
+
+#[test]
+fn a_knockout_takes_an_absence_only_from_rounds_it_paired_the_ranking_in() {
+    let mut machine = started(
+        4,
+        PhasePluginsBuilder::new().format(SingleElimination::new()),
+    );
+    let absent = ranking(&machine, 0);
+
+    let refused = refusal(&machine, absence(absent, 1, Some(2), AbsenceKind::Absent));
+    assert!(matches!(refused, MarkAbsentError::NotPaired(r) if r == round(2)));
+    let refused = refusal(&machine, absence(absent, 1, None, AbsenceKind::Absent));
+    assert!(matches!(refused, MarkAbsentError::NotPaired(r) if r == round(1)));
+
+    // absent from the semifinal: the opponent moves on into the final
+    let opponent = opponent(&machine, absent, 1);
+    mark(
+        &mut machine,
+        absence(absent, 1, Some(1), AbsenceKind::Absent),
+    );
+    let other = division(&machine)
+        .data()
+        .matches()
+        .values()
+        .find(|m| !m.is_finished())
+        .unwrap()
+        .id();
+    report(&mut machine, other, MatchResult::AWins);
+    assert!(!match_of(&machine, opponent, 2).is_finished());
+}
+
+/// A Monster DYP of eight entrants, drawn round by round, scoring the points.
+fn monster_dyp() -> CompetitionStateMachine {
+    started(
+        8,
+        PhasePluginsBuilder::new()
+            .format(MonsterDyp::new(3).swiss())
+            .add_metric(WinsDrawsLossesCalculator)
+            .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5))),
+    )
+}
+
+/// Reports every open match of `machine` as won by side A.
+fn play_round(machine: &mut CompetitionStateMachine) {
+    let open: Vec<_> = division(machine)
+        .data()
+        .matches()
+        .values()
+        .filter(|m| !m.is_finished())
+        .map(Match::id)
+        .collect();
+    for id in open {
+        let report = ReportMatchResult::new(phase_id(), id, MatchResult::AWins);
+        machine
+            .apply_new(report.into(), EntryMeta::default())
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_format_pairing_round_by_round_leaves_out_who_asked_for_a_bye() {
+    let mut machine = monster_dyp();
+    let absent = ranking(&machine, 0);
+    mark(
+        &mut machine,
+        absence(absent, 2, Some(2), AbsenceKind::HalfPointBye),
+    );
+
+    play_round(&mut machine);
+
+    assert!(matches_of(&machine, absent, 2).is_empty());
+    let byes: Vec<_> = division(&machine)
+        .data()
+        .byes()
+        .values()
+        .filter(|bye| bye.round() == round(2))
+        .map(|bye| (bye.ranking(), bye.kind()))
+        .collect();
+    // with seven left, three sit out besides
+    assert_eq!(byes.len(), 4);
+    assert!(byes.contains(&(absent, ByeKind::Absence(AbsenceKind::HalfPointBye))));
+    let points = division(&machine).data().rankings()[&absent]
+        .metric::<Points>()
+        .unwrap();
+    assert_eq!(points.total() - points.of_matches(), Score::new(0.5));
+
+    play_round(&mut machine);
+    assert_eq!(matches_of(&machine, absent, 3).len(), 1);
+}
+
+#[test]
+fn a_team_with_an_entrant_absent_loses_by_forfeit() {
+    let mut machine = monster_dyp();
+    let absent = ranking(&machine, 0);
+    let r#match = match_of(&machine, absent, 1);
+    let team = r#match.team_of(&absent).unwrap();
+    let partner = *r#match
+        .rankings_of(team)
+        .iter()
+        .find(|r| **r != absent)
+        .unwrap();
+
+    mark(
+        &mut machine,
+        absence(absent, 1, Some(1), AbsenceKind::Absent),
+    );
+
+    let r#match = match_of(&machine, absent, 1);
+    assert_eq!(r#match.decision(), Some(&forfeited_by(team)));
+    assert_eq!(r#match.team_of(&partner), Some(team));
+}
+
+#[test]
+fn an_absence_taken_back_opens_its_matches_again() {
+    let mut machine = started(4, PhasePluginsBuilder::new());
+    let absent = ranking(&machine, 0);
+    let marked = absence(absent, 2, None, AbsenceKind::Absent);
+    mark(&mut machine, marked);
+    let mut history = SessionHistory::new();
+
+    machine
+        .take_back_absence(&mut history, phase_id(), &marked, EntryMeta::default())
+        .unwrap();
+
+    assert!(!match_of(&machine, absent, 2).is_finished());
+    assert!(division(&machine).data().absences().is_empty());
+    assert!(matches!(
+        machine.take_back_absence(&mut history, phase_id(), &marked, EntryMeta::default()),
+        Err(ChangeAbsenceError::NotMarked)
+    ));
+}
+
+#[test]
+fn an_absence_ended_earlier_keeps_what_its_earlier_rounds_got() {
+    let mut machine = started(4, PhasePluginsBuilder::new());
+    let absent = ranking(&machine, 0);
+    let marked = absence(absent, 2, None, AbsenceKind::Absent);
+    mark(&mut machine, marked);
+    let mut history = SessionHistory::new();
+
+    machine
+        .change_absence(
+            &mut history,
+            phase_id(),
+            &marked,
+            absence(absent, 2, Some(2), AbsenceKind::Absent),
+            EntryMeta::default(),
+        )
+        .unwrap();
+
+    assert!(match_of(&machine, absent, 2).is_finished());
+    assert!(!match_of(&machine, absent, 3).is_finished());
+}
+
+#[test]
+fn an_absence_a_later_result_depends_on_is_not_taken_back() {
+    let mut machine = monster_dyp();
+    let absent = ranking(&machine, 0);
+    let marked = absence(absent, 2, Some(2), AbsenceKind::FullPointBye);
+    mark(&mut machine, marked);
+    play_round(&mut machine);
+    // a result of the second round, drawn without the absent ranking
+    play_round(&mut machine);
+    let mut history = SessionHistory::new();
+
+    let refused =
+        machine.take_back_absence(&mut history, phase_id(), &marked, EntryMeta::default());
+
+    assert!(matches!(refused, Err(ChangeAbsenceError::Rejected(_))));
+}

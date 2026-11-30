@@ -4,7 +4,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     entities::{
-        Division, DivisionBuilder, MatchResult,
+        AbsenceKind, ByeKind, Division, DivisionBuilder, MatchResult,
         details::{Decision, ResultReason},
     },
     plugins::metrics_calculator::{
@@ -337,4 +337,54 @@ fn points_per_match_shows_two_decimals() {
         PointsPerMatch(Score::new(1.5)).to_cell(),
         Cell::Number(Score::new(1.5))
     );
+}
+
+/// The points of a ranking with a bye of each `kinds`, one per round, scored by `calculator`.
+fn points_of_byes(calculator: PointsCalculator, kinds: &[ByeKind]) -> Points {
+    let byes = kinds
+        .iter()
+        .zip(1..)
+        .map(|(kind, round)| (round, 0, *kind))
+        .collect();
+    let phase = test_utils::phase_with_annotated_matches(
+        DivisionBuilder::new()
+            .add_players(1)
+            .add_metric(WinsDrawsLossesCalculator)
+            .add_metric(calculator),
+        vec![],
+        byes,
+    );
+    test_utils::metric_of(&phase, 0)
+}
+
+#[test]
+fn each_kind_of_bye_of_an_absence_scores_as_the_form_offers_by_default() {
+    let absence = |kind| ByeKind::Absence(kind);
+
+    let points = points_of_byes(
+        THREE_ONE,
+        &[
+            absence(AbsenceKind::FullPointBye),
+            absence(AbsenceKind::HalfPointBye),
+            absence(AbsenceKind::ZeroPointBye),
+            absence(AbsenceKind::Absent),
+        ],
+    );
+
+    assert_eq!(points, Points::new(Score::ZERO, score("1.5")));
+}
+
+#[test]
+fn each_kind_of_bye_scores_its_own_points() {
+    let calculator = AbsenceKind::ALL.into_iter().zip(1..).fold(
+        THREE_ONE.with_points_for_bye(Score::new(10.0)),
+        |c, (kind, at)| c.with_points_for_absence(kind, Score::new(f64::from(100 * at))),
+    );
+    let mut kinds = vec![ByeKind::Allocated];
+    kinds.extend(AbsenceKind::ALL.map(ByeKind::Absence));
+
+    let points = points_of_byes(calculator, &kinds);
+
+    assert_eq!(points.total(), score("1010"));
+    assert_eq!(points.of_matches(), Score::ZERO);
 }

@@ -28,7 +28,8 @@ use crate::{
     id = "tournament_engine::random_rounds",
     label = "random rounds",
     description = "for many entrants and little time: some rounds of a round robin, chosen at \
-                   random, so that nobody meets anyone twice"
+                   random, so that nobody meets anyone twice",
+    declare_static = super::provide_no_absence_byes
 )]
 pub struct RandomRounds {
     #[plugin(
@@ -105,6 +106,11 @@ impl PhaseFormat for RandomRounds {
     }
 
     fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
+
+    /// Every match is scheduled when the phase starts, before any absence.
+    fn leaves_out_absent(&self) -> bool {
         true
     }
 }

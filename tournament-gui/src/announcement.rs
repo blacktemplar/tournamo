@@ -4,10 +4,15 @@
 
 use tournament_app::{
     i18n::Translator,
-    view::{Action, Edited, EntrantRow, PhaseName, Reopened, Reported},
+    view::{AbsenceRow, Action, Edited, EntrantRow, PhaseName, Reopened, Reported},
 };
 
-use crate::{capitalized, i18n::t, result_text, result_with_scores, team_name, winners_text};
+use crate::{
+    absences::{absence_text, rounds_text},
+    capitalized,
+    i18n::t,
+    result_text, result_with_scores, team_name, winners_text,
+};
 
 /// Something done that the operator is told about, kept as data so that it is said again in
 /// another language when that is chosen.
@@ -39,6 +44,13 @@ pub enum Announcement {
     Reopened(Reopened),
     /// A result edited.
     Edited(Edited),
+    /// A team marked absent, see
+    /// [`Session::mark_absent`](tournament_app::session::Session::mark_absent).
+    MarkedAbsent(AbsenceRow),
+    /// An absence taken back, as it was.
+    TookBackAbsence(AbsenceRow),
+    /// An absence changed, as it is now.
+    ChangedAbsence(AbsenceRow),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -133,6 +145,25 @@ impl Announcement {
                 number = edited.row.number,
                 result = result_with_scores(tr, &edited.row).unwrap_or_default(),
             ),
+            Self::MarkedAbsent(row) => {
+                t!(
+                    tr,
+                    "announce-marked-absent",
+                    absence = absence_text(tr, row)
+                )
+            }
+            Self::TookBackAbsence(row) => t!(
+                tr,
+                "announce-took-back-absence",
+                name = team_name(tr, &row.entrants)
+            ),
+            Self::ChangedAbsence(row) => {
+                t!(
+                    tr,
+                    "announce-changed-absence",
+                    absence = absence_text(tr, row)
+                )
+            }
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
             Self::Redone(action) => t!(tr, "announce-redone", action = action_text(tr, action)),
             Self::Copied => tr.get("announce-copied"),
@@ -181,6 +212,23 @@ fn action_text(tr: &Translator, action: &Action) -> String {
             "action-edit-result",
             number = row.number,
             result = result_with_scores(tr, row).unwrap_or_default(),
+        ),
+        Action::MarkAbsent(row) => t!(
+            tr,
+            "action-mark-absent",
+            name = team_name(tr, &row.entrants),
+            rounds = rounds_text(tr, row),
+        ),
+        Action::TakeBackAbsence(row) => t!(
+            tr,
+            "action-take-back-absence",
+            name = team_name(tr, &row.entrants),
+        ),
+        Action::ChangeAbsence(row) => t!(
+            tr,
+            "action-change-absence",
+            name = team_name(tr, &row.entrants),
+            rounds = rounds_text(tr, row),
         ),
     }
 }

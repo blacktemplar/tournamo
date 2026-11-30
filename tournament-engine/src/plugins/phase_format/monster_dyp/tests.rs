@@ -190,6 +190,7 @@ fn both_rankings_of_a_team_get_its_result() {
                 losses: 0,
                 forfeit_losses: 0,
                 byes: 0,
+                ..Default::default()
             },
         ),
         (
@@ -200,6 +201,7 @@ fn both_rankings_of_a_team_get_its_result() {
                 losses: 1,
                 forfeit_losses: 0,
                 byes: 0,
+                ..Default::default()
             },
         ),
     ] {

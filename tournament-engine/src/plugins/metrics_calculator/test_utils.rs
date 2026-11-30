@@ -12,8 +12,8 @@ use vec1::Vec1;
 
 use crate::{
     entities::{
-        Annotated, Bye, Division, DivisionBuilder, DivisionData, DivisionView, Match, MatchId,
-        MatchResult, NewMatch, RankingId,
+        Annotated, Bye, ByeKind, Division, DivisionBuilder, DivisionData, DivisionView, Match,
+        MatchId, MatchResult, NewMatch, RankingId,
     },
     plugins::phase_format::{PhaseFormat, Schedule},
     type_map::TypeMap,
@@ -33,6 +33,9 @@ pub(crate) type AnnotatedMatchSpec = (MatchSpec, TypeMap);
 /// initial unique rank.
 pub(crate) type ByeSpec = (u32, usize);
 
+/// A bye scheduled by [`FixedMatches`] as a [`ByeSpec`], of a kind.
+pub(crate) type KindedByeSpec = (u32, usize, ByeKind);
+
 /// Test-only [`PhaseFormat`] that schedules a fixed list of matches all at once, and a fixed list
 /// of byes, each as soon as every match of the rounds before its own is finished.
 ///
@@ -48,7 +51,7 @@ struct FixedMatches {
     matches: Vec<AnnotatedMatchSpec>,
     #[serde(default)]
     #[plugin(skip)]
-    byes: Vec<ByeSpec>,
+    byes: Vec<KindedByeSpec>,
 }
 
 #[register]
@@ -71,8 +74,12 @@ impl PhaseFormat for FixedMatches {
         let byes = self
             .byes
             .iter()
-            .map(|(round, ranking)| {
-                Bye::new(ranking_ids[*ranking], NonZeroU32::new(*round).unwrap())
+            .map(|&(round, ranking, kind)| {
+                let (ranking, round) = (ranking_ids[ranking], NonZeroU32::new(round).unwrap());
+                match kind {
+                    ByeKind::Allocated => Bye::new(ranking, round),
+                    ByeKind::Absence(kind) => Bye::of_absence(ranking, round, kind),
+                }
             })
             .filter(|bye| {
                 !phase_data.byes().contains_key(&bye.id())
@@ -113,15 +120,19 @@ pub(crate) fn phase_with_byes(
         .into_iter()
         .map(|r#match| (r#match, TypeMap::new()))
         .collect();
+    let byes = byes
+        .into_iter()
+        .map(|(round, ranking)| (round, ranking, ByeKind::Allocated))
+        .collect();
     phase_with_annotated_matches(builder, matches, byes)
 }
 
 /// Like [`phase_with_byes`], where every match carries the annotations given next to its schedule,
-/// which is what a calculator reading a match annotation needs.
+/// which is what a calculator reading a match annotation needs, and every bye its kind.
 pub(crate) fn phase_with_annotated_matches(
     builder: DivisionBuilder,
     matches: Vec<AnnotatedMatchSpec>,
-    byes: Vec<ByeSpec>,
+    byes: Vec<KindedByeSpec>,
 ) -> Division {
     let mut phase = builder.format(FixedMatches { matches, byes }).build();
     phase.create_new_matches();

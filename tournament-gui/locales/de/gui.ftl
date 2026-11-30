@@ -40,6 +40,7 @@ help-running-results = Melde die Ergebnisse: Wähle bei einem Spiel die Seite, d
 help-running-views = Eine Phase zeigt ihre Spiele, die jetzt spielbaren oder Runde für Runde, und ihre Tabelle, mit einer Linie unter den Plätzen, die in eine spätere Phase weiterkommen. Ein K.-o.-System zeigt auch seinen Turnierbaum; eine Phase, in der die Teilnehmer paarweise aufeinandertreffen, etwa Jeder gegen jeden, eine Kreuztabelle mit jedem Ergebnis jedes Teilnehmers gegen jeden anderen. Die Rangliste reiht alle nach der Phase, die sie erreicht haben.
 help-running-mistakes = Ein falsch gemeldetes Ergebnis wird mit „Ändern“ bei seinem Spiel korrigiert: Der Dialog öffnet sich mit dem Ergebnis, sodass nur zu ändern ist, was falsch war. Danach gemeldete Ergebnisse bleiben, solange sie noch passen, etwa bei gleichem Sieger. Wo sie das nicht mehr täten, etwa bei einem Ergebnis einer Phase, deren nächste Phase begonnen hat, ändert „Trotzdem korrigieren“ nur dieses Spiel: Alles danach bleibt, wie es ist, auch wo es anders gekommen wäre, und der Stand zählt das korrigierte Ergebnis; ein K.-o.-System nimmt das nur bei gleichem Sieger an. Wieder öffnen nimmt das Ergebnis zurück, um es neu einzutragen. Rückgängig nimmt zurück, was seit dem Öffnen des Turniers getan wurde, in der Reihenfolge, in der es getan wurde; ein so zurückgenommenes Ergebnis bleibt bei seinem Spiel eingetragen, um es erneut zu melden.
 help-running-undo = Rückgängig reicht nur so weit zurück, wie die Seite offen war: Neu laden oder das Turnier verlassen vergisst, was sich rückgängig machen ließe, aber nicht, was getan wurde. Ein Spiel wieder öffnen geht jederzeit, ebenso den Start einer Phase rückgängig machen, sobald ihre Spiele wieder geöffnet sind (unter Phase). Den Start einer Phase, die mit dem Turnier begonnen hat, rückgängig zu machen, oder den Start selbst mit Rückgängig, bringt das Turnier zurück in die Vorbereitung (es fragt vorher), wo Teilnehmer und Phasen geändert werden können. Ein neuer Start lost wieder dieselben Lose, Gruppen, Paare und Turnierbäume: Was gelost wird, steht fest, sobald das Turnier angelegt ist, damit sich eine Auslosung nicht wiederholen lässt, bis sie jemandem passt, und ändert sich nur mit dem, woraus gelost wird, z. B. den Teilnehmern oder der Phase.
+help-running-absences = Wer Runden verpasst, wird unter „Abwesenheiten“ bei den Spielen als abwesend eingetragen: ab einer Runde, bis zu einer Runde oder bis zum Ende. Seine Spiele dieser Runden ohne Ergebnis verliert er kampflos, beide Seiten, wo beide abwesend sind; ein bereits gespieltes Spiel bleibt, wie es ist. Wo die Phase Runde für Runde auslost, z. B. ein Monster-DYP nach Punkten, wird eine noch nicht ausgeloste Runde ohne ihn ausgelost, und er kann ein Freilos beantragen, das so viel wie ein Sieg, ein Unentschieden oder nichts wert ist, wie die Punkte es vorsehen. Unter „Abwesenheiten“ wird eine Abwesenheit auch zurückgenommen oder früher beendet, solange kein späteres Ergebnis von ihr abhängt.
 help-running-byes = Bleibt ein Teilnehmer in einer Runde ohne Gegner, hat er ein Freilos: Er kommt ohne Spiel weiter und erhält, was die Phase dafür vorsieht, z. B. die Punkte für ein Freilos.
 help-formats = Formate und Tabelle
 help-templates = Vorlagen
@@ -378,6 +379,9 @@ result-override = Ergebnis abweichend festlegen
 result-follow-values = Ergebnis wie eingetragen übernehmen
 bye = Freilos: { $team }
 bye-in-stage = Freilos: { $team } ({ $stage })
+bye-absent = Abwesend: { $team }
+bye-asked-for = { $team }: { $kind }
+decided-by-absence = Abwesend
 standings = Tabelle
 rank = Platz
 played = Spiele
@@ -486,6 +490,39 @@ action-report = Ergebnis von Spiel { $number } ({ $result })
 action-reopen = Wiederöffnen von Spiel { $number }
 action-edit-result = Korrigieren von Spiel { $number } ({ $result })
 
+
+## Absences
+
+absences = Abwesenheiten
+absences-description = Wer Runden verpasst, verliert seine Spiele dieser Runden ohne Ergebnis kampflos; eine ohne ihn ausgeloste Runde gibt ihm das beantragte Freilos.
+no-absences = Niemand ist als abwesend eingetragen.
+mark-absent-heading = Als abwesend eintragen
+absent-entrant = Teilnehmer
+absent-from = Erste Runde
+absent-until = Letzte Runde
+absent-until-hint = leer: bis zum Ende
+absent-as = Als
+absence-kind-full-point-bye = Freilos mit vollem Punkt
+absence-kind-half-point-bye = Freilos mit halbem Punkt
+absence-kind-zero-point-bye = Freilos ohne Punkt
+absence-kind-absent = abwesend
+mark-absent = Als abwesend eintragen
+absence-round-not-taken = eine Runde ist eine Zahl ab 1
+absence-round = Runde { $from }
+absence-rounds = Runden { $from }–{ $until }
+absence-rounds-on = ab Runde { $from }
+absence-of = { $name }: { $rounds }, { $kind }
+absence-last-round-of = Letzte Runde der Abwesenheit von { $name }
+change-absence = Ändern
+change-absence-of = Die letzte Runde der Abwesenheit von { $name } ändern
+take-back-absence = Zurücknehmen
+take-back-absence-of = Die Abwesenheit von { $name } zurücknehmen
+announce-marked-absent = Als abwesend eingetragen: { $absence }.
+announce-took-back-absence = Die Abwesenheit von { $name } ist zurückgenommen.
+announce-changed-absence = Abwesenheit geändert: { $absence }.
+action-mark-absent = Eintragen von { $name } als abwesend ({ $rounds })
+action-take-back-absence = Zurücknehmen der Abwesenheit von { $name }
+action-change-absence = Ändern der Abwesenheit von { $name } ({ $rounds })
 ## Names
 
 no-name = (ohne Namen)

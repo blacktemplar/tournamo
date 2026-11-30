@@ -726,6 +726,7 @@ mod tests {
             b: team(&["Bob"]),
             result: None,
             forfeit: false,
+            by_absence: false,
             scores: Vec::new(),
             parts_won: None,
             details: false,

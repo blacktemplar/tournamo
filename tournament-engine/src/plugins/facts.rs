@@ -73,6 +73,21 @@ pub struct NoDraws;
 
 impl Fact for NoDraws {}
 
+/// No ranking of the phase gets a bye for a round it is [absent](crate::Absence) from, since every
+/// round is paired for it before it can be marked absent, as for a format scheduling every match
+/// when the phase starts or a knockout, which takes absences only from rounds with a match of the
+/// ranking.
+///
+/// Provided by such a [`PhaseFormat`], which then takes no bye asked for
+/// ([`MarkAbsent`](crate::MarkAbsent)); a field that only matters for those byes, such as the
+/// points for one, names it as the fact making it irrelevant.
+///
+/// [`PhaseFormat`]: crate::plugins::phase_format::PhaseFormat
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoAbsenceByes;
+
+impl Fact for NoAbsenceByes {}
+
 // Defines a fact about a type, e.g. that a metric is calculated. Each such fact is its own named
 // type rather than one generic fact over the type, since the fact is the guarantee the name states
 // (every ranking holds the metric, every match carries the annotation), not the type itself.

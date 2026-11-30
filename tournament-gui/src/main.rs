@@ -13,6 +13,7 @@
 //! service worker `sw.js` that keeps it, and `pwa.js`, which registers the worker and keeps the
 //! browser's offer to install it (see [`install`]).
 
+mod absences;
 mod announcement;
 mod bracket;
 mod competition;

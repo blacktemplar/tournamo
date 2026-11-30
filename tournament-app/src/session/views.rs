@@ -6,8 +6,8 @@ use std::{
 };
 
 use tournament_engine::{
-    Annotated as _, Bye, Decision, Division, DivisionData, EntrantId, Match, PhaseId, Ranking,
-    RankingId, Standing, Table, TypeMap,
+    Annotated as _, Bye, ByeKind, Decision, Division, DivisionData, EntrantId, Match, PhaseId,
+    Ranking, RankingId, Standing, Table, TypeMap,
     entities::columns::Rule,
     plugins::{
         match_format::Parts,
@@ -179,6 +179,10 @@ impl Session {
                         (
                             self.team(division.data(), &[bye.ranking()]),
                             stage(division, bye.annotations()),
+                            match bye.kind() {
+                                ByeKind::Allocated => None,
+                                ByeKind::Absence(kind) => Some(kind),
+                            },
                         )
                     })
             })
@@ -186,13 +190,14 @@ impl Session {
         let stages: HashSet<_> = matches
             .iter()
             .map(|row| &row.stage)
-            .chain(byes_of_round.iter().map(|(_, stage)| stage))
+            .chain(byes_of_round.iter().map(|(_, stage, _)| stage))
             .collect();
         let several_stages = stages.len() > 1;
         let byes: Vec<_> = byes_of_round
             .into_iter()
-            .map(|(entrants, stage)| ByeRow {
+            .map(|(entrants, stage, absence)| ByeRow {
                 entrants,
+                absence,
                 stage: stage.filter(|_| several_stages),
             })
             .collect();
@@ -556,6 +561,7 @@ impl Session {
             b: self.team(data, r#match.team_b()),
             result: r#match.result(),
             forfeit: r#match.decision().is_some_and(Decision::is_forfeit),
+            by_absence: data.is_decided_by_absence(r#match),
             scores: view::scores(&root, r#match),
             parts_won: view::parts_won(&root, r#match),
             details: !root.fields.is_empty() || !matches!(root.parts, Parts::None),
@@ -565,7 +571,7 @@ impl Session {
 
 /// `teams` in the order of the names of their entrants, which tied teams are in no order of their
 /// own.
-fn by_names(mut teams: Vec<Vec<EntrantRow>>) -> Vec<Vec<EntrantRow>> {
+pub(super) fn by_names(mut teams: Vec<Vec<EntrantRow>>) -> Vec<Vec<EntrantRow>> {
     teams.sort_by_cached_key(|team| {
         team.iter()
             .map(|entrant| entrant.name.as_deref().map(str::to_lowercase))

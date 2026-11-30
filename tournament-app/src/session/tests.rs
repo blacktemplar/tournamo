@@ -49,6 +49,7 @@ use crate::{
     },
 };
 
+mod absences;
 mod basic;
 mod bracket;
 mod cross_table;
@@ -273,6 +274,16 @@ fn numbered(session: &Session, number: usize) -> MatchId {
         .into_iter()
         .find(|row| row.number == number)
         .unwrap()
+        .id
+}
+
+/// The id of the entrant named `name`.
+fn id_of(session: &Session, name: &str) -> EntrantId {
+    session
+        .entrants()
+        .into_iter()
+        .find(|row| row.name.as_deref() == Some(name))
+        .expect("an entrant of that name")
         .id
 }
 

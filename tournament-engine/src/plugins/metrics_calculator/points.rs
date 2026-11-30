@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{Cell, Metric, MetricColumn, OldMetrics, ToCell};
 use crate::{
-    entities::{Bye, DivisionData, Match, RankingId},
+    entities::{AbsenceKind, Bye, ByeKind, DivisionData, Match, RankingId},
     plugins::{
-        facts::{CalculatesMetric, NoDraws},
+        facts::{CalculatesMetric, NoAbsenceByes, NoDraws},
         metrics_calculator::{Calculator, provides_metric, wins_draws_losses::WinsDrawsLosses},
         ranker::{Comparison, RankingCriterion, requires_metric},
     },
@@ -136,11 +136,65 @@ pub struct PointsCalculator {
         level = expert
     )]
     points_for_forfeit_loss: Score,
+    #[serde(default = "full_point")]
+    #[plugin(
+        label = "points for a full-point bye",
+        description = "a round the entrant asked to sit out with the points of a win",
+        min = 0,
+        max = 1000,
+        default = Score::ONE,
+        level = expert,
+        irrelevant_with = NoAbsenceByes
+    )]
+    points_for_full_point_bye: Score,
+    #[serde(default = "half_point")]
+    #[plugin(
+        label = "points for a half-point bye",
+        description = "a round the entrant asked to sit out with the points of a draw",
+        min = 0,
+        max = 1000,
+        default = Score::new(0.5),
+        level = expert,
+        irrelevant_with = NoAbsenceByes
+    )]
+    points_for_half_point_bye: Score,
+    #[serde(default)]
+    #[plugin(
+        label = "points for a zero-point bye",
+        description = "a round the entrant asked to sit out without points",
+        min = 0,
+        max = 1000,
+        default = Score::ZERO,
+        level = expert,
+        irrelevant_with = NoAbsenceByes
+    )]
+    points_for_zero_point_bye: Score,
+    #[serde(default)]
+    #[plugin(
+        label = "points for an absence",
+        description = "a round the entrant was absent from without asking for a bye",
+        min = 0,
+        max = 1000,
+        default = Score::ZERO,
+        level = expert,
+        irrelevant_with = NoAbsenceByes
+    )]
+    points_for_absence: Score,
+}
+
+// what a phase saved before absences loads with, as the form offers
+const fn full_point() -> Score {
+    Score::ONE
+}
+
+const fn half_point() -> Score {
+    Score::new(0.5)
 }
 
 impl PointsCalculator {
     /// Scores every win with `points_for_win` and every draw with `points_for_draw` points, a
-    /// loss and a bye are worth no points.
+    /// loss and a bye the format leaves are worth no points, the byes of absences what the form
+    /// offers.
     ///
     /// Requires the `test-util` feature.
     #[cfg(feature = "test-util")]
@@ -151,7 +205,25 @@ impl PointsCalculator {
             points_for_bye: Score::ZERO,
             points_for_loss: Score::ZERO,
             points_for_forfeit_loss: Score::ZERO,
+            points_for_full_point_bye: Score::ONE,
+            points_for_half_point_bye: Score::new(0.5),
+            points_for_zero_point_bye: Score::ZERO,
+            points_for_absence: Score::ZERO,
         }
+    }
+
+    /// Returns this calculator scoring a round absent from of `kind` with `points`.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn with_points_for_absence(mut self, kind: AbsenceKind, points: Score) -> Self {
+        match kind {
+            AbsenceKind::FullPointBye => self.points_for_full_point_bye = points,
+            AbsenceKind::HalfPointBye => self.points_for_half_point_bye = points,
+            AbsenceKind::ZeroPointBye => self.points_for_zero_point_bye = points,
+            AbsenceKind::Absent => self.points_for_absence = points,
+        }
+        self
     }
 
     /// Returns this calculator scoring every loss in a match played with `points_for_loss` points,
@@ -203,6 +275,17 @@ impl PointsCalculator {
         self.points_for_forfeit_loss
     }
 
+    /// The points of a bye of `kind`.
+    pub const fn points_for(&self, kind: ByeKind) -> Score {
+        match kind {
+            ByeKind::Allocated => self.points_for_bye,
+            ByeKind::Absence(AbsenceKind::FullPointBye) => self.points_for_full_point_bye,
+            ByeKind::Absence(AbsenceKind::HalfPointBye) => self.points_for_half_point_bye,
+            ByeKind::Absence(AbsenceKind::ZeroPointBye) => self.points_for_zero_point_bye,
+            ByeKind::Absence(AbsenceKind::Absent) => self.points_for_absence,
+        }
+    }
+
     fn points_of(&self, ranking_id: &RankingId, phase_data: &DivisionData) -> Points {
         let WinsDrawsLosses {
             wins,
@@ -210,15 +293,25 @@ impl PointsCalculator {
             losses,
             forfeit_losses,
             byes,
+            full_point_byes,
+            half_point_byes,
+            zero_point_byes,
+            absences,
         } = *phase_data.rankings()[ranking_id]
             .metric::<WinsDrawsLosses>()
             .unwrap();
+        let of =
+            |kind: AbsenceKind, count: u32| self.points_for(ByeKind::Absence(kind)) * count.into();
         Points::new(
             self.points_for_win * wins.into()
                 + self.points_for_draw * draws.into()
                 + self.points_for_loss * (losses - forfeit_losses).into()
                 + self.points_for_forfeit_loss * forfeit_losses.into(),
-            self.points_for_bye * byes.into(),
+            self.points_for_bye * byes.into()
+                + of(AbsenceKind::FullPointBye, full_point_byes)
+                + of(AbsenceKind::HalfPointBye, half_point_byes)
+                + of(AbsenceKind::ZeroPointBye, zero_point_byes)
+                + of(AbsenceKind::Absent, absences),
         )
     }
 
@@ -259,7 +352,7 @@ impl Calculator for PointsCalculator {
         bye: &Bye,
         _: &OldMetrics,
     ) -> Vec<(RankingId, Points)> {
-        if self.points_for_bye.is_zero() {
+        if self.points_for(bye.kind()).is_zero() {
             return vec![];
         }
         vec![(bye.ranking(), self.points_of(&bye.ranking(), phase_data))]

@@ -113,6 +113,20 @@ error-result-depended-on-by = { $count ->
         [one] das Ergebnis von Spiel { $numbers } hängt von diesem ab; zuerst muss Spiel { $numbers } wieder geöffnet werden
        *[other] die Ergebnisse der Spiele { $numbers } hängen von diesem ab; zuerst müssen die Spiele { $numbers } wieder geöffnet werden
     }
+error-absent-unknown-entrant = der Teilnehmer spielt in keinem Team dieser Phase
+error-absent-no-rounds = die letzte Runde liegt vor der ersten
+error-absent-already = bereits abwesend in Runde { $round }
+error-absent-played = Runde { $round } hat bereits ein Ergebnis dieses Teilnehmers
+error-absent-paired = Runde { $round } ist bereits ausgelost, daher kann kein Freilos beantragt werden; stattdessen als abwesend eintragen
+error-absent-not-paired = Runde { $round } ist noch nicht ausgelost, und dieser Modus kann den Teilnehmer nicht auslassen
+error-absent-no-byes = dieser Modus lost alle Runden zu Beginn aus, daher kann kein Freilos beantragt werden; stattdessen als abwesend eintragen
+error-absent-double-forfeit = beide Seiten eines Spiels wären abwesend, was dieser Modus nicht zulässt
+error-absence-not-marked = diese Abwesenheit ist nicht eingetragen
+error-absence-depended-on = ein späteres Ergebnis hängt von dieser Abwesenheit ab; zuerst muss jenes Spiel wieder geöffnet werden
+error-absence-depended-on-by = { $count ->
+        [one] das Ergebnis von Spiel { $numbers } hängt von dieser Abwesenheit ab; zuerst muss Spiel { $numbers } wieder geöffnet werden
+       *[other] die Ergebnisse der Spiele { $numbers } hängen von dieser Abwesenheit ab; zuerst müssen die Spiele { $numbers } wieder geöffnet werden
+    }
 error-match-not-reported-to-edit = das Spiel hat kein Ergebnis, das geändert werden könnte
 error-edit-depended-on = so geändert passt ein späteres Ergebnis nicht mehr; zuerst muss jenes Spiel wieder geöffnet werden
 error-edit-does-not-fit = { $count ->

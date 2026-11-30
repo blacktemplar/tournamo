@@ -553,8 +553,49 @@ missing ranking has a bye, was knocked out or is not scheduled yet.
 - `WinsDrawsLosses` counts byes (not as matches played); `PointsCalculator`
   scores them with `points_for_bye`.
 
-*Not covered yet:* kinds of byes worth different points (requested half-point
-byes). Forfeits are not byes but match results.
+Forfeits are not byes but match results.
+
+**Absences.** A ranking of a started phase is marked absent from a range of
+rounds (`MarkAbsent` of an `Absence`: its ranking, first round, last round or
+none for every round from the first on, and its `AbsenceKind`: a full-, half-
+or zero-point bye asked for, or absent without one, as FIDE's Tournament Report
+Files tell them apart). One mechanism covers a bye asked for, an absence and,
+open-ended, a withdrawal (#65). Whether a round was scheduled does not matter,
+whether it was played does:
+
+- **A match of a round absent from that has no result is lost by forfeit** by
+  the absent side as soon as both exist (when marked, or when scheduled later),
+  a double forfeit where both sides are absent; a forfeit decided by one side's
+  absence is corrected in place to a double forfeit when the other side is
+  marked absent too, where the format accepts the correction. A team is absent
+  if one of its rankings is. A reported result is never touched: a round played
+  cannot be covered.
+- **A bye asked for is refused for a round already paired for the ranking**,
+  as in chess, where byes are asked for before the pairing. A round paired
+  without a match for the ranking gives it a `Bye` of `ByeKind::Absence(kind)`
+  (its id as any bye's, so a ranking has one per round), when marked and when
+  the format schedules the round, so every ranking has a match or a bye in
+  every round paired; the format leaves it out.
+- **New matches never include a ranking absent from their round.** A format
+  says it honours that (`PhaseFormat::leaves_out_absent`): the Monster DYP
+  draws among those not absent; a format scheduling everything when the phase
+  starts does so trivially. Elsewhere, e.g. a knockout, which must pair a
+  ranking where the bracket puts it, an absence may only cover rounds with a
+  match of the ranking already; a knockout taking absences of rounds not paired
+  needs a pairing lost without a match (#65, with withdrawals).
+- **Taken back by undoing its entry, changed by replacing it**
+  (`take_back_absence`, `change_absence`): no transition of its own, and the
+  conflicts with later results are found as for any change.
+- `PointsCalculator` scores each kind with an expert field (1, 0.5, 0, 0 by
+  default); `WinsDrawsLosses` counts each kind apart from the byes the format
+  leaves (`byes`), so Buchholz and the like see the points as for any bye.
+
+Rejected: an entity of its own with a calculator hook of its own (every
+calculator answering what a bye already answers); separate transitions for a
+bye asked for, an absence and a withdrawal (the same rule thrice); a
+transition taking an absence back (the log undoes and replaces any entry);
+dropping a scheduled match of an absent ranking (its opponent loses a result
+it was paired for; a forfeit is what happened).
 
 Rejected: one `Match | Bye` enum for calculators (an arm that never runs); a bye
 as a match without opponent (every calculator silently wrong); a phantom bye
@@ -1828,7 +1869,8 @@ round (#4).
 The format compared may be partial: `FirstRound` of the tests pairs round 1
 only, and later rounds it schedules nothing for are skipped, so the Dutch
 system is compared as it grows. Unplayed games (forfeits, requested byes,
-absences) cannot be held by a competition until #65, so the comparisons use
+absences) are not converted into a competition yet (it holds them, as forfeits
+and `MarkAbsent`, since #65), so the comparisons use
 tournaments without them (bbpPairings' generator takes no rate of 0; the
 largest rate it takes, 2147483647, means never); the interop tests stay on
 `trf::History` and keep them: bbpPairings' own tournaments, written back from

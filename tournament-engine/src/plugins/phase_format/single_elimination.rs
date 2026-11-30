@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     entities::{DivisionData, DivisionView},
     plugins::{
-        facts::{MatchAnnotation, NoDraws},
+        facts::{MatchAnnotation, NoAbsenceByes, NoDraws},
         metrics_calculator::{
             round_of_elimination::Eliminates,
             round_of_first_loss::{LaterFirstLoss, RoundOfFirstLossCalculator},
@@ -86,7 +86,8 @@ impl SingleElimination {
         declaration
             .provide(MatchAnnotation::<KnockoutRound>::new())
             .provide(MatchAnnotation::<Eliminates>::new())
-            .provide(NoDraws);
+            .provide(NoDraws)
+            .provide(NoAbsenceByes);
     }
 }
 

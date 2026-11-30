@@ -364,16 +364,6 @@ fn a_search_finds_an_entrant_without_a_name_only_when_nothing_is_typed() {
     assert!(!NameSearch::new("a").finds(&nameless));
 }
 
-/// The id of the entrant named `name`.
-fn id_of(session: &Session, name: &str) -> EntrantId {
-    session
-        .entrants()
-        .into_iter()
-        .find(|row| row.name.as_deref() == Some(name))
-        .expect("an entrant of that name")
-        .id
-}
-
 /// Rates the entrant named `name` by `rating`, a number as typed.
 fn rate(session: &mut Session, name: &str, rating: &str) {
     let id = id_of(session, name);

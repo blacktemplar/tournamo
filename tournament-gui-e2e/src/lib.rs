@@ -3536,6 +3536,69 @@ impl Gui {
         Ok(())
     }
 
+    /// Marks the entrant `name` absent in the dialog of the absences, which it opens and leaves
+    /// open: from the round `from` until `until`, or to the end if `None`, as the kind `kind`
+    /// says, e.g. `"absent"` or `"half-point bye"`.
+    pub async fn mark_absent(
+        &self,
+        name: &str,
+        from: &str,
+        until: Option<&str>,
+        kind: &str,
+    ) -> WebDriverResult<()> {
+        let open = self
+            .driver
+            .query(By::Id("absence-form"))
+            .and_displayed()
+            .nowait()
+            .exists()
+            .await?;
+        if !open {
+            self.click("Absences").await?;
+        }
+        for (select, option) in [("absent-team", name), ("absent-kind", kind)] {
+            self.driver
+                .query(By::XPath(format!(
+                    "//*[@role='dialog']//select[@id='{select}']/option[{}='{option}']",
+                    without_isolation_marks("normalize-space()")
+                )))
+                .first()
+                .await?
+                .click()
+                .await?;
+        }
+        for (field, text) in [("absent-from", from), ("absent-until", until.unwrap_or(""))] {
+            let input = self.driver.query(By::Id(field)).first().await?;
+            input.clear().await?;
+            input.send_keys(text).await?;
+        }
+        Page::pause().await;
+        self.click_in_dialog("Mark absent").await
+    }
+
+    /// Waits until the dialog of the absences lists `absences`, e.g. `"Alice: from round 1 on,
+    /// absent"`.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it lists instead.
+    pub async fn expect_absences(&self, absences: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#absence-list .absence"), absences)
+            .await
+    }
+
+    /// Waits until the matches of the round shown lost by forfeit since a side is absent are
+    /// `count`, each saying so in place of its buttons.
+    ///
+    /// # Panics
+    /// Panics if they are not in time.
+    pub async fn expect_decided_by_absence(&self, count: usize) -> WebDriverResult<()> {
+        let absent = vec!["Absent"; count];
+        self.page
+            .expect_texts(By::Css("#match-list .by-absence"), &absent)
+            .await
+    }
+
     /// Chooses `option` in the choice of the result in the dialog open whether a side forfeited
     /// the match, e.g. `"Alice did not turn up"`.
     pub async fn choose_forfeit(&self, option: &str) -> WebDriverResult<()> {

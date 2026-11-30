@@ -75,6 +75,7 @@ pub fn Help() -> Element {
                 p { {tr.get("help-running-mistakes")} }
                 p { {tr.get("help-running-undo")} }
                 p { {tr.get("help-running-byes")} }
+                p { {tr.get("help-running-absences")} }
             }
             section { class: "card", aria_labelledby: FORMATS,
                 h2 { id: FORMATS, {tr.get("help-formats")} }

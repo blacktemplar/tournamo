@@ -2,7 +2,7 @@ use plugin_factory::Plugin;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    entities::{Bye, DivisionData, Match, RankingId, ResultOfTeam},
+    entities::{AbsenceKind, Bye, ByeKind, DivisionData, Match, RankingId, ResultOfTeam},
     plugins::{
         Phrase,
         metrics_calculator::{
@@ -14,7 +14,7 @@ use crate::{
 };
 
 /// How many of its matches a ranking won, drew and lost, how many of those losses were forfeits,
-/// and how many byes it had.
+/// and how many byes it had, of each kind.
 ///
 /// Each of the first three counts orders a ranking on its own, as does the number of matches they
 /// add up to, see [`MoreWins`], [`MoreDraws`], [`FewerLosses`] and [`FewerMatchesPlayed`]. A match
@@ -27,7 +27,18 @@ pub struct WinsDrawsLosses {
     /// The losses by forfeit, by one side or by both, not played.
     #[serde(default)]
     pub forfeit_losses: u32,
+    /// The byes the format left the ranking with ([`ByeKind::Allocated`]).
     pub byes: u32,
+    /// The byes of each kind of [absence](crate::Absence).
+    #[serde(default)]
+    pub full_point_byes: u32,
+    #[serde(default)]
+    pub half_point_byes: u32,
+    #[serde(default)]
+    pub zero_point_byes: u32,
+    /// The rounds absent from without a bye.
+    #[serde(default)]
+    pub absences: u32,
 }
 
 impl WinsDrawsLosses {
@@ -196,7 +207,13 @@ impl Calculator for WinsDrawsLossesCalculator {
         let mut metric = *phase_data.rankings()[&bye.ranking()]
             .metric::<WinsDrawsLosses>()
             .unwrap();
-        metric.byes += 1;
+        *match bye.kind() {
+            ByeKind::Allocated => &mut metric.byes,
+            ByeKind::Absence(AbsenceKind::FullPointBye) => &mut metric.full_point_byes,
+            ByeKind::Absence(AbsenceKind::HalfPointBye) => &mut metric.half_point_byes,
+            ByeKind::Absence(AbsenceKind::ZeroPointBye) => &mut metric.zero_point_byes,
+            ByeKind::Absence(AbsenceKind::Absent) => &mut metric.absences,
+        } += 1;
         vec![(bye.ranking(), metric)]
     }
 }

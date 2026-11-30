@@ -896,3 +896,31 @@ async fn a_result_is_edited_into_a_forfeit() {
     })
     .await;
 }
+
+/// An entrant marked absent loses their open matches of those rounds by forfeit, which goes with
+/// the absence: taking it back opens them again.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+
+        gui.mark_absent("Alice", "1", None, "absent").await?;
+        gui.expect_absences(&["Alice: from round 1 on, absent"])
+            .await?;
+        gui.page.check_accessibility().await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_no_dialog().await?;
+        gui.expect_results(&["Bob won by forfeit"]).await?;
+        gui.expect_decided_by_absence(1).await?;
+
+        gui.click("Absences").await?;
+        gui.click_labelled("Take back the absence of Alice").await?;
+        gui.expect_announcement("The absence of Alice is taken back.")
+            .await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_results(&[]).await?;
+        gui.expect_decided_by_absence(0).await
+    })
+    .await;
+}

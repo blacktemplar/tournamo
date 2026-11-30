@@ -10,9 +10,9 @@ pub mod type_map;
 #[cfg(feature = "test-util")]
 pub use entities::DivisionBuilder;
 pub use entities::{
-    Annotated, Bye, ByeId, Competition, Division, DivisionData, DivisionView, Entrant, EntrantId,
-    Match, MatchId, MatchResult, NewMatch, Origin, Phase, PhaseId, Placed, Qualifier, Ranking,
-    RankingId, ResultOfTeam, Seed, Source, SourceOf, Team,
+    Absence, AbsenceKind, Annotated, Bye, ByeId, ByeKind, Competition, Division, DivisionData,
+    DivisionView, Entrant, EntrantId, Match, MatchId, MatchResult, NewMatch, Origin, Phase,
+    PhaseId, Placed, Qualifier, Ranking, RankingId, ResultOfTeam, Seed, Source, SourceOf, Team,
     columns::{Columns, Shown, Table},
     details::{Decision, EnteredValue, FieldKey, Part, ResultReason, Sides, Values},
     standings::{PhaseStanding, PhaseStandings, Standing, Standings},
@@ -23,8 +23,8 @@ pub use plugins::PhasePluginsBuilder;
 pub use score::Score;
 pub use transitions::{
     AddEntrant, AddPhase, CompetitionStateMachine, CompetitionStateMachineExt,
-    CompetitionTransition, CorrectMatchResult, EntryMeta, RemoveEntrant, ReportMatchResult,
-    SetCompetitionSeed, StartCompetition, StartPhase, Timestamp,
+    CompetitionTransition, CorrectMatchResult, EntryMeta, MarkAbsent, RemoveEntrant,
+    ReportMatchResult, SetCompetitionSeed, StartCompetition, StartPhase, Timestamp,
 };
 pub use type_map::{TypeMap, TypeMapValue};
 // the crates the API of this one is written in, so that a user does not have to depend on them

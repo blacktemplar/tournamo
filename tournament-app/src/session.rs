@@ -448,6 +448,7 @@ fn refused<E>(
         .unwrap_or_else(|| rejected(error))
 }
 
+mod absences;
 mod basic;
 mod bracket;
 mod cross_table;

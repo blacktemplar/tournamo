@@ -128,8 +128,7 @@ impl MarkAbsent {
             });
             let decision = forfeit_by(absent).expect("the ranking is absent");
             // a forfeit an absence of the other side decided becomes a double forfeit
-            let decided_by_absence = r#match.decision().is_some()
-                && r#match.decision() == data.absences_decide(r#match).as_ref();
+            let decided_by_absence = data.is_decided_by_absence(r#match);
             let contest = Part::new().with_decision(decision.clone());
             if r#match.is_finished()
                 && !(decided_by_absence

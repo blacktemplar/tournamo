@@ -206,8 +206,8 @@ impl Session {
                 CompetitionTransition::SetCompetitionSeed(_) => {
                     unreachable!("the seed is applied outside the history")
                 }
-                CompetitionTransition::MarkAbsent(_) => {
-                    unreachable!("a session marks no absence")
+                CompetitionTransition::MarkAbsent(marked) => {
+                    Action::MarkAbsent(self.absence_row(marked.phase_id(), marked.absence()))
                 }
             },
             LogEntryKind::Replace { target, with } => match with {
@@ -217,7 +217,12 @@ impl Session {
                 CompetitionTransition::ReportMatchResult(report) => {
                     Action::EditResult(reported(report))
                 }
-                _ => unreachable!("the only replacements a session makes edit a phase or a result"),
+                CompetitionTransition::MarkAbsent(marked) => {
+                    Action::ChangeAbsence(self.absence_row(marked.phase_id(), marked.absence()))
+                }
+                _ => unreachable!(
+                    "the only replacements a session makes edit a phase, a result or an absence"
+                ),
             },
             LogEntryKind::Undo(target) => match self.applied(*target) {
                 Some(CompetitionTransition::ReportMatchResult(report)) => {
@@ -234,9 +239,12 @@ impl Session {
                 Some(CompetitionTransition::StartPhase(start)) => {
                     Action::UnstartPhase(started(start.phase_id()))
                 }
+                Some(CompetitionTransition::MarkAbsent(marked)) => {
+                    Action::TakeBackAbsence(self.absence_row(marked.phase_id(), marked.absence()))
+                }
                 _ => unreachable!(
                     "the only undo a session takes as an action reopens a match, removes a \
-                     phase or undoes a start"
+                     phase, undoes a start or takes back an absence"
                 ),
             },
         }

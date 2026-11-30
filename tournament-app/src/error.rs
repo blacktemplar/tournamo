@@ -473,6 +473,44 @@ pub enum EditReportError {
     Rejected(TransitionError),
 }
 
+/// Why a team was not marked absent, or its absence not taken back or changed, see
+/// [`Session::mark_absent`](crate::session::Session::mark_absent).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum AbsenceError {
+    /// The phase has not started, or there is no such phase.
+    NotStarted,
+    /// The entrant plays in no team of the phase.
+    UnknownEntrant,
+    /// The last round comes before the first.
+    NoRounds,
+    /// The team is absent from this round already.
+    AlreadyAbsent(NonZeroU32),
+    /// The team has a result in this round.
+    Played(NonZeroU32),
+    /// A bye was asked for a round paired for the team already.
+    Paired(NonZeroU32),
+    /// The format may still pair the team in this round, e.g. a knockout, so it cannot be absent
+    /// from it yet.
+    NotPaired(NonZeroU32),
+    /// The format gives no bye asked for, e.g. since it pairs every round at the start.
+    ByesNotTaken,
+    /// Both sides of a match would be absent, which the format does not take.
+    DoubleForfeitNotAllowed,
+    /// No such absence is marked.
+    NotMarked,
+    /// The results of the matches of these numbers (see
+    /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
+    /// the absence as it is; they have to be undone first.
+    DependedOnBy(Vec<usize>),
+    /// A later result depends on the absence as it is.
+    DependedOn,
+    /// A phase taking entrants from the phase has started; undoing its start allows the change.
+    PhaseStarted(PhaseName),
+    /// The engine refused for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
 /// The numbers of matches as a message lists them: `5, 7, 9`.
 fn listed(numbers: &[usize]) -> String {
     numbers
@@ -565,6 +603,36 @@ pub(crate) enum Refusal {
     TooFewEntrants,
     MatchFinished,
     DrawNotAllowed,
+    /// An absence that does not apply, as [`AbsenceError`] says.
+    Absence(AbsenceRefusal),
+}
+
+/// Why the engine refused an absence, see [`Refusal::Absence`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AbsenceRefusal {
+    UnknownEntrant,
+    NoRounds,
+    AlreadyAbsent(NonZeroU32),
+    Played(NonZeroU32),
+    Paired(NonZeroU32),
+    NotPaired(NonZeroU32),
+    ByesNotTaken,
+    DoubleForfeitNotAllowed,
+}
+
+impl From<AbsenceRefusal> for AbsenceError {
+    fn from(refusal: AbsenceRefusal) -> Self {
+        match refusal {
+            AbsenceRefusal::UnknownEntrant => Self::UnknownEntrant,
+            AbsenceRefusal::NoRounds => Self::NoRounds,
+            AbsenceRefusal::AlreadyAbsent(round) => Self::AlreadyAbsent(round),
+            AbsenceRefusal::Played(round) => Self::Played(round),
+            AbsenceRefusal::Paired(round) => Self::Paired(round),
+            AbsenceRefusal::NotPaired(round) => Self::NotPaired(round),
+            AbsenceRefusal::ByesNotTaken => Self::ByesNotTaken,
+            AbsenceRefusal::DoubleForfeitNotAllowed => Self::DoubleForfeitNotAllowed,
+        }
+    }
 }
 
 impl Refusal {
@@ -599,6 +667,34 @@ impl Refusal {
                 engine::StartCompetitionError::UnknownEntrant(_)
                 | engine::StartCompetitionError::EntrantTwice(_)
                 | engine::StartCompetitionError::FieldDoesNotFit { .. } => None,
+            };
+        }
+        if let Some(error) = error.downcast_ref() {
+            return match error {
+                engine::MarkAbsentError::PhaseDoesNotExist => None,
+                engine::MarkAbsentError::RankingDoesNotExist => {
+                    Some(Self::Absence(AbsenceRefusal::UnknownEntrant))
+                }
+                engine::MarkAbsentError::NoRounds => Some(Self::Absence(AbsenceRefusal::NoRounds)),
+                engine::MarkAbsentError::ByesNotTaken => {
+                    Some(Self::Absence(AbsenceRefusal::ByesNotTaken))
+                }
+                engine::MarkAbsentError::AlreadyAbsent(round) => {
+                    Some(Self::Absence(AbsenceRefusal::AlreadyAbsent(*round)))
+                }
+                engine::MarkAbsentError::Played(round) => {
+                    Some(Self::Absence(AbsenceRefusal::Played(*round)))
+                }
+                engine::MarkAbsentError::Paired(round) => {
+                    Some(Self::Absence(AbsenceRefusal::Paired(*round)))
+                }
+                engine::MarkAbsentError::NotPaired(round) => {
+                    Some(Self::Absence(AbsenceRefusal::NotPaired(*round)))
+                }
+                engine::MarkAbsentError::Forfeit(
+                    engine::ReportMatchResultError::DoubleForfeitNotAllowed,
+                ) => Some(Self::Absence(AbsenceRefusal::DoubleForfeitNotAllowed)),
+                engine::MarkAbsentError::Forfeit(_) => None,
             };
         }
         match error.downcast_ref() {
@@ -984,6 +1080,35 @@ impl Message for EditReportError {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
             Self::NotAccepted => Text::new("error-correction-not-accepted"),
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
+impl Message for AbsenceError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NotStarted => Text::new("error-phase-not-started"),
+            Self::UnknownEntrant => Text::new("error-absent-unknown-entrant"),
+            Self::NoRounds => Text::new("error-absent-no-rounds"),
+            Self::AlreadyAbsent(round) => {
+                Text::new("error-absent-already").with("round", round.get())
+            }
+            Self::Played(round) => Text::new("error-absent-played").with("round", round.get()),
+            Self::Paired(round) => Text::new("error-absent-paired").with("round", round.get()),
+            Self::NotPaired(round) => {
+                Text::new("error-absent-not-paired").with("round", round.get())
+            }
+            Self::ByesNotTaken => Text::new("error-absent-no-byes"),
+            Self::DoubleForfeitNotAllowed => Text::new("error-absent-double-forfeit"),
+            Self::NotMarked => Text::new("error-absence-not-marked"),
+            Self::DependedOnBy(numbers) => Text::new("error-absence-depended-on-by")
+                .with("count", numbers.len())
+                .with("numbers", listed(numbers)),
+            Self::DependedOn => Text::new("error-absence-depended-on"),
+            Self::PhaseStarted(phase) => {
+                Text::new("error-later-phase-started").with("phase", phase.clone())
+            }
             Self::Rejected(error) => rejected(error),
         }
     }

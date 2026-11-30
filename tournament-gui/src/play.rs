@@ -14,9 +14,10 @@ use tournament_app::{
         RoundSummary, RoundsView, Shown, StandingCell, TypedEntry, division_letter,
     },
 };
-use tournament_engine::{MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
+use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
 
 use crate::{
+    absences::{AbsencesDialog, kind_name},
     announcement::Announcement,
     capitalized,
     competition::{Ctx, PhaseFinished},
@@ -105,6 +106,8 @@ pub fn Rounds() -> Element {
         .as_ref()
         .and_then(|report| report.as_ref().ok())
         .map(|row| row.id);
+    // taken back or changed also once every match has a result
+    let has_absences = !ctx.session.read().absences(phase).is_empty();
     let tr = ctx.translator.read();
     rsx! {
         section { class: "card", aria_labelledby: "matches",
@@ -113,6 +116,9 @@ pub fn Rounds() -> Element {
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
                 if !finished {
                     ResultEntryToggle { open: typing }
+                }
+                if !finished || has_absences {
+                    AbsencesDialog { phase }
                 }
             }
             if typing() && !finished {
@@ -260,11 +266,15 @@ pub fn Rounds() -> Element {
                 p { class: "bye",
                     {
                         let team = team_name(&tr, &bye.entrants);
-                        match bye.stage {
-                            Some(stage) => {
+                        match (bye.absence, bye.stage) {
+                            (Some(AbsenceKind::Absent), _) => t!(tr, "bye-absent", team = team),
+                            (Some(kind), _) => {
+                                t!(tr, "bye-asked-for", team = team, kind = kind_name(& tr, kind))
+                            }
+                            (None, Some(stage)) => {
                                 t!(tr, "bye-in-stage", team = team, stage = tr.stage(& stage))
                             }
-                            None => t!(tr, "bye", team = team),
+                            (None, None) => t!(tr, "bye", team = team),
                         }
                     }
                 }
@@ -691,8 +701,12 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
         if row.details {
             ResultDetails { row: row.clone() }
         }
-        div { class: "finished-actions",
-            EnterResult {
+        if row.by_absence {
+            // goes with the absence, which is taken back or changed in its dialog
+            span { class: "by-absence", {tr.get("decided-by-absence")} }
+        } else {
+            div { class: "finished-actions",
+                EnterResult {
                 row: row.clone(),
                 focus,
                 after_report: Focus::Edit(id),
@@ -710,6 +724,7 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
                 },
                 {tr.get("reopen")}
             }
+        }
         }
     }
 }

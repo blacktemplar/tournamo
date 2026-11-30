@@ -55,6 +55,7 @@ help-running-results = Report the results: at a match, choose the side that won,
 help-running-views = A phase shows its matches, those playable now or round by round, and its standings, with a line below the places going on to a later phase. A knockout also shows its bracket; a phase whose entrants meet in pairs, such as a round robin, a cross table of every result of each entrant against each other. The ranking places everyone by the phase they reached.
 help-running-mistakes = A result reported wrongly is corrected with Edit by its match: the dialog opens at the result, so that only what was wrong needs changing. Results reported after it stay as long as they still fit, e.g. with the same winner. Where they no longer would, e.g. a result of a phase whose next phase has started, Correct anyway changes this match alone: everything after it stays as it is, even where it would have come out otherwise, and the standings count the corrected result; a knockout takes that only with the same winner. Reopening the match takes the result back, to be entered anew. Undo takes back what was done since the competition was opened, in the order it was done; a result undone stays entered in its match, to be reported again.
 help-running-undo = Undo goes back only as far as the page was open: reloading the page or leaving the competition forgets what could be undone, though not what was done. Reopening a match works at any time, and so does undoing the start of a phase once its matches are reopened (under Phase). Undoing the start of a phase that started with the competition, or the start itself with Undo, takes the competition back to its setup (it asks first), where the entrants and phases can be changed. Starting again draws the same lots, groups, pairs and brackets: what is drawn is fixed when the competition is created, so that a draw cannot be repeated until it suits someone, and changes only with what it is drawn of, e.g. the entrants or the phase.
+help-running-absences = An entrant missing rounds is marked absent under “Absences” by the matches: from a round, until a round or to the end. Their matches of those rounds without a result are lost by forfeit, by both sides where both are absent; a match already played stays as it is. Where the phase pairs round by round, e.g. a Monster DYP by points, a round not paired yet is drawn without them, and they can ask for a bye worth a win, a draw or nothing, as the points say. Under “Absences”, an absence is also taken back or ended earlier, as long as no later result depends on it.
 help-running-byes = Where a round leaves an entrant without an opponent, the entrant has a bye: it moves on without a match and scores as the phase says, e.g. the points for a bye.
 help-formats = Formats and standings
 help-templates = Templates
@@ -490,6 +491,12 @@ result-override = Override result
 result-follow-values = Use result as entered
 bye = Bye: { $team }
 bye-in-stage = Bye: { $team } ({ $stage })
+# a team absent from a round, without a bye asked for
+bye-absent = Absent: { $team }
+# a team with a bye it asked for; $kind: what `absence-kind-…` say
+bye-asked-for = { $team }: { $kind }
+# in place of the buttons of a match lost by forfeit since a side is absent from its round
+decided-by-absence = Absent
 standings = Standings
 rank = Rank
 # the header of how many matches an entrant has a result of
@@ -639,6 +646,44 @@ action-reopen = reopening match { $number }
 # $result: as `won` or `draw` say it, with the scores
 action-edit-result = correcting match { $number } ({ $result })
 
+
+## Absences
+
+# the button opening the dialog of the absences of the phase, and its title
+absences = Absences
+absences-description = An entrant missing rounds loses their matches of those rounds without a result by forfeit; a round paired without them gives them the bye asked for.
+no-absences = Nobody is marked absent.
+mark-absent-heading = Mark absent
+absent-entrant = Entrant
+absent-from = First round
+absent-until = Last round
+absent-until-hint = empty: to the end
+# the field choosing what an absent entrant gets for a round paired without them
+absent-as = As
+absence-kind-full-point-bye = full-point bye
+absence-kind-half-point-bye = half-point bye
+absence-kind-zero-point-bye = zero-point bye
+absence-kind-absent = absent
+mark-absent = Mark absent
+absence-round-not-taken = a round is a number from 1
+absence-round = round { $from }
+absence-rounds = rounds { $from }–{ $until }
+absence-rounds-on = from round { $from } on
+# $rounds: what `absence-round…` say; $kind: what `absence-kind-…` say
+absence-of = { $name }: { $rounds }, { $kind }
+absence-last-round-of = Last round of the absence of { $name }
+change-absence = Change
+change-absence-of = Change the last round of the absence of { $name }
+take-back-absence = Take back
+take-back-absence-of = Take back the absence of { $name }
+# $absence: what `absence-of` says
+announce-marked-absent = Marked absent: { $absence }.
+announce-took-back-absence = The absence of { $name } is taken back.
+announce-changed-absence = Changed absence: { $absence }.
+# $rounds: what `absence-round…` say
+action-mark-absent = marking { $name } absent ({ $rounds })
+action-take-back-absence = taking back the absence of { $name }
+action-change-absence = changing the absence of { $name } ({ $rounds })
 ## Names
 
 # an entrant without a name, e.g. of a competition entered elsewhere

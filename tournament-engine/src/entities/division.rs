@@ -148,6 +148,12 @@ impl DivisionData {
             .any(|ranking| self.absence_of(*ranking, r#match.round()).is_some())
     }
 
+    /// Whether `match` was lost by forfeit since a side was absent from its round, rather than
+    /// reported: such a result goes with its absence, and changes only with it.
+    pub fn is_decided_by_absence(&self, r#match: &Match) -> bool {
+        r#match.decision().is_some() && r#match.decision() == self.absences_decide(r#match).as_ref()
+    }
+
     /// How the absences decide `match`, open or not, if a ranking absent from its round plays it:
     /// lost by forfeit by the absent side, or by both where each has one.
     pub(crate) fn absences_decide(&self, r#match: &Match) -> Option<Decision> {

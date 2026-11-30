@@ -952,3 +952,34 @@ async fn a_withdrawn_entrant_loses_by_forfeit_until_the_withdrawal_is_taken_back
     })
     .await;
 }
+
+/// Someone arriving after the start joins a Monster DYP drawn by points under its matches, and
+/// undo takes them back.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Monster DYP").await?;
+        gui.toggle("Opponents by points").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+
+        gui.add_late_entrant("Eve", "1500", "half-point bye")
+            .await?;
+        gui.expect_announcement("Eve joins late.").await?;
+        gui.page.check_accessibility().await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_no_dialog().await?;
+        gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave", "Eve"])
+            .await?;
+
+        gui.click("Undo").await?;
+        gui.expect_announcement("Undone: adding Eve late.").await?;
+        gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave"])
+            .await
+    })
+    .await;
+}

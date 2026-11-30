@@ -412,6 +412,22 @@ impl Phase {
         self.divisions[index].withdraw(ranking, calculators, highest);
     }
 
+    /// Adds a ranking of `entrants` with the lot `lot` to the division at `index` at the initial
+    /// unique rank `position`, absent as `missed` from the rounds paired so far, see
+    /// [`Division::add_late`].
+    pub(crate) fn add_late(
+        &mut self,
+        index: usize,
+        entrants: Vec1<crate::EntrantId>,
+        position: NonZeroU32,
+        lot: NonZeroU32,
+        missed: crate::AbsenceKind,
+        highest: &mut u32,
+    ) {
+        let calculators = self.plugins.metrics().clone();
+        self.divisions[index].add_late(entrants, position, lot, missed, calculators, highest);
+    }
+
     /// Marks `absence` in the division of its ranking, see [`Division::mark_absent`].
     ///
     /// # Panics

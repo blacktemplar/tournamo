@@ -76,16 +76,19 @@ impl Competition {
         self.seed
     }
 
-    /// Every entrant, ordered by lot, drawn when the competition starts; empty before. The lot
-    /// breaks every tie nothing else breaks, see [`Ranking::lot`](crate::Ranking::lot).
+    /// Every entrant, ordered by lot, drawn when the competition starts, those joining later
+    /// after them in the order they joined (see [`AddLateEntrant`](crate::AddLateEntrant)); empty
+    /// before. The lot breaks every tie nothing else breaks, see
+    /// [`Ranking::lot`](crate::Ranking::lot).
     pub fn lots(&self) -> &[EntrantId] {
         &self.lots
     }
 
-    /// The registration, what [`SourceOf::Registration`] takes places of: every entrant, in the
+    /// The registration, what [`SourceOf::Registration`] takes places of: every entrant of the
+    /// start (not those joining later, see [`AddLateEntrant`](crate::AddLateEntrant)), in the
     /// order the start gave (see [`StartCompetition`](crate::StartCompetition)), its tiers in
     /// order, each by lot, then everyone else by lot. Empty before the start; without an order
-    /// given it is [`Self::lots`].
+    /// given it is [`Self::lots`] of the start.
     pub fn registration(&self) -> &[EntrantId] {
         &self.registration
     }
@@ -135,6 +138,37 @@ impl Competition {
                 .expect("the phase exists")
                 .withdraw(index, ranking, held, &mut self.highest_number);
         }
+    }
+
+    /// Adds `entrant` to the competition once it has started, with the lot after every other, and
+    /// a ranking of theirs to the division at `division` of the phase `phase_id`, see
+    /// [`Phase::add_late`]; they take no place of the registration.
+    ///
+    /// # Panics
+    /// Panics if there is no such phase or division, or as [`Phase::add_late`] does.
+    pub(crate) fn add_late_entrant(
+        &mut self,
+        entrant: Entrant,
+        phase_id: PhaseId,
+        division: usize,
+        position: NonZeroU32,
+        missed: crate::AbsenceKind,
+    ) {
+        let id = entrant.id();
+        self.entrants.insert(entrant);
+        self.lots.push(id);
+        let lot = self.lot(&id).expect("the entrant has a lot");
+        self.phases
+            .get_mut(&phase_id)
+            .expect("the phase exists")
+            .add_late(
+                division,
+                vec1![id],
+                position,
+                lot,
+                missed,
+                &mut self.highest_number,
+            );
     }
 
     /// The place the ranking `ranking` of `phase` holds once it withdraws (see
@@ -306,6 +340,8 @@ impl Competition {
             .iter()
             .map(|source| {
                 let available = match source.of() {
+                    // entrants joining late take no place of it
+                    SourceOf::Registration if self.started => self.registration.len(),
                     SourceOf::Registration => self.entrants.len(),
                     SourceOf::Phase(from) => self
                         .phase(&from)

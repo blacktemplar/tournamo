@@ -56,6 +56,9 @@ pub enum Announcement {
     Withdrew(EntrantRow),
     /// The withdrawal of an entrant taken back.
     Reinstated(EntrantRow),
+    /// An entrant arriving late added to a phase, see
+    /// [`Session::add_late_entrant`](tournament_app::session::Session::add_late_entrant).
+    JoinedLate(EntrantRow),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -175,6 +178,7 @@ impl Announcement {
             Self::Reinstated(reinstated) => {
                 t!(tr, "announce-reinstated", name = entrant(reinstated))
             }
+            Self::JoinedLate(joined) => t!(tr, "announce-joined-late", name = entrant(joined)),
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
             Self::Redone(action) => t!(tr, "announce-redone", action = action_text(tr, action)),
             Self::Copied => tr.get("announce-copied"),
@@ -250,6 +254,11 @@ fn action_text(tr: &Translator, action: &Action) -> String {
             "action-change-absence",
             name = team_name(tr, &row.entrants),
             rounds = rounds_text(tr, row),
+        ),
+        Action::AddLateEntrant(joined) => t!(
+            tr,
+            "action-add-late-entrant",
+            name = team_name(tr, std::slice::from_ref(joined)),
         ),
     }
 }

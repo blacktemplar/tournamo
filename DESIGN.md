@@ -559,8 +559,8 @@ Forfeits are not byes but match results.
 rounds (`MarkAbsent` of an `Absence`: its ranking, first round, last round or
 none for every round from the first on, and its `AbsenceKind`: a full-, half-
 or zero-point bye asked for, or absent without one, as FIDE's Tournament Report
-Files tell them apart). One mechanism covers a bye asked for, an absence and,
-open-ended, a withdrawal (#65). Whether a round was scheduled does not matter,
+Files tell them apart). One mechanism covers a bye asked for, an absence,
+open-ended, a withdrawal, and the rounds a late entrant missed (#65). Whether a round was scheduled does not matter,
 whether it was played does:
 
 - **A match of a round absent from that has no result is lost by forfeit** by
@@ -624,6 +624,33 @@ matches left instead of forfeiting them, or a choice per phase (e.g. by the
 share of matches played, as some sports' rules have it): the same reason, and
 the forfeits already keep a withdrawn entrant's results from distorting the
 others' (a forfeit win counts as such, and tiebreaks can tell it apart).
+
+**Late entrants.** An entrant arriving after the start joins a running phase
+taking places of the registration (`AddLateEntrant`: the entrant, the phase,
+the division, the pairing number and an `AbsenceKind`), where its format pairs
+round by round (`PhaseFormat::accepts_late_entrants`: the Monster DYP in the
+Swiss system, later the Dutch system) and its teams are single entrants. Their
+ranking goes in at the pairing number given (`Ranking::initial_unique_rank`),
+the numbers from there on moving back by one, which only rounds paired later
+see: the app gives the number the ratings give, as the start orders the
+registration, as FIDE lets a late entrant be inserted by rating. They are
+absent as the kind given from every round paired so far
+(`DivisionData::missed`, kept apart from the absences the operator takes back
+or changes), with a bye of that kind in each, and paired from the next round on;
+until the operator pairs the next round (#140), that is the round after the one
+being played only while one of its results is still open. They have the lot
+after every other and no place of the registration, so no phase taking places
+of it shifts; they are placed by their phase as anyone else, and withdraw as
+anyone else. Taken back by undoing the entry, refused where later results
+depend on them.
+
+Rejected: late entrants in a format that scheduled its rounds at the start (a
+round robin extended by the entrant's matches, the rounds of a Monster DYP not
+begun drawn again: matches players may have seen change, or rounds grow) or in
+a bracket; the next free pairing number (a strong late entrant would be paired
+as the weakest); a place at the end of the registration (a phase taking places
+of the registration not started yet would take them, and a phase taking an
+open-ended range besides the one they joined).
 
 Rejected: one `Match | Bye` enum for calculators (an arm that never runs); a bye
 as a match without opponent (every calculator silently wrong); a phantom bye

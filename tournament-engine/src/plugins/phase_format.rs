@@ -144,6 +144,17 @@ pub trait PhaseFormat: Plugin + DynClone {
     fn accepts_double_forfeits(&self) -> bool {
         false
     }
+
+    /// Whether a ranking may join a division of this format once it has started, see
+    /// [`AddLateEntrant`](crate::AddLateEntrant): the format pairs it from the next round it
+    /// schedules on, absent from those paired before. A format pairing round by round, reading
+    /// the rankings anew for each round, can; one that scheduled everything at the start or
+    /// placed every ranking in a bracket cannot.
+    ///
+    /// By default not.
+    fn accepts_late_entrants(&self) -> bool {
+        false
+    }
 }
 
 dyn_clone::clone_trait_object!(PhaseFormat);

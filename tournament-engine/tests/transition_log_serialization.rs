@@ -16,12 +16,12 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tournament_engine::{
-    Absence, AbsenceKind, AddEntrant, AddPhase, Annotated, Competition, CompetitionStateMachine,
-    CompetitionStateMachineExt, CorrectMatchResult, Decision, EnteredValue, Entrant, EntrantId,
-    EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult, Part, Phase, PhaseId,
-    PhasePluginsBuilder, RemoveEntrant, ReportMatchResult, ResultReason, Score, Seed,
-    SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition, StartPhase, Timestamp,
-    TypeMapValue, WithdrawEntrant,
+    Absence, AbsenceKind, AddEntrant, AddLateEntrant, AddPhase, Annotated, Competition,
+    CompetitionStateMachine, CompetitionStateMachineExt, CorrectMatchResult, Decision,
+    EnteredValue, Entrant, EntrantId, EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult,
+    Part, Phase, PhaseId, PhasePluginsBuilder, RemoveEntrant, ReportMatchResult, ResultReason,
+    Score, Seed, SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition, StartPhase,
+    Timestamp, TypeMapValue, WithdrawEntrant,
     plugins::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
@@ -479,6 +479,76 @@ fn a_withdrawal_is_saved_under_its_pinned_tag() {
     assert_eq!(
         entry["kind"]["Apply"],
         json!({ "WithdrawEntrant": { "entrant_id": entrant_id(0) } })
+    );
+    assert_current_is(&round_trip(&machine), machine.current());
+    assert_current_is(&binary_round_trip(&machine), machine.current());
+}
+
+/// A late entrant is saved with the entrant, the phase, the division, the pairing number and the
+/// kind of absence of the rounds missed under its pinned tag.
+#[test]
+fn a_late_entrant_is_saved_under_its_pinned_tag() {
+    let mut machine = CompetitionStateMachine::default();
+    for entrant in 0..4 {
+        machine
+            .apply_new(
+                AddEntrant::new(Entrant::new(entrant_id(entrant))).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
+    let plugins = PhasePluginsBuilder::new()
+        .format(MonsterDyp::new(3).swiss())
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+        .build()
+        .unwrap();
+    machine
+        .apply_new(
+            AddPhase::new(phase_id(), plugins).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    machine
+        .apply_new(StartCompetition::default().into(), EntryMeta::default())
+        .unwrap();
+    let late = Entrant::new(entrant_id(4)).with_annotation(Nickname("late".to_owned()));
+    let added = machine
+        .apply_new(
+            AddLateEntrant::new(
+                late,
+                phase_id(),
+                0,
+                NonZeroU32::new(2).unwrap(),
+                AbsenceKind::ZeroPointBye,
+            )
+            .into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+
+    let log = serialized_log(&machine);
+    let entry = log
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["id"] == json!(added))
+        .unwrap();
+    let transition = &entry["kind"]["Apply"]["AddLateEntrant"];
+    assert_eq!(transition["entrant"]["id"], json!(entrant_id(4)));
+    assert_eq!(
+        (
+            &transition["phase_id"],
+            &transition["division"],
+            &transition["position"],
+            &transition["missed"],
+        ),
+        (
+            &json!(phase_id()),
+            &json!(0),
+            &json!(2),
+            &json!("ZeroPointBye")
+        )
     );
     assert_current_is(&round_trip(&machine), machine.current());
     assert_current_is(&binary_round_trip(&machine), machine.current());

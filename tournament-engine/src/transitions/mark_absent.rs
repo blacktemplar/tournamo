@@ -93,9 +93,7 @@ impl MarkAbsent {
             return Err(MarkAbsentError::NoRounds);
         }
         if let Some(other) = data
-            .withdrawals()
-            .iter()
-            .chain(data.absences())
+            .all_absences()
             .find(|other| other.ranking() == ranking && other.overlaps(absence))
         {
             return Err(MarkAbsentError::AlreadyAbsent(
@@ -107,12 +105,7 @@ impl MarkAbsent {
         {
             return Err(MarkAbsentError::ByesNotTaken);
         }
-        let mut with_absence: Vec<_> = data
-            .withdrawals()
-            .iter()
-            .chain(data.absences())
-            .copied()
-            .collect();
+        let mut with_absence: Vec<_> = data.all_absences().copied().collect();
         with_absence.push(*absence);
         let mut matches: Vec<_> = data
             .matches()

@@ -921,6 +921,22 @@ pub enum Action {
     /// The withdrawal of an entrant taken back, see
     /// [`Session::reinstate`](crate::session::Session::reinstate).
     Reinstate(EntrantRow),
+    /// An entrant arriving late added to a phase, see
+    /// [`Session::add_late_entrant`](crate::session::Session::add_late_entrant).
+    AddLateEntrant(EntrantRow),
+}
+
+/// How an entrant arriving late joins a running phase, see
+/// [`Session::late_entry`](crate::session::Session::late_entry).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LateEntry {
+    /// The number of divisions of the phase, any of which the entrant can join.
+    pub divisions: usize,
+    /// The index of the division with the fewest entrants, the first of them where several have.
+    pub smallest: usize,
+    /// What the entrant can be absent as from the rounds paired before they joined, see
+    /// [`Session::absence_kinds`](crate::session::Session::absence_kinds).
+    pub kinds: Vec<AbsenceKind>,
 }
 
 /// A team of a phase [absent](Absence) from some of its rounds, see

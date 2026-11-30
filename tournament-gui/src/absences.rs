@@ -305,7 +305,7 @@ fn last_round_typed(typed: &str) -> Result<Option<NonZeroU32>, ()> {
 }
 
 /// The key of the name of `kind`, also the value of its option.
-fn kind_key(kind: AbsenceKind) -> &'static str {
+pub fn kind_key(kind: AbsenceKind) -> &'static str {
     match kind {
         AbsenceKind::FullPointBye => "absence-kind-full-point-bye",
         AbsenceKind::HalfPointBye => "absence-kind-half-point-bye",

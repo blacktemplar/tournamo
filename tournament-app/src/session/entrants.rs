@@ -128,7 +128,7 @@ impl Session {
     }
 
     /// The names of the entrants, each by its [`folded`] form.
-    fn names_taken(&self) -> HashMap<String, String> {
+    pub(super) fn names_taken(&self) -> HashMap<String, String> {
         self.competition()
             .entrants()
             .keys()
@@ -334,7 +334,10 @@ fn folded(name: &str) -> String {
 }
 
 /// Why `name`, [`tidied`], is refused next to the names `taken`, which it is added to if not.
-fn name_problem(name: &str, taken: &mut HashMap<String, String>) -> Option<AddEntrantError> {
+pub(super) fn name_problem(
+    name: &str,
+    taken: &mut HashMap<String, String>,
+) -> Option<AddEntrantError> {
     if name.is_empty() {
         return Some(AddEntrantError::EmptyName);
     }

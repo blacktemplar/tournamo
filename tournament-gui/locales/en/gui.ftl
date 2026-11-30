@@ -55,7 +55,7 @@ help-running-results = Report the results: at a match, choose the side that won,
 help-running-views = A phase shows its matches, those playable now or round by round, and its standings, with a line below the places going on to a later phase. A knockout also shows its bracket; a phase whose entrants meet in pairs, such as a round robin, a cross table of every result of each entrant against each other. The ranking places everyone by the phase they reached.
 help-running-mistakes = A result reported wrongly is corrected with Edit by its match: the dialog opens at the result, so that only what was wrong needs changing. Results reported after it stay as long as they still fit, e.g. with the same winner. Where they no longer would, e.g. a result of a phase whose next phase has started, Correct anyway changes this match alone: everything after it stays as it is, even where it would have come out otherwise, and the standings count the corrected result; a knockout takes that only with the same winner. Reopening the match takes the result back, to be entered anew. Undo takes back what was done since the competition was opened, in the order it was done; a result undone stays entered in its match, to be reported again.
 help-running-undo = Undo goes back only as far as the page was open: reloading the page or leaving the competition forgets what could be undone, though not what was done. Reopening a match works at any time, and so does undoing the start of a phase once its matches are reopened (under Phase). Undoing the start of a phase that started with the competition, or the start itself with Undo, takes the competition back to its setup (it asks first), where the entrants and phases can be changed. Starting again draws the same lots, groups, pairs and brackets: what is drawn is fixed when the competition is created, so that a draw cannot be repeated until it suits someone, and changes only with what it is drawn of, e.g. the entrants or the phase.
-help-running-absences = An entrant missing rounds is marked absent under “Absences” by the matches: from a round, until a round or to the end. Their matches of those rounds without a result are lost by forfeit, by both sides where both are absent; a match already played stays as it is. Where the phase pairs round by round, e.g. a Monster DYP by points, a round not paired yet is drawn without them, and they can ask for a bye worth a win, a draw or nothing, as the points say. Under “Absences”, an absence is also taken back or ended earlier, as long as no later result depends on it. An entrant who leaves for good is withdrawn under “Entrants”: they lose their matches left by forfeit, a team with any of its members, keep their results, but rank after everyone else of their phase and go on to no later phase, where the next place moves up, unless a phase that has started took the places after theirs; a knockout pairs them as its bracket says, and their match is lost at once.
+help-running-absences = An entrant missing rounds is marked absent under “Absences” by the matches: from a round, until a round or to the end. Their matches of those rounds without a result are lost by forfeit, by both sides where both are absent; a match already played stays as it is. Where the phase pairs round by round, e.g. a Monster DYP by points, a round not paired yet is drawn without them, and they can ask for a bye worth a win, a draw or nothing, as the points say. Under “Absences”, an absence is also taken back or ended earlier, as long as no later result depends on it. An entrant who leaves for good is withdrawn under “Entrants”: they lose their matches left by forfeit, a team with any of its members, keep their results, but rank after everyone else of their phase and go on to no later phase, where the next place moves up, unless a phase that has started took the places after theirs; a knockout pairs them as its bracket says, and their match is lost at once. Someone arriving after the start is added under “Late entrant” by the matches, where the phase draws its rounds one at a time, e.g. a Monster DYP by points: at the place their rating gives them for the draw, after those rated as high, they play from the next round drawn, and the rounds drawn before count for them as absent or as the bye chosen. The next round is drawn as the last result of the one played comes in, so a late entrant added before that already plays it.
 help-running-byes = Where a round leaves an entrant without an opponent, the entrant has a bye: it moves on without a match and scores as the phase says, e.g. the points for a bye.
 help-formats = Formats and standings
 help-templates = Templates
@@ -694,6 +694,21 @@ announce-withdrew = { $name } is withdrawn.
 announce-reinstated = The withdrawal of { $name } is taken back.
 action-withdraw = withdrawing { $name }
 action-reinstate = taking back the withdrawal of { $name }
+
+## Late entrants
+
+# the button opening the dialog adding an entrant arriving after the start, and its title
+late-entrant = Late entrant
+late-entrant-description = Someone arriving after the start plays from the next round drawn; the rounds drawn before count for them as chosen below.
+late-entrant-name = Name
+late-entrant-rating = Rating
+late-entrant-rating-hint = optional: places them among the others for the draw
+late-entrant-division = Plays in
+# the field choosing what a late entrant gets for each round drawn before they joined
+late-entrant-missed = Rounds missed as
+add-late-entrant = Add
+announce-joined-late = { $name } joins late.
+action-add-late-entrant = adding { $name } late
 ## Names
 
 # an entrant without a name, e.g. of a competition entered elsewhere

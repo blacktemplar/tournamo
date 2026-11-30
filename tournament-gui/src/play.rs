@@ -25,6 +25,7 @@ use crate::{
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
     icons,
+    late_entrants::LateEntrantDialog,
     phase::answer,
     result::{EnterResult, ResultDetails, ResultOf},
     result_text, result_with_scores, team_name,
@@ -108,6 +109,7 @@ pub fn Rounds() -> Element {
         .map(|row| row.id);
     // taken back or changed also once every match has a result
     let has_absences = !ctx.session.read().absences(phase).is_empty();
+    let late_entry = ctx.session.read().late_entry(phase);
     let tr = ctx.translator.read();
     rsx! {
         section { class: "card", aria_labelledby: "matches",
@@ -119,6 +121,9 @@ pub fn Rounds() -> Element {
                 }
                 if !finished || has_absences {
                     AbsencesDialog { phase }
+                }
+                if let Some(entry) = late_entry {
+                    LateEntrantDialog { phase, entry }
                 }
             }
             if typing() && !finished {

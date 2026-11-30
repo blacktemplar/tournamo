@@ -511,6 +511,20 @@ pub enum AbsenceError {
     Rejected(TransitionError),
 }
 
+/// Why an entrant arriving late was not added, see
+/// [`Session::add_late_entrant`](crate::session::Session::add_late_entrant).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum LateEntrantError {
+    /// The name or the rating, refused as for an entrant of the registration.
+    Entrant(AddEntrantError),
+    /// The phase takes no entrant arriving late, see
+    /// [`Session::late_entry`](crate::session::Session::late_entry).
+    NotTaken,
+    /// The engine refused for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
 /// Why an entrant was not withdrawn, or their withdrawal not taken back, see
 /// [`Session::withdraw`](crate::session::Session::withdraw).
 #[derive(Debug, Error)]
@@ -1141,6 +1155,16 @@ impl Message for AbsenceError {
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
+impl Message for LateEntrantError {
+    fn text(&self) -> Text {
+        match self {
+            Self::Entrant(error) => error.text(),
+            Self::NotTaken => Text::new("error-late-entrant-not-taken"),
             Self::Rejected(error) => rejected(error),
         }
     }

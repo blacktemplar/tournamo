@@ -19,6 +19,12 @@ The points scored in matches divided by the matches played; byes do not count.
 
 {{#include ../generated/settings/tournament_engine-points_per_match.md}}
 
+## Points by round
+
+The points scored in each round, as the points above give them. The standings do not show them: they are what pairing by the points an entrant had before a round reads.
+
+{{#include ../generated/settings/tournament_engine-points_by_round.md}}
+
 ## Win-draw-loss record
 
 How many matches were won, drawn and lost, and the byes.

@@ -25,6 +25,7 @@ pub mod buchholz;
 pub mod games_balance;
 pub mod points;
 pub mod points_balance;
+pub mod points_by_round;
 pub mod round_of_elimination;
 pub mod round_of_first_loss;
 #[cfg(test)]
@@ -47,6 +48,7 @@ pub use points_balance::{
     HigherPointsDifference, MorePointsScored, PointsBalance, PointsBalanceCalculator,
     PointsDifference, PointsDifferenceCalculator,
 };
+pub use points_by_round::{PointsByRound, PointsByRoundCalculator};
 pub use round_of_elimination::{
     Eliminates, LaterElimination, RoundOfElimination, RoundOfEliminationCalculator,
 };

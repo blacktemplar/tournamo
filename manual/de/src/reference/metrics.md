@@ -20,6 +20,12 @@ Die in Spielen erzielten Punkte geteilt durch die gespielten Spiele; Freilose zÃ
 
 {{#include ../generated/settings/tournament_engine-points_per_match.md}}
 
+## Punkte je Runde
+
+Die in jeder Runde erzielten Punkte, wie die Punkte oben sie geben. Die Tabelle zeigt sie nicht: Sie sind, was eine Paarung nach den Punkten liest, die ein Teilnehmer vor einer Runde hatte.
+
+{{#include ../generated/settings/tournament_engine-points_by_round.md}}
+
 ## Bilanz aus Siegen, Unentschieden und Niederlagen
 
 Wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden, und die Freilose.

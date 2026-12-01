@@ -80,7 +80,7 @@ repos:
         stages: [manual]
 
       # the size of the GUI's release build, which takes minutes (LTO), built anew since dx leaves the
-      # wasm of earlier builds next to it:
+      # wasm of earlier builds next to it; verbose, so that the log shows the size when it passes:
       # `prek run --all-files --stage manual wasm-size`
       - id: wasm-size
         name: wasm size
@@ -88,6 +88,7 @@ repos:
         language: system
         types_or: [rust, toml]
         pass_filenames: false
+        verbose: true
         stages: [manual]
 
       - id: cargo-doc

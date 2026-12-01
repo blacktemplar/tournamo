@@ -438,11 +438,11 @@ pub fn describe(axis: AnyAxis, answer: &Value) -> Option<String> {
         .iter()
         .filter_map(|field| {
             let answer = plugin.config().get(field.name())?;
-            Some(format!(
-                "{}: {}",
-                field.label(),
-                describe_answer(field.kind(), answer)
-            ))
+            let described = match (answer, field.none()) {
+                (Value::Null, Some(none)) => none.to_owned(),
+                _ => describe_answer(field.kind(), answer),
+            };
+            Some(format!("{}: {described}", field.label()))
         })
         .collect();
     if answers.is_empty() {
@@ -1505,5 +1505,36 @@ mod tests {
             Choice::of(axis.entry(EvolvingSecond::ID).unwrap()).to_string(),
             "evolving — of the tests"
         );
+    }
+
+    /// A plugin of the tests with a choice of three.
+    #[plugin_factory::axis]
+    trait Starting: plugin_factory::Plugin {}
+
+    #[derive(Debug, Serialize, Deserialize, plugin_factory::Plugin)]
+    #[plugin(id = "tournament_cli::coloured", label = "coloured")]
+    struct Coloured {
+        #[serde(deserialize_with = "Option::deserialize")]
+        #[plugin(label = "white first", none = "drawn by lot", default)]
+        white_first: Option<bool>,
+    }
+
+    #[plugin_factory::register]
+    impl Starting for Coloured {}
+
+    #[test]
+    fn an_answer_left_out_is_described_by_what_that_means() {
+        let axis = AnyAxis::of::<dyn Starting>();
+        let described = |white_first: Value| {
+            let answer = PluginConfig::of::<Coloured>()
+                .with("white_first", white_first)
+                .into();
+            super::describe(axis, &answer).unwrap()
+        };
+        assert_eq!(
+            described(Value::Null),
+            "coloured (white first: drawn by lot)"
+        );
+        assert_eq!(described(Value::Bool(true)), "coloured (white first: yes)");
     }
 }

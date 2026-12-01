@@ -525,6 +525,9 @@ fn translatable_fields(schema: &Schema) -> BTreeSet<String> {
         if field.description().is_some() {
             attributes.insert(PluginText::FieldDescription(field.name()).attribute());
         }
+        if field.none().is_some() {
+            attributes.insert(PluginText::FieldNone(field.name()).attribute());
+        }
     }
     attributes
 }

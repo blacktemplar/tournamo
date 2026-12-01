@@ -1240,6 +1240,7 @@ fn a_phase_of_a_template_counts_what_differs_from_the_template() {
 
 mod columns;
 mod metrics;
+mod optional;
 
 /// The marks of the plugins of the list at `path`, by plugin.
 #[track_caller]

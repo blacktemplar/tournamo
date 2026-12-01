@@ -308,6 +308,7 @@ impl<T: Configurable> Generator<'_, T> {
                 _ => Input::Optional {
                     answered: answer.is_some_and(|answer| !answer.is_null()),
                     inner: Box::new(self.input(inner, node, completed, whole)),
+                    none: node.field.none(),
                 },
             },
         }

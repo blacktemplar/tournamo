@@ -29,7 +29,7 @@ use tournament_engine::{
 };
 
 use crate::{
-    form::FormField,
+    form::{FormField, Input},
     view::{PhaseName, Plugin, StageName},
 };
 
@@ -175,6 +175,14 @@ pub enum Arg {
         name: &'static str,
         english: &'static str,
     },
+    /// What leaving out the answer of the optional field `name` of the plugin `plugin`, or of the
+    /// phase itself if `None`, means, in the language, else `english`, see
+    /// [`Translator::field_none`].
+    FieldNone {
+        plugin: Option<&'static str>,
+        name: &'static str,
+        english: &'static str,
+    },
 }
 
 impl From<Text> for Arg {
@@ -264,6 +272,8 @@ pub enum PluginText<'a> {
     Field(&'a str),
     /// The description of its field of this name, `.field-<name>-description`.
     FieldDescription(&'a str),
+    /// What leaving out the answer of its optional field of this name means, `.field-<name>-none`.
+    FieldNone(&'a str),
     /// The name of a format's stage of this key, `.stage-<key>`, with the stage's numbers as its
     /// variables, see [`Translator::stage`] and
     /// [`Stage::key`](tournament_engine::plugins::phase_format::Stage::key).
@@ -297,6 +307,7 @@ impl PluginText<'_> {
             Self::Description => "description".to_owned(),
             Self::Field(name) => format!("field-{name}"),
             Self::FieldDescription(name) => format!("field-{name}-description"),
+            Self::FieldNone(name) => format!("field-{name}-none"),
             Self::Stage(key) => format!("stage-{key}"),
             Self::Level(key) => format!("level-{key}"),
             Self::EnteredValue(key) => format!("value-{key}"),
@@ -452,6 +463,15 @@ impl Translator {
                     } => FluentValue::from(self.field_text(
                         *plugin,
                         PluginText::Field(name),
+                        english,
+                    )),
+                    Arg::FieldNone {
+                        plugin,
+                        name,
+                        english,
+                    } => FluentValue::from(self.field_text(
+                        *plugin,
+                        PluginText::FieldNone(name),
                         english,
                     )),
                     Arg::List(texts) => {
@@ -656,6 +676,19 @@ impl Translator {
             PluginText::FieldDescription(field.name),
             english,
         ))
+    }
+
+    /// What leaving out the answer of `field` means, if it is an optional one saying so (e.g.
+    /// "drawn by lot"), translated as [`Self::field_label`] is with [`PluginText::FieldNone`].
+    pub fn field_none(&self, field: &FormField) -> Option<String> {
+        let Input::Optional {
+            none: Some(english),
+            ..
+        } = field.input
+        else {
+            return None;
+        };
+        Some(self.field_text(field.plugin, PluginText::FieldNone(field.name), english))
     }
 
     /// `text` of a field of the plugin `plugin`, or of the phase itself if `None`.

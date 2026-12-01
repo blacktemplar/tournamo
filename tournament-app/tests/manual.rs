@@ -179,7 +179,7 @@ fn settings(entry: &PluginEntry, tr: &Translator) -> String {
             .join(". ");
         let default = field
             .default_value()
-            .map_or_else(String::new, |value| answer(field, value, tr));
+            .map_or_else(String::new, |value| answer(entry, field, value, tr));
         table.push_str(&format!(
             "| {} | {} | {} | {} |\n",
             cell(&capitalized(&label)),
@@ -195,11 +195,15 @@ fn settings(entry: &PluginEntry, tr: &Translator) -> String {
     table
 }
 
-/// `value` answering `field`, as the language of `tr` says it.
-fn answer(field: &Field, value: &Value, tr: &Translator) -> String {
+/// `value` answering `field` of the plugin `entry`, as the language of `tr` says it: no answer
+/// as the field says what that means, if it does.
+fn answer(entry: &PluginEntry, field: &Field, value: &Value, tr: &Translator) -> String {
     let words = Words::of(tr.language());
     match value {
-        Value::Null => words.nothing.to_owned(),
+        Value::Null => field.none().map_or_else(
+            || words.nothing.to_owned(),
+            |none| tr.plugin(entry.id(), PluginText::FieldNone(field.name()), none),
+        ),
         Value::Bool(true) => words.yes.to_owned(),
         Value::Bool(false) => words.no.to_owned(),
         Value::Number(number) => tr.number(number.as_f64().expect("a finite number")),

@@ -45,12 +45,24 @@ impl Mark {
     }
 }
 
-/// What `value`, an answer of a field taking `input`, says, e.g. "3", "on" or "not set"; `None`
-/// for a plugin or a list, which [`plugin_said`] says.
-fn said(input: &Input, value: &Value) -> Option<Text> {
+/// What `value`, an answer of `field` taking `input`, says, e.g. "3", "on", "not set" or, where
+/// the field says what no answer means, that; `None` for a plugin or a list, which
+/// [`plugin_said`] says.
+fn said(field: &FormField, input: &Input, value: &Value) -> Option<Text> {
     match input {
+        Input::Optional {
+            none: Some(english),
+            ..
+        } if value.is_null() => Some(Text::new("value-left-out").with(
+            "meaning",
+            Arg::FieldNone {
+                plugin: field.plugin,
+                name: field.name,
+                english,
+            },
+        )),
         Input::Optional { .. } if value.is_null() => Some(Text::new("value-none")),
-        Input::Optional { inner, .. } => said(inner, value),
+        Input::Optional { inner, .. } => said(field, inner, value),
         Input::Bool(_) => value
             .as_bool()
             .map(|on| Text::new(if on { "value-on" } else { "value-off" })),
@@ -150,7 +162,7 @@ fn mark_field(
         Input::List(list) => mark_list(draft, &field.path, list, current, expected),
         _ => {
             if current.unwrap_or(&Value::Null) != expected {
-                field.mark = Some(Mark::Differs(said(&field.input, expected)));
+                field.mark = Some(Mark::Differs(said(field, &field.input, expected)));
             }
         }
     }
@@ -266,6 +278,7 @@ mod tests {
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
     use super::*;
+    use crate::i18n::Translator;
 
     fn ids(ids: &[&str]) -> Vec<String> {
         ids.iter().map(|id| (*id).to_owned()).collect()
@@ -294,5 +307,37 @@ mod tests {
             in_order(&ids(&["b", "a"]), &ids(&["a", "b"])),
             [None, Some(0)]
         );
+    }
+
+    /// A field of the plugin `coloured` that may be left out, meaning `none` then.
+    fn optional(none: Option<&'static str>) -> FormField {
+        FormField {
+            path: "format.white_first".parse().unwrap(),
+            plugin: Some("coloured"),
+            name: "white_first",
+            label: "white first",
+            description: None,
+            input: Input::Optional {
+                answered: true,
+                inner: Box::new(Input::Bool(Some(true))),
+                none,
+            },
+            issues: Vec::new(),
+            warnings: Vec::new(),
+            mark: None,
+        }
+    }
+
+    fn said_of(field: &FormField, value: Value) -> String {
+        let text = said(field, &field.input, &value).unwrap();
+        Translator::plain_english().text(&text)
+    }
+
+    #[test]
+    fn an_answer_left_out_says_what_that_means_where_its_field_does() {
+        let field = optional(Some("drawn by lot"));
+        assert_eq!(said_of(&field, Value::Null), "drawn by lot");
+        assert_eq!(said_of(&field, Value::Bool(false)), "off");
+        assert_eq!(said_of(&optional(None), Value::Null), "not set");
     }
 }

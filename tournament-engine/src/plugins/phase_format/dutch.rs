@@ -42,8 +42,8 @@ pub struct Dutch {
     #[serde(deserialize_with = "Option::deserialize")]
     #[plugin(
         label = "white for the top player",
-        description = "in the first round, the colours alternating from board to board; drawn by \
-                       lot without an answer",
+        description = "in the first round, the colours alternating from board to board",
+        none = "drawn by lot",
         default
     )]
     top_white: Option<bool>,

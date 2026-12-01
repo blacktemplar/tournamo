@@ -80,11 +80,15 @@ progress: it ranks whenever the standings are read (see
   `PhasePlugins` whole (see [Phases, divisions and
   qualification](#phases-divisions-and-qualification)) next to its `data`: a
   call borrows a plugin mutably and `data` immutably, disjoint fields, so no
-  plugin is moved out. A plugin therefore does not see the other plugins; what
-  it needs of them reaches it through `DivisionData` (metrics, annotations).
-  The format gets a `DivisionView`: the data, and the standings on request,
-  ranked by the slice rankers, a field of the plugins beside the format,
-  borrowed immutably. `data` is a nested field, not `#[serde(flatten)]`, which
+  plugin is moved out. A plugin other than the format does not see the other
+  plugins; what it needs of them reaches it through `DivisionData` (metrics,
+  annotations). The format gets a `DivisionView`: the data, the standings on
+  request, ranked by the slice rankers, and the other plugins of the division
+  to read (match format, calculators, slice rankers; `calculator::<C>()` finds
+  one by its type), fields of the plugins beside the format, borrowed
+  immutably. Reading a plugin's configuration is safe where the format
+  requires what it provides, e.g. the points of a loss of the
+  `PointsCalculator` whose points it pairs by. `data` is a nested field, not `#[serde(flatten)]`, which
   postcard cannot read.
 - **State is a field left out of the schema**: `#[plugin(skip)]` plus
   `#[serde(default)]`. A plugin built from a configuration starts at the

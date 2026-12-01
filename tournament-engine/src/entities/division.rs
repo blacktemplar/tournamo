@@ -1,7 +1,7 @@
 use std::{any::Any, collections::VecDeque, num::NonZeroU32};
 
 use itertools::Itertools;
-use plugin_factory::schema::DependencyOrderedSet;
+use plugin_factory::{PluginType, downcast_ref, schema::DependencyOrderedSet};
 use rand::{RngExt as _, rngs::StdRng};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use vec1::Vec1;
@@ -19,7 +19,7 @@ use crate::{
         match_format::MatchFormat,
         metrics_calculator::{BoxedMetric, MetricsCalculator, OldMetrics},
         phase_format::{PhaseFormat, Replan, Schedule},
-        ranker::HierarchicalRanker,
+        ranker::{HierarchicalRanker, SliceRanker},
     },
     type_map::TypeMap,
 };
@@ -321,16 +321,30 @@ impl DivisionData {
     }
 }
 
-/// A division as its format sees it when scheduling: its data, and its standings when asked for.
+/// A division as its format sees it when scheduling: its data, its standings when asked for, and
+/// its other plugins, to read but not to change: its match format, its metrics calculators and
+/// its ranking.
 #[derive(Debug, Clone, Copy)]
 pub struct DivisionView<'a> {
     data: &'a DivisionData,
-    ranker: HierarchicalRanker<'a>,
+    ranking: &'a [Box<dyn SliceRanker>],
+    metrics: &'a DependencyOrderedSet<dyn MetricsCalculator>,
+    match_format: &'a dyn MatchFormat,
 }
 
 impl<'a> DivisionView<'a> {
-    pub(crate) fn new(data: &'a DivisionData, ranker: HierarchicalRanker<'a>) -> Self {
-        Self { data, ranker }
+    pub(crate) fn new(
+        data: &'a DivisionData,
+        ranking: &'a [Box<dyn SliceRanker>],
+        metrics: &'a DependencyOrderedSet<dyn MetricsCalculator>,
+        match_format: &'a dyn MatchFormat,
+    ) -> Self {
+        Self {
+            data,
+            ranking,
+            metrics,
+            match_format,
+        }
     }
 
     pub fn data(&self) -> &'a DivisionData {
@@ -339,7 +353,27 @@ impl<'a> DivisionView<'a> {
 
     /// The standings, sorted on every call: ask once and keep them.
     pub fn standings(&self) -> Standings<'a> {
-        Standings::new(self.ranker.rank(self.data))
+        Standings::new(HierarchicalRanker::new(self.ranking).rank(self.data))
+    }
+
+    /// The slice rankers the standings are sorted by, in order.
+    pub fn ranking(&self) -> &'a [Box<dyn SliceRanker>] {
+        self.ranking
+    }
+
+    /// The metrics calculators, in the order they run in.
+    pub fn metrics(&self) -> impl Iterator<Item = &'a dyn MetricsCalculator> {
+        self.metrics.iter().map(|calculator| &**calculator)
+    }
+
+    /// The first metrics calculator that is a `C`, if any, e.g. to read how it is configured.
+    pub fn calculator<C: PluginType>(&self) -> Option<&'a C> {
+        self.metrics()
+            .find_map(|calculator| downcast_ref(calculator))
+    }
+
+    pub fn match_format(&self) -> &'a dyn MatchFormat {
+        self.match_format
     }
 }
 
@@ -383,7 +417,12 @@ impl Division {
     /// The standings of this division, sorted on every call: a caller reading them more than once
     /// keeps them.
     pub fn standings(&self) -> Standings<'_> {
-        DivisionView::new(&self.data, self.plugins.ranker()).standings()
+        self.view().standings()
+    }
+
+    /// This division as its format sees it.
+    pub(crate) fn view(&self) -> DivisionView<'_> {
+        self.plugins.view(&self.data)
     }
 
     /// The plugins this division is played with: its format, match format, ranking and metrics,

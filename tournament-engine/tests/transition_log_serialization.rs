@@ -26,8 +26,8 @@ use tournament_engine::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
             BuchholzCalculator, LaterFirstLoss, MetricsCalculator, MorePoints, MorePointsPerMatch,
-            Points, PointsCalculator, PointsPerMatchCalculator, RoundOfFirstLossCalculator,
-            WinsDrawsLossesCalculator,
+            Points, PointsByRoundCalculator, PointsCalculator, PointsPerMatchCalculator,
+            RoundOfFirstLossCalculator, WinsDrawsLossesCalculator,
         },
         phase_format::{DoubleElimination, MonsterDyp, PhaseFormat, SingleElimination},
         ranker::SliceRanker,
@@ -111,6 +111,7 @@ fn played_competition() -> CompetitionStateMachine {
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(THREE_ONE)
         .add_metric(BuchholzCalculator)
+        .add_metric(PointsByRoundCalculator)
         .build()
         .unwrap();
     machine
@@ -795,6 +796,7 @@ fn every_plugin_is_serialized_under_its_id() {
             "tournament_engine::wins_draws_losses",
             "tournament_engine::points",
             "tournament_engine::buchholz",
+            "tournament_engine::points_by_round",
         ]
     );
     assert_eq!(plugins["teams"]["type"], "tournament_engine::keep");

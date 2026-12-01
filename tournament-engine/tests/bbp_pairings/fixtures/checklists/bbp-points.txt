@@ -1,0 +1,24 @@
+
+ID	 Pts	-------	Pref	C2	C14	C16	  Cur		R1	R2	R3	R4	R5	R6	
+
+ 2	16.0	 BWBWBW	  b 	 Y	  D	  D	 (9B)		 8	 5	 1	 3	 7	 6	
+
+ 1	13.0	 WBWBWB	  w 	 Y	  D	  D	 (8W)		 7	 4	 2	 6	 3	 5	
+ 3	13.0	 WBWBBW	  b 	 Y	  D	  U	 (5W)		 9	 6	 4	 2	 1	 7	
+
+ 6	 9.0	 BWBWBB	  W 	 Y	  U	   	 (7W)		12	 3	 8	 1	 9	 2	
+ 7	 9.0	 BWBWWB	  w 	 Y	  U	  U	 (6B)		 1	10	 9	 5	 2	 3	
+ 8	 9.0	 WBWBBW	  b 	 Y	  D	  D	 (1B)		 2	11	 6	 4	 5	10	
+ 9	 9.0	 BWWBWB	  w 	 Y	  U	   	 (2W)		 3	12	 7	11	 6	 4	
+
+ 4	 7.0	 BWBWBW	  b 	 Y	  D	  D	(11W)		10	 1	 3	 8	12	 9	
+ 5	 7.0	  WBBWW	  B 	 Y	  U	  U	 (3B)		11	 2	  	 7	 8	 1	
+
+11	 6.0	  BWWBW	 (B)	 Y	  D	  U	 (4B)		 5	 8	  	 9	10	12	
+
+10	 3.0	   WBWB	  w 	 N	  U	  D	(12W)		 4	 7	  	  	11	 8	
+
+12	 2.0	   WBWB	  w 	 N	  U	  U	(10B)		 6	 9	  	  	 4	11	
+
+
+BBP Pairings (https://github.com/BieremaBoyzProgramming/bbpPairings) - v6.0.0 (Built Feb  1 2026 17:54:55)

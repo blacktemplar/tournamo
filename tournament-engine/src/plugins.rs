@@ -391,28 +391,28 @@ impl PhasePlugins {
         .with_teams(built(answer(Self::TEAMS)))
     }
 
-    /// The ranker of a division with these plugins: its slice rankers in order.
-    pub(crate) fn ranker(&self) -> HierarchicalRanker<'_> {
-        HierarchicalRanker::new(&self.ranking)
-    }
-
     /// The ranker across the parallel divisions of a phase with these plugins: the slice rankers
     /// of [`Self::across`] in order.
     pub(crate) fn across_ranker(&self) -> HierarchicalRanker<'_> {
         HierarchicalRanker::new(&self.across)
     }
 
+    /// The division of `data` played with these plugins, as its format sees it.
+    pub(crate) fn view<'a>(&'a self, data: &'a DivisionData) -> DivisionView<'a> {
+        DivisionView::new(data, &self.ranking, &self.metrics, &*self.match_format)
+    }
+
     /// The matches and byes the format schedules next in the phase of `data` played with these
     /// plugins, see [`PhaseFormat::create_new_matches`].
     pub(crate) fn schedule(&mut self, data: &DivisionData) -> Schedule {
-        let view = DivisionView::new(data, HierarchicalRanker::new(&self.ranking));
+        let view = DivisionView::new(data, &self.ranking, &self.metrics, &*self.match_format);
         self.format.create_new_matches(&view)
     }
 
     /// What the format changes of what is scheduled in the division of `data` played with these
     /// plugins as `ranking` joins it late, see [`PhaseFormat::take_late_entrant`].
     pub(crate) fn take_late_entrant(&mut self, data: &DivisionData, ranking: RankingId) -> Replan {
-        let view = DivisionView::new(data, HierarchicalRanker::new(&self.ranking));
+        let view = DivisionView::new(data, &self.ranking, &self.metrics, &*self.match_format);
         self.format.take_late_entrant(&view, ranking)
     }
 

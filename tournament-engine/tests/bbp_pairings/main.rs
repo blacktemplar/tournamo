@@ -16,6 +16,7 @@ mod first_round;
 #[cfg(not(target_arch = "wasm32"))]
 mod harness;
 mod request;
+mod state;
 
 use std::{collections::HashSet, num::NonZeroU32};
 
@@ -62,6 +63,14 @@ const WITH_UNPLAYED: [(&str, &str); 3] = [
         "bbp-points",
         include_str!("../../src/trf/fixtures/bbp-points.trf"),
     ),
+];
+
+/// The checklists bbpPairings writes when pairing the round after the last of each of
+/// [`WITH_UNPLAYED`], see `fixtures/README.md`.
+const CHECKLISTS: [&str; 3] = [
+    include_str!("fixtures/checklists/bbp-default.txt"),
+    include_str!("fixtures/checklists/bbp-odd.txt"),
+    include_str!("fixtures/checklists/bbp-points.txt"),
 ];
 
 fn history(text: &str) -> History {
@@ -230,6 +239,21 @@ fn a_format_pairs_each_round_after_the_first_knowing_who_is_absent_from_it() {
         asked += usize::from(expected.len() < history.players.len());
     }
     assert!(asked > 0, "a round after the first has a player absent");
+}
+
+/// What the Dutch system knows of each player after a tournament with games not played is what
+/// bbpPairings knows; the checklist of `bbp-odd` is also checked by hand against the rules.
+#[test]
+fn the_pairing_state_after_every_tournament_is_that_of_bbp_pairings() {
+    for ((name, text), listed) in WITH_UNPLAYED.into_iter().zip(CHECKLISTS) {
+        let history = history(text);
+        let states = state::states_of(&history);
+        assert_eq!(states.len(), history.rounds.len() + 1, "{name}");
+        let (state, numbers) = states.last().unwrap();
+        let listed = state::checklist(listed);
+        assert_eq!(listed.len(), history.players.len(), "{name}");
+        state::compare(name, &listed, state, numbers);
+    }
 }
 
 #[test]
@@ -496,6 +520,45 @@ mod with_binary {
             }
             assert!(compared >= 40, "{name}: {compared} rounds");
         }
+    }
+
+    /// Before every round of every tournament of the fixtures, the Dutch system knows of each
+    /// player what bbpPairings knows, which it writes in its checklist.
+    #[test]
+    fn the_pairing_state_before_every_round_is_that_of_bbp_pairings() {
+        let Some(bbp) = BbpPairings::from_env("pairing state") else {
+            return;
+        };
+        let fixtures = FIXTURES
+            .into_iter()
+            .chain(WITH_UNPLAYED)
+            .map(|(name, text)| (name.to_owned(), history(text)));
+        let mut generated_histories = Vec::new();
+        for (name, config) in fast_configs() {
+            for seed in 0..12 {
+                if let Some(history) = generated(&bbp, name, &config, seed) {
+                    generated_histories.push((format!("{name}-seed-{seed}"), history));
+                }
+            }
+        }
+        let mut compared = 0;
+        for (name, history) in fixtures.chain(generated_histories) {
+            let states = state::states_of(&history);
+            for (round, (state, numbers)) in (1..=history.rounds.len()).zip(&states) {
+                let request = Request::cut(&history, round);
+                let listed = bbp
+                    .checklist(&request.to_trf())
+                    .unwrap_or_else(|failure| panic!("{name}, round {round}: {failure}"));
+                state::compare(
+                    &format!("{name}, round {round}"),
+                    &state::checklist(&listed),
+                    state,
+                    numbers,
+                );
+                compared += 1;
+            }
+        }
+        assert!(compared >= 150, "{compared} rounds");
     }
 
     #[test]

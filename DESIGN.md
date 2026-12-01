@@ -80,11 +80,15 @@ progress: it ranks whenever the standings are read (see
   `PhasePlugins` whole (see [Phases, divisions and
   qualification](#phases-divisions-and-qualification)) next to its `data`: a
   call borrows a plugin mutably and `data` immutably, disjoint fields, so no
-  plugin is moved out. A plugin therefore does not see the other plugins; what
-  it needs of them reaches it through `DivisionData` (metrics, annotations).
-  The format gets a `DivisionView`: the data, and the standings on request,
-  ranked by the slice rankers, a field of the plugins beside the format,
-  borrowed immutably. `data` is a nested field, not `#[serde(flatten)]`, which
+  plugin is moved out. A plugin other than the format does not see the other
+  plugins; what it needs of them reaches it through `DivisionData` (metrics,
+  annotations). The format gets a `DivisionView`: the data, the standings on
+  request, ranked by the slice rankers, and the other plugins of the division
+  to read (match format, calculators, slice rankers; `calculator::<C>()` finds
+  one by its type), fields of the plugins beside the format, borrowed
+  immutably. Reading a plugin's configuration is safe where the format
+  requires what it provides, e.g. the points of a loss of the
+  `PointsCalculator` whose points it pairs by. `data` is a nested field, not `#[serde(flatten)]`, which
   postcard cannot read.
 - **State is a field left out of the schema**: `#[plugin(skip)]` plus
   `#[serde(default)]`. A plugin built from a configuration starts at the
@@ -2061,6 +2065,39 @@ took no code from it, only the observation below on updates.
   graphs (ties and large weights included), and check on larger ones that the
   dual variables prove the matching optimal (complementary slackness), natively
   and in wasm.
+
+### The pairing state of the Dutch system
+
+What the Dutch rules need of each player before a round (#120) is worked out
+from the division each time a round is paired, never stored:
+`dutch::PairingState::of(view, round)` reads the finished matches and reached
+byes of the rounds before `round`, in `O(matches + byes)`, small next to the
+matching. Opponents and colours are no metrics: they are lookups of what each
+match keeps, and as metrics they would copy the matches into every ranking on
+every result and into every saved snapshot, saving no work.
+
+- **The score before a round** is the one thing the matches do not tell, since
+  what a result is worth depends on how the points are configured: the metric
+  `PointsByRound` records the points each ranking gained in each round, the
+  change of its `Points` that a match or bye made (from `OldMetrics`), by
+  round, so that it follows any scoring and does not depend on the order
+  results come in. A format reading it requires it, and the form adds it.
+- **Colours and opponents** come from the games played: a forfeit has neither,
+  so its opponents may meet again. The colour preference follows C.04.3 A.6
+  as bbpPairings decides where its rules disagree: a colour difference beyond
+  one first, then two games of a colour last, then a difference of one, then
+  the other colour than last.
+- **Floats**: a game floats the player of the higher score before the round
+  down and the other up; a round not played floats down where it gained more
+  points than a loss of the division's `PointsCalculator` gives, as
+  bbpPairings decides it (none without one).
+- **The bye**: a player who had the pairing-allocated bye, won by forfeit or
+  had a full-point bye may not get it again, by kind, not by points.
+
+These match the checklist bbpPairings writes with a pairing (`-l`): after
+each tournament of the fixtures with games not played (checklists committed
+next to the fixtures), and, where `BBP_PAIRINGS` names the program, before
+every round of every fixture and of tournaments it generates.
 
 ## Dependencies this implies
 

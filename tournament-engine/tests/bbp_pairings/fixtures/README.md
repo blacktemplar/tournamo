@@ -22,3 +22,17 @@ the tournaments a format of ours pairs, from round 1 on, before which nobody can
 | `odd-large-61.trf`  | 5    | `PlayersNumber=61`, `RoundsNumber=11`, `DrawPercentage=40`       |
 
 The files end their lines in a bare CR, as bbpPairings writes them.
+
+## Checklists
+
+`checklists/<name>.txt` is the checklist bbpPairings v6.0.0 writes (`-l`) when it pairs the round
+after the last of the tournament `src/trf/fixtures/<name>.trf`, the file with `XXR <rounds + 1>`
+appended:
+
+```sh
+bbpPairings.exe --dutch <name>.trf -p pairing.txt -l checklists/<name>.txt
+```
+
+It lists what the Dutch system knows of each player before that round: the score, the colours, the
+colour preference, whether the player may get the bye (`C2`), the floats of the two rounds before
+(`C14`, `C16`) and the opponents. That of `bbp-odd` is also checked by hand against the rules.

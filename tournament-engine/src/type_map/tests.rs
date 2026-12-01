@@ -7,6 +7,7 @@ use crate::{
     plugins::metrics_calculator::{
         buchholz::{Buchholz, BuchholzOfBuchholz, SonnebornBerger},
         points::Points,
+        points_by_round::PointsByRound,
         round_of_elimination::RoundOfElimination,
         round_of_first_loss::RoundOfFirstLoss,
         wins_draws_losses::WinsDrawsLosses,
@@ -137,7 +138,8 @@ fn metric_types_of_the_engine_are_serialized_under_their_explicitly_chosen_tags(
         .with(BuchholzOfBuchholz::default())
         .with(SonnebornBerger::default())
         .with(RoundOfFirstLoss::default())
-        .with(RoundOfElimination::default());
+        .with(RoundOfElimination::default())
+        .with(PointsByRound::default());
 
     let value = serde_json::to_value(&map).unwrap();
 
@@ -157,6 +159,7 @@ fn metric_types_of_the_engine_are_serialized_under_their_explicitly_chosen_tags(
             "tournament_engine::sonneborn_berger",
             "tournament_engine::round_of_first_loss",
             "tournament_engine::round_of_elimination",
+            "tournament_engine::points_by_round",
         ]
     );
 }
@@ -173,6 +176,8 @@ fn metric_types_of_the_engine_survive_a_round_trip() {
         byes: 1,
         ..Default::default()
     });
+    let by_round: PointsByRound = serde_json::from_value(json!([[1, 1.0], [3, 0.5]])).unwrap();
+    map.insert(by_round.clone());
 
     let map = round_trip(&map);
 
@@ -191,6 +196,7 @@ fn metric_types_of_the_engine_survive_a_round_trip() {
             ..Default::default()
         })
     );
+    assert_eq!(map.get::<PointsByRound>(), Some(&by_round));
 }
 
 #[test]

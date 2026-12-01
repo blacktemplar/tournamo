@@ -9,7 +9,9 @@ use tournament_engine::{
     RankingId, ReportMatchResult, Sides, StartCompetition,
     plugin_factory::downcast_ref,
     plugins::{
-        metrics_calculator::{MorePoints, PointsCalculator, WinsDrawsLossesCalculator},
+        metrics_calculator::{
+            MorePoints, PointsByRoundCalculator, PointsCalculator, WinsDrawsLossesCalculator,
+        },
         phase_format::{GivenRounds, Pairings, PhaseFormat},
     },
     trf::{Absence, Game, History, Player, Round, Scoring, Unpaired},
@@ -35,7 +37,8 @@ pub fn phase() -> PhaseId {
 /// is paired at the start, before anyone can be marked absent; they are marked absent once it is.
 ///
 /// # Panics
-/// If `inner` needs metrics besides the points and the wins, draws and losses.
+/// If `inner` needs metrics besides the points, the points by round and the wins, draws and
+/// losses.
 pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> CompetitionStateMachine {
     let format = GivenRounds::new(inner, history.rounds.iter().map(pairings_of).collect());
     let mut machine = CompetitionStateMachine::default();
@@ -175,6 +178,7 @@ pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
         .add_ranking(MorePoints)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(points)
+        .add_metric(PointsByRoundCalculator)
         .build()
         .expect("the plugins are ordered")
 }

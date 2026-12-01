@@ -8,7 +8,7 @@ This file provides guidance to AI agents when working with code in this reposito
 
 ## Commands
 
-`git commit` runs the hooks from `.pre-commit-config.yaml` (CI runs the same ones) on what it commits, so don't run `prek` by hand; while working, run the tests of what you change (`cargo test -p ..`). The slow hooks of the manual stage (`wasm-test`, `web-e2e`, `gui-e2e`, `wasm-size`, `bbp-pairings`) run only in CI: run one locally only where a change is more likely than not to break it.
+`git commit` runs the hooks from `.pre-commit-config.yaml` (CI runs the same ones) on what it commits, so don't run `prek` by hand; while working, run the tests of what you change (`cargo test -p ..`). The slow hooks of the manual stage (`wasm-test`, `web-e2e`, `gui-e2e`, `wasm-size`, `bbp-pairings`, `book`) run only in CI: run one locally only where a change is more likely than not to break it.
 
 ```sh
 prek run --all-files --stage manual gui-e2e   # one slow hook, if needed
@@ -83,6 +83,10 @@ Crates: `plugin-factory` (+ `plugin-factory-derive`: generic plugin axes, catalo
 - Layout and look (DESIGN.md, *Layout*, *The bracket*, *The cross table*): a sticky bar on top (`--bar-height`), cards in columns where there is room, names never cut, 44px buttons where the pointer is coarse. Colours only through the tokens of `style/tokens.css`, each `light-dark(light, dark)`; a new colour is a new token meeting WCAG AA in both.
 - Accessibility is WCAG 2.1 AA: semantic HTML, buttons named by what they do ("Alice wins", `aria-label` where the text is ambiguous). Buttons that become unavailable while focused are `aria-disabled`, not `disabled` (which drops the focus). After a change that moves or removes what had the focus, move it on (`focus::focus_later`, `focus::use_focus`).
 - PWA: `public/` (copied next to `index.html`, so URLs are relative) holds the manifest, icons, the service worker `sw.js` and `pwa.js`.
+
+### Manual
+
+`manual/` is the operators' manual, an mdBook per language (`en/`, `de/`, the same pages, the same copy of `languages.js`/`languages.css`), built by `manual/build.sh <dir>` (hook `book`, needs `mdbook`) and deployed by CI next to the GUI at `manual/<language>/`, which the GUI's service worker leaves alone. The help (`tournament-gui/src/help.rs`) is its short, offline version and links to its pages and to the anchor of each plugin. What every operator may want to know belongs there, written for operators, not developers; a change an operator notices updates both books. Generated, never edited by hand, but committed, so that a change of them shows in review: `src/generated/` (each plugin's settings, from the catalog and `plugins.ftl`; the tables of `running/` assembled from the `**<label>:**` summaries of the pages of the formats). The hook `manual-generated` writes them anew (`cargo test -p tournament-app --test manual -- --ignored write`) whenever a commit touches what they come from, which stops the commit to add them; `tournament-app/tests/manual.rs` also checks them and that every plugin has a page.
 
 ### Browser
 

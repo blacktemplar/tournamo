@@ -145,6 +145,18 @@ jobs:
         with:
           extra-args: --all-files --stage manual wasm-size
 
+  # the manual, which the deploy builds next to the GUI
+  book:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5.4
+      - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
+        with:
+          extra-args: --all-files --stage manual book
+
   fmt:
     runs-on: ubuntu-latest
     steps:
@@ -193,7 +205,7 @@ jobs:
   # above) that passes the jobs above, so that the page is always a release
   pages-build:
     if: needs.release.outputs.deploy == 'true'
-    needs: [release, test, wasm-test, web-e2e, gui-e2e, wasm-size, fmt]
+    needs: [release, test, wasm-test, web-e2e, gui-e2e, wasm-size, book, fmt]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -203,12 +215,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
-          tool: dioxus-cli@0.7.10
+          tool: dioxus-cli@0.7.10,mdbook@0.5.4
       # the media owner the help names, from the repository variable (Settings → Secrets and
       # variables → Actions → Variables), so that it is not in the code
       - run: dx build -p tournament-gui --release --debug-symbols false --base-path tournamo
         env:
           TOURNAMO_MEDIA_OWNER: ${{ vars.MEDIA_OWNER }}
+      # the manual next to the GUI, at blacktemplar.github.io/tournamo/manual/, which the GUI's
+      # service worker leaves alone
+      - run: manual/build.sh target/dx/tournament-gui/release/web/public/manual
       - uses: actions/upload-pages-artifact@v4
         with:
           path: target/dx/tournament-gui/release/web/public

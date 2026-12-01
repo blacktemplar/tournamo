@@ -2436,7 +2436,7 @@ rather than snapshotting fields before they have been chosen.
   may well be a slip.
 - **The help explains every plugin** from the catalog (`Session::glossary`), by
   its translated label and description, so it needs no text of its own per
-  plugin. The phase and the empty list of entrants link to its sections
+  plugin, each linked to its entry in the manual. The phase and the empty list of entrants link to its sections
   (`#help-<section>`) in a tab of their own, which keeps the session open, and
   with it what can be undone.
 - **How long a phase takes shows before the start** (`Session::scale`), found
@@ -2704,6 +2704,40 @@ push to `main` would make releases meaningless): the wasm holds the absolute pat
 hosted must not be built on a developer's machine. Navigation is after `#`, so
 no 404 fallback is needed. The command line in the browser (`tournament-web`)
 is a development tool and not hosted.
+
+### The manual
+
+The help is the short version and works offline: what to do in each step and
+when something goes wrong, where in the app, a glossary of every plugin, and
+what an operator must know about their data. Everything else (how each format
+behaves, every setting, absences, late entrants) is in the manual (`manual/`),
+an mdBook per language, built in the release's deploy into `manual/` next to
+the GUI, linked from the help's sections and glossary and from the footer, in a
+tab of its own. The service worker skips `manual/`: the manual is online only,
+so what the PWA installs and caches does not grow with it.
+
+- **Behaviour of a format lives on its page** (Reference), the tasks on pages of
+  their own (Running a competition), whose tables per format are assembled
+  from a one-line summary at the start of a paragraph of each format's page
+  (`**Late entrants:**`), so the two never disagree.
+- **Generated where the code knows it**: each plugin's settings (label, level,
+  default, range, description, from the catalog and `plugins.ftl`), behind an
+  anchor of its id the same in every language, which the help links to. They
+  are committed, so that a change of what the manual says shows in review, and
+  written anew by a hook (`manual-generated`) before every commit touching what
+  they come from; a test of `tournament-app` fails while they are stale, while a plugin has no page,
+  a format no page named after it, or the books differ in their pages.
+- **A book per language**, the same pages in each: the generated parts come
+  from the translations the app has already.
+
+Rejected: one book translated by gettext (`mdbook-i18n-helpers`: the generated
+tables would need their translations twice, and a change of an English
+paragraph leaves its German fuzzy rather than missing); the manual inside the
+PWA (its size in every install, for what most operators read once); caching it
+for offline use (a second cache to keep apart; the help covers the essentials
+offline); MkDocs or Docusaurus (a Python or Node toolchain besides Rust); an
+mdBook preprocessor generating them at build time (nothing generated to review,
+and every build of the book compiling the app).
 
 ### Translation
 

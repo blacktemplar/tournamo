@@ -1,0 +1,66 @@
+# Phasen und Vorlagen
+
+Ein Turnier wird in *Phasen* gespielt: z. B. einer Gruppenphase, dann einer
+K.-o.-Phase der Besten. Jede Phase hat ein [Format](../reference/formats.md) (wer
+gegen wen spielt) und nimmt ihre Teilnehmer aus der Anmeldung oder von Plätzen
+der Phasen vor ihr.
+
+## Vorlagen
+
+Solange das Turnier keine Phase hat, bietet „Wie wird gespielt?“
+[Vorlagen](../reference/templates.md) an: Jede richtet alle Phasen auf einmal ein,
+z. B. *Gruppen und K.-o.-Phase*. Eine wählen und *Phasen hinzufügen*. Es sind
+gewöhnliche Phasen: Jede lässt sich wie jede andere ändern oder entfernen, z. B.
+um in mehr Gruppen zu spielen. Ein *Rückgängig* nimmt alle zurück.
+
+Statt einer Vorlage kannst du eigene Phasen hinzufügen: ein Format wählen, ändern,
+was du willst, und *Phase hinzufügen*. Die nächste Phase kann Plätze der Phasen
+vor ihr nehmen, z. B. die Plätze 1–4 der Gruppenphase.
+
+## Einstellungen
+
+Die Einstellungen einer Phase werden in drei Stufen gezeigt, gewählt über den
+Phasen:
+
+- **Einfach**: was die meisten Turniere entscheiden: wie viele weiterkommen, die
+  Gruppen, die Runden, das Spielformat und ob alle in gelosten Paaren spielen.
+- **Fortgeschritten**: auch die Reihenfolge der Tabelle und die Punkte.
+- **Experte**: alles, z. B. wie die Teilnehmer auf die Gruppen verteilt werden.
+
+Eine Stufe blendet Einstellungen nur aus; was ausgeblendet ist, behält seinen
+Wert. Jede Seite unter „Nachschlagen“ listet die Einstellungen eines Formats oder
+Bausteins mit der Stufe, ab der sie angezeigt werden.
+
+Die Einstellungen einer Phase selbst:
+
+| Einstellung | Bedeutung |
+|---|---|
+| Format | Wie die Spiele angesetzt werden, siehe [Formate](../reference/formats.md). |
+| Teams | Ob die Teilnehmer allein oder zusammen spielen, siehe [Teams](../reference/teams.md). |
+| Gruppen | In wie viele Teile die Phase geteilt wird, jeder für sich gespielt. |
+| Auslosung | Wie die Teilnehmer auf die Gruppen verteilt werden, siehe [Gruppen, Auslosung und Setzung](../reference/groups.md). |
+| Setzung | In welcher Reihenfolge das Format die Teilnehmer einer Gruppe setzt. |
+| Spielformat | Was zu einem Spiel eingetragen wird, siehe [Spielformate](../reference/match-formats.md). |
+| Reihenfolge der Tabelle | Die Kriterien, nach denen die Tabelle reiht, siehe [Die Tabelle](../reference/standings.md). |
+| Kennzahlen | Was für jeden Teilnehmer berechnet wird, siehe [Kennzahlen](../reference/metrics.md). |
+| Gruppenübergreifend verglichen nach | Wie Teilnehmer desselben Platzes in verschiedenen Gruppen gegeneinander gereiht werden. |
+
+## Einstellungen, die sich anpassen
+
+Einstellungen, die du nicht geändert hast, passen sich dem Format an: Wähle ein
+anderes Format, und die Reihenfolge der Tabelle, die Punkte und Ähnliches ändern
+sich zu dem, was dazu passt. Was eine Vorlage gewählt hat, bleibt, solange es
+passt. Eine Einstellung, die du selbst geändert hast, bleibt, wie sie ist. Unter
+dem Format sagt die Phase, was sich angepasst hat.
+
+Eine Einstellung, die nicht zu den anderen passt (z. B. ein Kriterium, das einen
+Spielstand braucht, bei einem Spielformat, das nur den Sieger einträgt), wird
+dort angemerkt; eine Phase mit einem solchen Problem lässt sich nicht hinzufügen
+oder speichern.
+
+## Eine Phase später ändern
+
+Eine Phase lässt sich nach dem Hinzufügen ändern, auch nach dem Start: *Phase
+bearbeiten*. Die bisher gemeldeten Ergebnisse bleiben; eine Änderung, die nicht
+zu ihnen passt, wird abgelehnt, und die Ablehnung nennt die Spiele, die im Weg
+sind.

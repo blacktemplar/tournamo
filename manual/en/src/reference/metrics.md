@@ -1,0 +1,80 @@
+# Metrics
+
+A metric is a number calculated for each entrant from the results, e.g. the
+points. Criteria rank by them; the standings show them as columns.
+
+A forfeit counts as a match won or lost wherever matches are counted (wins and
+losses, points, points per match), but the balances of points and games leave
+it out, since nothing was played.
+
+## Points
+
+Scored for every win, every draw and every bye, as set below. A loss by forfeit and each kind of absence score apart, so that e.g. a forfeit can cost a point.
+
+{{#include ../generated/settings/tournament_engine-points.md}}
+
+## Points per match
+
+The points scored in matches divided by the matches played; byes do not count.
+
+{{#include ../generated/settings/tournament_engine-points_per_match.md}}
+
+## Win-draw-loss record
+
+How many matches were won, drawn and lost, and the byes.
+
+{{#include ../generated/settings/tournament_engine-wins_draws_losses.md}}
+
+## Points scored and conceded
+
+The points or goals of all matches, as the results say.
+
+{{#include ../generated/settings/tournament_engine-points_balance.md}}
+
+## Points difference
+
+The points or goals scored minus those conceded.
+
+{{#include ../generated/settings/tournament_engine-points_difference.md}}
+
+## Games won and lost
+
+The games, or sets, of all matches, as the results say.
+
+{{#include ../generated/settings/tournament_engine-games_balance.md}}
+
+## Games difference
+
+The games won minus those lost.
+
+{{#include ../generated/settings/tournament_engine-games_difference.md}}
+
+## Buchholz
+
+The points of all opponents, as chess counts it: whoever met stronger opponents has more.
+
+{{#include ../generated/settings/tournament_engine-buchholz.md}}
+
+## Buchholz of Buchholz
+
+The Buchholz of all opponents.
+
+{{#include ../generated/settings/tournament_engine-buchholz_of_buchholz.md}}
+
+## Sonneborn-Berger
+
+The points of the opponents that were beaten, plus half of those of the opponents played to a draw (the weights below).
+
+{{#include ../generated/settings/tournament_engine-sonneborn_berger.md}}
+
+## Round of the first loss
+
+The round in which an entrant lost for the first time.
+
+{{#include ../generated/settings/tournament_engine-round_of_first_loss.md}}
+
+## Round of elimination
+
+The round in which an entrant was knocked out.
+
+{{#include ../generated/settings/tournament_engine-round_of_elimination.md}}

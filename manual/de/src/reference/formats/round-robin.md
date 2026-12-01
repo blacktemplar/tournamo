@@ -1,0 +1,54 @@
+# Jeder gegen jeden
+
+Jeder spielt einmal gegen jeden anderen. Alle Runden werden zu Beginn angesetzt,
+nach dem Rutschsystem: bei `n` Teilnehmern `n − 1` Runden, wenn `n` gerade ist,
+und `n` Runden, wenn es ungerade ist, wobei dann jeder in einer davon ein
+Freilos hat.
+
+## Die Tabelle
+
+Vorgeschlagen: **mehr Punkte**, dann **höhere Sonneborn-Berger-Wertung** (wer
+gegen die Stärkeren gepunktet hat), mit den Siegen, Unentschieden und
+Niederlagen. Ein Freilos bringt hier keinen Punkt, denn bei ungerader Zahl hat
+jeder eines, und es würde jeder Summe dasselbe hinzufügen.
+
+## Einstellungen
+
+{{#include ../../generated/settings/tournament_engine-round_robin.md}}
+
+Die Zahl der Runden folgt aus der Zahl der Teilnehmer. Für weniger Runden siehe
+[Zufällige Runden](random-rounds.md).
+
+## Abwesenheiten, Rückzüge und Nachzügler
+
+**Abwesenheiten:** Die Spiele der verpassten Runden sind kampflos verloren; ein Freilos lässt sich nicht beantragen.
+
+Da jede Runde zu Beginn angesetzt wird, lässt sich ein Abwesender aus keiner
+Runde herausnehmen: Seine Spiele dieser Runden ohne Ergebnis sind kampflos
+verloren, sobald er als abwesend eingetragen ist.
+
+**Rückzüge:** Die restlichen Spiele sind kampflos verloren.
+
+**Nachzügler:** Spielt gegen alle: in den Freilosen, in hinzugefügten Runden, in die Spiele verlegt werden, sonst in Nachholspielen.
+
+Ein Nachzügler spielt gegen alle, in die Runden eingepasst:
+
+- In einer Runde, in der jemand ein Freilos hat, spielt er gegen diesen.
+- Kommt er zu einer geraden Zahl von Teilnehmern, werden zwei Runden
+  hinzugefügt: In einer noch nicht laufenden Runde wird ein Spiel in eine der
+  neuen Runden verlegt, um Platz zu machen; der Nachzügler spielt gegen eine
+  Seite davon, die andere bekommt ein Freilos.
+- Wo beides nicht passt, spielt er ein *Nachholspiel* in einer schon gespielten
+  oder laufenden Runde, als „Nachholspiel“ gekennzeichnet, das sein Gegner neben
+  seinem Spiel dieser Runde spielt. „Jetzt spielbar“ zeigt von jedem Teilnehmer
+  ein Spiel zugleich.
+
+Nachholspiele werden so wenige wie möglich, um den Preis von mehr Freilosen
+später; es bleibt bei so vielen Runden, wie die Gruppe braucht, außer die
+Nachholspiele passen nicht. Eine Runde *läuft*, sobald ein Spiel davon ein
+Ergebnis hat, oder solange sie die erste mit einem offenen Spiel ist.
+
+## Ein Ergebnis korrigieren
+
+Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Trotzdem
+korrigieren*): Die Runden hängen nicht von den Ergebnissen ab.

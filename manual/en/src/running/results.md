@@ -1,0 +1,45 @@
+# Entering results
+
+Each phase lists its matches: those playable now, or round by round. There are
+several ways to report a result:
+
+- **In the row of the match**: choose the side that won, or *Draw* where the
+  format allows draws. A match format with scores (e.g. sets) has fields for
+  them right there.
+- **Typed in**: open *Type in results* and type the number of the match and the
+  winner's side, `3 1` for the left side of match 3, `3 2` for the right one,
+  `3 x` for a draw; or part of the winner's name, e.g. `ali`, with the number
+  of the match where the name fits several (`ali 5`). Scores follow, the left
+  side's first after a number, the winner's first after a name: `3 21-17 19-21`,
+  `ali 21-17`. Below the field, Tournamo says which match it would report and
+  how, before you confirm.
+- **In the bracket** of a knockout: choose the winner.
+- **In the dialog** (*Enter result* or *Other result…*): every value of the
+  match format, and whether a side did not turn up (*Forfeit*).
+
+The standings follow every result.
+
+## Scores and what they decide
+
+A [match format](../reference/match-formats.md) that enters scores suggests the
+result from them: the side with more points, or more games won. A score that
+looks like a typo (e.g. 25–3 in a game to 21) is pointed out but taken as
+entered, since the referee decides. In the dialog, *Override result* chooses a
+result other than the one the scores suggest, e.g. a match awarded to the side
+that lost on the court.
+
+## Forfeits
+
+A side that did not turn up loses by forfeit: in the dialog, under *Forfeit*,
+choose who did not turn up, or *Neither turned up* where both sides lose. A win
+by forfeit counts as a win and a loss by forfeit as a loss, scored as the
+[points](../reference/metrics.md#points) say; the balances of points or games
+leave a forfeit out, since nothing was played. Where a side is
+[absent](absences.md) from a round, Tournamo enters its forfeits itself.
+
+## Byes
+
+Where a round leaves an entrant without an opponent, e.g. with an odd number of
+entrants, the entrant has a *bye*: they move on without a match and score as the
+phase says, e.g. the points for a bye. A bye counts once the entrant has played
+every round before it.

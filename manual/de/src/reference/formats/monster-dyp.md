@@ -1,0 +1,59 @@
+# Monster-DYP
+
+„Draw your partner“, wie im Tischfußball: Jede Runde werden die Teilnehmer zu
+Zweierteams gelost, und jedes Team spielt gegen ein anderes gelostes Team. Jeder
+wird für sich gewertet und bekommt das Ergebnis jedes Spiels seines Teams.
+
+Ist die Zahl der Teilnehmer kein Vielfaches von vier, setzen die übrigen die
+Runde mit einem Freilos aus. Sie werden immer aus denen gelost, die die wenigsten
+Runden ausgesetzt haben, sodass sich die Zahlen der gespielten Spiele höchstens
+um eins unterscheiden. Ein Monster-DYP braucht mindestens vier Teilnehmer.
+
+Die Auslosung ist zufällig, vermeidet aber, zwei Teilnehmer öfter zu einem Team
+zu machen als *Runden mit demselben Partner* und zwei öfter gegeneinander spielen
+zu lassen als *Runden gegen denselben Gegner*, soweit sie einen Weg dafür findet.
+
+## Zwei Arten zu losen
+
+- **Alle Runden zu Beginn** (die Vorgabe): Jede Runde wird gelost, wenn die
+  Phase beginnt.
+- **Gegner nach Punkten**, wie im Schweizer System: Jede Runde wird gelost,
+  sobald die davor fertig ist, und Teams spielen gegen Teams mit gleich vielen
+  Punkten zusammen, soweit die Grenzen für Gegner es zulassen; von denen mit
+  gleich vielen Freilosen setzen die mit den wenigsten Punkten aus.
+
+## Die Tabelle
+
+Vorgeschlagen: **mehr Punkte**, mit den Siegen, Unentschieden und Niederlagen.
+Aussetzen bringt standardmäßig so viel wie ein Sieg, die gespielten Spiele
+brauchen also keine Feinwertung.
+
+## Einstellungen
+
+{{#include ../../generated/settings/tournament_engine-monster_dyp.md}}
+
+## Abwesenheiten, Rückzüge und Nachzügler
+
+**Abwesenheiten:** Nach Punkten: Die noch nicht gelosten Runden werden ohne ihn gelost, mit dem beantragten Freilos. Zu Beginn gelost: Sein Team verliert kampflos.
+
+Nach Punkten gelost, wird eine noch nicht geloste Runde ohne den Abwesenden
+gelost, und er bekommt das beantragte Freilos: so viel wert wie ein Sieg, ein
+Unentschieden oder nichts, oder abwesend. Zu Beginn gelost, lässt er sich nicht
+herausnehmen: Sein Team verliert die Spiele dieser Runden kampflos, sein Partner
+mit ihm.
+
+**Rückzüge:** Nach Punkten: Die Runden danach werden ohne ihn gelost. Zu Beginn gelost: Sein Team verliert die restlichen Spiele kampflos.
+
+**Nachzügler:** Nach Punkten: Spielt ab der nächsten gelosten Runde mit, die Runden davor zählen wie gewählt. Zu Beginn gelost: nicht möglich.
+
+Nach Punkten gelost, spielt ein Nachzügler ab der nächsten gelosten Runde mit,
+und die zuvor gelosten Runden zählen für ihn als abwesend oder als das gewählte
+Freilos. Die nächste Runde wird gelost, sobald das letzte Ergebnis der Runde
+davor eintrifft; ein vorher hinzugefügter Nachzügler spielt sie also schon mit.
+Zu Beginn gelost, lassen die Runden keinen Platz, und kein Nachzügler kann
+dazukommen.
+
+## Ein Ergebnis korrigieren
+
+Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Trotzdem
+korrigieren*): Geloste Runden bleiben, wie sie sind, auch nach Punkten gelost.

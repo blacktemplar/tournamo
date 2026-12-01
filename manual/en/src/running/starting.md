@@ -1,0 +1,36 @@
+# Starting
+
+*Start* fixes the entrants, orders the registration by rating (by lot where
+ratings are equal or missing) and starts every phase that takes its entrants
+from the registration: each forms its teams, deals its groups, and schedules
+its matches.
+
+## What is drawn
+
+Everything drawn by lot (the order of equal ratings, the groups, drawn pairs,
+the rounds of random rounds or a Monster DYP) is fixed when the competition is
+created. Undoing the start and starting again draws the same, so a draw cannot
+be repeated until it suits someone; it changes only with what it is drawn of,
+e.g. the entrants or the phase.
+
+## A phase after another
+
+A phase taking places of earlier phases starts once they are finished:
+*Start* with its name appears above it. Where the places taken end in a tie
+that nothing in the order of the standings breaks, Tournamo asks first: *Start
+anyway* decides the tie by lot; to decide it otherwise, cancel and add a
+criterion to the order of the standings of the phase before.
+
+## A phase too small or too large
+
+A phase that cannot be played with the entrants it gets does not start, and
+says why: e.g. drawn pairs need an even number, a Monster DYP at least four.
+Where a phase would be very long, e.g. a round robin of a hundred entrants, its
+form warns, and says how many rounds and matches it takes.
+
+## Undoing the start
+
+The start is undone like any action, with *Undo*, or with *Undo the start*
+above the phases, which asks first: the competition goes back to its setup,
+where entrants and phases can be changed again. A later phase's start is undone
+under that phase once its matches are reopened.

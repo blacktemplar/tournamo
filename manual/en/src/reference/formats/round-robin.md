@@ -1,0 +1,51 @@
+# Round robin
+
+Everyone plays everyone else once. All rounds are scheduled at the start, by the
+circle method: with `n` entrants, `n − 1` rounds where `n` is even, and `n`
+rounds where it is odd, each entrant then having a bye in one of them.
+
+## The standings
+
+Suggested: **more points**, then **more Sonneborn-Berger** (who scored against
+the stronger opponents), showing the wins, draws and losses. A bye scores no
+point here, since every entrant has one with an odd number, and it would add the
+same to every total.
+
+## Settings
+
+{{#include ../../generated/settings/tournament_engine-round_robin.md}}
+
+The number of rounds follows from the number of entrants. For fewer rounds, see
+[Random rounds](random-rounds.md).
+
+## Absences, withdrawals and late entrants
+
+**Absences:** The matches of the rounds missed are lost by forfeit; no bye can be asked for.
+
+Since every round is scheduled at the start, an absent entrant cannot be left
+out of a round: their matches of those rounds without a result are lost by
+forfeit as soon as they are marked absent.
+
+**Withdrawals:** The matches left are lost by forfeit.
+
+**Late entrants:** Plays everyone: in the byes, in rounds added for matches moved to make room, else in catch-up matches.
+
+A late entrant plays everyone, fitted into the rounds:
+
+- In a round where someone has a bye, they play that entrant.
+- Joining an even number of entrants, two rounds are added: in a round not
+  under way yet, a match moves to one of the new rounds to make room, the late
+  entrant playing one side of it and the other side getting a bye.
+- Where neither fits, they play a *catch-up* in a round already played or under
+  way, marked “catch-up”, which their opponent plays besides their match of that
+  round. “Playable now” shows one match of each entrant at a time.
+
+Catch-ups are kept as few as possible, at the price of more byes later; the
+rounds stay as many as the group needs, unless the catch-ups do not fit. A round
+is *under way* once a match of it has a result, or while it is the first with
+a match to play.
+
+## Correcting a result
+
+Any result can be corrected in place (*Correct anyway*): the rounds do not
+depend on the results.

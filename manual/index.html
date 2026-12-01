@@ -1,0 +1,9 @@
+<!doctype html>
+<!-- the manual in the language the browser prefers: German or else English -->
+<meta charset="utf-8">
+<title>Tournamo</title>
+<script>
+  const german = navigator.languages.some((language) => language.startsWith("de"));
+  location.replace(german ? "de/" : "en/");
+</script>
+<p><a href="en/">English</a> · <a href="de/">Deutsch</a></p>

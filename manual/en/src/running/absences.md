@@ -1,0 +1,30 @@
+# Absences
+
+An entrant who misses rounds, e.g. leaves early on the first day and is back
+on the second, is marked absent under *Absences* by the matches: from a round,
+until a round or to the end, and *As* what:
+
+- **absent**: without a bye, worth what the [points](../reference/metrics.md#points)
+  give an absence (nothing by default);
+- **full-point bye**, **half-point bye**, **zero-point bye**: a bye asked for,
+  worth a win, a draw or nothing by default. Only a format drawing its rounds
+  one at a time offers these, since a bye is asked for before the round is
+  drawn.
+
+## What an absence does
+
+- Their matches of those rounds without a result are lost by forfeit, by both
+  sides where both are absent. A team loses where any of its members is absent.
+- A match already played stays as it is: a round played cannot be covered.
+- A round not drawn yet is drawn without them, where the format draws round by
+  round; they get the bye asked for, or are marked absent in it.
+
+## Changing or taking it back
+
+Under *Absences*, an absence can be ended earlier (*Change* its last round) or
+taken back (*Take back*), as long as no later result depends on it: e.g. the
+next round of a Swiss system drawn without them is in the way.
+
+## By format
+
+{{#include ../generated/overview/absences.md}}

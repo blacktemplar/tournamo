@@ -1,0 +1,81 @@
+# Kennzahlen
+
+Eine Kennzahl ist eine Zahl, die für jeden Teilnehmer aus den Ergebnissen
+berechnet wird, z. B. die Punkte. Kriterien reihen danach; die Tabelle zeigt sie
+als Spalten.
+
+Ein kampfloses Spiel zählt als gewonnenes oder verlorenes Spiel, wo immer Spiele
+gezählt werden (Siege und Niederlagen, Punkte, Punkte pro Spiel), aber die
+Bilanzen von Punkten und Sätzen lassen es aus, da nichts gespielt wurde.
+
+## Punkte
+
+Für jeden Sieg, jedes Unentschieden und jedes Freilos, wie unten eingestellt. Eine kampflose Niederlage und jede Art von Abwesenheit zählen getrennt, sodass z. B. ein kampfloses Spiel einen Punkt kosten kann.
+
+{{#include ../generated/settings/tournament_engine-points.md}}
+
+## Punkte pro Spiel
+
+Die in Spielen erzielten Punkte geteilt durch die gespielten Spiele; Freilose zählen nicht.
+
+{{#include ../generated/settings/tournament_engine-points_per_match.md}}
+
+## Bilanz aus Siegen, Unentschieden und Niederlagen
+
+Wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden, und die Freilose.
+
+{{#include ../generated/settings/tournament_engine-wins_draws_losses.md}}
+
+## Erzielte und erhaltene Punkte
+
+Die Punkte oder Tore aller Spiele, wie die Ergebnisse sie angeben.
+
+{{#include ../generated/settings/tournament_engine-points_balance.md}}
+
+## Punktedifferenz
+
+Die erzielten Punkte oder Tore minus die erhaltenen.
+
+{{#include ../generated/settings/tournament_engine-points_difference.md}}
+
+## Gewonnene und verlorene Sätze
+
+Die Sätze aller Spiele, wie die Ergebnisse sie angeben.
+
+{{#include ../generated/settings/tournament_engine-games_balance.md}}
+
+## Satzdifferenz
+
+Die gewonnenen Sätze minus die verlorenen.
+
+{{#include ../generated/settings/tournament_engine-games_difference.md}}
+
+## Buchholz
+
+Die Punkte aller Gegner, wie im Schach gezählt: Wer auf stärkere Gegner traf, hat mehr.
+
+{{#include ../generated/settings/tournament_engine-buchholz.md}}
+
+## Fein-Buchholz
+
+Die Buchholz-Wertung aller Gegner.
+
+{{#include ../generated/settings/tournament_engine-buchholz_of_buchholz.md}}
+
+## Sonneborn-Berger
+
+Die Punkte der besiegten Gegner plus die Hälfte der Punkte der Gegner, gegen die unentschieden gespielt wurde (die Gewichte unten).
+
+{{#include ../generated/settings/tournament_engine-sonneborn_berger.md}}
+
+## Runde der ersten Niederlage
+
+Die Runde, in der ein Teilnehmer zum ersten Mal verlor.
+
+{{#include ../generated/settings/tournament_engine-round_of_first_loss.md}}
+
+## Runde des Ausscheidens
+
+Die Runde, in der ein Teilnehmer ausschied.
+
+{{#include ../generated/settings/tournament_engine-round_of_elimination.md}}

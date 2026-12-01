@@ -7,6 +7,9 @@
 
 const CACHE = "tournamo";
 const ASSETS = new URL("assets/", self.registration.scope).href;
+// the manual, deployed next to the page, is no part of it: it is neither kept nor taken from the
+// cache, so that the cache holds only what the page needs
+const MANUAL = new URL("manual/", self.registration.scope).href;
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -26,7 +29,11 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) {
+  if (
+    request.method !== "GET" ||
+    new URL(request.url).origin !== self.location.origin ||
+    request.url.startsWith(MANUAL)
+  ) {
     return;
   }
   event.respondWith(request.url.startsWith(ASSETS) ? fromCache(request) : fromNetwork(request));

@@ -6,10 +6,14 @@ use std::{
     ops::{Add, Sub},
 };
 
+pub use wide::Wide;
+
+mod wide;
+
 /// The weight of an edge: an unsigned integer, as wide as the weights need.
 ///
-/// Implemented for the unsigned integer types of the standard library; a wider type implements it
-/// itself.
+/// Implemented for the unsigned integer types of the standard library and for [`Wide`], of any
+/// width.
 pub trait Weight: Copy + Ord + Debug + Add<Output = Self> + Sub<Output = Self> {
     /// The weight `0`.
     const ZERO: Self;

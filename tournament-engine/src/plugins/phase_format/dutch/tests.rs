@@ -3,7 +3,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    Division, DivisionBuilder, MatchResult, RankingId, Score, Seed,
+    Absence, AbsenceKind, ByeKind, Division, DivisionBuilder, MatchResult, RankingId, Score, Seed,
     plugins::metrics_calculator::{
         PointsByRoundCalculator, PointsCalculator, WinsDrawsLossesCalculator,
     },
@@ -25,38 +25,54 @@ fn started(format: Dutch, players: u32, seed: u8) -> Division {
     division
 }
 
-/// The matches of `division`, each as the pairing numbers of side A (white) and side B, and the
-/// pairing numbers of its byes.
-fn pairings(division: &Division) -> (Vec<(u32, u32)>, Vec<u32>) {
+/// The matches of round `round` of `division`, each as the pairing numbers of side A (white) and
+/// side B, and the pairing numbers of its pairing-allocated byes.
+fn round(division: &Division, round: u32) -> (Vec<(u32, u32)>, Vec<u32>) {
     let data = division.data();
+    let round = NonZeroU32::new(round).unwrap();
     let number = |ranking: &RankingId| data.rankings()[ranking].initial_unique_rank().get();
     let matches = data
         .matches()
         .values()
-        .map(|r#match| {
-            assert_eq!(r#match.round(), NonZeroU32::MIN);
-            (number(&r#match.team_a()[0]), number(&r#match.team_b()[0]))
-        })
+        .filter(|r#match| r#match.round() == round)
+        .map(|r#match| (number(&r#match.team_a()[0]), number(&r#match.team_b()[0])))
         .collect();
     let byes = data
         .byes()
         .values()
-        .map(|bye| {
-            assert_eq!(bye.round(), NonZeroU32::MIN);
-            number(&bye.ranking())
-        })
+        .filter(|bye| bye.round() == round && bye.kind() == ByeKind::Allocated)
+        .map(|bye| number(&bye.ranking()))
         .collect();
     (matches, byes)
 }
 
+/// The matches and the byes of the first round of `division`, see [`round`].
+fn pairings(division: &Division) -> (Vec<(u32, u32)>, Vec<u32>) {
+    round(division, 1)
+}
+
+/// Reports a win of side A (white) in the open matches of `division`, all but `left_open` of them.
+fn finish(division: &mut Division, left_open: usize) {
+    let open: Vec<_> = division
+        .data()
+        .matches()
+        .values()
+        .filter(|r#match| !r#match.is_finished())
+        .map(Match::id)
+        .collect();
+    for id in &open[..open.len() - left_open] {
+        division.report_match_result(*id, MatchResult::AWins);
+    }
+}
+
 #[test]
 fn the_first_round_pairs_the_top_half_against_the_bottom_half_alternating_colours() {
-    let division = started(Dutch::new(Some(true)), 8, 0);
+    let division = started(Dutch::new(7, Some(true)), 8, 0);
     assert_eq!(
         pairings(&division),
         (vec![(1, 5), (6, 2), (3, 7), (8, 4)], vec![])
     );
-    let division = started(Dutch::new(Some(false)), 8, 0);
+    let division = started(Dutch::new(7, Some(false)), 8, 0);
     assert_eq!(
         pairings(&division),
         (vec![(5, 1), (2, 6), (7, 3), (4, 8)], vec![])
@@ -65,14 +81,14 @@ fn the_first_round_pairs_the_top_half_against_the_bottom_half_alternating_colour
 
 #[test]
 fn the_last_of_an_odd_number_has_the_bye_in_the_first_round() {
-    let division = started(Dutch::new(Some(true)), 5, 0);
+    let division = started(Dutch::new(7, Some(true)), 5, 0);
     assert_eq!(pairings(&division), (vec![(1, 3), (4, 2)], vec![5]));
 }
 
 #[test]
 fn the_colour_of_the_top_player_is_drawn_by_lot_from_the_seed() {
     let top_white = |seed: u8| {
-        let (matches, _) = pairings(&started(Dutch::new(None), 4, seed));
+        let (matches, _) = pairings(&started(Dutch::new(7, None), 4, seed));
         matches[0].0 == 1
     };
     let drawn: Vec<bool> = (0..16).map(top_white).collect();
@@ -81,11 +97,36 @@ fn the_colour_of_the_top_player_is_drawn_by_lot_from_the_seed() {
 }
 
 #[test]
-fn nothing_is_paired_after_the_first_round_yet() {
-    let mut division = started(Dutch::new(Some(true)), 4, 0);
-    let open: Vec<_> = division.data().matches().keys().copied().collect();
-    for id in open {
-        division.report_match_result(id, MatchResult::AWins);
-    }
-    assert_eq!(division.data().matches().len(), 2);
+fn each_round_is_paired_once_the_round_before_is_finished() {
+    let mut division = started(Dutch::new(3, Some(true)), 4, 0);
+    assert_eq!(pairings(&division), (vec![(1, 3), (4, 2)], vec![]));
+    finish(&mut division, 1);
+    assert_eq!(round(&division, 2), (vec![], vec![]));
+    finish(&mut division, 0);
+    // the winners 1 and 4 meet, both had white: the higher ranked gets their preference first
+    assert_eq!(round(&division, 2), (vec![(4, 1), (2, 3)], vec![]));
+}
+
+#[test]
+fn nothing_is_paired_after_the_last_round() {
+    let mut division = started(Dutch::new(2, Some(true)), 4, 0);
+    finish(&mut division, 0);
+    finish(&mut division, 0);
+    assert_eq!(division.data().matches().len(), 4);
+    assert!(division.data().matches().values().all(Match::is_finished));
+}
+
+#[test]
+fn a_player_absent_from_a_round_is_left_out_of_it() {
+    let mut division = started(Dutch::new(3, Some(true)), 4, 0);
+    let fourth = *division.data().rankings().keys().nth(3).unwrap();
+    let round_2 = NonZeroU32::new(2).unwrap();
+    let absence = Absence::new(fourth, round_2, Some(round_2), AbsenceKind::HalfPointBye);
+    let calculators = division.plugins().metrics().clone();
+    division.mark_absent(absence, calculators, &mut 2);
+    finish(&mut division, 0);
+    // of the losers 2 and 3, the lower ranked gets the bye
+    assert_eq!(round(&division, 2), (vec![(2, 1)], vec![3]));
+    finish(&mut division, 0);
+    assert_eq!(round(&division, 3).0.len(), 2);
 }

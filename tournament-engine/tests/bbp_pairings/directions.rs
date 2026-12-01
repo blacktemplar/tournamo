@@ -9,7 +9,7 @@ use tournament_engine::{
     MatchResult, ReportMatchResult, Seed, SetCompetitionSeed, StartCompetition,
     plugin_factory::downcast_ref,
     plugins::phase_format::{GivenRounds, PhaseFormat},
-    trf::{History, Scoring},
+    trf::{Absence, History, Round, Scoring},
     uuid::Uuid,
 };
 use vec1::vec1;
@@ -31,7 +31,8 @@ pub struct Comparison {
 /// Compares what `inner` pairs each round of `history` with, given the rounds before it, with the
 /// round the tournament played, in one replay of a [`GivenRounds`] (see [`competition_of`]): the
 /// same matches, the same colours (side A white) and the same byes. A round `inner` schedules
-/// nothing for is skipped.
+/// nothing for is skipped, and so is round 1 if a player is absent from it: a competition pairs it
+/// at the start, before anyone can be marked absent.
 ///
 /// # Panics
 /// If `inner` pairs a round otherwise, after saving the request of each such round (the file for
@@ -49,8 +50,14 @@ pub fn compare(name: &str, history: &History, inner: Box<dyn PhaseFormat>) -> Co
     );
     let mut comparison = Comparison::default();
     let mut found = Vec::new();
+    let absent = |played: &Round| {
+        played
+            .unpaired
+            .iter()
+            .any(|unpaired| unpaired.absence != Absence::PairingAllocatedBye)
+    };
     for (round, (played, answer)) in (1..).zip(history.rounds.iter().zip(answers)) {
-        if answer.is_empty() {
+        if answer.is_empty() || (round == 1 && absent(played)) {
             comparison.skipped += 1;
             continue;
         }

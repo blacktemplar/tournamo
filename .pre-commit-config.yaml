@@ -54,11 +54,12 @@ repos:
         stages: [manual]
 
       # the comparisons with bbpPairings, the reference implementation of FIDE's Dutch system, which
-      # take minutes and need the program, named by BBP_PAIRINGS (without it, the tests skip
-      # themselves, so the hook refuses to run): `prek run --all-files --stage manual bbp-pairings`
+      # take minutes optimised (hours without) and need the program, named by BBP_PAIRINGS (without
+      # it, the tests skip themselves, so the hook refuses to run):
+      # `prek run --all-files --stage manual bbp-pairings`
       - id: bbp-pairings
         name: bbpPairings comparison
-        entry: sh -c 'test -n "$BBP_PAIRINGS" || { echo "BBP_PAIRINGS must name bbpPairings" >&2; exit 1; } && cargo test -p tournament-engine --test bbp_pairings -- --include-ignored'
+        entry: sh -c 'test -n "$BBP_PAIRINGS" || { echo "BBP_PAIRINGS must name bbpPairings" >&2; exit 1; } && cargo test --profile release-checked -p tournament-engine --test bbp_pairings -- --include-ignored'
         language: system
         types: [rust]
         pass_filenames: false

@@ -185,6 +185,28 @@ fn proves_its_matchings_optimal_on_larger_graphs() {
     }
 }
 
+/// Weights wider than a `u128`, shifted far beyond it, match as the narrow ones do.
+#[test]
+fn matches_wide_weights_as_narrow_ones() {
+    let mut rng = StdRng::seed_from_u64(125);
+    for _ in 0..200 {
+        let len = rng.random_range(0..=30);
+        let density = [0.2, 0.5, 1.0][rng.random_range(0..3)];
+        let max = [1, 10, 1_000_000][rng.random_range(0..3)];
+        let graph = random_graph(&mut rng, len, density, max);
+        let mut wide = Graph::<Wide<4>>::new(len);
+        for u in 0..len {
+            for v in u + 1..len {
+                if let Some(weight) = graph.weight(u, v) {
+                    wide = wide.with(u, v, Wide::from(weight) << 150);
+                }
+            }
+        }
+
+        assert_eq!(wide.matching(), graph.matching());
+    }
+}
+
 #[test]
 fn pairs_as_many_as_possible_before_pairing_heavily() {
     // a path 0 - 1 - 2 - 3 whose middle edge outweighs both others

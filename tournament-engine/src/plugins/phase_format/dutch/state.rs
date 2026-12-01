@@ -198,14 +198,24 @@ impl PlayerState {
         Self::with_colours(score, &[])
     }
 
-    /// This player, having played `opponent` with white in the round after their last game.
-    pub(super) fn having_played(mut self, opponent: RankingId) -> Self {
+    /// This player, having played `opponent` with `colour` in the round after their last game.
+    pub(super) fn having_played(mut self, opponent: RankingId, colour: Colour) -> Self {
         let round = u32::try_from(self.games.len() + 1).expect("few games");
         self.games.push(Game {
             round: NonZeroU32::new(round).expect("from 1"),
             opponent,
-            colour: Colour::White,
+            colour,
         });
+        self
+    }
+
+    /// This player, having floated `way` in `round`.
+    pub(super) fn having_floated(mut self, round: NonZeroU32, way: Float) -> Self {
+        let index = round.get() as usize - 1;
+        if self.floats.len() <= index {
+            self.floats.resize(index + 1, None);
+        }
+        self.floats[index] = Some(way);
         self
     }
 

@@ -1,14 +1,14 @@
 //! The Dutch system of FIDE's Swiss rules (C.04.3).
 
-mod bye;
 mod colour;
 pub mod matching;
+mod pairing;
 mod state;
 
 use std::num::NonZeroU32;
 
-pub use bye::{ByeCriterion, Incomplete, Pairing, pair};
 pub use colour::{Paired, colour_of};
+pub use pairing::{Pairing, Round, pair};
 use plugin_factory::{Phrase, Plugin, PluginType, compatibility::Declaration};
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
@@ -16,10 +16,11 @@ pub use state::{Colour, ColourPreference, Float, Game, PairingState, PlayerState
 use vec1::vec1;
 
 use crate::{
+    RankingId, Score,
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
     plugins::{
         facts::CalculatesMetric,
-        metrics_calculator::PointsByRound,
+        metrics_calculator::{PointsByRound, PointsCalculator},
         phase_format::{PhaseFormat, Schedule},
     },
 };
@@ -27,8 +28,9 @@ use crate::{
 /// The Dutch system, pairing round by round: each round the players of the same score as far as
 /// possible, none twice against the same opponent, with colours alternating.
 ///
-/// So far it pairs the first round only: the players by their initial order, the top half against
-/// the bottom half, the last of an odd number with the bye.
+/// The first round pairs the players by their initial order, the top half against the bottom half,
+/// the last of an odd number with the bye; each later one, once the round before is finished, by
+/// the criteria of the Dutch system ([`pair`]), leaving out the players absent from it.
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::dutch",
@@ -38,6 +40,8 @@ use crate::{
     declare_static = Self::declare_static
 )]
 pub struct Dutch {
+    #[plugin(label = "rounds", level = basic, min = 1, default = 7)]
+    rounds: u32,
     // a choice of three (by lot, white, black) as an `Option<bool>`, since fields have no kind
     // choosing among named values; once more fields need one, such a kind is added and this
     // becomes an enum (with a converter of the saves, once released)
@@ -52,13 +56,13 @@ pub struct Dutch {
 }
 
 impl Dutch {
-    /// The Dutch system, the top player having white in the first round if `top_white`, black if
-    /// not, and a colour drawn by lot if `None`.
+    /// The Dutch system of `rounds` rounds, the top player having white in the first round if
+    /// `top_white`, black if not, and a colour drawn by lot if `None`.
     ///
     /// Requires the `test-util` feature.
     #[cfg(feature = "test-util")]
-    pub const fn new(top_white: Option<bool>) -> Self {
-        Self { top_white }
+    pub const fn new(rounds: u32, top_white: Option<bool>) -> Self {
+        Self { rounds, top_white }
     }
 
     fn declare_static(declaration: &mut Declaration) {
@@ -113,15 +117,88 @@ impl Dutch {
         }
         schedule
     }
+
+    /// The round after the last one, once that is finished and if it is not the last of the phase:
+    /// the players not absent from it paired by the criteria of the Dutch system, side A playing
+    /// white. Nothing if no pairing fits them.
+    fn next_round(&self, view: &DivisionView<'_>) -> Schedule {
+        let data = view.data();
+        // matches and byes are kept in the order they were scheduled in
+        let last = [
+            data.matches().values().next_back().map(Match::round),
+            data.byes().values().next_back().map(Bye::round),
+        ]
+        .into_iter()
+        .flatten()
+        .max()
+        .expect("a round was scheduled");
+        let finished = data
+            .matches()
+            .values()
+            .rev()
+            .take_while(|r#match| r#match.round() == last)
+            .all(Match::is_finished);
+        if last.get() >= self.rounds || !finished {
+            return Schedule::default();
+        }
+        let round = last.saturating_add(1);
+        let state = PairingState::of(view, round);
+        let present: Vec<(RankingId, Paired<'_>)> = state
+            .players()
+            .zip(NonZeroU32::MIN..)
+            .filter(|((ranking, _), _)| data.absence_of(*ranking, round).is_none())
+            .map(|((ranking, state), number)| (ranking, Paired { state, number }))
+            .collect();
+        let players: Vec<_> = present
+            .iter()
+            .map(|(ranking, paired)| (*ranking, paired.state))
+            .collect();
+        let topscorers_above = (round.get() == self.rounds).then(|| {
+            // half the points of winning every round before, as bbpPairings rounds them
+            let most = view
+                .calculator::<PointsCalculator>()
+                .map_or(Score::ONE, |points| {
+                    points.points_for_win().max(points.points_for_draw())
+                });
+            let tenths = (f64::from(last.get()) * most.get() * 10.0).round() as u64;
+            Score::new((tenths / 2) as f64 / 10.0)
+        });
+        let Some(pairing) = pair(
+            &players,
+            Round {
+                number: round,
+                topscorers_above,
+            },
+        ) else {
+            return Schedule::default();
+        };
+        let initial = self.initial_colour(data);
+        let mut schedule = Schedule::default();
+        for (u, v) in pairing.pairs {
+            let ((first, first_paired), (second, second_paired)) = (present[u], present[v]);
+            let (white, black) = match colour_of(first_paired, second_paired, initial) {
+                Colour::White => (first, second),
+                Colour::Black => (second, first),
+            };
+            schedule
+                .matches
+                .push(NewMatch::new(vec1![white], vec1![black], round));
+        }
+        if let Some(bye) = pairing.bye {
+            schedule.byes.push(Bye::new(present[bye].0, round));
+        }
+        schedule
+    }
 }
 
-// kept out of the catalog until it pairs every round
+// kept out of the catalog until it pairs large fields fast enough
 #[typetag::serde(name = <Dutch as PluginType>::ID)]
 impl PhaseFormat for Dutch {
-    /// The first round when the division starts, side A playing white; nothing after it yet.
+    /// The first round when the division starts, each later one once the round before is
+    /// finished, side A playing white.
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
         if phase.data().has_schedule() {
-            Schedule::default()
+            self.next_round(phase)
         } else {
             self.first_round(phase)
         }

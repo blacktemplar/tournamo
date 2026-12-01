@@ -24,6 +24,16 @@ repos:
         types: [rust]
         pass_filenames: false
 
+      # the generated pages of the manual, written anew from what they are generated of: the
+      # plugins, their translations and the pages of the formats; a commit changing them stops, to
+      # add them
+      - id: manual-generated
+        name: manual (generated pages)
+        entry: cargo test -q -p tournament-app --test manual -- --ignored write
+        language: system
+        files: ^(plugin-factory/|tournament-engine/src/|tournament-app/(src/|locales/|tests/manual\.rs)|manual/)
+        pass_filenames: false
+
       - id: cargo-test
         name: cargo test
         entry: cargo test --workspace

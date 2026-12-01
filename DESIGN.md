@@ -2722,8 +2722,10 @@ so what the PWA installs and caches does not grow with it.
   (`**Late entrants:**`), so the two never disagree.
 - **Generated where the code knows it**: each plugin's settings (label, level,
   default, range, description, from the catalog and `plugins.ftl`), behind an
-  anchor of its id the same in every language, which the help links to. A test
-  of `tournament-app` fails while they are stale, while a plugin has no page,
+  anchor of its id the same in every language, which the help links to. They
+  are committed, so that a change of what the manual says shows in review, and
+  written anew by a hook (`manual-generated`) before every commit touching what
+  they come from; a test of `tournament-app` fails while they are stale, while a plugin has no page,
   a format no page named after it, or the books differ in their pages.
 - **A book per language**, the same pages in each: the generated parts come
   from the translations the app has already.
@@ -2733,7 +2735,9 @@ tables would need their translations twice, and a change of an English
 paragraph leaves its German fuzzy rather than missing); the manual inside the
 PWA (its size in every install, for what most operators read once); caching it
 for offline use (a second cache to keep apart; the help covers the essentials
-offline); MkDocs or Docusaurus (a Python or Node toolchain besides Rust).
+offline); MkDocs or Docusaurus (a Python or Node toolchain besides Rust); an
+mdBook preprocessor generating them at build time (nothing generated to review,
+and every build of the book compiling the app).
 
 ### Translation
 

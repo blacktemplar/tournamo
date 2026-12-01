@@ -1980,9 +1980,9 @@ a phase's configuration and become something saved files depend on. The app's
 TRF import logs the pairings as given instead, by changing the matches of a
 round (#4).
 
-The format compared may be partial: `FirstRound` of the tests pairs round 1
-only, and later rounds it schedules nothing for are skipped, so the Dutch
-system is compared as it grows. A tournament's unplayed games are converted
+The format compared may be partial: the Dutch system (`phase_format::Dutch`)
+pairs round 1 only so far, and later rounds it schedules nothing for are
+skipped, so it is compared as it grows. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other
 than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
 round before it is paired, i.e. before the last result of the round before, so
@@ -1993,8 +1993,9 @@ test match format declaring its reason. The interop tests go through a
 competition as well (TRF → Competition → TRF): bbpPairings' own tournaments
 check without a discrepancy, the next round of arbitrary histories (every
 result and bye, other points) is paired, and each request is cut from a
-competition. The number of rounds (#125) and the initial colour (#121), which a
-competition does not know yet, are taken from the file; a forfeit whose colours
+competition. The number of rounds (#125), which a competition does not know
+yet, is taken from the file, and so is the initial colour, a field of the
+format; a forfeit whose colours
 were never drawn comes back coloured (a competition's side A is white), which
 bbpPairings does not mind. Only the comparison of
 round 1 keeps everyone present (bbpPairings' generator without byes asked for
@@ -2007,7 +2008,7 @@ saves the request (the rounds before it, and who asked for a bye in it, a
 `target/tmp/bbp-mismatches/`, named by tournament and round. A test with the
 binary checks that bbpPairings pairs each request cut from its tournaments as
 it did, byes asked for included, which is what makes such a file reproduce the
-round; `GivenRounds` with `FirstRound` covers the converters but never writes a
+round; `GivenRounds` with the Dutch system covers the converters but never writes a
 cut, so this check stays, on the history.
 
 The **fast set** runs in every `cargo test`, natively and in wasm, without the
@@ -2098,6 +2099,44 @@ These match the checklist bbpPairings writes with a pairing (`-l`): after
 each tournament of the fixtures with games not played (checklists committed
 next to the fixtures), and, where `BBP_PAIRINGS` names the program, before
 every round of every fixture and of tournaments it generates.
+
+### The colours of the Dutch system
+
+Side A of a match plays white. The colours of a pair are given once the pairing
+is made (#121), by a function of the two players' pairing state and pairing
+numbers alone (`dutch::colour_of`), the rules of C.04.3 E in order, decided as
+bbpPairings decides them:
+
+1. Both preferences granted, or the only one.
+2. The stronger one granted; of two absolute ones, that of the wider colour
+   difference. bbpPairings does not ask whether they are topscorers' (only
+   topscorers of the same absolute preference may meet), and neither do we.
+3. Alternating from the most recent game in which the colours differed, the
+   games of each player counted back from their last game played, so that
+   rounds without a game are skipped rather than aligned by round.
+4. The preference of the player ranking higher (score, then pairing number).
+5. Without games: the player ranking higher gets the initial colour with an
+   odd pairing number, else the other one.
+
+**The initial colour**, that of the top player in round 1, is a field of the
+format: white, black, or by lot (none given), drawn from the division's
+`rng`, so that it replays the same and every round reads it anew (rule 5
+needs it in every round) without the format keeping it. Round 1 is these
+rules applied to players without games: the top half against the bottom half
+by pairing number, colours alternating from the top board.
+
+**Pairing numbers** are the order of the division's rankings
+(`initial_unique_rank`), counted among the players paired. Who counts once
+some are absent from a round is left to the later rounds of the pairing:
+bbpPairings numbers every player it pairs, and those who were paired in
+an earlier round even when absent from this one.
+
+Besides unit tests of each rule and of the colours not depending on which
+player of a pair is asked about, every pair of every round of the fixtures
+(and, with the program, of tournaments it generates without absences) has the
+colours bbpPairings gave it, each rule deciding some.
+
+The Dutch system stays out of the catalog until it pairs every round.
 
 ## Dependencies this implies
 

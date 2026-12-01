@@ -172,6 +172,28 @@ impl PlayerState {
     }
 }
 
+#[cfg(test)]
+impl PlayerState {
+    /// A player of `score` before the round who played games of `colours`, in this order, from
+    /// round 1, against the same opponent.
+    pub(super) fn with_colours(score: Score, colours: &[Colour]) -> Self {
+        let opponent = RankingId::derive(&[crate::EntrantId::new(uuid::Uuid::nil())]);
+        Self {
+            score,
+            games: (1..)
+                .zip(colours)
+                .map(|(round, &colour)| Game {
+                    round: NonZeroU32::new(round).expect("from 1"),
+                    opponent,
+                    colour,
+                })
+                .collect(),
+            floats: Vec::new(),
+            eligible_for_bye: true,
+        }
+    }
+}
+
 /// What the Dutch rules need to know about every ranking of a division before a round: its score,
 /// its games with their colours and opponents, its floats and whether it may get the bye. Nothing
 /// of it is stored: it is worked out from the matches and byes each time a round is paired, in

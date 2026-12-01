@@ -1998,9 +1998,8 @@ a phase's configuration and become something saved files depend on. The app's
 TRF import logs the pairings as given instead, by changing the matches of a
 round (#4).
 
-The format compared may be partial: the Dutch system (`phase_format::Dutch`)
-pairs round 1 only so far, and later rounds it schedules nothing for are
-skipped, so it is compared as it grows. A tournament's unplayed games are converted
+The format compared may be partial: rounds it schedules nothing for are
+skipped, so that a format is compared as it grows. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other
 than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
 round before it is paired, i.e. before the last result of the round before, so
@@ -2015,11 +2014,12 @@ competition. The number of rounds (#125), which a competition does not know
 yet, is taken from the file, and so is the initial colour, a field of the
 format; a forfeit whose colours
 were never drawn comes back coloured (a competition's side A is white), which
-bbpPairings does not mind. Only the comparison of
-round 1 keeps everyone present (bbpPairings' generator without byes asked for
-and retirements; it takes no rate of 0, and the largest, 2147483647, means
-never): a competition pairs round 1 at the start, before anyone can be marked
-absent from it. bbpPairings refuses
+bbpPairings does not mind. Round 1 with a player
+absent from it is not compared: a competition pairs round 1 at the start,
+before anyone can be marked absent from it (the checks of the colours keep
+everyone present instead, by bbpPairings' generator without byes asked for and
+retirements; it takes no rate of 0, and the largest, 2147483647, means never).
+bbpPairings refuses
 gaps in the starting numbers, which a test pins. A round paired otherwise
 saves the request (the rounds before it, and who asked for a bye in it, a
 `trf::History` cut as a file for `bbpPairings.exe --dutch <file> -p`) in
@@ -2080,8 +2080,9 @@ took no code from it, only the observation below on updates.
 - **Updates, perhaps later.** bbpPairings' Dutch pairing computes the matching
   many times per round, changing the weights at a few vertices in between, and
   its matcher updates the previous solution in `O(k · n²)` instead of starting
-  anew. If #124 needs that, the matcher (which already keeps its state in one
-  struct) gains it then.
+  anew. The Dutch criteria (*The criteria of the Dutch system*) ask for a
+  matching per player of each bracket, so large fields need it; the matcher
+  (which already keeps its state in one struct) gains it then.
 - **Tests** compare it with trying every matching on thousands of random small
   graphs (ties and large weights included), and check on larger ones that the
   dual variables prove the matching optimal (complementary slackness), natively
@@ -2169,25 +2170,94 @@ player.
   source, v6.0.0): a matching of the most pairs leaves exactly one of an odd
   number of players unpaired, who gets the bye. A vertex of its own would only
   add edges that say the same thing.
-- **A weight per player, carried by the edges** (`dutch::ByeCriterion`): each
-  player weighs the more, the less they should get the bye (0 for the lowest
-  score of those eligible, one more for each higher score, the most when not
-  eligible), and an edge weighs what its two players do. A matching of all but
-  one then weighs what every player weighs minus what the one left out does,
-  so the heaviest leaves out the best candidate the rest allows. Its field in
-  the weight takes one value more than twice the number of scores. bbpPairings
-  finds the score of the bye in a matching first, then marks every player of a
-  higher score; ours is the same criterion in one matching. A matching that
-  leaves out a player not eligible, or more than one, is no pairing.
-- **Where the criteria apply**: the bye's eligibility and score come right
-  after the absolute criteria (completion first, as bbpPairings puts them).
-  Choosing among the candidates of that score (the fewest unplayed games,
-  bbpPairings' C9, then the lowest ranked) is left to the quality criteria (#124).
-  Until they exist, `dutch::pair` puts the pairing numbers below the bye
-  criterion and allows every pair that has not played. It is tested against
-  trying every candidate in turn on random small fields.
+- **Its score first, as bbpPairings finds it**: a first matching of all
+  players, before any bracket, whose edges weigh 1 plus 1 for each player not
+  eligible, above the sum of the fields of their score groups, leaves out an
+  eligible player of the lowest score the others leave pairable; its score is
+  the score of the bye, and every player above it (or not eligible) weighs one
+  more in the top field of the criteria from then on (see *The criteria of the
+  Dutch system*), so that no later matching gives the bye to anyone else. An
+  earlier version of this section weighed every score at once in one
+  matching; it was replaced by bbpPairings' two steps when the procedure was
+  ported, as the steps after it read the score of the bye.
+- **Who of that score gets it** is left to the criteria: the fewest games not
+  played (C9), where the bye goes to the one player the bracket of its score
+  leaves over, and then the brackets' own order, the lowest ranked where
+  nothing else decides. A matching that leaves out a player not eligible, or
+  more than one, is no pairing. Random small fields check that the score of
+  the bye is the one trying every candidate in turn finds.
 
-The Dutch system stays out of the catalog until it pairs every round.
+### The criteria of the Dutch system
+
+The rules (C.04.3 C) are a lexicographic order of criteria: absolute ones a
+pairing must meet, quality ones it should meet as well as it can, each before
+all those below it. `dutch::pair` pairs a round by them (#124) as bbpPairings
+v6.0.0 does, since conformance is measured against it and the rules leave
+choices to the program (how far an exchange reaches, which of equal pairings
+is taken): we ported its procedure (`dutch.cpp`, `computeMatching`; Apache-2.0,
+whose terms allow it, and noted here) step by step, its arithmetic included,
+and took no code of the other programs (the Go chesspairing, caissify), which
+were not studied. What it computes is integers, so a port computing the same
+integers pairs the same; where the rules and bbpPairings differ, we follow
+bbpPairings and record the difference once one is found.
+
+- **The criteria as weights** (`pairing::Criteria`): each edge weighs
+  fields of bits, the most significant first, each holding a sum over the
+  pairs of a matching without carrying into the field above (with a rare
+  exception bbpPairings has too, kept as it is): completion and the bye, the
+  pairs and their scores of the current bracket, then of the next one (so
+  that those moved down leave it pairable), the games not played of the bye
+  (C9), four colour criteria (the same absolute colour difference, absolute
+  preference, preference, strong preference), and the floats of the two
+  rounds before (C14 to C21: how many float again, then their scores), with
+  room below for the procedure. A field counting pairs takes as many bits as
+  the largest score group needs, one counting by score group a field per
+  group: a few hundred bits for a few hundred players, more with many scores.
+  The absolute criteria are the edges themselves: no edge between players who
+  met, or of the same absolute colour preference unless one is a topscorer
+  in the last round (a score above half the most points the rounds before
+  could give, as bbpPairings rounds it).
+- **The weight type is chosen by the field**: `Wide<LIMBS>` of 1, 4, 16, 64
+  or 256 limbs (a few monomorphized copies of the procedure), the least that
+  holds the weights with the matcher's headroom; beyond 16384 bits (thousands
+  of different scores) the pairing panics.
+- **Bracket by bracket** (`pairing::Bracketing`): before the first bracket a
+  matching of everyone checks that a pairing exists and finds the score of
+  the bye. Then each bracket (the players moved down and the score group)
+  sets the weights of its edges and of those to the next score group, and
+  fixes its pairs step by step, each step a matching of all players after
+  changing the weights of a few edges: which players moved down are paired
+  (the highest of each score where not all are), their opponents (the
+  highest the criteria allow), which players of S1 and S2 are exchanged (the
+  fewest, the smallest differences of their numbers, the lowest of S1 and
+  the highest of S2), then each player's opponent, the highest the criteria
+  allow. A pair fixed weighs more than any other edge and its players have
+  no other.
+- **Our matcher differs** from bbpPairings' in two ways the procedure does
+  not see: it always pairs the most players (bbpPairings' weights make the
+  heaviest matching the largest), and it breaks ties between matchings of the
+  same weight otherwise; every step reads only what the weights decide.
+- **Cost**: the procedure asks for a matching per player of each bracket,
+  each `O(n³)` from scratch, so a round costs `O(n⁴)`: natively a round of 50
+  players takes about 15 ms, of 100 about half a second, of 200 about 10 s,
+  and every replay pairs every round again. bbpPairings' matcher updates its last solution instead
+  (*The matching of the Dutch system*, *Updates, perhaps later*); large
+  fields need that before the Dutch system joins the catalog (#125).
+- **The format** pairs round 1 as before and each later one once the round
+  before is finished, until its number of rounds (a field), leaving out the
+  players absent from it; pairing numbers count every ranking of the
+  division, as bbpPairings numbers players absent from the round. Where no
+  pairing exists it schedules nothing, for now (#125).
+
+Each criterion has unit tests on small hand-built fields, showing that it
+decides against those below it, among them bbpPairings' own tests of C5 and
+C9. Every round of every fixture is paired as bbpPairings paired it, and,
+with the program, every round of the tournaments it generates (absences,
+forfeits and other points included), and it finds our competitions paired as
+it would pair them.
+
+The Dutch system stays out of the catalog until it pairs large fields fast
+enough and is checked against bbpPairings in full (#125).
 
 ## Dependencies this implies
 

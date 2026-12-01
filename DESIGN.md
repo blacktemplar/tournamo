@@ -2076,7 +2076,9 @@ took no code from it, only the observation below on updates.
   doubled, so integers hold them.
 - **Weights in a dense matrix** (`n²` of them, as bbpPairings keeps them; 64 MB
   of `u128` for 2000 players), read row by row on the hot path, so the weight
-  function is asked once per pair.
+  function is asked once per pair. Next to it a matrix of whether there is an
+  edge, which the scans ask first: comparing a weight of several limbs with
+  zero took a quarter of the time of a Dutch round.
 - **Updates** (`Matching`): the Dutch criteria ask for a matching per
   player of each bracket, each after changing the edges of a vertex or two,
   so the matcher repairs its last solution as bbpPairings' does rather than
@@ -2256,7 +2258,7 @@ bbpPairings and record the difference once one is found.
 - **Cost**: the procedure asks for a matching per player of each bracket,
   each repaired from the last one (*The matching of the Dutch system*,
   *Updates*), so a round costs about `O(n³)`. Seven rounds take, natively,
-  0.2 s for 100 players, 1.6 s for 200 and 23 s for 500, where bbpPairings
+  0.16 s for 100 players, 1.3 s for 200 and 17 s for 500, where bbpPairings
   takes 0.16 s, 1.2 s and 21 s (generating a tournament, which pairs every
   round too); matching from scratch each time took 3.2 s for 100 and 61 s for
   200. Every replay pairs every round again, which large fields still feel.

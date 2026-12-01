@@ -174,6 +174,9 @@ struct Matcher<W> {
     /// The weight of every edge plus `c`, row by row; [`Weight::ZERO`] where there is no edge
     /// (every edge weighs at least `c > 0`).
     weights: Vec<W>,
+    /// Whether there is an edge, row by row: what the scans of the edges ask first, cheaper than
+    /// comparing a wide weight with zero.
+    edges: Vec<bool>,
     /// Each vertex's partner.
     mate: Vec<Option<usize>>,
     /// Each top-level blossom's label and, for a vertex inside a T-blossom, whether it was reached
@@ -231,6 +234,8 @@ impl<W: Weight> Matcher<W> {
                 if let Some(weight) = given[u * n + v] {
                     matcher.weights[u * n + v] = weight + matcher.c;
                     matcher.weights[v * n + u] = weight + matcher.c;
+                    matcher.edges[u * n + v] = true;
+                    matcher.edges[v * n + u] = true;
                 }
             }
         }
@@ -259,6 +264,7 @@ impl<W: Weight> Matcher<W> {
         Self {
             n,
             weights: vec![W::ZERO; n * n],
+            edges: vec![false; n * n],
             mate: vec![None; n],
             label: vec![FREE; 2 * n],
             label_end: vec![None; 2 * n],
@@ -300,6 +306,8 @@ impl<W: Weight> Matcher<W> {
         self.release(u);
         self.weights[u * self.n + v] = weight;
         self.weights[v * self.n + u] = weight;
+        self.edges[u * self.n + v] = weight != W::ZERO;
+        self.edges[v * self.n + u] = weight != W::ZERO;
     }
 
     /// Unmatches `v` and makes it a top-level vertex of a dual above every edge, keeping every
@@ -334,6 +342,11 @@ impl<W: Weight> Matcher<W> {
     /// The weight of the edge between `u` and `v` (plus `c`), [`Weight::ZERO`] if there is none.
     fn weight(&self, u: usize, v: usize) -> W {
         self.weights[u * self.n + v]
+    }
+
+    /// Whether there is an edge between `u` and `v`.
+    fn is_edge(&self, u: usize, v: usize) -> bool {
+        self.edges[u * self.n + v]
     }
 
     /// The slack of an edge between two different top-level blossoms.
@@ -512,9 +525,8 @@ impl<W: Weight> Matcher<W> {
     fn consider_edges_of(&self, child: usize, b: usize, best_to: &mut [Option<Edge<W>>]) {
         for leaf in self.leaves(child) {
             for other in 0..self.n {
-                let weight = self.weight(leaf, other);
-                if weight != W::ZERO {
-                    self.consider(b, (leaf, other, weight), best_to);
+                if self.is_edge(leaf, other) {
+                    self.consider(b, (leaf, other, self.weight(leaf, other)), best_to);
                 }
             }
         }
@@ -832,10 +844,9 @@ impl<W: Weight> Matcher<W> {
         let mut best = None;
         for s in 0..self.n {
             // the matrix is symmetric: read it along the row of `v`
-            let weight = self.weight(v, s);
             let bs = self.in_blossom[s];
-            if weight != W::ZERO && bs != bv && self.label[bs] == S {
-                let edge = (s, v, weight);
+            if self.is_edge(v, s) && bs != bv && self.label[bs] == S {
+                let edge = (s, v, self.weight(v, s));
                 if self.beats(self.slack(edge), best) {
                     best = Some(edge);
                 }
@@ -853,10 +864,10 @@ impl<W: Weight> Matcher<W> {
             while let Some(v) = self.queue.pop() {
                 debug_assert_eq!(self.label[self.in_blossom[v]], S);
                 for w in 0..n {
-                    let weight = self.weight(v, w);
-                    if weight == W::ZERO {
+                    if !self.is_edge(v, w) {
                         continue;
                     }
+                    let weight = self.weight(v, w);
                     let bv = self.in_blossom[v];
                     let bw = self.in_blossom[w];
                     if bv == bw {

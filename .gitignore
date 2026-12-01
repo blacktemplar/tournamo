@@ -1,5 +1,7 @@
 /target
 # the page built by trunk
 /tournament-web/dist
+# the manual, built there by manual/build.sh for dx to serve next to the GUI
+/tournament-gui/public/manual
 # written by the dev container's initialize.sh
 /.devcontainer/.env

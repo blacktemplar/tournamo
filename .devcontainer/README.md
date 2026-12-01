@@ -3,8 +3,8 @@
 A container for working on Tournamo, made for letting Claude Code work without asking
 (`bypassPermissions`). It has everything the hooks need, including the
 manual ones (`prek run --all-files --stage manual`): Rust stable with the wasm target, nightly
-rustfmt, wasm-pack, trunk, dx, Chromium and chromedriver, Node. Also cargo-warloc, to count lines
-of code, perf, to profile (*Profiling* below), and gh, reading GitHub with a read-only token
+rustfmt, wasm-pack, trunk, dx, mdBook, Chromium and chromedriver, Node. Also cargo-warloc, to count
+lines of code, perf, to profile (*Profiling* below), and gh, reading GitHub with a read-only token
 (*GitHub CLI* below).
 
 ## Using it

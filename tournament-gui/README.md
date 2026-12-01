@@ -26,7 +26,12 @@ its manifest, icons and service worker (`sw.js`, registered by `pwa.js`), which
 stored, as in a private window, the page warns and offers to export the
 competition and to install the app, after which browsers usually keep it.
 
+The help links to the [manual](../manual), which `dx` serves next to the page
+from `public/manual/` once it is built there (ignored by git; build it anew
+after changing the manual). That needs [mdBook](https://rust-lang.github.io/mdBook/):
+
 ```text
+manual/build.sh tournament-gui/public/manual
 dx serve -p tournament-gui              # add --hot-patch to patch Rust code into the running page
 # into target/dx/tournament-gui/release/web/public, optimized by wasm-opt, which dx runs itself;
 # add --base-path <path> for a page served under a path, e.g. tournamo on GitHub Pages

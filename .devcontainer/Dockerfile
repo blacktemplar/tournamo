@@ -52,13 +52,16 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     && chmod -R a+rX /usr/local/rustup /usr/local/cargo
 
 # the tools of the hooks, cargo-warloc (counts lines of code) and rustfilt (demangles perf's
-# reports), prebuilt where released so; dioxus-cli of the version of dioxus in Cargo.lock
+# reports), prebuilt where released so; dioxus-cli of the version of dioxus in Cargo.lock, mdbook of
+# the version CI builds the manual with
 ARG DIOXUS_CLI_VERSION=0.7.10
+ARG MDBOOK_VERSION=0.5.4
 RUN curl -L --proto '=https' --tlsv1.2 -sSf \
         https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh \
         | CARGO_HOME=/usr/local/cargo bash \
     && CARGO_HOME=/usr/local/cargo cargo binstall -y --locked \
         prek wasm-pack trunk "dioxus-cli@$DIOXUS_CLI_VERSION" cargo-warloc rustfilt \
+        "mdbook@$MDBOOK_VERSION" \
     && rm -rf /usr/local/cargo/registry /usr/local/cargo/git
 
 # Claude Code for the terminal; Zed's Claude Agent brings its own

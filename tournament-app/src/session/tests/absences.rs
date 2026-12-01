@@ -156,8 +156,15 @@ fn an_absence_a_later_result_depends_on_names_its_match() {
     let mut session = monster_dyp();
     let row = absent(&mut session, "Alice", 2, Some(2), AbsenceKind::FullPointBye).unwrap();
     let phase = session.first();
+    // Alice wins round 1 (unless she sits it out), so that she would play round 2: else the lot
+    // could have her sit it out anyway, and taking back her absence would change nothing
     for row in matches(&session) {
-        session.report(phase, row.id, MatchResult::AWins).unwrap();
+        let result = if names(&row.b).contains(&"Alice") {
+            MatchResult::BWins
+        } else {
+            MatchResult::AWins
+        };
+        session.report(phase, row.id, result).unwrap();
     }
     let second = session.round(session.all(), round(2)).unwrap().matches[0].clone();
     session

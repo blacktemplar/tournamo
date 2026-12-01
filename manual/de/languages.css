@@ -1,0 +1,6 @@
+/* the link to the other language, see languages.js; every book has the same copy of this file */
+.language-switch {
+  align-self: center;
+  margin-inline-end: 1em;
+  font-size: 0.9em;
+}

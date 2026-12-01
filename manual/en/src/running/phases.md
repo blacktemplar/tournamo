@@ -1,0 +1,62 @@
+# Phases and templates
+
+A competition is played in *phases*: e.g. a group phase, then a knockout of the
+best. Each phase has a [format](../reference/formats.md) (who plays whom) and
+takes its entrants from the registration or from places of the phases before
+it.
+
+## Templates
+
+While the competition has no phase, “How is it played?” offers
+[templates](../reference/templates.md): each sets up all phases at once, e.g.
+*Groups and knockout*. Choose one and *Add phases*. They are ordinary phases:
+each can be changed or removed like any other, e.g. to play in more groups. One
+*Undo* takes all of them back.
+
+Instead of a template you can add phases of your own: choose a format, change
+what you like, and *Add phase*. The next phase can take places of the phases
+before it, e.g. places 1–4 of the group phase.
+
+## Settings
+
+A phase's settings are shown at three levels, chosen above the phases:
+
+- **Basic**: what most competitions decide: how many go on, the groups, the
+  rounds, the match format and whether everyone plays in drawn pairs.
+- **Advanced**: also the order of the standings and the scoring.
+- **Expert**: everything, e.g. how entrants are dealt to groups.
+
+A level only hides settings; what is hidden keeps its value. Each page of the
+reference lists the settings of a format or plugin with the level it is shown
+from.
+
+The settings of a phase itself:
+
+| Setting | What it means |
+|---|---|
+| Format | How the matches are scheduled, see [Formats](../reference/formats.md). |
+| Teams | Whether the entrants play on their own or together, see [Teams](../reference/teams.md). |
+| Groups | Into how many parts the phase is split, each played on its own. |
+| Draw | How the entrants are dealt to the groups, see [Groups, draw and seeding](../reference/groups.md). |
+| Seeding | In which order the format seeds the entrants of a group. |
+| Match format | What is entered for a match, see [Match formats](../reference/match-formats.md). |
+| Order of the standings | The criteria the standings are ranked by, see [The standings](../reference/standings.md). |
+| Metrics | What is calculated for each entrant, see [Metrics](../reference/metrics.md). |
+| Compared across groups by | How entrants of the same place in different groups are ranked against each other. |
+
+## Settings that follow
+
+Settings you have not changed follow the format: choose another format and the
+order of the standings, the scoring and the like change to what suits it. What a
+template chose stays while it still fits. A setting you changed yourself stays
+as it is. Below the format, the phase says what followed it.
+
+A setting that does not fit the others (e.g. a criterion needing a score with a
+match format entering only the winner) is pointed out where it is; a phase with
+such a problem cannot be added or saved.
+
+## Changing a phase later
+
+A phase can be changed after it was added, also after the start: *Edit phase*.
+The results reported so far stay; a change that does not fit them is refused,
+and the refusal names the matches in the way.

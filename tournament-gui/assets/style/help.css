@@ -32,6 +32,13 @@
   font-weight: 600;
 }
 
+/* a term links to the manual within its line, not as high as a control: the terms follow each
+ * other closely */
+.help .glossary dt a {
+  display: inline;
+  min-height: auto;
+}
+
 .glossary dd {
   margin: 0;
   color: var(--text-muted);
@@ -40,4 +47,19 @@
 /* a link to a section of the help, within a line of text rather than as high as a control */
 .help-link {
   color: var(--accent);
+}
+
+/* the pages of the manual on a section, below it */
+.in-manual {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  gap: 0 var(--space-6);
+  list-style: none;
+}
+
+/* side by side, so not spaced as the items of a list of steps */
+.help .in-manual li + li {
+  margin-top: 0;
 }

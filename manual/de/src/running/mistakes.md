@@ -1,0 +1,42 @@
+# Fehler korrigieren
+
+## Ein falsch eingetragenes Ergebnis
+
+*Ändern* beim Spiel öffnet sein Ergebnis, sodass nur zu ändern ist, was falsch
+war. Die danach gemeldeten Ergebnisse bleiben, solange sie noch passen, z. B. im
+K.-o.-System, solange dieselbe Seite gewonnen hat.
+
+Wo ein späteres Ergebnis nicht mehr passen würde (z. B. wurde das nächste Spiel
+eines K.-o.-Systems von der anderen Seite gespielt, oder die nächste Phase hat
+begonnen), lehnt Tournamo ab und nennt die Spiele, die im Weg sind. Dann:
+
+- **Trotzdem korrigieren** ändert nur dieses Spiel: Alles danach bleibt, wie es
+  ist, auch wo es anders gekommen wäre, und die Tabelle zählt das korrigierte
+  Ergebnis. Ein K.-o.-System nimmt das nur bei gleichem Sieger an, z. B. um einen
+  Spielstand zu berichtigen.
+- Oder zuerst die Ergebnisse zurücknehmen, die im Weg sind, und dann dieses
+  korrigieren.
+
+**Wieder öffnen** nimmt das Ergebnis zurück, um es neu einzutragen; das Spiel ist
+wieder offen.
+
+## Rückgängig und Wiederherstellen
+
+*Rückgängig* nimmt die letzte Aktion zurück, *Wiederherstellen* macht sie wieder:
+ein Ergebnis, eine hinzugefügte Phase, den Start, eine Abwesenheit, alles, was
+das Turnier ändert. Ein zurückgenommenes Ergebnis bleibt bei seinem Spiel
+eingetragen, sodass es sich mit einem Klick erneut melden lässt.
+
+Rückgängig reicht nur so weit zurück, wie die Seite offen war: Neu laden oder das
+Turnier verlassen vergisst, was sich rückgängig machen ließe, aber nicht, was
+getan wurde. Ein Spiel wieder öffnen geht jederzeit, ebenso den Start einer Phase
+rückgängig machen, sobald ihre Spiele wieder geöffnet sind.
+
+## Ablehnungen
+
+Tournamo lässt ein Turnier nie widersprüchlich werden. Wo eine Änderung schon
+gemeldeten Ergebnissen widersprechen würde (eine Abwesenheit zurücknehmen, auf
+deren kampflose Spiele weitere Spiele folgten, eine Phase so ändern, dass
+gespielte Spiele wegfallen, ein Ergebnis ändern, von dem spätere Spiele
+abhängen), wird sie abgelehnt, und die Ablehnung nennt jedes Spiel, das im Weg
+ist. Nimm diese zuerst zurück oder wähle eine Änderung, die zu ihnen passt.

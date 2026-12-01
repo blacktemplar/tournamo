@@ -23,6 +23,7 @@ async fn the_help_says_where_the_competitions_are_kept() {
                 By::Css("main h2"),
                 &[
                     "Running a competition",
+                    "When something goes wrong",
                     "Formats and standings",
                     "Seeding",
                     "Your data stays on your device",
@@ -39,7 +40,11 @@ async fn the_help_says_where_the_competitions_are_kept() {
                 &[&version],
             )
             .await?;
-        let source = gui.driver.query(By::Css("main a")).first().await?;
+        let source = gui
+            .driver
+            .query(By::Css("main section:last-child a"))
+            .first()
+            .await?;
         assert_eq!(source.attr("href").await?.as_deref(), Some(REPOSITORY));
         gui.page
             .expect_texts(
@@ -84,6 +89,46 @@ async fn the_help_explains_how_a_competition_is_run() {
         gui.page.check_accessibility().await?;
         gui.page.open_at("help-formats").await?;
         gui.page.expect_in_view("#help-formats").await
+    })
+    .await;
+}
+
+/// The footer and the help link to the manual, deployed next to the page in the language shown:
+/// the help below each section, and each entry of its glossary to where the manual describes it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_help_links_to_the_manual() {
+    run(async |gui| {
+        let manual = gui.driver.query(By::LinkText("Manual")).first().await?;
+        assert_eq!(
+            manual.attr("href").await?.as_deref(),
+            Some("manual/en/index.html")
+        );
+        gui.follow("Help").await?;
+
+        let linked = async |xpath: &str| {
+            let link = gui.driver.query(By::XPath(xpath)).first().await?;
+            link.attr("href").await
+        };
+        assert_eq!(
+            linked("//dl[@class='glossary']/dt/a[.='Round robin']")
+                .await?
+                .as_deref(),
+            Some("manual/en/reference/formats/round-robin.html")
+        );
+        assert_eq!(
+            linked("//dl[@class='glossary']/dt/a[.='More points']")
+                .await?
+                .as_deref(),
+            Some("manual/en/reference/criteria.html#tournament_engine-more_points")
+        );
+        assert_eq!(
+            linked("//ul[@class='in-manual']//a[.='Late entrants']")
+                .await?
+                .as_deref(),
+            Some("manual/en/running/late-entrants.html")
+        );
+        Ok(())
     })
     .await;
 }

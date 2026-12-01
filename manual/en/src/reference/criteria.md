@@ -1,0 +1,95 @@
+# Criteria
+
+A criterion ranks the entrants by a metric; it decides only between entrants
+all criteria before it leave tied. Each needs its [metric](metrics.md), which is
+calculated with it.
+
+## More points
+
+Usually the first criterion; the points set what each result is worth.
+
+{{#include ../generated/settings/tournament_engine-more_points.md}}
+
+## More points per match
+
+Compares entrants who played different numbers of matches, e.g. in groups of different sizes.
+
+{{#include ../generated/settings/tournament_engine-more_points_per_match.md}}
+
+## More wins
+
+A tie break that ranks winning above drawing: of equal points, more wins rank higher.
+
+{{#include ../generated/settings/tournament_engine-more_wins.md}}
+
+## More draws
+
+A tie break that ranks drawing above both winning and losing.
+
+{{#include ../generated/settings/tournament_engine-more_draws.md}}
+
+## Fewer losses
+
+A tie break that ranks drawing above losing.
+
+{{#include ../generated/settings/tournament_engine-fewer_losses.md}}
+
+## Fewer matches played
+
+The same result out of fewer matches ranks higher.
+
+{{#include ../generated/settings/tournament_engine-fewer_matches_played.md}}
+
+## Higher points difference
+
+The points or goals scored minus those conceded. Needs a match format with a score.
+
+{{#include ../generated/settings/tournament_engine-higher_points_difference.md}}
+
+## More points scored
+
+A tie break that ranks attacking above defending. Needs a match format with a score.
+
+{{#include ../generated/settings/tournament_engine-more_points_scored.md}}
+
+## Higher games difference
+
+The games won minus those lost. Needs a match format with games.
+
+{{#include ../generated/settings/tournament_engine-higher_games_difference.md}}
+
+## More games won
+
+A tie break counting the games won, not those lost. Needs a match format with games.
+
+{{#include ../generated/settings/tournament_engine-more_games_won.md}}
+
+## More Buchholz
+
+A tie break favouring those who met stronger opponents: the points of all opponents.
+
+{{#include ../generated/settings/tournament_engine-more_buchholz.md}}
+
+## More Buchholz of Buchholz
+
+A tie break for when the Buchholz is level too, by the opponents’ opponents.
+
+{{#include ../generated/settings/tournament_engine-more_buchholz_of_buchholz.md}}
+
+## More Sonneborn-Berger
+
+A tie break favouring those who beat or drew stronger opponents.
+
+{{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
+
+## Later first loss
+
+By the round of the first loss; never having lost is best. For a single elimination.
+
+{{#include ../generated/settings/tournament_engine-later_first_loss.md}}
+
+## Later elimination
+
+By the round of elimination; still being in is best. For a double elimination.
+
+{{#include ../generated/settings/tournament_engine-later_elimination.md}}

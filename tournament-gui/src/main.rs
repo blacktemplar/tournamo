@@ -377,8 +377,8 @@ fn Header() -> Element {
     }
 }
 
-/// The bottom of every screen: the choice of the language and of the colours, the help and the
-/// source code.
+/// The bottom of every screen: the choice of the language and of the colours, the help, the
+/// manual and the source code.
 #[component]
 fn Footer() -> Element {
     let page = use_context::<Page>();
@@ -389,6 +389,14 @@ fn Footer() -> Element {
             a { href: "#{HELP}",
                 icons::Help {}
                 {tr.get("help")}
+            }
+            // in a tab of its own, as the help's links to it, see `help::manual`
+            a {
+                href: help::manual(language, "index.html"),
+                target: "_blank",
+                rel: "noopener",
+                icons::Book {}
+                {tr.get("manual")}
             }
             a { href: REPOSITORY,
                 icons::GitHub {}

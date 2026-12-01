@@ -91,6 +91,16 @@ repos:
         verbose: true
         stages: [manual]
 
+      # the manual (mdBook), built as the GitHub Pages deploy builds it, so that a page missing
+      # from its summary or an include not found fails: `prek run --all-files --stage manual book`
+      - id: book
+        name: book
+        entry: manual/build.sh target/manual
+        language: system
+        files: ^manual/
+        pass_filenames: false
+        stages: [manual]
+
       - id: cargo-doc
         name: cargo doc
         entry: env RUSTDOCFLAGS=-Dwarnings cargo doc --workspace --no-deps

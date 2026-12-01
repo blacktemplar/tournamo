@@ -1,0 +1,15 @@
+[book]
+title = "Tournamo-Handbuch"
+language = "de"
+src = "src"
+
+[build]
+# a page missing from the source is an error, not an empty page
+create-missing = false
+
+[output.html]
+site-url = "/tournamo/manual/de/"
+git-repository-url = "https://github.com/blacktemplar/tournamo"
+edit-url-template = "https://github.com/blacktemplar/tournamo/edit/main/manual/de/{path}"
+additional-js = ["languages.js"]
+additional-css = ["languages.css"]

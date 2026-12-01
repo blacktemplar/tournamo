@@ -53,6 +53,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Added
 
+- **A manual.** The operators' manual, in English and German, online next to
+  the app (linked from the footer and the help): how to run a competition, a
+  page for each task (results, mistakes, absences, withdrawals, late entrants,
+  your data), and every format, template, match format, draw, seeding,
+  criterion and metric with what it does and its settings. The help is now its
+  short version, still offline: each section links to the manual's pages on it,
+  and each format, template, criterion and metric to its entry there.
+
 - **Correcting a result in place.** Where editing a result is refused because
   later results would no longer fit, e.g. a result of a phase whose next phase
   has started, the dialog offers to correct the match alone: everything after

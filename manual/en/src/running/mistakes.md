@@ -1,0 +1,39 @@
+# Fixing mistakes
+
+## A result entered wrongly
+
+*Edit* by the match opens its result, so that only what was wrong needs
+changing. The results reported after it stay as long as they still fit, e.g. in
+a knockout as long as the same side won.
+
+Where a later result would no longer fit (e.g. a knockout's next match was
+played by the other side, or the next phase has started), Tournamo refuses and
+names the matches in the way. Then:
+
+- **Correct anyway** changes this match alone: everything after it stays as it
+  is, even where it would have come out otherwise, and the standings count the
+  corrected result. A knockout takes this only with the same winner, e.g. to
+  correct a score.
+- Or take back the results in the way first, then correct this one.
+
+**Reopen** takes the result back, to be entered anew; the match is open again.
+
+## Undo and redo
+
+*Undo* takes back the last action, *Redo* does it again: a result, a phase
+added, the start, an absence, everything that changes the competition. A result
+undone stays entered in its match, so it can be reported again with a click.
+
+Undo goes back only as far as the page was open: reloading the page or leaving
+the competition forgets what could be undone, though not what was done.
+Reopening a match works at any time, and so does undoing the start of a phase
+once its matches are reopened.
+
+## Refusals
+
+Tournamo never leaves a competition inconsistent. Where a change would
+contradict results already reported (undoing an absence whose forfeits were
+followed by later matches, editing a phase so that played matches no longer
+exist, changing a result that later matches depend on), it is refused, and the
+refusal names every match in the way. Take those back first, or choose a change
+that fits them.

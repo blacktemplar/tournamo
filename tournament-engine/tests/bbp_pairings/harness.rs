@@ -74,6 +74,26 @@ impl BbpPairings {
         Ok(parse_pairing(&text))
     }
 
+    /// The checklist bbpPairings writes when it pairs the round after those `file` lists: what it
+    /// knows of each player before that round.
+    ///
+    /// # Errors
+    /// If bbpPairings refuses the file or finds no valid pairing.
+    pub fn checklist(&self, file: &TrfFile) -> Result<String, Failure> {
+        let dir = tempfile::tempdir().expect("a temporary directory");
+        let input = write(dir.path(), file);
+        let checklist = dir.path().join("checklist.txt");
+        let mut command = self.command();
+        command
+            .arg(&input)
+            .arg("-p")
+            .arg(dir.path().join("pairing.txt"))
+            .arg("-l")
+            .arg(&checklist);
+        run(&mut command)?;
+        Ok(fs::read_to_string(&checklist).expect("bbpPairings writes the checklist"))
+    }
+
     /// Where the pairings of `file` differ from those bbpPairings gives, as it lists them: none if
     /// it pairs every round as the file does.
     ///

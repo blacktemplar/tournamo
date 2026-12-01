@@ -2062,6 +2062,39 @@ took no code from it, only the observation below on updates.
   dual variables prove the matching optimal (complementary slackness), natively
   and in wasm.
 
+### The pairing state of the Dutch system
+
+What the Dutch rules need of each player before a round (#120) is worked out
+from the division each time a round is paired, never stored:
+`dutch::PairingState::of(data, round)` reads the finished matches and reached
+byes of the rounds before `round`, in `O(matches + byes)`, small next to the
+matching. Opponents and colours are no metrics: they are lookups of what each
+match keeps, and as metrics they would copy the matches into every ranking on
+every result and into every saved snapshot, saving no work.
+
+- **The score before a round** is the one thing the matches do not tell, since
+  what a result is worth depends on how the points are configured: the metric
+  `PointsByRound` records the points each ranking gained in each round, the
+  change of its `Points` that a match or bye made (from `OldMetrics`), by
+  round, so that it follows any scoring and does not depend on the order
+  results come in. A format reading it requires it, and the form adds it.
+- **Colours and opponents** come from the games played: a forfeit has neither,
+  so its opponents may meet again. The colour preference follows C.04.3 A.6
+  as bbpPairings decides where its rules disagree: a colour difference beyond
+  one first, then two games of a colour last, then a difference of one, then
+  the other colour than last.
+- **Floats**: a game floats the player of the higher score before the round
+  down and the other up; a round not played floats down where it gained
+  points. bbpPairings floats it down where it gained more than a loss would:
+  the same unless a loss scores, which the state cannot know.
+- **The bye**: a player who had the pairing-allocated bye, won by forfeit or
+  had a full-point bye may not get it again, by kind, not by points.
+
+These match the checklist bbpPairings writes with a pairing (`-l`): after
+each tournament of the fixtures with games not played (checklists committed
+next to the fixtures), and, where `BBP_PAIRINGS` names the program, before
+every round of every fixture and of tournaments it generates.
+
 ## Dependencies this implies
 
 - `typetag` (with `inventory`, `erased_serde`) and `serde` for trait objects;

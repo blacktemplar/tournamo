@@ -1,0 +1,94 @@
+
+ID	Pts	------	Pref	C2	C14	C16	  Cur		R1	R2	R3	R4	R5	
+
+ 7	4.5	 WBWBW	 (B)	 Y	  D	   	 (8B)		47	30	14	 2	 4	
+
+ 1	4.0	   WBW	 (B)	 N	   	  D	(12B)		41	24	  	  	 8	
+ 2	4.0	 BWBWB	 (W)	 Y	  U	   	(10W)		42	19	13	 7	11	
+ 4	4.0	 BWBWB	 (W)	 Y	  U	   	(27W)		44	48	25	16	 7	
+ 8	4.0	 BWBWB	 (W)	 Y	   	   	 (7W)		48	44	29	17	 1	
+10	4.0	  BWBW	  b 	 Y	   	   	 (2B)		50	31	15	  	32	
+12	4.0	 BWBWB	 (W)	 Y	  D	   	 (1W)		52	33	17	27	 5	
+27	4.0	  WBBW	  b 	 N	   	   	 (4B)		67	65	  	12	13	
+
+ 6	3.5	  BWBW	  b 	 Y	   	  U	(11W)		46	21	  	55	24	
+ 9	3.5	  WBWB	  w 	 Y	   	   	(21W)		  	64	39	33	19	
+11	3.5	 WBWBW	 (B)	 Y	  D	   	 (6B)		51	45	28	18	 2	
+18	3.5	 BWBWB	 (W)	 Y	   	   	(19W)		58	60	49	11	54	
+19	3.5	 WBWBW	 (B)	 Y	   	   	(18B)		59	 2	40	47	 9	
+21	3.5	 WBWBW	 (B)	 Y	   	   	 (9B)		61	 6	32	43	38	
+
+ 3	3.0	 WBWBW	 (B)	 Y	   	  U	(29B)		43	26	24	32	23	
+13	3.0	  WBWB	  w 	 N	   	  D	(31W)		53	34	 2	  	27	
+14	3.0	 BWBWB	 (W)	 Y	   	   	(33W)		54	39	 7	35	25	
+15	3.0	 WBWBW	 (B)	 Y	   	   	(32B)		55	36	10	38	29	
+16	3.0	 BWBBW	 (W)	 Y	   	   	(50W)		56	49	37	 4	34	
+17	3.0	 WBWBW	 (B)	 Y	   	   	(34B)		57	38	12	 8	35	
+20	3.0	 BWBWB	 (W)	 Y	   	   	(37W)		60	58	42	50	59	
+23	3.0	  WBWB	  w 	 Y	   	   	(61W)		63	51	  	42	 3	
+25	3.0	 WBWBW	 (B)	 Y	   	   	(35B)		65	63	 4	49	14	
+29	3.0	 WBWBB	  W 	 Y	   	   	 (3W)		69	67	 8	53	15	
+31	3.0	  WBWB	  w 	 N	  D	   	(13B)		71	10	55	63	  	
+32	3.0	 BWBWB	 (W)	 Y	   	  D	(15W)		72	62	21	 3	10	
+33	3.0	 WBWBW	 (B)	 Y	   	   	(14B)		73	12	69	 9	55	
+34	3.0	 BWBWB	 (W)	 Y	   	   	(17W)		74	13	56	 5	16	
+35	3.0	 WBWBB	  W 	 Y	   	   	(25W)		75	69	71	14	17	
+36	3.0	 BWBWB	 (W)	 Y	   	   	(22W)		76	15	58	68	70	
+37	3.0	 WBWBW	 (B)	 Y	   	   	(20B)		77	75	16	61	68	
+50	3.0	  WBWB	  w 	 N	  D	   	(16B)		10	61	67	20	  	
+61	3.0	  BWBW	  b 	 N	  D	   	(23B)		21	50	80	37	  	
+
+ 5	2.5	 WBWBW	 (B)	 Y	  U	   	(47B)		45	40	26	34	12	
+22	2.5	  BWBW	  b 	 Y	   	   	(36B)		62	68	  	57	47	
+24	2.5	 BWBWB	 (W)	 Y	   	   	(42W)		64	 1	 3	54	 6	
+26	2.5	  BWBW	  b 	 Y	   	   	(45B)		66	 3	 5	  	48	
+30	2.5	 BWBWB	 (W)	 Y	   	  U	(48W)		70	 7	54	60	58	
+38	2.5	 BWBWB	 (W)	 Y	   	   	(54W)		78	17	59	15	21	
+39	2.5	 WBWBW	 (B)	 Y	   	   	(49B)		79	14	 9	65	67	
+40	2.5	 BWBWB	 (W)	 Y	   	   	(58W)		80	 5	19	56	60	
+42	2.5	 WBWBW	 (B)	 Y	   	   	(24B)		 2	77	20	23	69	
+45	2.5	 BWBWB	 (W)	 Y	   	   	(26W)		 5	11	66	64	72	
+47	2.5	   BWB	 (W)	 N	   	   	 (5W)		 7	  	  	19	22	
+48	2.5	  WBWB	  w 	 N	   	  D	(30B)		 8	 4	65	  	26	
+49	2.5	  BWWB	  w 	 N	   	   	(39W)		  	16	18	25	64	
+54	2.5	 WBWBW	 (B)	 Y	   	   	(38B)		14	73	30	24	18	
+58	2.5	 WBWBW	 (B)	 Y	   	   	(40B)		18	20	36	28	30	
+65	2.5	 BWBWB	 (W)	 Y	   	   	(28W)		25	27	48	39	44	
+
+28	2.0	  BWBW	  b 	 Y	   	   	(65B)		68	72	11	58	  	
+41	2.0	 BWBWB	 (W)	 Y	   	   	(56W)		 1	66	68	59	71	
+43	2.0	 BWBWB	 (W)	 Y	   	   	(78W)		 3	70	62	21	56	
+46	2.0	    WB	  w 	 N	   	  D	(63B)		 6	  	75	  	  	
+51	2.0	  BWBW	  b 	 Y	   	   	(68B)		11	23	70	76	  	
+53	2.0	 BWBWB	 (W)	 Y	   	   	(59W)		13	76	72	29	78	
+55	2.0	 BWBWB	 (W)	 Y	   	  D	(70W)		15	78	31	 6	33	
+56	2.0	 WBWBW	 (B)	 Y	   	   	(41B)		16	79	34	40	43	
+59	2.0	  BWBW	  b 	 N	   	   	(53B)		19	  	38	41	20	
+63	2.0	 BWBWB	 (W)	 Y	   	   	(46W)		23	25	44	31	76	
+68	2.0	 WBWBB	  W 	 Y	   	   	(51W)		28	22	41	36	37	
+70	2.0	 WBWBW	 (B)	 Y	   	  D	(55B)		30	43	51	52	36	
+73	2.0	 BWBWB	 (W)	 Y	   	   	(44W)		33	54	78	80	62	
+78	2.0	 WBWBW	 (B)	 Y	   	  D	(43B)		38	55	73	79	53	
+
+44	1.5	 WBWBW	 (B)	 Y	   	   	(73B)		 4	 8	63	69	65	
+52	1.5	  WBWW	  B 	 N	  D	  U	(67B)		12	71	74	70	  	
+57	1.5	 BWBWW	  B 	 Y	   	   	(69B)		17	80	76	22	74	
+60	1.5	 WBWBW	 (B)	 Y	   	  D	(74B)		20	18	77	30	40	
+64	1.5	 WBWBW	 (B)	 Y	   	   	(80B)		24	 9	79	45	49	
+66	1.5	  WBWB	  w 	 Y	   	   	(72W)		26	41	45	  	80	
+67	1.5	 BWBWB	 (W)	 Y	   	   	(52W)		27	29	50	75	39	
+69	1.5	 BWBWB	 (W)	 Y	   	   	(57W)		29	35	33	44	42	
+72	1.5	 WBWBW	 (B)	 Y	   	   	(66B)		32	28	53	77	45	
+74	1.5	  WBWB	  w 	 Y	   	   	(60W)		34	  	52	62	57	
+80	1.5	 WBWBW	 (B)	 Y	   	   	(64W)		40	57	61	73	66	
+
+62	1.0	 WBWBW	 (B)	 Y	   	   	(76B)		22	32	43	74	73	
+71	1.0	  BWBW	  b 	 Y	   	   	(79W)		31	52	35	  	41	
+76	1.0	 WBWBW	 (B)	 Y	   	   	(62W)		36	53	57	51	63	
+79	1.0	 BWBWW	  B 	 Y	  U	  U	(71B)		39	56	64	78	77	
+
+75	0.5	  BWWB	  w 	 Y	   	   	(77B)		35	37	46	67	  	
+77	0.5	 BWBWB	 (W)	 Y	  D	   	(75W)		37	42	60	72	79	
+
+
+BBP Pairings (https://github.com/BieremaBoyzProgramming/bbpPairings) - v6.0.0 (Built Feb  1 2026 17:54:55)

@@ -16,19 +16,31 @@ fn round(round: u32) -> NonZeroU32 {
     NonZeroU32::new(round).unwrap()
 }
 
-/// A division of `players` scored as chess, a bye worth a win, with `matches` and `byes`
-/// scheduled.
+/// The points of chess, a bye worth a win.
+const CHESS: PointsCalculator =
+    PointsCalculator::new(Score::ONE, Score::new(0.5)).with_points_for_bye(Score::ONE);
+
+/// A division of `players` scored as chess, with `matches` and `byes` scheduled.
 fn division(players: u32, matches: Vec<MatchSpec>, byes: Vec<KindedByeSpec>) -> Division {
+    scored(CHESS, players, matches, byes)
+}
+
+/// A division as [`division`] makes it, scored by `points`.
+fn scored(
+    points: PointsCalculator,
+    players: u32,
+    matches: Vec<MatchSpec>,
+    byes: Vec<KindedByeSpec>,
+) -> Division {
     let matches = matches
         .into_iter()
         .map(|r#match| (r#match, TypeMap::new()))
         .collect();
-    let chess = PointsCalculator::new(Score::ONE, Score::new(0.5)).with_points_for_bye(Score::ONE);
     phase_with_annotated_matches(
         DivisionBuilder::new()
             .add_players(players)
             .add_metric(WinsDrawsLossesCalculator)
-            .add_metric(chess)
+            .add_metric(points)
             .add_metric(PointsByRoundCalculator),
         matches,
         byes,
@@ -53,7 +65,7 @@ fn forfeit(result: MatchResult) -> Decision {
 
 /// The state of the ranking `index` before `of`.
 fn state(division: &Division, index: usize, of: u32) -> PlayerState {
-    PairingState::of(division.data(), round(of))
+    PairingState::of(&division.view(), round(of))
         .player(ranking(division, index))
         .unwrap()
         .clone()
@@ -221,6 +233,27 @@ fn a_round_not_played_floats_down_where_it_gained_points() {
         .collect();
     let down = Some(Float::Down);
     assert_eq!(floats, [down, None, None, None, down, down, None, None]);
+}
+
+/// As a loss scores, so a round not played that gains no more is no float.
+#[test]
+fn a_round_not_played_floats_down_where_it_gained_more_than_a_loss() {
+    let three_two_one = PointsCalculator::new(Score::new(3.0), Score::new(2.0))
+        .with_points_for_losses(Score::ONE, Score::ONE)
+        .with_points_for_bye(Score::ONE);
+    let mut division = scored(
+        three_two_one,
+        5,
+        vec![(1, vec![0], vec![1]), (1, vec![2], vec![3])],
+        vec![(1, 4, ByeKind::Allocated)],
+    );
+    report(&mut division, 1, 0, 1, forfeit(MatchResult::AWins));
+    report(&mut division, 1, 2, 3, MatchResult::DoubleForfeit);
+
+    let floats: Vec<_> = (0..5)
+        .map(|index| state(&division, index, 2).float_in(round(1)))
+        .collect();
+    assert_eq!(floats, [Some(Float::Down), None, None, None, None]);
 }
 
 #[test]

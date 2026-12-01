@@ -2070,7 +2070,7 @@ took no code from it, only the observation below on updates.
 
 What the Dutch rules need of each player before a round (#120) is worked out
 from the division each time a round is paired, never stored:
-`dutch::PairingState::of(data, round)` reads the finished matches and reached
+`dutch::PairingState::of(view, round)` reads the finished matches and reached
 byes of the rounds before `round`, in `O(matches + byes)`, small next to the
 matching. Opponents and colours are no metrics: they are lookups of what each
 match keeps, and as metrics they would copy the matches into every ranking on
@@ -2088,9 +2088,9 @@ every result and into every saved snapshot, saving no work.
   one first, then two games of a colour last, then a difference of one, then
   the other colour than last.
 - **Floats**: a game floats the player of the higher score before the round
-  down and the other up; a round not played floats down where it gained
-  points. bbpPairings floats it down where it gained more than a loss would:
-  the same unless a loss scores, which the state cannot know.
+  down and the other up; a round not played floats down where it gained more
+  points than a loss of the division's `PointsCalculator` gives, as
+  bbpPairings decides it (none without one).
 - **The bye**: a player who had the pairing-allocated bye, won by forfeit or
   had a full-point bye may not get it again, by kind, not by points.
 

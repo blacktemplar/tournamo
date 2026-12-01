@@ -39,7 +39,7 @@ impl PhaseFormat for Recorder {
             .chain(data.byes().values().map(Bye::round))
             .max()
             .map_or(NonZeroU32::MIN, |round| round.saturating_add(1));
-        self.states.push(PairingState::of(data, round));
+        self.states.push(PairingState::of(phase, round));
         Schedule::default()
     }
 }

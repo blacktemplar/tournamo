@@ -4,8 +4,9 @@
 use std::{cmp::Ordering, num::NonZeroU32};
 
 use crate::{
-    AbsenceKind, ByeKind, DivisionData, Match, RankingId, ResultOfTeam, Score, Team, map::Map,
-    plugins::metrics_calculator::PointsByRound,
+    AbsenceKind, ByeKind, DivisionView, Match, RankingId, ResultOfTeam, Score, Team,
+    map::Map,
+    plugins::metrics_calculator::{PointsByRound, PointsCalculator},
 };
 
 /// The colour a player plays a game with: side A of a match plays white.
@@ -92,7 +93,8 @@ impl ColourPreference {
 /// Which way a player floated in a round (C.04.3, A.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Float {
-    /// Played an opponent of a lower score before the round, or did not play but gained points.
+    /// Played an opponent of a lower score before the round, or did not play but gained more
+    /// points than a loss gives.
     Down,
     /// Played an opponent of a higher score before the round.
     Up,
@@ -156,8 +158,8 @@ impl PlayerState {
     }
 
     /// Which way the player floated in `round`, an earlier one: down or up in a game against an
-    /// opponent of another score before it, down in a round not played that gained points, else
-    /// `None`, as for a round not reached yet.
+    /// opponent of another score before it, down in a round not played that gained more points
+    /// than a loss gives, else `None`, as for a round not reached yet.
     pub fn float_in(&self, round: NonZeroU32) -> Option<Float> {
         self.floats.get(round.get() as usize - 1).copied().flatten()
     }
@@ -181,12 +183,17 @@ pub struct PairingState {
 }
 
 impl PairingState {
-    /// The state of every ranking of `data` before `round`, from the finished matches and reached
-    /// byes of the rounds before it.
+    /// The state of every ranking of the division `view` before `round`, from the finished matches
+    /// and reached byes of the rounds before it. A loss gives the points of a loss of the
+    /// division's [`PointsCalculator`], none without one.
     ///
     /// # Panics
     /// If the division does not calculate the [`PointsByRound`].
-    pub fn of(data: &DivisionData, round: NonZeroU32) -> Self {
+    pub fn of(view: &DivisionView<'_>, round: NonZeroU32) -> Self {
+        let data = view.data();
+        let loss = view
+            .calculator::<PointsCalculator>()
+            .map_or(Score::ZERO, PointsCalculator::points_for_loss);
         let points = |ranking: &RankingId| -> &PointsByRound {
             data.rankings()[ranking]
                 .metric()
@@ -242,8 +249,6 @@ impl PairingState {
             }
         }
 
-        // as bbpPairings floats a round not played: down where it gained more than a loss, here
-        // more than nothing, the same unless a loss scores
         let floats: Vec<Vec<Option<Float>>> = players
             .iter()
             .map(|(ranking, player)| {
@@ -261,7 +266,7 @@ impl PairingState {
                             }
                             None => points(ranking)
                                 .of(of)
-                                .is_some_and(|gained| gained > Score::ZERO)
+                                .is_some_and(|gained| gained > loss)
                                 .then_some(Float::Down),
                         }
                     })

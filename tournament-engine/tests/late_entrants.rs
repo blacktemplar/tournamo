@@ -298,9 +298,8 @@ fn a_late_entrant_needs_a_phase_taking_them() {
         8,
         PhasePluginsBuilder::new().format(SingleElimination::new()),
     );
-    let random_rounds = started(4, PhasePluginsBuilder::new().format(RandomRounds::new(2)));
 
-    for machine in [drawn, knockout, random_rounds] {
+    for machine in [drawn, knockout] {
         assert_eq!(refusal(&machine, join(1, AbsenceKind::Absent)), "NotTaken");
     }
 }
@@ -539,4 +538,57 @@ fn a_late_entrant_catches_up_in_rounds_under_way() {
     assert!(!catch_ups.is_empty());
     assert!(catch_ups.iter().all(|m| m.rankings().any(|r| *r == late)));
     assert!(catch_ups.iter().all(|m| m.round() <= round(3)));
+}
+
+#[test]
+fn a_late_entrant_misses_the_rounds_of_random_rounds_under_way() {
+    let mut machine = started(6, round_robin().format(RandomRounds::new(3)));
+    play(&mut machine, 6);
+
+    machine
+        .apply_new(join(1, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+
+    let data = division(&machine).data();
+    let late = ranking_of(&machine, late());
+    let missed = data.missed();
+    assert_eq!(missed.len(), 1);
+    assert_eq!(
+        (missed[0].from(), missed[0].until()),
+        (round(1), Some(round(2)))
+    );
+    for under_way in [1, 2] {
+        assert!(matches_of(&machine, late, under_way).is_empty());
+        let bye = data
+            .byes()
+            .values()
+            .find(|bye| bye.ranking() == late && bye.round() == round(under_way));
+        assert_eq!(
+            bye.map(|bye| bye.kind()),
+            Some(ByeKind::Absence(AbsenceKind::Absent))
+        );
+    }
+    assert_eq!(matches_of(&machine, late, 3).len(), 1);
+    assert_eq!(
+        data.matches().values().map(|m| m.round().get()).max(),
+        Some(3)
+    );
+}
+
+#[test]
+fn a_late_entrant_plays_the_byes_of_random_rounds() {
+    let mut machine = started(7, round_robin().format(RandomRounds::new(3)));
+    play(&mut machine, 6);
+
+    machine
+        .apply_new(join(1, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+
+    let data = division(&machine).data();
+    let late = ranking_of(&machine, late());
+    assert!(data.missed().is_empty());
+    assert!(data.byes().is_empty(), "eight rankings have no byes");
+    for round in 1..=3 {
+        assert_eq!(matches_of(&machine, late, round).len(), 1);
+    }
 }

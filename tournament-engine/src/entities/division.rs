@@ -78,10 +78,9 @@ impl DivisionData {
         &self.withdrawals
     }
 
-    /// The rounds the rankings of this division that joined it late missed, each an absence from
-    /// the first round to the last paired when it joined, of the kind it joined with, see
-    /// [`AddLateEntrant`](crate::AddLateEntrant); in the order they joined, at most one per
-    /// ranking.
+    /// The rounds the rankings of this division that joined it late missed: rounds paired when it
+    /// joined in which its format gave it nothing, each run of them an absence of the kind it
+    /// joined with, see [`AddLateEntrant`](crate::AddLateEntrant); in the order they joined.
     pub fn missed(&self) -> &[Absence] {
         &self.missed
     }
@@ -133,6 +132,13 @@ impl DivisionData {
     /// of [`Self::rng`]. Every call with the same round starts the same stream again.
     pub fn rng_of_round(&self, round: NonZeroU32) -> StdRng {
         self.seed.rng(Entropy::PhaseFormatRound(round))
+    }
+
+    /// The random stream of the [`PhaseFormat`] of this division for fitting in `ranking`, which
+    /// joined late (see [`PhaseFormat::take_late_entrant`]): independent of the other streams.
+    /// Every call with the same ranking starts the same stream again.
+    pub fn rng_of_late(&self, ranking: RankingId) -> StdRng {
+        self.seed.rng(Entropy::LateEntrant(ranking))
     }
 
     /// A coin flip between the two sides of the pairing of `sides` in `round`, e.g. after both
@@ -613,15 +619,22 @@ impl Division {
         let paired = self.data.paired_rounds().max();
         let replan = self.plugins.take_late_entrant(&self.data, id);
         let added = self.replan(replan, calculators.clone(), highest);
-        if let Some(last) = paired {
-            let rounds = 1..=last.get();
-            let has_slot = |round| self.data.has_slot(id, NonZeroU32::new(round).unwrap());
-            if !rounds.clone().any(has_slot) {
-                let absence = Absence::new(id, NonZeroU32::MIN, Some(last), missed);
-                self.absent(absence, Marked::Missed, calculators, highest);
-            } else {
-                debug_assert!(rounds.into_iter().all(has_slot), "a ranking in every round");
+        // the rounds paired before without a match or bye of the ranking are missed, each run of
+        // them one absence
+        let without_slot = (1..=paired.map_or(0, NonZeroU32::get))
+            .map(|round| NonZeroU32::new(round).unwrap())
+            .filter(|round| !self.data.has_slot(id, *round))
+            .collect_vec();
+        let mut runs: Vec<(NonZeroU32, NonZeroU32)> = Vec::new();
+        for round in without_slot {
+            match runs.last_mut() {
+                Some((_, last)) if last.get() + 1 == round.get() => *last = round,
+                _ => runs.push((round, round)),
             }
+        }
+        for (first, last) in runs {
+            let absence = Absence::new(id, first, Some(last), missed);
+            self.absent(absence, Marked::Missed, calculators.clone(), highest);
         }
         self.forfeit_absent(added, highest);
     }

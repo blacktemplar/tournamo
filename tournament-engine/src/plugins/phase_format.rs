@@ -163,9 +163,10 @@ pub trait PhaseFormat: Plugin + DynClone {
     /// The rules of [`Self::create_new_matches`] hold for what it adds, but for catch-ups
     /// ([`NewMatch::as_catch_up`]): a ranking may have a catch-up in a round next to its match
     /// there, at most one of each. It drops only open matches and byes of the division; a match
-    /// it moves to another round is dropped and added there anew. Where it gives `ranking` a match
-    /// or a bye in none of the rounds paired so far, `ranking` misses them (see
-    /// [`DivisionData::missed`]); otherwise it has to give it one in each.
+    /// it moves to another round is dropped and added there anew. Where it gives `ranking` no
+    /// match or bye in a round paired so far, `ranking` misses it (see [`DivisionData::missed`]).
+    /// It never gives `ranking` one in a round under way but where the opponent has a bye or in a
+    /// catch-up, so that nobody else plays more than the rounds hold.
     fn take_late_entrant(&mut self, phase: &DivisionView<'_>, ranking: RankingId) -> Replan {
         let _ = (phase, ranking);
         Replan::default()

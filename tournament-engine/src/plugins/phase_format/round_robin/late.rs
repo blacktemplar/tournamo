@@ -42,7 +42,7 @@ use crate::{
 };
 
 /// How many steps one search for splits takes before it gives up.
-const SEARCH_STEPS: usize = 20_000;
+pub(super) const SEARCH_STEPS: usize = 20_000;
 
 /// The changes fitting the ranking `late`, which has just joined the division of `data`, into its
 /// rounds, as the module explains.
@@ -55,16 +55,16 @@ pub(super) fn take(data: &DivisionData, late: RankingId) -> Replan {
 /// A match of a plan: its sides by index of their rankings, whether it is a catch-up, and the
 /// match it is, if it is scheduled already, with whether that is open.
 #[derive(Debug, Clone, Copy)]
-struct Planned {
-    a: usize,
-    b: usize,
-    catch_up: bool,
-    scheduled: Option<(MatchId, bool)>,
+pub(super) struct Planned {
+    pub(super) a: usize,
+    pub(super) b: usize,
+    pub(super) catch_up: bool,
+    pub(super) scheduled: Option<(MatchId, bool)>,
 }
 
 impl Planned {
     /// A match to schedule of `a` against `b`.
-    fn new(a: usize, b: usize, catch_up: bool) -> Self {
+    pub(super) fn new(a: usize, b: usize, catch_up: bool) -> Self {
         Self {
             a,
             b,
@@ -85,24 +85,24 @@ impl Planned {
 }
 
 /// The rounds of a plan, each its matches.
-type Rounds = Vec<Vec<Planned>>;
+pub(super) type Rounds = Vec<Vec<Planned>>;
 
 /// The division as the plan sees it: the rankings by index, the newcomer last, and the rounds.
-struct Board {
+pub(super) struct Board {
     rankings: Vec<RankingId>,
     /// How many rankings there were before the newcomer, which is the newcomer's index.
-    n: usize,
-    rounds: Rounds,
+    pub(super) n: usize,
+    pub(super) rounds: Rounds,
     /// For each round and ranking, how many matches it has there.
-    busy: Vec<Vec<u8>>,
+    pub(super) busy: Vec<Vec<u8>>,
     /// For each round and ranking, whether it has a catch-up there.
     caught: Vec<Vec<bool>>,
     /// For each round and ranking, whether it has the bye of an absence there, which is not
     /// filled.
-    blocked: Vec<Vec<bool>>,
+    pub(super) blocked: Vec<Vec<bool>>,
     /// How many rounds are under way: up to the last one with a result, or the first one with an
     /// open match if that is later.
-    fixed: usize,
+    pub(super) fixed: usize,
 }
 
 /// What the newcomer does in a planned round left after the byes are filled.
@@ -115,13 +115,25 @@ enum Choice {
 }
 
 /// The plan of a newcomer in the rounds of the division and the new ones.
-struct Plan {
+pub(super) struct Plan {
     /// The rounds, those added after the ones there were.
-    rounds: Rounds,
+    pub(super) rounds: Rounds,
+    /// The rounds in which the newcomer has nothing, not even a bye: it misses them.
+    pub(super) missed: Vec<usize>,
+}
+
+impl Plan {
+    /// The plan of `rounds`, the newcomer in every one of them.
+    fn of(rounds: Rounds) -> Self {
+        Self {
+            rounds,
+            missed: Vec::new(),
+        }
+    }
 }
 
 impl Board {
-    fn new(data: &DivisionData, late: RankingId) -> Self {
+    pub(super) fn new(data: &DivisionData, late: RankingId) -> Self {
         let rankings: Vec<RankingId> = data
             .rankings()
             .keys()
@@ -198,7 +210,7 @@ impl Board {
 
     /// The rankings, but the newcomer, with a bye in `round` that may be filled: without a match
     /// there or an absence.
-    fn bye_holders(&self, round: usize) -> Vec<usize> {
+    pub(super) fn bye_holders(&self, round: usize) -> Vec<usize> {
         (0..self.n)
             .filter(|ranking| self.busy[round][*ranking] == 0 && !self.blocked[round][*ranking])
             .collect()
@@ -264,7 +276,7 @@ impl Board {
             let catch_up = self.busy[round][ranking] > 0;
             planned[round].push(Planned::new(ranking, self.n, catch_up));
         }
-        Some(Plan { rounds: planned })
+        Some(Plan::of(planned))
     }
 
     /// The plan with `new` rounds added, the newcomer sitting out planned rounds if `sit_out`.
@@ -359,7 +371,7 @@ impl Board {
             let catch_up = self.busy[round][ranking] > 0;
             planned[round].push(Planned::new(ranking, self.n, catch_up));
         }
-        Some(Plan { rounds: planned })
+        Some(Plan::of(planned))
     }
 
     /// The catch-ups of everyone not marked in `opponents`, each in one of `rounds` (under way,
@@ -396,13 +408,14 @@ impl Board {
         for ranking in (0..self.n).filter(|ranking| !used[*ranking]) {
             planned.push(vec![Planned::new(ranking, self.n, false)]);
         }
-        Plan { rounds: planned }
+        Plan::of(planned)
     }
 
     /// What changes from the division of `data` to `plan`: the open matches no longer planned
     /// dropped, the new ones added, and the allocated byes changed so that every ranking without
-    /// a match in a round has one there; rounds without a match left out.
-    fn replan(&self, data: &DivisionData, plan: &Plan) -> Replan {
+    /// a match in a round has one there, but the newcomer in the rounds it misses; rounds without
+    /// a match left out.
+    pub(super) fn replan(&self, data: &DivisionData, plan: &Plan) -> Replan {
         let rounds: Vec<&Vec<Planned>> = plan
             .rounds
             .iter()
@@ -437,8 +450,12 @@ impl Board {
                     r#match
                 });
             }
+            let missed = plan.missed.contains(&(round.get() as usize - 1));
             for (index, ranking) in self.rankings.iter().enumerate() {
                 let plays = planned.iter().any(|planned| planned.has(index));
+                if !plays && missed && index == self.n {
+                    continue;
+                }
                 let bye = data
                     .byes()
                     .values()
@@ -710,7 +727,7 @@ impl Splits<'_> {
 /// A matching of `left` (in this order, each tried first) to rankings below `right` among
 /// `candidates` of each, as large as can be, by augmenting paths: pairs of a vertex of `left` and
 /// its ranking, by vertex.
-fn matching(
+pub(super) fn matching(
     left: &[usize],
     candidates: impl Fn(usize) -> Vec<usize>,
     right: usize,

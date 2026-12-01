@@ -5,7 +5,7 @@ use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    entities::{DivisionData, DivisionView, Match, details::Part},
+    entities::{DivisionData, DivisionView, Match, RankingId, details::Part},
     plugins::{
         metrics_calculator::{
             buchholz::{
@@ -15,7 +15,9 @@ use crate::{
             points::{MorePoints, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
-        phase_format::{PhaseFormat, PhaseSuggestions, Schedule, round_robin::circle::Circle},
+        phase_format::{
+            PhaseFormat, PhaseSuggestions, Replan, Schedule, round_robin::circle::Circle,
+        },
     },
 };
 
@@ -23,6 +25,7 @@ use crate::{
 ///
 /// If there are more rounds than a full round robin has, a full round robin is scheduled instead.
 /// With an odd number of rankings, one ranking has a bye in every round, and no ranking has two.
+/// A ranking joining late is fitted into the rounds, see [`PhaseFormat::take_late_entrant`].
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::random_rounds",
@@ -108,7 +111,24 @@ impl PhaseFormat for RandomRounds {
     fn accepts_double_forfeits(&self) -> bool {
         true
     }
+
+    fn accepts_late_entrants(&self) -> bool {
+        true
+    }
+
+    /// Fitted into the rounds there are, however many those are: playing the ranking with the
+    /// bye of a round, else, in a round not under way (see [`RoundRobin`]), a ranking whose match
+    /// there is split by lot, its opponent getting a bye, so that nobody meets anyone twice and
+    /// nobody has two byes. It has a bye in a planned round where nothing fits, and misses a round
+    /// under way where it plays nobody.
+    ///
+    /// [`RoundRobin`]: super::RoundRobin
+    fn take_late_entrant(&mut self, phase: &DivisionView<'_>, ranking: RankingId) -> Replan {
+        late::take(phase.data(), ranking)
+    }
 }
+
+mod late;
 
 #[cfg(test)]
 mod tests;

@@ -1,5 +1,5 @@
 //! Entrants arriving after the start, in a dialog: added to a running phase whose format takes
-//! them, e.g. one drawing its rounds one at a time or a round robin.
+//! them, e.g. one drawing its rounds one at a time, a round robin or random rounds.
 
 use dioxus::prelude::*;
 use tournament_app::{i18n::Text, view::LateEntry};

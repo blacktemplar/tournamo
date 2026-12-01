@@ -141,6 +141,32 @@ fn a_late_entrant_joins_a_group_by_the_draw() {
 }
 
 #[test]
+fn random_rounds_take_a_late_entrant_absent_from_the_rounds_under_way() {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Eve", "Frank"])
+        .configured_format::<RandomRounds>(|format| format.with("rounds", 3))
+        .started();
+    let phase = session.first();
+    assert_eq!(
+        session.late_entry(phase).map(|entry| entry.kinds),
+        Some(vec![AbsenceKind::Absent]),
+        "random rounds give no bye asked for"
+    );
+
+    session
+        .add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent)
+        .unwrap();
+
+    assert_eq!(session.rounds(session.all()).len(), 3, "the rounds stay");
+    let zoe = id_of(&session, "Zoe");
+    let played: Vec<_> = matches(&session)
+        .into_iter()
+        .filter(|row| row.a.iter().chain(&row.b).any(|entrant| entrant.id == zoe))
+        .collect();
+    assert_eq!(played.len(), 2, "round 1 is under way");
+}
+
+#[test]
 fn an_entrant_with_a_catch_up_plays_one_match_at_a_time() {
     let mut session = Given::new()
         .entrants(&["Alice", "Bob", "Carol", "Dave", "Eve", "Frank"])

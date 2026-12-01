@@ -643,8 +643,8 @@ Then the format fits them in (`PhaseFormat::take_late_entrant`), returning a
 `Replan`: open matches and byes dropped, matches and byes added. By default
 nothing: a format pairing round by round (the Monster DYP in the Swiss system,
 later the Dutch system) pairs them from the next round on, and where a format
-leaves them out of every round paired so far they are absent as the kind given
-from those (`DivisionData::missed`, kept apart from the absences the operator
+leaves them out of rounds paired so far they are absent as the kind given from
+each run of them (`DivisionData::missed`, kept apart from the absences the operator
 takes back or changes), with a bye of that kind in each; until the operator
 pairs the next round (#140), that is the round after the one being played only
 while one of its results is still open. A bye dropped that had counted
@@ -679,9 +679,25 @@ Simulated on groups of 3 to 30 taking up to six late entrants, one or two
 never needed an extra round; with three to six in the first rounds, one or two
 joins in a hundred did, nearly all of the fourth or later.
 
+Random rounds keep their number of rounds, also where they are a full round
+robin of a small group (they would grow past the rounds asked for). Nobody
+needs to meet everyone, so the late entrant needs only a match or bye per round
+and no opponent twice, and nobody else may get a match more than the others (a
+catch-up would be one, which counts in a ranking by points) or a second bye.
+The byes are filled first, the rounds under way first, by a matching of rounds
+to the rankings with a bye there (joining an odd number, every round); in each
+planned round left an open match X–Y is split by lot (`DivisionData::rng_of_late`):
+the late entrant plays X, Y has a bye, Y one without another bye, all different,
+found by a search counting its steps; a planned round where nothing fits gives
+the late entrant a bye (none in simulations of groups of 3 to 30); a round
+under way without a match they miss, absent as for a format pairing round by
+round, which here gives no bye (`NoAbsenceByes`).
+
 Rejected: the operator choosing the division and the pairing number (the draw
 dealt the field by a rule, a late entrant should follow it); late entrants in
-a bracket, or in random rounds of a round robin; matches without a round for a
+a bracket; moving played or running matches of random rounds to a later round
+to make room in the rounds under way (a match's id derives from its round, and
+a finished or running match keeps it); matches without a round for a
 round robin (the round orders the matches, names a bye and identifies a match);
 the round robin drawn anew (matches players have seen change); the next free
 pairing number (a strong late entrant would be paired as the weakest); a place

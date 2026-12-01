@@ -1,11 +1,13 @@
 //! The Dutch system of FIDE's Swiss rules (C.04.3).
 
+mod bye;
 mod colour;
 pub mod matching;
 mod state;
 
 use std::num::NonZeroU32;
 
+pub use bye::{ByeCriterion, Incomplete, Pairing, pair};
 pub use colour::{Paired, colour_of};
 use plugin_factory::{Phrase, Plugin, PluginType, compatibility::Declaration};
 use rand::RngExt;

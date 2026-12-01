@@ -2155,6 +2155,36 @@ player of a pair is asked about, every pair of every round of the fixtures
 (and, with the program, of tournaments it generates without absences) has the
 colours bbpPairings gave it, each rule deciding some.
 
+### The bye of the Dutch system
+
+With an odd number of players to pair, one gets the pairing-allocated bye
+(#122): the eligible player (see the pairing state) of the lowest score whom
+the others leave pairable, and of those, the one the criteria below choose,
+the lowest ranked where nothing else decides. In round 1 that is the last
+player.
+
+- **No vertex for the bye**, as bbpPairings does it too (checked in its
+  source, v6.0.0): a matching of the most pairs leaves exactly one of an odd
+  number of players unpaired, who gets the bye. A vertex of its own would only
+  add edges that say the same thing.
+- **A weight per player, carried by the edges** (`dutch::ByeCriterion`): each
+  player weighs the more, the less they should get the bye (0 for the lowest
+  score of those eligible, one more for each higher score, the most when not
+  eligible), and an edge weighs what its two players do. A matching of all but
+  one then weighs what every player weighs minus what the one left out does,
+  so the heaviest leaves out the best candidate the rest allows. Its field in
+  the weight takes one value more than twice the number of scores. bbpPairings
+  finds the score of the bye in a matching first, then marks every player of a
+  higher score; ours is the same criterion in one matching. A matching that
+  leaves out a player not eligible, or more than one, is no pairing.
+- **Where the criteria apply**: the bye's eligibility and score come right
+  after the absolute criteria (completion first, as bbpPairings puts them).
+  Choosing among the candidates of that score (the fewest unplayed games,
+  bbpPairings' C9, then the lowest ranked) is left to the quality criteria (#124).
+  Until they exist, `dutch::pair` puts the pairing numbers below the bye
+  criterion and allows every pair that has not played. It is tested against
+  trying every candidate in turn on random small fields.
+
 The Dutch system stays out of the catalog until it pairs every round.
 
 ## Dependencies this implies

@@ -192,6 +192,28 @@ impl PlayerState {
             eligible_for_bye: true,
         }
     }
+
+    /// A player of `score` before the round, without a game, eligible for the bye.
+    pub(super) fn of_score(score: Score) -> Self {
+        Self::with_colours(score, &[])
+    }
+
+    /// This player, having played `opponent` with white in the round after their last game.
+    pub(super) fn having_played(mut self, opponent: RankingId) -> Self {
+        let round = u32::try_from(self.games.len() + 1).expect("few games");
+        self.games.push(Game {
+            round: NonZeroU32::new(round).expect("from 1"),
+            opponent,
+            colour: Colour::White,
+        });
+        self
+    }
+
+    /// This player, not eligible for the bye: having had it, or a point without playing.
+    pub(super) fn not_eligible_for_bye(mut self) -> Self {
+        self.eligible_for_bye = false;
+        self
+    }
 }
 
 /// What the Dutch rules need to know about every ranking of a division before a round: its score,

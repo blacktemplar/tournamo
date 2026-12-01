@@ -258,6 +258,7 @@ pub use bracket::{Advance, Bracket, BracketPairing, BracketSide, PairingId, Seat
 // what an earlier version of a format, see `plugins::deprecated`, builds its bracket with
 pub(crate) use bracket::{BracketBuilder, Source, phase_round};
 pub use double_elimination::{DoubleElimination, DoubleEliminationRound};
+pub use dutch::Dutch;
 #[cfg(feature = "test-util")]
 pub use given_rounds::{Answer, GivenRounds, Pairings};
 pub use monster_dyp::MonsterDyp;

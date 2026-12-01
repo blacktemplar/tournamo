@@ -35,7 +35,7 @@ pub struct RankingId(Uuid);
 
 impl RankingId {
     /// The id of the ranking of `entrants`.
-    pub(super) fn derive<'a>(entrants: impl IntoIterator<Item = &'a EntrantId>) -> Self {
+    pub(crate) fn derive<'a>(entrants: impl IntoIterator<Item = &'a EntrantId>) -> Self {
         Self(derive_id(
             &NAMESPACE_RANKING,
             entrants.into_iter().map(|e| e.0),

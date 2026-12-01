@@ -10,9 +10,9 @@
 //! set is `#[ignore]`d: `cargo test -p tournament-engine --test bbp_pairings -- --include-ignored`.
 
 mod chess;
+mod colours;
 mod convert;
 mod directions;
-mod first_round;
 #[cfg(not(target_arch = "wasm32"))]
 mod harness;
 mod request;
@@ -20,9 +20,9 @@ mod state;
 
 use std::{collections::HashSet, num::NonZeroU32};
 
+use colours::check_colours;
 use convert::{competition_of, history_of};
 use directions::{compare, play};
-use first_round::FirstRound;
 use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use request::initial_colour;
 use serde::{Deserialize, Serialize};
@@ -30,7 +30,7 @@ use tournament_engine::{
     Bye, CompetitionStateMachine, Decision, DivisionView, EntrantId, Match, MatchResult,
     ResultReason, Score, Sides,
     plugin_factory::{Plugin, PluginType, downcast_ref},
-    plugins::phase_format::{GivenRounds, PhaseFormat, Schedule},
+    plugins::phase_format::{Dutch, GivenRounds, PhaseFormat, Schedule},
     trf::{
         Absence, Colour, Game, History, NOT_RATED, Player, Round, Scoring, TrfFile, Unpaired,
         entrant_id,
@@ -79,9 +79,9 @@ fn history(text: &str) -> History {
     history
 }
 
-/// The first round of the Dutch system, with the initial colour of `history`.
-fn first_round_of(history: &History) -> FirstRound {
-    FirstRound::new(initial_colour(history) != Some(Colour::Black))
+/// The Dutch system, with the initial colour of `history`.
+fn dutch_of(history: &History) -> Dutch {
+    Dutch::new(Some(initial_colour(history) != Some(Colour::Black)))
 }
 
 /// The scorings our competitions are played with: as chess, 3-1-0 with a bye worth a win, and 2
@@ -113,7 +113,7 @@ fn replayed(machine: &CompetitionStateMachine) -> CompetitionStateMachine {
 fn every_fixture_comes_back_from_its_competition() {
     for (name, text) in FIXTURES {
         let history = history(text);
-        let machine = competition_of(&history, Box::new(first_round_of(&history)));
+        let machine = competition_of(&history, Box::new(dutch_of(&history)));
         assert_eq!(history_of(machine.current()), history, "{name}");
         assert_eq!(history_of(replayed(&machine).current()), history, "{name}");
     }
@@ -132,7 +132,7 @@ fn coloured(mut history: History) -> History {
 fn every_tournament_with_games_not_played_comes_back_from_its_competition() {
     for (name, text) in WITH_UNPLAYED {
         let history = history(text);
-        let machine = competition_of(&history, Box::new(first_round_of(&history)));
+        let machine = competition_of(&history, Box::new(dutch_of(&history)));
         assert_eq!(
             history_of(machine.current()),
             coloured(history.clone()),
@@ -173,7 +173,7 @@ fn any_history_comes_back_from_its_competition() {
             total_rounds: None,
             first_colour: None,
         };
-        let machine = competition_of(&history, Box::new(FirstRound::new(true)));
+        let machine = competition_of(&history, Box::new(Dutch::new(Some(true))));
         assert_eq!(
             history_of(machine.current()),
             coloured(history),
@@ -260,9 +260,20 @@ fn the_pairing_state_after_every_tournament_is_that_of_bbp_pairings() {
 fn the_first_round_of_every_fixture_is_paired_as_bbp_pairings_did() {
     for (name, text) in FIXTURES {
         let history = history(text);
-        let comparison = compare(name, &history, Box::new(first_round_of(&history)));
+        let comparison = compare(name, &history, Box::new(dutch_of(&history)));
         assert_eq!(comparison.compared, 1, "{name}");
         assert_eq!(comparison.skipped, history.rounds.len() - 1, "{name}");
+    }
+}
+
+/// The colours of every pair of every round of the fixtures are those the colour allocation gives
+/// them, every rule of it deciding some.
+#[test]
+fn every_pair_of_the_fixtures_has_the_colours_bbp_pairings_gave_it() {
+    for (name, text) in FIXTURES {
+        let history = history(text);
+        let games: usize = history.rounds.iter().map(|round| round.games.len()).sum();
+        assert_eq!(check_colours(name, &history), games, "{name}");
     }
 }
 
@@ -271,7 +282,7 @@ fn the_first_round_of_every_fixture_is_paired_as_bbp_pairings_did() {
 fn a_round_paired_otherwise_is_named_and_saved() {
     let (_, text) = FIXTURES[1];
     let history = history(text);
-    let wrong = FirstRound::new(initial_colour(&history) == Some(Colour::Black));
+    let wrong = Dutch::new(Some(initial_colour(&history) == Some(Colour::Black)));
     let panic = std::panic::catch_unwind(|| compare("wrong-colours", &history, Box::new(wrong)))
         .unwrap_err();
     let message = panic.downcast_ref::<String>().unwrap();
@@ -290,7 +301,7 @@ fn a_round_paired_otherwise_is_named_and_saved() {
 fn our_competitions_replay_from_their_logs_into_the_same_tournament() {
     for (seed, players) in (0..12).zip([2, 5, 8, 13, 20, 33].into_iter().cycle()) {
         let scoring = &scorings()[seed as usize % 3];
-        let machine = play(FirstRound::new(seed % 2 == 0), players, scoring, 0.3, seed);
+        let machine = play(Dutch::new(Some(seed % 2 == 0)), players, scoring, 0.3, seed);
         let history = history_of(machine.current());
         assert_eq!(history.rounds.len(), 1);
         assert!(
@@ -330,7 +341,7 @@ mod with_binary {
     /// number of rounds and the initial colour of `history`, which a competition does not know
     /// yet: every game coloured, the rest as it was.
     fn through_competition(history: &History) -> History {
-        let machine = competition_of(history, Box::new(first_round_of(history)));
+        let machine = competition_of(history, Box::new(dutch_of(history)));
         History {
             total_rounds: history.total_rounds,
             first_colour: history.first_colour,
@@ -573,10 +584,29 @@ mod with_binary {
                     continue;
                 };
                 let name = format!("{name}-seed-{seed}");
-                let comparison = compare(&name, &history, Box::new(first_round_of(&history)));
+                let comparison = compare(&name, &history, Box::new(dutch_of(&history)));
                 assert_eq!(comparison.compared, 1, "{name}");
             }
         }
+    }
+
+    /// The colours of every pair of the tournaments bbpPairings generates, forfeits included, are
+    /// those the colour allocation gives them.
+    #[test]
+    fn every_pair_of_its_tournaments_has_the_colours_it_gave() {
+        let Some(bbp) = BbpPairings::from_env("colours") else {
+            return;
+        };
+        let mut checked = 0;
+        for (name, config) in fast_configs() {
+            let config = config.all_present();
+            for seed in 0..12 {
+                if let Some(history) = generated(&bbp, name, &config, seed) {
+                    checked += check_colours(&format!("{name}-seed-{seed}"), &history);
+                }
+            }
+        }
+        assert!(checked >= 500, "{checked} games");
     }
 
     #[test]
@@ -586,7 +616,7 @@ mod with_binary {
         };
         for (seed, players) in (0..12).zip([2, 3, 8, 13, 20, 33].into_iter().cycle()) {
             let scoring = &scorings()[seed as usize % 3];
-            let machine = play(FirstRound::new(seed % 2 == 0), players, scoring, 0.3, seed);
+            let machine = play(Dutch::new(Some(seed % 2 == 0)), players, scoring, 0.3, seed);
             check(&bbp, &format!("seed {seed}"), &replayed(&machine));
         }
     }
@@ -629,7 +659,7 @@ mod with_binary {
             .all_present();
             let name = format!("full-{index}-seed-{seed}");
             if let Some(history) = generated(&bbp, &name, &config, seed) {
-                let comparison = compare(&name, &history, Box::new(first_round_of(&history)));
+                let comparison = compare(&name, &history, Box::new(dutch_of(&history)));
                 let mut total = total.lock().unwrap();
                 total.compared += comparison.compared;
                 total.skipped += comparison.skipped;
@@ -646,7 +676,7 @@ mod with_binary {
             let scoring = &scorings()[seed as usize % 3];
             let draws = (seed % 5) as f64 / 10.0;
             let machine = play(
-                FirstRound::new(seed % 2 == 0),
+                Dutch::new(Some(seed % 2 == 0)),
                 players,
                 scoring,
                 draws,

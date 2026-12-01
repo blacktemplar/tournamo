@@ -8,7 +8,7 @@ use criteria::{Criteria, Player, Wide};
 
 use super::{
     PlayerState,
-    matching::{Wide as Limbs, max_weight_matching},
+    matching::{Matching, Wide as Limbs},
 };
 use crate::{RankingId, Score};
 
@@ -62,10 +62,11 @@ pub fn pair(players: &[(RankingId, &PlayerState)], round: Round) -> Option<Pairi
     // `2^(bits + 1)`
     let needed = criteria.bits() + 1 + criteria::bits(sorted.len() / 2 + 1) + 3;
     let partners = match needed.div_ceil(64) {
-        0..=1 => Bracketing::<Limbs<1>>::new(&sorted, criteria).pair(),
-        2..=4 => Bracketing::<Limbs<4>>::new(&sorted, criteria).pair(),
-        5..=16 => Bracketing::<Limbs<16>>::new(&sorted, criteria).pair(),
-        17..=64 => Bracketing::<Limbs<64>>::new(&sorted, criteria).pair(),
+        0..=4 => Bracketing::<Limbs<4>>::new(&sorted, criteria).pair(),
+        5..=8 => Bracketing::<Limbs<8>>::new(&sorted, criteria).pair(),
+        9..=16 => Bracketing::<Limbs<16>>::new(&sorted, criteria).pair(),
+        17..=32 => Bracketing::<Limbs<32>>::new(&sorted, criteria).pair(),
+        33..=64 => Bracketing::<Limbs<64>>::new(&sorted, criteria).pair(),
         limbs => {
             assert!(limbs <= 256, "too many scores to pair: {needed} bits");
             Bracketing::<Limbs<256>>::new(&sorted, criteria).pair()
@@ -90,34 +91,35 @@ pub fn pair(players: &[(RankingId, &PlayerState)], round: Round) -> Option<Pairi
     Some(Pairing { pairs, bye })
 }
 
-/// The weights of the edges between all players, which the matching reads; zero where there is
-/// no edge.
+/// The weights of the edges between all players and their matching, repaired where they changed;
+/// zero where there is no edge.
 struct Graph<W> {
     len: usize,
-    weights: Vec<W>,
+    matching: Matching<W>,
 }
 
 impl<W: Wide> Graph<W> {
-    fn new(len: usize) -> Self {
+    /// Players without edges, whose edges weigh at most `max`.
+    fn new(len: usize, max: W) -> Self {
         Self {
             len,
-            weights: vec![W::ZERO; len * len],
+            matching: Matching::new(len, max),
         }
     }
 
+    /// Gives the edge between `u` and `v` the weight `weight`: the next matching is repaired at
+    /// `u`.
     fn set(&mut self, u: usize, v: usize, weight: W) {
-        self.weights[u * self.len + v] = weight;
-        self.weights[v * self.len + u] = weight;
+        self.matching
+            .set_weight(u, v, (weight != W::ZERO).then_some(weight));
     }
 
     /// The partner of each vertex in a maximum-weight matching of the most pairs, the vertex
     /// itself for one left unpaired.
-    fn matching(&self) -> Vec<usize> {
-        let mate = max_weight_matching(self.len, |u, v| {
-            let weight = self.weights[u * self.len + v];
-            (weight != W::ZERO).then_some(weight)
-        });
-        mate.into_iter()
+    fn matching(&mut self) -> Vec<usize> {
+        self.matching
+            .solve()
+            .iter()
             .enumerate()
             .map(|(vertex, partner)| partner.unwrap_or(vertex))
             .collect()
@@ -156,7 +158,7 @@ impl<'a, 'p, W: Wide> Bracketing<'a, 'p, W> {
     fn new(sorted: &'a [Player<'p>], criteria: Criteria) -> Self {
         let max = (W::ONE << (criteria.bits() + 1)) - W::from(3);
         Self {
-            graph: Graph::new(sorted.len()),
+            graph: Graph::new(sorted.len(), max),
             sorted,
             criteria,
             max,

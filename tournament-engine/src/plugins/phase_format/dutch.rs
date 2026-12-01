@@ -191,7 +191,7 @@ impl Dutch {
     }
 }
 
-// kept out of the catalog until it pairs large fields fast enough
+// kept out of the catalog until it is checked against bbpPairings in full
 #[typetag::serde(name = <Dutch as PluginType>::ID)]
 impl PhaseFormat for Dutch {
     /// The first round when the division starts, each later one once the round before is

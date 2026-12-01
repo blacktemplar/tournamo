@@ -18,9 +18,13 @@ impl<W: Weight> Graph<W> {
         }
     }
 
-    fn with(mut self, u: usize, v: usize, weight: W) -> Self {
-        self.weights[u * self.len + v] = Some(weight);
-        self.weights[v * self.len + u] = Some(weight);
+    fn with(self, u: usize, v: usize, weight: W) -> Self {
+        self.set(u, v, Some(weight))
+    }
+
+    fn set(mut self, u: usize, v: usize, weight: Option<W>) -> Self {
+        self.weights[u * self.len + v] = weight;
+        self.weights[v * self.len + u] = weight;
         self
     }
 
@@ -185,7 +189,7 @@ fn proves_its_matchings_optimal_on_larger_graphs() {
     }
 }
 
-/// Weights wider than a `u128`, shifted far beyond it, match as the narrow ones do.
+/// Weights wider than a `u128`, shifted far beyond it, match as well as the narrow ones do.
 #[test]
 fn matches_wide_weights_as_narrow_ones() {
     let mut rng = StdRng::seed_from_u64(125);
@@ -203,7 +207,76 @@ fn matches_wide_weights_as_narrow_ones() {
             }
         }
 
-        assert_eq!(wide.matching(), graph.matching());
+        let (pairs, weight) = graph.value(&graph.matching());
+        assert_eq!(
+            wide.value(&wide.matching()),
+            (pairs, Wide::from(weight) << 150)
+        );
+    }
+}
+
+/// After changing the weights at a few vertices, the matching repaired is as good as one found
+/// anew, and its duals prove it optimal.
+#[test]
+fn repairs_its_matching_after_weights_change() {
+    let mut rng = StdRng::seed_from_u64(126);
+    for _ in 0..300 {
+        let len = rng.random_range(0..=10);
+        let max = [1, 3, 10, 1_000_000][rng.random_range(0..4)];
+        let density = [0.2, 0.5, 0.8, 1.0][rng.random_range(0..4)];
+        let mut graph = random_graph(&mut rng, len, density, max);
+        let mut matcher = Matcher::empty(len, max);
+        for u in 0..len {
+            for v in u + 1..len {
+                matcher.set_weight(u, v, graph.weight(u, v));
+            }
+        }
+        for _ in 0..8 {
+            matcher.solve();
+            matcher.check_optimum();
+            assert_eq!(graph.value(&matcher.mate), graph.brute_force());
+            if len < 2 {
+                break;
+            }
+            // change the edges of a few vertices
+            for _ in 0..rng.random_range(1..=3) {
+                let u = rng.random_range(0..len);
+                for v in (0..len).filter(|&v| v != u) {
+                    if rng.random_bool(0.5) {
+                        let weight = rng.random_bool(density).then(|| rng.random_range(0..=max));
+                        graph = graph.set(u, v, weight);
+                        matcher.set_weight(u, v, weight);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Repairing scales: on larger graphs too, every repaired matching is proven optimal.
+#[test]
+fn repairs_its_matching_on_larger_graphs() {
+    let mut rng = StdRng::seed_from_u64(127);
+    for _ in 0..20 {
+        let len = rng.random_range(10..=60);
+        let max = [1, 10, 1_000_000][rng.random_range(0..3)];
+        let graph = random_graph(&mut rng, len, 0.7, max);
+        let mut matcher = Matcher::empty(len, max);
+        for u in 0..len {
+            for v in u + 1..len {
+                matcher.set_weight(u, v, graph.weight(u, v));
+            }
+        }
+        matcher.solve();
+        for _ in 0..30 {
+            let u = rng.random_range(0..len);
+            for v in (0..len).filter(|&v| v != u) {
+                let weight = rng.random_bool(0.7).then(|| rng.random_range(0..=max));
+                matcher.set_weight(u, v, weight);
+            }
+            matcher.solve();
+            matcher.check_optimum();
+        }
     }
 }
 

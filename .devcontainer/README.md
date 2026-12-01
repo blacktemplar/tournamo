@@ -43,6 +43,10 @@ system call (`perf_event_open`) through only for a container with the capability
 its own processes, and only while the host's `kernel.perf_event_paranoid` is at most 2 (Arch's
 default; Debian and Ubuntu raise it). Check on the host with `sysctl kernel.perf_event_paranoid`.
 
+So `perf record` must ask for user space alone: the event with `:u` (`-e cycles:u`) and, for call
+graphs, `--user-callchains`. perf does not demangle Rust's symbols; pipe `perf report` through
+`rustfilt`.
+
 ## What it protects
 
 Claude can do anything the user `dev` can do in the container. What it cannot do:

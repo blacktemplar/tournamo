@@ -2068,10 +2068,12 @@ took no code from it, only the observation below on updates.
   maximum-weight matching has the most pairs. Unlike `mwmatching`'s maximum
   cardinality mode, whose dual variables may turn negative, the duals then
   stay within `0..=4 · (max + c)`: **unsigned weights**, generic over a
-  `Weight` trait implemented for the standard unsigned integers, which a wider
-  type (should the criteria need more than 128 bits) implements itself. A
-  weight too large for its type with that headroom panics; #124 picks the type
-  by the size of the field. The duals are doubled, so integers hold them.
+  `Weight` trait implemented for the standard unsigned integers and for
+  `Wide<LIMBS>`, an integer of a fixed number of 64-bit limbs (`Copy`, so
+  the matcher's arithmetic stays that of plain integers), since the criteria
+  need hundreds of bits. A weight too large for its type with that headroom
+  panics; the pairing picks the width by the size of the field. The duals are
+  doubled, so integers hold them.
 - **Weights in a dense matrix** (`n²` of them, as bbpPairings keeps them; 64 MB
   of `u128` for 2000 players), read row by row on the hot path, so the weight
   function is asked once per pair.

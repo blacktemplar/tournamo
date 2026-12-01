@@ -231,6 +231,9 @@ pub struct MatchRow {
     /// Whether its match format enters more than who won, e.g. a score, which a
     /// [`ResultForm`](crate::result_form::ResultForm) enters.
     pub details: bool,
+    /// Whether it is a catch-up of an entrant who joined late, played besides the match an
+    /// entrant has in its round, see [`Match::is_catch_up`](tournament_engine::Match::is_catch_up).
+    pub catch_up: bool,
 }
 
 /// What an operator typed to find entrants by their name: it finds those whose name contains it,
@@ -930,13 +933,19 @@ pub enum Action {
 /// [`Session::late_entry`](crate::session::Session::late_entry).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LateEntry {
-    /// The number of divisions of the phase, any of which the entrant can join.
-    pub divisions: usize,
-    /// The index of the division with the fewest entrants, the first of them where several have.
-    pub smallest: usize,
-    /// What the entrant can be absent as from the rounds paired before they joined, see
+    /// What the entrant can be absent as from the rounds paired before they joined, where the
+    /// format leaves them out of those, see
     /// [`Session::absence_kinds`](crate::session::Session::absence_kinds).
     pub kinds: Vec<AbsenceKind>,
+}
+
+/// An entrant who joined a phase late, see
+/// [`Session::add_late_entrant`](crate::session::Session::add_late_entrant).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct JoinedLate {
+    pub entrant: EntrantRow,
+    /// The division they joined, where the phase has several.
+    pub division: Option<DivisionRef>,
 }
 
 /// A team of a phase [absent](Absence) from some of its rounds, see

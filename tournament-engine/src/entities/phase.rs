@@ -6,7 +6,7 @@ use plugin_factory::config::Config;
 use plugin_factory::draft::Draft;
 use rand::RngExt;
 use serde::{Deserialize, Deserializer, Serialize};
-use vec1::Vec1;
+use vec1::{Vec1, vec1};
 
 use crate::{
     Columns, Division, Entrant, MatchId, Part, PhaseId, PhaseStandings, Qualifier, RankingId, Seed,
@@ -18,10 +18,10 @@ use crate::{
     map::{IdAble, IdMap, Map},
     plugins::{
         PhasePlugins,
-        draw::{DivisionOrder, DrawView},
+        draw::{DivisionOrder, DrawView, LateDrawView},
         metrics_calculator::MetricEntry,
         ranker::RankingScope,
-        seeding::SeedingView,
+        seeding::{LateSeedingView, SeedingView},
         template::TemplateOrigin,
     },
 };
@@ -412,20 +412,57 @@ impl Phase {
         self.divisions[index].withdraw(ranking, calculators, highest);
     }
 
-    /// Adds a ranking of `entrants` with the lot `lot` to the division at `index` at the initial
-    /// unique rank `position`, absent as `missed` from the rounds paired so far, see
-    /// [`Division::add_late`].
+    /// Adds a ranking of `entrant`, who has the lot `lot`, to the division its draw deals them
+    /// to (see [`Draw::late_division`]), at the place in its order its seeding gives (see
+    /// [`Seeding::late_position`]), each told which rankings are rated above the entrant by
+    /// `rated_above`; absent as `missed` from the rounds paired so far where the format leaves
+    /// them out, see [`Division::add_late`]. Returns the index of the division.
+    ///
+    /// # Panics
+    /// Panics if the phase has not started, if the draw or the seeding answers out of range, or
+    /// as `Division::add_late` does.
     pub(crate) fn add_late(
         &mut self,
-        index: usize,
-        entrants: Vec1<crate::EntrantId>,
-        position: NonZeroU32,
+        entrant: crate::EntrantId,
         lot: NonZeroU32,
         missed: crate::AbsenceKind,
+        rated_above: impl Fn(&crate::Ranking) -> bool,
         highest: &mut u32,
-    ) {
+    ) -> usize {
+        let above: Vec<Vec<bool>> = self
+            .divisions
+            .iter()
+            .map(|division| {
+                division
+                    .data()
+                    .rankings()
+                    .values()
+                    .map(&rated_above)
+                    .collect()
+            })
+            .collect();
+        let index = match above.len() {
+            0 => panic!("a started phase has a division"),
+            1 => 0,
+            _ => self
+                .plugins
+                .draw()
+                .late_division(&LateDrawView::new(&above, entrant, self.seed)),
+        };
+        let division = &mut self.divisions[index];
+        let at = self.plugins.seeding().late_position(&LateSeedingView::new(
+            &above[index],
+            entrant,
+            division.data().seed(),
+        ));
+        assert!(
+            at <= above[index].len(),
+            "a seeding places within its division"
+        );
+        let position = NonZeroU32::new(at as u32 + 1).expect("one more than an index");
         let calculators = self.plugins.metrics().clone();
-        self.divisions[index].add_late(entrants, position, lot, missed, calculators, highest);
+        division.add_late(vec1![entrant], position, lot, missed, calculators, highest);
+        index
     }
 
     /// Marks `absence` in the division of its ranking, see [`Division::mark_absent`].

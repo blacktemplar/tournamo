@@ -967,7 +967,7 @@ async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
         gui.click("Add phase").await?;
         gui.click("Start").await?;
 
-        gui.add_late_entrant("Eve", "1500", "half-point bye")
+        gui.add_late_entrant("Eve", "1500", Some("half-point bye"))
             .await?;
         gui.expect_announcement("Eve joins late.").await?;
         gui.page.check_accessibility().await?;
@@ -980,6 +980,27 @@ async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
         gui.expect_announcement("Undone: adding Eve late.").await?;
         gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave"])
             .await
+    })
+    .await;
+}
+
+/// Someone arriving after the start joins a round robin, fitted into its rounds.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_late_entrant_joins_a_round_robin() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+
+        gui.add_late_entrant("Eve", "", None).await?;
+        gui.expect_announcement("Eve joins late.").await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave", "Eve"])
+            .await?;
+        gui.page.check_accessibility().await
     })
     .await;
 }

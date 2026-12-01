@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use tournament_engine::AbsenceKind;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -39,16 +41,14 @@ fn a_late_entrant_joins_at_the_pairing_number_their_rating_gives() {
     let mut session = monster_dyp();
     let phase = session.first();
     let entry = session.late_entry(phase).unwrap();
-    assert_eq!(
-        (entry.divisions, entry.smallest),
-        (1, 0),
-        "one division to join"
-    );
     assert!(entry.kinds.contains(&AbsenceKind::HalfPointBye));
 
-    let row = session
-        .add_late_entrant(phase, 0, " Zoe ", "1600", AbsenceKind::Absent)
+    let joined = session
+        .add_late_entrant(phase, " Zoe ", "1600", AbsenceKind::Absent)
         .unwrap();
+
+    assert_eq!(joined.division, None, "one division");
+    let row = joined.entrant;
 
     assert_eq!(row.name.as_deref(), Some("Zoe"));
     assert_eq!(row.rating.map(Rating::get), Some(1600.0));
@@ -67,7 +67,7 @@ fn a_late_entrant_without_a_rating_joins_last() {
     let phase = session.first();
 
     session
-        .add_late_entrant(phase, 0, "Zoe", "", AbsenceKind::Absent)
+        .add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent)
         .unwrap();
 
     assert_eq!(by_pairing_number(&session).last().unwrap(), "Zoe");
@@ -77,11 +77,14 @@ fn a_late_entrant_without_a_rating_joins_last() {
 fn a_late_entrant_is_undone_as_an_action() {
     let mut session = monster_dyp();
     let phase = session.first();
-    let row = session
-        .add_late_entrant(phase, 0, "Zoe", "", AbsenceKind::Absent)
+    let joined = session
+        .add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent)
         .unwrap();
 
-    assert_eq!(session.undo().unwrap(), Action::AddLateEntrant(row));
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::AddLateEntrant(joined.entrant)
+    );
     assert!(!names(&session.entrants()).contains(&"Zoe"));
 }
 
@@ -91,23 +94,83 @@ fn a_late_entrant_is_refused_as_an_entrant_of_the_registration_is() {
     let phase = session.first();
 
     assert!(matches!(
-        session.add_late_entrant(phase, 0, "alice", "", AbsenceKind::Absent),
+        session.add_late_entrant(phase, "alice", "", AbsenceKind::Absent),
         Err(LateEntrantError::Entrant(AddEntrantError::DuplicateName(name))) if name == "Alice"
     ));
     assert!(matches!(
-        session.add_late_entrant(phase, 0, "Zoe", "lots", AbsenceKind::Absent),
+        session.add_late_entrant(phase, "Zoe", "lots", AbsenceKind::Absent),
         Err(LateEntrantError::Entrant(AddEntrantError::NoRating(_)))
     ));
 }
 
 #[test]
-fn only_a_phase_drawn_round_by_round_takes_a_late_entrant() {
-    let mut session = Given::new().started();
+fn a_knockout_takes_no_late_entrant() {
+    let mut session = Given::new().format(SingleElimination::ID).started();
     let phase = session.first();
 
     assert_eq!(session.late_entry(phase), None);
     assert!(matches!(
-        session.add_late_entrant(phase, 0, "Zoe", "", AbsenceKind::Absent),
+        session.add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent),
         Err(LateEntrantError::NotTaken)
     ));
+}
+
+#[test]
+fn a_late_entrant_joins_a_group_by_the_draw() {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Eve", "Frank"])
+        .divisions(2)
+        .started();
+    let phase = session.first();
+    assert_eq!(
+        session.late_entry(phase).map(|entry| entry.kinds),
+        Some(vec![AbsenceKind::Absent]),
+        "a round robin leaves no round out"
+    );
+
+    let joined = session
+        .add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent)
+        .unwrap();
+
+    let division = joined.division.expect("one of two groups").division;
+    let group = session.rounds(MatchesOf {
+        phase,
+        division: Some(division),
+    });
+    assert_eq!(group.len(), 3, "four play three rounds, as three did");
+}
+
+#[test]
+fn an_entrant_with_a_catch_up_plays_one_match_at_a_time() {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Eve", "Frank"])
+        .started();
+    let phase = session.first();
+    // the first two rounds and one match of the third
+    for row in matches(&session).into_iter().take(7) {
+        session.report(phase, row.id, MatchResult::AWins).unwrap();
+    }
+
+    session
+        .add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent)
+        .unwrap();
+
+    let all = matches(&session);
+    assert!(
+        all.iter().any(|row| row.catch_up),
+        "a catch-up in the rounds played"
+    );
+    let playable = session.playable(session.all());
+    let entrants: Vec<_> = playable
+        .iter()
+        .flat_map(|row| row.a.iter().chain(&row.b))
+        .map(|entrant| entrant.id)
+        .collect();
+    let distinct: HashSet<_> = entrants.iter().collect();
+    assert_eq!(
+        distinct.len(),
+        entrants.len(),
+        "one match of each entrant at a time"
+    );
+    assert!(names(&session.entrants()).contains(&"Zoe"));
 }

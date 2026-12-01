@@ -11,40 +11,44 @@ use crate::{DivisionData, Ranking, SourceOf, plugins::phase_format::PhaseFormat}
 
 /// Adds an entrant to a started competition, e.g. one who arrives late, as a ranking of their own
 /// in a division of a running phase taking places of the registration ([`SourceOf::Registration`])
-/// whose format pairs round by round ([`PhaseFormat::accepts_late_entrants`]).
+/// whose format takes rankings joining late ([`PhaseFormat::accepts_late_entrants`]).
 ///
-/// The ranking goes in at the initial unique rank `position`, by which the format pairs (see
-/// [`Ranking::initial_unique_rank`]), and the rankings from there on move back by one, which only
-/// the rounds paired later see. It is absent as `missed` from every round of the division paired
-/// so far (see [`DivisionData::missed`]), with a bye of that kind in each, and the format pairs it
-/// from the next round it pairs on. The entrant has the lot after every other and no place of the
-/// registration. Taken back by undoing the entry.
+/// The entrant is rated as the one at `place` in the registration, just before them (after the
+/// entrants joining late at that place before), or after everyone without a place: the draw of the
+/// phase deals them to a division by it ([`Draw::late_division`]), its seeding gives their initial
+/// unique rank there ([`Seeding::late_position`], see [`Ranking::initial_unique_rank`]), the
+/// rankings from there on moving back by one. The format then fits them in
+/// ([`PhaseFormat::take_late_entrant`]); where it leaves them out of every round paired so far,
+/// they are absent as `missed` from those (see [`DivisionData::missed`]), with a bye of that kind
+/// in each. The entrant has the lot after every other and no place of the registration. Taken back
+/// by undoing the entry.
 ///
 /// Applying it fails with an [`AddLateEntrantError`].
+///
+/// [`Draw::late_division`]: crate::plugins::draw::Draw::late_division
+/// [`Seeding::late_position`]: crate::plugins::seeding::Seeding::late_position
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AddLateEntrant {
     entrant: Entrant,
     phase_id: PhaseId,
-    division: usize,
-    position: NonZeroU32,
+    place: Option<NonZeroU32>,
     missed: AbsenceKind,
 }
 
 impl AddLateEntrant {
-    /// Adds `entrant` to the division at index `division` of the phase `phase_id` at the initial
-    /// unique rank `position`, absent as `missed` from the rounds paired so far.
+    /// Adds `entrant` to the phase `phase_id`, rated as the entrant at `place` in the
+    /// registration, absent as `missed` from the rounds paired so far where the format leaves
+    /// them out.
     pub fn new(
         entrant: Entrant,
         phase_id: PhaseId,
-        division: usize,
-        position: NonZeroU32,
+        place: Option<NonZeroU32>,
         missed: AbsenceKind,
     ) -> Self {
         Self {
             entrant,
             phase_id,
-            division,
-            position,
+            place,
             missed,
         }
     }
@@ -57,17 +61,14 @@ impl AddLateEntrant {
         self.phase_id
     }
 
-    /// The index of the division among those of the phase.
-    pub fn division(&self) -> usize {
-        self.division
+    /// The place in the registration the entrant is rated as, just before the entrant there;
+    /// `None` for after everyone.
+    pub fn place(&self) -> Option<NonZeroU32> {
+        self.place
     }
 
-    /// The initial unique rank the entrant's ranking goes in at.
-    pub fn position(&self) -> NonZeroU32 {
-        self.position
-    }
-
-    /// What the entrant is absent as from the rounds paired before they joined.
+    /// What the entrant is absent as from the rounds paired before they joined, where the format
+    /// leaves them out of those.
     pub fn missed(&self) -> AbsenceKind {
         self.missed
     }
@@ -96,11 +97,6 @@ pub enum AddLateEntrantError {
     /// The phase ranks teams of several entrants, which a single entrant does not make.
     #[error("the phase ranks teams")]
     Teams,
-    #[error("the phase has no such division")]
-    NoSuchDivision,
-    /// The position is beyond one more than the rankings of the division.
-    #[error("no initial rank {0} in the division")]
-    NoSuchPosition(NonZeroU32),
     /// A bye was asked for the rounds missed, but the format gives none for an absence (see
     /// [`NoAbsenceByes`]).
     #[error("the phase format gives no byes asked for")]
@@ -137,14 +133,8 @@ impl AddLateEntrant {
         if !phase.plugins().format().accepts_late_entrants() {
             return Err(AddLateEntrantError::NotTaken);
         }
-        let division = phase
-            .divisions()
-            .get(self.division)
-            .ok_or(AddLateEntrantError::NoSuchDivision)?;
-        if self.position.get() as usize > division.data().rankings().len() + 1 {
-            return Err(AddLateEntrantError::NoSuchPosition(self.position));
-        }
-        if self.missed.is_bye() && compatibility::provides_fact::<NoAbsenceByes>(division.format())
+        if self.missed.is_bye()
+            && compatibility::provides_fact::<NoAbsenceByes>(phase.plugins().format())
         {
             return Err(AddLateEntrantError::ByesNotTaken);
         }
@@ -159,12 +149,6 @@ impl Transition<Competition> for AddLateEntrant {
     }
 
     fn apply(&self, competition: &mut Competition) {
-        competition.add_late_entrant(
-            self.entrant.clone(),
-            self.phase_id,
-            self.division,
-            self.position,
-            self.missed,
-        );
+        competition.add_late_entrant(self.entrant.clone(), self.phase_id, self.place, self.missed);
     }
 }

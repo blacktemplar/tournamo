@@ -4,7 +4,7 @@ use rand::rngs::StdRng;
 use rand_seeder::Seeder;
 use serde::{Deserialize, Serialize};
 
-use super::MatchId;
+use super::{EntrantId, MatchId};
 
 /// The source of all randomness of a competition, or of one of its phases.
 ///
@@ -48,4 +48,13 @@ pub(crate) enum Entropy {
     ///
     /// [`DivisionData::coin_flip`]: crate::DivisionData::coin_flip
     DoubleForfeit(MatchId),
+    /// The division an entrant joining late is drawn to, see [`Draw::late_division`].
+    ///
+    /// [`Draw::late_division`]: crate::plugins::draw::Draw::late_division
+    LateDraw(EntrantId),
+    /// The place in its division an entrant joining late is seeded at, see
+    /// [`Seeding::late_position`].
+    ///
+    /// [`Seeding::late_position`]: crate::plugins::seeding::Seeding::late_position
+    LateSeeding(EntrantId),
 }

@@ -68,6 +68,8 @@ pub struct Match {
     number: NonZeroU32,
     pub(super) contest: Part,
     pub(super) tallies: TypeMap,
+    #[serde(default)]
+    catch_up: bool,
 }
 
 /// A match a [`PhaseFormat`] schedules, see [`Schedule`]: who plays it in which round, what it is
@@ -81,6 +83,7 @@ pub struct NewMatch {
     round: NonZeroU32,
     number: Option<NonZeroU32>,
     annotations: TypeMap,
+    catch_up: bool,
 }
 
 impl NewMatch {
@@ -99,7 +102,15 @@ impl NewMatch {
             round,
             number: None,
             annotations: TypeMap::new(),
+            catch_up: false,
         }
+    }
+
+    /// Makes the match a catch-up, see [`Match::is_catch_up`].
+    #[must_use]
+    pub fn as_catch_up(mut self) -> Self {
+        self.catch_up = true;
+        self
     }
 
     /// Asks for the match to be numbered `number`, which no other match of the phase may have, e.g.
@@ -146,6 +157,7 @@ impl NewMatch {
             number,
             contest: Part::new().with_annotations(self.annotations),
             tallies: TypeMap::new(),
+            catch_up: self.catch_up,
         }
     }
 }
@@ -238,10 +250,19 @@ impl Match {
             })
     }
 
-    /// The round this match is played in. A ranking plays at most once per round, and its matches
-    /// in later rounds are played after those in earlier ones.
+    /// The round this match is played in. A ranking plays at most once per round, apart from
+    /// [catch-ups](Self::is_catch_up), and its matches in later rounds are played after those in
+    /// earlier ones.
     pub fn round(&self) -> NonZeroU32 {
         self.round
+    }
+
+    /// Whether this match is a catch-up: one a ranking that joined late (see
+    /// [`AddLateEntrant`](crate::AddLateEntrant)) plays in a round already under way, next to
+    /// the match its opponent has in that round, if any. Each of its rankings has at most one
+    /// catch-up in a round, and at most one other match there.
+    pub fn is_catch_up(&self) -> bool {
+        self.catch_up
     }
 
     /// Its number, unique within its phase: the one its format asked for, e.g. its place in a

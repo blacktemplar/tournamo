@@ -108,15 +108,20 @@ later one: a file whose `"format"` changes is migrated, not refused.
   match is lost at once. A withdrawal is taken back while no later result
   depends on it. Older versions cannot open a competition with a withdrawal.
 - **Late entrants.** Someone arriving after the start joins a running phase
-  drawn round by round, today a Monster DYP with opponents by points, taking
-  entrants of the registration, under “Late entrant” by its matches: in the
-  division chosen, at the pairing number
-  their rating gives, those after them moving back by one for the rounds drawn
-  later. The rounds drawn before they joined count as absences of the kind
-  chosen, absent without points or a bye; they play from the next round drawn,
+  taking entrants of the registration, under “Late entrant” by its matches,
+  where it is drawn round by round, today a Monster DYP with opponents by
+  points, or is a round robin. Their rating places them among the others: the
+  draw of the groups gives their group (where the dealing goes on, at random
+  one of the smallest, in blocks the level of their rating) and the seeding
+  their place in it. Drawn round by round, the rounds drawn before they joined
+  count as absences of the kind chosen and they play from the next round drawn,
   which is the one after the round being played only while one of its results
-  is still open. Undo takes a late entrant back while no later result depends
-  on them. Older versions cannot open a competition with a late entrant.
+  is still open. In a round robin they play everyone in its rounds: instead of
+  a bye, against someone whose match moves to one of two rounds added, and in
+  catch-ups of rounds played or under way, marked as such, as few as can be;
+  the matches playable now show one match of each entrant at a time. Undo takes
+  a late entrant back while no later result depends on them. Older versions
+  cannot open a competition with a late entrant.
 - **Summaries by level.** The summary of a phase, and the settings of a metric
   told beside its column in the standings, show the settings of the level
   chosen, and those it hides only where they differ from what they offer.

@@ -8,11 +8,12 @@ use tournament_engine::{
     Match, MatchResult, PhaseId, PhasePluginsBuilder, RankingId, ReportMatchResult, Score, Source,
     SourceOf, StartCompetition, StartPhase, WithdrawEntrant,
     plugins::{
+        draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
             WinsDrawsLossesCalculator,
             points::{Points, PointsCalculator},
         },
-        phase_format::{MonsterDyp, SingleElimination},
+        phase_format::{MonsterDyp, RandomRounds, SingleElimination},
         teams::RandomPairs,
     },
     transitions::{AddLateEntrantError, Change},
@@ -73,10 +74,10 @@ fn started(entrants: u128, plugins: PhasePluginsBuilder) -> CompetitionStateMach
     machine
 }
 
-/// The entrant `late()` joining at the initial unique rank `position`, absent as `missed` from
-/// the rounds paired before.
-fn join(position: u32, missed: AbsenceKind) -> CompetitionTransition {
-    AddLateEntrant::new(Entrant::new(late()), phase_id(), 0, round(position), missed).into()
+/// The entrant `late()` joining, rated as the entrant at `place` in the registration, absent as
+/// `missed` from the rounds paired before where the format leaves them out.
+fn join(place: u32, missed: AbsenceKind) -> CompetitionTransition {
+    AddLateEntrant::new(Entrant::new(late()), phase_id(), Some(round(place)), missed).into()
 }
 
 fn division(machine: &CompetitionStateMachine) -> &Division {
@@ -291,15 +292,15 @@ fn a_late_entrant_taken_back_gives_the_pairing_numbers_back() {
 }
 
 #[test]
-fn a_late_entrant_needs_a_phase_pairing_round_by_round() {
+fn a_late_entrant_needs_a_phase_taking_them() {
     let drawn = started(8, PhasePluginsBuilder::new().format(MonsterDyp::new(3)));
     let knockout = started(
         8,
         PhasePluginsBuilder::new().format(SingleElimination::new()),
     );
-    let round_robin = started(4, PhasePluginsBuilder::new());
+    let random_rounds = started(4, PhasePluginsBuilder::new().format(RandomRounds::new(2)));
 
-    for machine in [drawn, knockout, round_robin] {
+    for machine in [drawn, knockout, random_rounds] {
         assert_eq!(refusal(&machine, join(1, AbsenceKind::Absent)), "NotTaken");
     }
 }
@@ -328,28 +329,16 @@ fn a_late_entrant_needs_a_started_competition() {
 }
 
 #[test]
-fn a_late_entrant_is_refused_what_does_not_fit() {
+fn a_late_entrant_is_no_entrant_attending() {
     let machine = started(8, swiss());
-    let other = |entrant: EntrantId, division: usize, position: u32| {
-        AddLateEntrant::new(
-            Entrant::new(entrant),
-            phase_id(),
-            division,
-            round(position),
-            AbsenceKind::Absent,
-        )
-        .into()
-    };
+    let again = AddLateEntrant::new(
+        Entrant::new(entrant(0)),
+        phase_id(),
+        None,
+        AbsenceKind::Absent,
+    );
 
-    assert_eq!(
-        refusal(&machine, other(entrant(0), 0, 1)),
-        "AlreadyAttending"
-    );
-    assert_eq!(refusal(&machine, other(late(), 1, 1)), "NoSuchDivision");
-    assert_eq!(
-        refusal(&machine, other(late(), 0, 10)),
-        "NoSuchPosition(10)"
-    );
+    assert_eq!(refusal(&machine, again.into()), "AlreadyAttending");
 }
 
 #[test]
@@ -380,7 +369,7 @@ fn a_late_entrant_joins_a_running_phase_of_the_registration() {
         )
         .unwrap();
     let join_next = || -> CompetitionTransition {
-        AddLateEntrant::new(Entrant::new(late()), next, 0, round(1), AbsenceKind::Absent).into()
+        AddLateEntrant::new(Entrant::new(late()), next, None, AbsenceKind::Absent).into()
     };
     assert_eq!(refusal(&machine, join_next()), "PhaseNotStarted");
 
@@ -392,4 +381,162 @@ fn a_late_entrant_joins_a_running_phase_of_the_registration() {
         .unwrap();
 
     assert_eq!(refusal(&machine, join_next()), "NotOfRegistration");
+}
+
+/// The division of `machine` holding `of`, by index.
+fn division_of(machine: &CompetitionStateMachine, of: EntrantId) -> usize {
+    machine.current().phases()[&phase_id()]
+        .divisions()
+        .iter()
+        .position(|division| {
+            division
+                .data()
+                .rankings()
+                .values()
+                .any(|ranking| ranking.entrants().contains(&of))
+        })
+        .unwrap()
+}
+
+/// Groups of 8 dealt by `draw` to two divisions.
+fn groups(draw: impl Draw + 'static) -> PhasePluginsBuilder {
+    PhasePluginsBuilder::new().divisions(2).draw(draw)
+}
+
+#[test]
+fn a_late_entrant_goes_where_the_snake_deals_next() {
+    let mut machine = started(8, groups(Snake));
+
+    machine
+        .apply_new(join(9, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+    let second = AddLateEntrant::new(
+        Entrant::new(entrant(98)),
+        phase_id(),
+        None,
+        AbsenceKind::Absent,
+    );
+    machine
+        .apply_new(second.into(), EntryMeta::default())
+        .unwrap();
+
+    // dealt A B B A A B B A, then A, B
+    assert_eq!(division_of(&machine, late()), 0);
+    assert_eq!(division_of(&machine, entrant(98)), 1);
+}
+
+#[test]
+fn a_late_entrant_goes_to_a_smallest_group_by_lot() {
+    let mut machine = started(9, groups(Random));
+    let smaller = (0..2)
+        .min_by_key(|index| {
+            machine.current().phases()[&phase_id()].divisions()[*index]
+                .data()
+                .rankings()
+                .len()
+        })
+        .unwrap();
+
+    machine
+        .apply_new(join(1, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+
+    assert_eq!(division_of(&machine, late()), smaller);
+}
+
+#[test]
+fn a_late_entrant_goes_to_the_level_of_their_rating() {
+    let in_level = |place: Option<u32>| {
+        let mut machine = started(8, groups(Blocks));
+        let joining = AddLateEntrant::new(
+            Entrant::new(late()),
+            phase_id(),
+            place.map(round),
+            AbsenceKind::Absent,
+        );
+        machine
+            .apply_new(joining.into(), EntryMeta::default())
+            .unwrap();
+        division_of(&machine, late())
+    };
+
+    assert_eq!(in_level(Some(4)), 0, "rated above the fourth");
+    assert_eq!(in_level(Some(5)), 1, "rated below the fourth");
+    assert_eq!(in_level(None), 1, "without a rating");
+}
+
+/// A round robin of `entrants`, a bye scoring a point.
+fn round_robin() -> PhasePluginsBuilder {
+    PhasePluginsBuilder::new()
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::ONE))
+}
+
+#[test]
+fn a_late_entrant_plays_everyone_of_a_group() {
+    let mut machine = started(4, round_robin());
+    play(&mut machine, 4);
+
+    machine
+        .apply_new(join(1, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+
+    let data = division(&machine).data();
+    let late = ranking_of(&machine, late());
+    let opponents: Vec<_> = data
+        .matches()
+        .values()
+        .filter(|m| m.rankings().any(|r| *r == late))
+        .flat_map(|m| m.rankings().copied().filter(|r| *r != late))
+        .collect();
+    assert_eq!(opponents.len(), 4);
+    assert!(data.missed().is_empty());
+    let rounds = data.matches().values().map(|m| m.round().get()).max();
+    assert_eq!(rounds, Some(5), "five rankings play five rounds");
+}
+
+#[test]
+fn a_bye_counted_and_filled_by_a_late_entrant_counts_no_more() {
+    let mut machine = started(5, round_robin());
+    let data = division(&machine).data();
+    let bye = data
+        .byes()
+        .values()
+        .find(|bye| bye.round() == round(1))
+        .unwrap();
+    let (resting, counted) = (bye.ranking(), bye.is_reached());
+    assert!(counted);
+
+    machine
+        .apply_new(join(1, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+
+    let data = division(&machine).data();
+    let points = data.rankings()[&resting].metric::<Points>().unwrap();
+    assert_eq!(points.total(), Score::ZERO);
+    let late = ranking_of(&machine, late());
+    let first = matches_of(&machine, late, 1);
+    assert!(first[0].rankings().any(|r| *r == resting));
+    assert!(!first[0].is_catch_up());
+}
+
+#[test]
+fn a_late_entrant_catches_up_in_rounds_under_way() {
+    let mut machine = started(6, round_robin());
+    play(&mut machine, 15 - 3 * 2 - 1);
+
+    machine
+        .apply_new(join(1, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+
+    let late = ranking_of(&machine, late());
+    let catch_ups: Vec<_> = division(&machine)
+        .data()
+        .matches()
+        .values()
+        .filter(|m| m.is_catch_up())
+        .collect();
+    assert!(!catch_ups.is_empty());
+    assert!(catch_ups.iter().all(|m| m.rankings().any(|r| *r == late)));
+    assert!(catch_ups.iter().all(|m| m.round() <= round(3)));
 }

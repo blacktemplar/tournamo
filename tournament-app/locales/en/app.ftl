@@ -156,7 +156,7 @@ error-absence-depended-on-by = { $count ->
        *[other] the results of matches { $numbers } depend on this absence; reopen those matches first
     }
 error-withdraw-not-started = the competition has not started; remove the entrant instead
-error-late-entrant-not-taken = this phase takes no entrant arriving late: it has to be running, take entrants of the registration, rank single entrants and draw its rounds one at a time
+error-late-entrant-not-taken = this phase takes no entrant arriving late: it has to be running, take entrants of the registration, rank single entrants and draw its rounds one at a time or be a round robin
 error-already-withdrawn = the entrant has withdrawn already
 error-not-withdrawn = the entrant has not withdrawn
 error-withdrawal-depended-on = a later result depends on this withdrawal; reopen that match first

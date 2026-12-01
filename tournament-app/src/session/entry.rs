@@ -730,6 +730,7 @@ mod tests {
             scores: Vec::new(),
             parts_won: None,
             details: false,
+            catch_up: false,
         }
     }
 

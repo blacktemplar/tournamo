@@ -34,6 +34,10 @@ pub struct Competition {
     /// The entrants withdrawn, in the order they withdrew.
     #[serde(default)]
     withdrawn: Vec<EntrantId>,
+    /// The entrants who joined after the start, in the order they joined, each with the place by
+    /// rating they joined at, see [`AddLateEntrant`](crate::AddLateEntrant).
+    #[serde(default)]
+    joined_late: Vec<(EntrantId, Option<NonZeroU32>)>,
 }
 
 /// Where an entrant is placed in the competition, see [`Competition::ranking`].
@@ -141,34 +145,48 @@ impl Competition {
     }
 
     /// Adds `entrant` to the competition once it has started, with the lot after every other, and
-    /// a ranking of theirs to the division at `division` of the phase `phase_id`, see
-    /// [`Phase::add_late`]; they take no place of the registration.
+    /// a ranking of theirs to a division of the phase `phase_id`, see [`Phase::add_late`], rated
+    /// as the entrant at `place` in the registration, before them, or after everyone without a
+    /// place; they take no place of the registration.
     ///
     /// # Panics
-    /// Panics if there is no such phase or division, or as [`Phase::add_late`] does.
+    /// Panics if there is no such phase, or as [`Phase::add_late`] does.
     pub(crate) fn add_late_entrant(
         &mut self,
         entrant: Entrant,
         phase_id: PhaseId,
-        division: usize,
-        position: NonZeroU32,
+        place: Option<NonZeroU32>,
         missed: crate::AbsenceKind,
     ) {
         let id = entrant.id();
         self.entrants.insert(entrant);
         self.lots.push(id);
+        self.joined_late.push((id, place));
         let lot = self.lot(&id).expect("the entrant has a lot");
-        self.phases
-            .get_mut(&phase_id)
-            .expect("the phase exists")
-            .add_late(
-                division,
-                vec1![id],
-                position,
-                lot,
-                missed,
-                &mut self.highest_number,
-            );
+        let orders: Map<EntrantId, _> = self
+            .entrants
+            .keys()
+            .map(|entrant| (*entrant, self.rating_order(entrant)))
+            .collect();
+        let rated_above = |ranking: &Ranking| orders[ranking.entrants().first()] < orders[&id];
+        let phase = self.phases.get_mut(&phase_id).expect("the phase exists");
+        phase.add_late(id, lot, missed, rated_above, &mut self.highest_number);
+    }
+
+    /// Where `entrant` stands in the order of the ratings: one of the registration by their place
+    /// in it, one who joined late just before the entrant at the place they joined at, after those
+    /// joining there before, or after everyone if they joined without one.
+    fn rating_order(&self, entrant: &EntrantId) -> (u32, bool, usize) {
+        if let Some(index) = self.registration.iter().position(|e| e == entrant) {
+            return (index as u32 + 1, true, 0);
+        }
+        self.joined_late
+            .iter()
+            .position(|(e, _)| e == entrant)
+            .map_or((u32::MAX, true, usize::MAX), |index| {
+                let place = self.joined_late[index].1.map_or(u32::MAX, NonZeroU32::get);
+                (place, false, index)
+            })
     }
 
     /// The place the ranking `ranking` of `phase` holds once it withdraws (see

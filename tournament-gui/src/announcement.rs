@@ -57,8 +57,9 @@ pub enum Announcement {
     /// The withdrawal of an entrant taken back.
     Reinstated(EntrantRow),
     /// An entrant arriving late added to a phase, see
-    /// [`Session::add_late_entrant`](tournament_app::session::Session::add_late_entrant).
-    JoinedLate(EntrantRow),
+    /// [`Session::add_late_entrant`](tournament_app::session::Session::add_late_entrant), with the
+    /// heading of the division they joined where the phase has several.
+    JoinedLate(EntrantRow, Option<String>),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -178,7 +179,15 @@ impl Announcement {
             Self::Reinstated(reinstated) => {
                 t!(tr, "announce-reinstated", name = entrant(reinstated))
             }
-            Self::JoinedLate(joined) => t!(tr, "announce-joined-late", name = entrant(joined)),
+            Self::JoinedLate(joined, None) => {
+                t!(tr, "announce-joined-late", name = entrant(joined))
+            }
+            Self::JoinedLate(joined, Some(division)) => t!(
+                tr,
+                "announce-joined-late-in",
+                name = entrant(joined),
+                division = division.as_str()
+            ),
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
             Self::Redone(action) => t!(tr, "announce-redone", action = action_text(tr, action)),
             Self::Copied => tr.get("announce-copied"),

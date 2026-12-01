@@ -484,8 +484,8 @@ fn a_withdrawal_is_saved_under_its_pinned_tag() {
     assert_current_is(&binary_round_trip(&machine), machine.current());
 }
 
-/// A late entrant is saved with the entrant, the phase, the division, the pairing number and the
-/// kind of absence of the rounds missed under its pinned tag.
+/// A late entrant is saved with the entrant, the phase, the place by rating and the kind of
+/// absence of the rounds missed under its pinned tag.
 #[test]
 fn a_late_entrant_is_saved_under_its_pinned_tag() {
     let mut machine = CompetitionStateMachine::default();
@@ -518,8 +518,7 @@ fn a_late_entrant_is_saved_under_its_pinned_tag() {
             AddLateEntrant::new(
                 late,
                 phase_id(),
-                0,
-                NonZeroU32::new(2).unwrap(),
+                NonZeroU32::new(2),
                 AbsenceKind::ZeroPointBye,
             )
             .into(),
@@ -539,16 +538,10 @@ fn a_late_entrant_is_saved_under_its_pinned_tag() {
     assert_eq!(
         (
             &transition["phase_id"],
-            &transition["division"],
-            &transition["position"],
+            &transition["place"],
             &transition["missed"],
         ),
-        (
-            &json!(phase_id()),
-            &json!(0),
-            &json!(2),
-            &json!("ZeroPointBye")
-        )
+        (&json!(phase_id()), &json!(2), &json!("ZeroPointBye"))
     );
     assert_current_is(&round_trip(&machine), machine.current());
     assert_current_is(&binary_round_trip(&machine), machine.current());

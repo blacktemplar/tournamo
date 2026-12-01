@@ -529,6 +529,12 @@
   font-weight: 600;
 }
 
+/* a match of an entrant who joined late, played besides the match of its round */
+.match .catch-up {
+  margin-inline-start: var(--space-2);
+  font-style: italic;
+}
+
 /* in place of the buttons of a match lost by forfeit since a side is absent: it goes with the
  * absence, changed in the dialog of the absences */
 .by-absence {

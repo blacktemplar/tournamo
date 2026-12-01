@@ -530,6 +530,9 @@ fn MatchLine(
                         span { class: "visually-hidden", "{division}" }
                     }
                 }
+                if row.catch_up {
+                    span { class: "catch-up", {tr.get("catch-up")} }
+                }
             }
             span { class: "side a {winner(Side::A)}", {team_name(&tr, &row.a)} }
             span { class: "versus", aria_hidden: "true", "–" }

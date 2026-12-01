@@ -3,7 +3,10 @@
 
 use dyn_clone::DynClone;
 use plugin_factory::{Plugin, axis, register};
-use rand::{rngs::StdRng, seq::SliceRandom};
+use rand::{
+    rngs::StdRng,
+    seq::{IndexedRandom, SliceRandom},
+};
 use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
@@ -24,6 +27,13 @@ pub trait Draw: Plugin + DynClone {
     /// times as many qualifiers as divisions, unless there is one division, so a draw dealing them
     /// evenly gives each enough.
     fn draw(&self, view: &DrawView<'_>) -> Vec<Vec<usize>>;
+
+    /// The division, by its index, a ranking joining the started phase late goes to, see
+    /// [`AddLateEntrant`](crate::AddLateEntrant); less than `view.divisions()`. By default the
+    /// first of the smallest.
+    fn late_division(&self, view: &LateDrawView<'_>) -> usize {
+        view.smallest().next().unwrap_or(0)
+    }
 
     /// How the divisions stand to each other in the overall standings of the phase.
     fn order(&self) -> DivisionOrder {
@@ -95,21 +105,82 @@ impl<'a> DrawView<'a> {
     }
 }
 
+/// What a [`Draw`] sees of the divisions of a started phase a ranking joins late, see
+/// [`Draw::late_division`].
+#[derive(Debug, Clone, Copy)]
+pub struct LateDrawView<'a> {
+    above: &'a [Vec<bool>],
+    entrant: EntrantId,
+    seed: Seed,
+}
+
+impl<'a> LateDrawView<'a> {
+    /// The view of divisions whose rankings, in the order of their initial ranks, are rated above
+    /// the entrant `entrant` joining where `above` says so, `seed` being the phase's.
+    pub(crate) fn new(above: &'a [Vec<bool>], entrant: EntrantId, seed: Seed) -> Self {
+        Self {
+            above,
+            entrant,
+            seed,
+        }
+    }
+
+    /// How many divisions the phase is played in, at least one.
+    pub fn divisions(&self) -> usize {
+        self.above.len()
+    }
+
+    /// How many rankings the division at `index` has.
+    ///
+    /// # Panics
+    /// Panics if there is no such division.
+    pub fn size(&self, index: usize) -> usize {
+        self.above[index].len()
+    }
+
+    /// The indices of the divisions with the fewest rankings, in order.
+    pub fn smallest(&self) -> impl Iterator<Item = usize> + use<'a> {
+        let above = self.above;
+        let fewest = above.iter().map(Vec::len).min().unwrap_or(0);
+        (0..above.len()).filter(move |index| above[*index].len() == fewest)
+    }
+
+    /// For each ranking of the division at `index`, in the order of their initial ranks, whether
+    /// its entrants are rated above the entrant joining: placed before them in the registration,
+    /// which orders it by rating (see [`AddLateEntrant`](crate::AddLateEntrant)).
+    ///
+    /// # Panics
+    /// Panics if there is no such division.
+    pub fn rated_above(&self, index: usize) -> &'a [bool] {
+        &self.above[index]
+    }
+
+    /// The random stream of the draw of this entrant, derived from the seed of the phase. Every
+    /// call starts the same stream again.
+    pub fn rng(&self) -> StdRng {
+        self.seed.rng(Entropy::LateDraw(self.entrant))
+    }
+}
+
 /// `order`, positions of the field, dealt to `divisions` divisions as a snake: the first
 /// position to the first division, the second to the second, ..., then back from the last
 /// division, so that the best of each round of dealing alternate between the ends.
 fn snake(order: impl IntoIterator<Item = usize>, divisions: usize) -> Vec<Vec<usize>> {
     let mut dealt = vec![Vec::new(); divisions];
     for (index, position) in order.into_iter().enumerate() {
-        let (round, at) = (index / divisions, index % divisions);
-        let division = if round % 2 == 0 {
-            at
-        } else {
-            divisions - 1 - at
-        };
-        dealt[division].push(position);
+        dealt[snake_division(index, divisions)].push(position);
     }
     dealt
+}
+
+/// The division the snake of [`snake`] deals the `index`th to, from 0.
+fn snake_division(index: usize, divisions: usize) -> usize {
+    let (round, at) = (index / divisions, index % divisions);
+    if round % 2 == 0 {
+        at
+    } else {
+        divisions - 1 - at
+    }
 }
 
 /// Deals the field in its order as a snake: the first qualifier to A, the second to B, ..., the
@@ -127,6 +198,12 @@ pub struct Snake;
 impl Draw for Snake {
     fn draw(&self, view: &DrawView<'_>) -> Vec<Vec<usize>> {
         snake(0..view.field().len(), view.divisions())
+    }
+
+    /// Where the snake deals next, after every ranking the divisions have.
+    fn late_division(&self, view: &LateDrawView<'_>) -> usize {
+        let dealt = (0..view.divisions()).map(|index| view.size(index)).sum();
+        snake_division(dealt, view.divisions())
     }
 }
 
@@ -149,6 +226,12 @@ impl Draw for Random {
             dealt[index % view.divisions()].push(position);
         }
         dealt
+    }
+
+    /// One of the smallest divisions, by lot.
+    fn late_division(&self, view: &LateDrawView<'_>) -> usize {
+        let smallest: Vec<_> = view.smallest().collect();
+        *smallest.choose(&mut view.rng()).unwrap_or(&0)
     }
 }
 
@@ -180,6 +263,14 @@ impl Draw for Blocks {
                 block
             })
             .collect()
+    }
+
+    /// The first division with a ranking rated below the entrant, or else the last: by rating,
+    /// an entrant without a rating to the last.
+    fn late_division(&self, view: &LateDrawView<'_>) -> usize {
+        (0..view.divisions())
+            .find(|index| view.rated_above(*index).contains(&false))
+            .unwrap_or(view.divisions() - 1)
     }
 
     fn order(&self) -> DivisionOrder {

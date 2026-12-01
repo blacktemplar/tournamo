@@ -18,7 +18,7 @@ use crate::{
         PhasePlugins,
         match_format::MatchFormat,
         metrics_calculator::{BoxedMetric, MetricsCalculator, OldMetrics},
-        phase_format::{PhaseFormat, Schedule},
+        phase_format::{PhaseFormat, Replan, Schedule},
         ranker::HierarchicalRanker,
     },
     type_map::TypeMap,
@@ -44,6 +44,8 @@ pub struct DivisionData {
     absences: Vec<Absence>,
     /// Absences to the end, as [`Division::withdraw`] marks them.
     withdrawals: Vec<Absence>,
+    /// The rounds rankings joining late missed, as [`Division::add_late`] marks them.
+    missed: Vec<Absence>,
     seed: Seed,
 }
 
@@ -76,6 +78,13 @@ impl DivisionData {
         &self.withdrawals
     }
 
+    /// The rounds the rankings of this division that joined it late missed: rounds paired when it
+    /// joined in which its format gave it nothing, each run of them an absence of the kind it
+    /// joined with, see [`AddLateEntrant`](crate::AddLateEntrant); in the order they joined.
+    pub fn missed(&self) -> &[Absence] {
+        &self.missed
+    }
+
     /// Whether `ranking` has withdrawn, see [`Self::withdrawals`].
     pub fn is_withdrawn(&self, ranking: RankingId) -> bool {
         self.withdrawals
@@ -84,21 +93,27 @@ impl DivisionData {
     }
 
     /// The absence of `ranking` from `round`, if it is absent from it: its withdrawal, if it
-    /// covers the round, else its absence.
+    /// covers the round, else the rounds it [missed](Self::missed), else its absence.
     ///
     /// A [`PhaseFormat`] pairing round by round leaves a ranking out of a round it is absent from,
     /// with no match and no bye: the division gives it the bye of its absence. A match a format
     /// schedules for it all the same, e.g. one a bracket has to pair, is lost by forfeit at once.
     pub fn absence_of(&self, ranking: RankingId, round: NonZeroU32) -> Option<&Absence> {
+        self.all_absences()
+            .find(|absence| absence.ranking() == ranking && absence.covers(round))
+    }
+
+    /// The withdrawals, the rounds missed and the absences, in this order.
+    pub(crate) fn all_absences(&self) -> impl Iterator<Item = &Absence> {
         self.withdrawals
             .iter()
+            .chain(&self.missed)
             .chain(&self.absences)
-            .find(|absence| absence.ranking() == ranking && absence.covers(round))
     }
 
     /// Whether any ranking is absent from any round.
     fn has_absences(&self) -> bool {
-        !self.absences.is_empty() || !self.withdrawals.is_empty()
+        self.all_absences().next().is_some()
     }
 
     /// The seed of this division: that of its phase.
@@ -117,6 +132,13 @@ impl DivisionData {
     /// of [`Self::rng`]. Every call with the same round starts the same stream again.
     pub fn rng_of_round(&self, round: NonZeroU32) -> StdRng {
         self.seed.rng(Entropy::PhaseFormatRound(round))
+    }
+
+    /// The random stream of the [`PhaseFormat`] of this division for fitting in `ranking`, which
+    /// joined late (see [`PhaseFormat::take_late_entrant`]): independent of the other streams.
+    /// Every call with the same ranking starts the same stream again.
+    pub fn rng_of_late(&self, ranking: RankingId) -> StdRng {
+        self.seed.rng(Entropy::LateEntrant(ranking))
     }
 
     /// A coin flip between the two sides of the pairing of `sides` in `round`, e.g. after both
@@ -277,19 +299,25 @@ impl DivisionData {
                 .map(Match::number)
                 .all_unique()
         );
-        debug_assert!(
-            self.matches
-                .values()
-                .chain(matches)
-                .flat_map(|m| m.rankings().map(|r| (m.round(), *r)))
-                .chain(
-                    self.byes
-                        .values()
-                        .chain(byes)
-                        .map(|b| (b.round(), b.ranking()))
-                )
-                .all_unique()
-        );
+        // a catch-up apart, every ranking has one match or bye in a round, and at most one
+        // catch-up
+        for catch_up in [false, true] {
+            debug_assert!(
+                self.matches
+                    .values()
+                    .chain(matches)
+                    .filter(|m| m.is_catch_up() == catch_up)
+                    .flat_map(|m| m.rankings().map(|r| (m.round(), *r)))
+                    .chain(
+                        self.byes
+                            .values()
+                            .chain(byes)
+                            .filter(|_| !catch_up)
+                            .map(|b| (b.round(), b.ranking()))
+                    )
+                    .all_unique()
+            );
+        }
     }
 }
 
@@ -315,6 +343,13 @@ impl<'a> DivisionView<'a> {
     }
 }
 
+/// What an absence [`Division::absent`] marks is.
+enum Marked {
+    Absence,
+    Withdrawal,
+    Missed,
+}
+
 /// A finished match or a reached bye, counted again by [`Division::recount`].
 #[derive(Debug, Clone, Copy)]
 enum Counted {
@@ -332,6 +367,7 @@ impl Division {
                 byes: IdMap::new(),
                 absences: Vec::new(),
                 withdrawals: Vec::new(),
+                missed: Vec::new(),
                 seed,
             },
             plugins,
@@ -515,12 +551,10 @@ impl Division {
     ) {
         debug_assert!(
             self.data
-                .withdrawals
-                .iter()
-                .chain(&self.data.absences)
+                .all_absences()
                 .all(|other| other.ranking() != absence.ranking() || !other.overlaps(&absence))
         );
-        self.absent(absence, false, calculators, highest);
+        self.absent(absence, Marked::Absence, calculators, highest);
     }
 
     /// Withdraws `ranking` from the rest of the phase: absent to the end (see
@@ -540,14 +574,125 @@ impl Division {
         debug_assert!(!self.data.is_withdrawn(ranking));
         let from = self.data.withdrawn_from(ranking);
         let withdrawal = Absence::new(ranking, from, None, crate::AbsenceKind::Absent);
-        self.absent(withdrawal, true, calculators, highest);
+        self.absent(withdrawal, Marked::Withdrawal, calculators, highest);
     }
 
-    /// Marks `absence`, a withdrawal if `withdrawal`, as [`Self::mark_absent`] says.
+    /// Adds a ranking of `entrants` with the lot `lot` to this division once it has started, at
+    /// the initial unique rank `position`, the rankings from there on moving back by one, with the
+    /// default value of every metric, and fits it in as its format says (see
+    /// [`PhaseFormat::take_late_entrant`]): matches and byes dropped and added, new matches
+    /// numbered after `highest` (see [`Self::start`]), the metrics calculated anew by
+    /// `calculators`, as configured for the phase, where a bye counted is dropped. Where the
+    /// format gives it nothing in the rounds paired so far, it is absent as `missed` from them
+    /// (see [`DivisionData::missed`]), with a bye of that kind in each. A new match of a ranking
+    /// absent from its round is lost by forfeit at once.
+    ///
+    /// # Panics
+    /// Panics if `position` is beyond one more than the rankings, or if the format drops a match
+    /// that is finished or does not exist. With debug assertions, if the division has a ranking
+    /// of `entrants` already.
+    pub(crate) fn add_late(
+        &mut self,
+        entrants: Vec1<EntrantId>,
+        position: NonZeroU32,
+        lot: NonZeroU32,
+        missed: crate::AbsenceKind,
+        calculators: DependencyOrderedSet<dyn MetricsCalculator>,
+        highest: &mut u32,
+    ) {
+        let mut ranking = Ranking::new(entrants, position, lot);
+        debug_assert!(!self.data.rankings.contains_key(&ranking.id));
+        for calculator in self.plugins.metrics().iter() {
+            ranking
+                .metrics
+                .insert_boxed(calculator.default_metric_value());
+        }
+        for other in self.data.rankings.values_mut() {
+            if other.initial_unique_rank >= position {
+                other.initial_unique_rank = other.initial_unique_rank.saturating_add(1);
+            }
+        }
+        let id = ranking.id;
+        self.data
+            .rankings
+            .insert_at(position.get() as usize - 1, ranking);
+        let paired = self.data.paired_rounds().max();
+        let replan = self.plugins.take_late_entrant(&self.data, id);
+        let added = self.replan(replan, calculators.clone(), highest);
+        // the rounds paired before without a match or bye of the ranking are missed, each run of
+        // them one absence
+        let without_slot = (1..=paired.map_or(0, NonZeroU32::get))
+            .map(|round| NonZeroU32::new(round).unwrap())
+            .filter(|round| !self.data.has_slot(id, *round))
+            .collect_vec();
+        let mut runs: Vec<(NonZeroU32, NonZeroU32)> = Vec::new();
+        for round in without_slot {
+            match runs.last_mut() {
+                Some((_, last)) if last.get() + 1 == round.get() => *last = round,
+                _ => runs.push((round, round)),
+            }
+        }
+        for (first, last) in runs {
+            let absence = Absence::new(id, first, Some(last), missed);
+            self.absent(absence, Marked::Missed, calculators.clone(), highest);
+        }
+        self.forfeit_absent(added, highest);
+    }
+
+    /// Changes what is scheduled as `replan` says: its matches and byes dropped, then its new ones
+    /// added as [`Self::schedule_once`] adds them, without asking the format; the metrics
+    /// calculated anew by `calculators` where a bye counted is dropped. Returns the ids of the new
+    /// matches.
+    fn replan(
+        &mut self,
+        replan: Replan,
+        calculators: DependencyOrderedSet<dyn MetricsCalculator>,
+        highest: &mut u32,
+    ) -> Vec<MatchId> {
+        let Replan {
+            dropped_matches,
+            dropped_byes,
+            schedule: Schedule { matches, byes },
+        } = replan;
+        for match_id in dropped_matches {
+            let dropped = self
+                .data
+                .matches
+                .remove(&match_id)
+                .expect("a match dropped exists");
+            assert!(!dropped.is_finished(), "a match dropped is open");
+        }
+        let mut recount = false;
+        for bye_id in dropped_byes {
+            let dropped = self
+                .data
+                .byes
+                .remove(&bye_id)
+                .expect("a bye dropped exists");
+            recount |= dropped.reached;
+        }
+        if recount {
+            self.recount(calculators);
+        }
+        let reserved = self
+            .format()
+            .highest_number()
+            .map_or(0, |number| number.get().saturating_add(self.number_base));
+        let matches = DivisionData::number(matches, self.number_base, reserved, highest);
+        self.data.debug_check(&matches, &byes);
+        let new_match_ids = matches.iter().map(Match::id).collect();
+        let new_bye_ids: Vec<_> = byes.iter().map(Bye::id).collect();
+        self.data.matches.extend(matches);
+        self.data.byes.extend(byes);
+        self.reach_byes(new_bye_ids);
+        new_match_ids
+    }
+
+    /// Marks `absence` as [`Self::mark_absent`] says, as what `marked` says it is.
     fn absent(
         &mut self,
         absence: Absence,
-        withdrawal: bool,
+        marked: Marked,
         calculators: DependencyOrderedSet<dyn MetricsCalculator>,
         highest: &mut u32,
     ) {
@@ -566,10 +711,10 @@ impl Division {
             })
             .map(Match::id)
             .collect();
-        if withdrawal {
-            self.data.withdrawals.push(absence);
-        } else {
-            self.data.absences.push(absence);
+        match marked {
+            Marked::Absence => self.data.absences.push(absence),
+            Marked::Withdrawal => self.data.withdrawals.push(absence),
+            Marked::Missed => self.data.missed.push(absence),
         }
         let rounds = self
             .data
@@ -655,6 +800,29 @@ impl Division {
     pub(crate) fn create_new_matches(&mut self) {
         let mut highest = self.highest_number();
         self.schedule(&mut highest);
+    }
+
+    /// Adds a ranking of `entrant` joining late to this division standing alone, last, see
+    /// [`Division::add_late`], and returns its id.
+    #[cfg(test)]
+    pub(crate) fn join_late(&mut self, entrant: EntrantId) -> RankingId {
+        let mut highest = self.highest_number();
+        let position = NonZeroU32::new(self.data.rankings.len() as u32 + 1).unwrap();
+        let calculators = self.plugins.metrics().clone();
+        self.add_late(
+            vec1::vec1![entrant],
+            position,
+            position,
+            crate::AbsenceKind::Absent,
+            calculators,
+            &mut highest,
+        );
+        *self
+            .data
+            .rankings
+            .keys()
+            .nth(position.get() as usize - 1)
+            .unwrap()
     }
 
     /// The highest number of a match of this division standing alone, or of those its format
@@ -854,6 +1022,7 @@ impl Serialize for Division {
             byes: &'a IdMap<Bye>,
             absences: &'a [Absence],
             withdrawals: &'a [Absence],
+            missed: &'a [Absence],
             seed: Seed,
         }
         #[derive(Serialize)]
@@ -904,6 +1073,7 @@ impl Serialize for Division {
                 byes: &self.data.byes,
                 absences: &self.data.absences,
                 withdrawals: &self.data.withdrawals,
+                missed: &self.data.missed,
                 seed: self.data.seed,
             },
             number_base: self.number_base,
@@ -933,6 +1103,8 @@ impl<'de> Deserialize<'de> for Division {
             absences: Vec<Absence>,
             #[serde(default)]
             withdrawals: Vec<Absence>,
+            #[serde(default)]
+            missed: Vec<Absence>,
             seed: Seed,
         }
         #[derive(Deserialize)]
@@ -972,6 +1144,7 @@ impl<'de> Deserialize<'de> for Division {
                 byes: saved.data.byes,
                 absences: saved.data.absences,
                 withdrawals: saved.data.withdrawals,
+                missed: saved.data.missed,
                 seed: saved.data.seed,
             },
             number_base: saved.number_base,

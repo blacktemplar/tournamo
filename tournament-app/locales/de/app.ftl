@@ -128,6 +128,7 @@ error-absence-depended-on-by = { $count ->
        *[other] die Ergebnisse der Spiele { $numbers } hängen von dieser Abwesenheit ab; zuerst müssen die Spiele { $numbers } wieder geöffnet werden
     }
 error-withdraw-not-started = der Wettbewerb hat noch nicht begonnen; stattdessen den Teilnehmer entfernen
+error-late-entrant-not-taken = diese Phase nimmt keine Nachzügler auf: sie muss laufen, Teilnehmer aus der Anmeldung nehmen, einzelne Teilnehmer statt Teams werten und ihre Runden einzeln auslosen, ein Rundenturnier oder zufällige Runden sein
 error-already-withdrawn = der Teilnehmer hat sich bereits zurückgezogen
 error-not-withdrawn = der Teilnehmer hat sich nicht zurückgezogen
 error-withdrawal-depended-on = ein späteres Ergebnis hängt von diesem Rückzug ab; zuerst muss jenes Spiel wieder geöffnet werden

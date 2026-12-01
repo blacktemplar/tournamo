@@ -5,7 +5,7 @@ use plugin_factory::{Plugin, axis, compatibility, config::PluginConfig};
 
 use crate::{
     entities::{
-        Bye, DivisionData, DivisionView, Match, NewMatch,
+        Bye, ByeId, DivisionData, DivisionView, Match, MatchId, NewMatch, RankingId,
         details::{Decision, Part},
     },
     plugins::{
@@ -144,6 +144,33 @@ pub trait PhaseFormat: Plugin + DynClone {
     fn accepts_double_forfeits(&self) -> bool {
         false
     }
+
+    /// Whether a ranking may join a division of this format once it has started, see
+    /// [`AddLateEntrant`](crate::AddLateEntrant), which [`Self::take_late_entrant`] then fits in.
+    /// A format pairing round by round, reading the rankings anew for each round, can, as can one
+    /// scheduling every round at the start that fits the ranking into its rounds; one that placed
+    /// every ranking in a bracket cannot.
+    ///
+    /// By default not.
+    fn accepts_late_entrants(&self) -> bool {
+        false
+    }
+
+    /// Fits in `ranking`, which has just joined the division of `phase` once it started (see
+    /// [`Self::accepts_late_entrants`]): what to change of what is scheduled. By default nothing,
+    /// the format pairing it from the next round it schedules on.
+    ///
+    /// The rules of [`Self::create_new_matches`] hold for what it adds, but for catch-ups
+    /// ([`NewMatch::as_catch_up`]): a ranking may have a catch-up in a round next to its match
+    /// there, at most one of each. It drops only open matches and byes of the division; a match
+    /// it moves to another round is dropped and added there anew. Where it gives `ranking` no
+    /// match or bye in a round paired so far, `ranking` misses it (see [`DivisionData::missed`]).
+    /// It never gives `ranking` one in a round under way but where the opponent has a bye or in a
+    /// catch-up, so that nobody else plays more than the rounds hold.
+    fn take_late_entrant(&mut self, phase: &DivisionView<'_>, ranking: RankingId) -> Replan {
+        let _ = (phase, ranking);
+        Replan::default()
+    }
 }
 
 dyn_clone::clone_trait_object!(PhaseFormat);
@@ -187,6 +214,18 @@ impl PhaseSuggestions {
 /// The name of a stage of a phase, as a [`PhaseFormat`] names a match or a bye by, see
 /// [`PhaseFormat::stage`]: the phrase of its key among the format's stages, e.g. `"final"`.
 pub type Stage = Phrase;
+
+/// What a [`PhaseFormat`] changes of what is scheduled when a ranking joins late, see
+/// [`PhaseFormat::take_late_entrant`].
+#[derive(Debug, Default)]
+pub struct Replan {
+    /// The open matches to drop.
+    pub dropped_matches: Vec<MatchId>,
+    /// The byes to drop.
+    pub dropped_byes: Vec<ByeId>,
+    /// The matches and byes to add.
+    pub schedule: Schedule,
+}
 
 /// What a [`PhaseFormat`] schedules at once, see [`PhaseFormat::create_new_matches`].
 #[derive(Debug, Default)]

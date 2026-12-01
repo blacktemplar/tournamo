@@ -4,7 +4,7 @@ use std::num::NonZeroU32;
 
 use dyn_clone::DynClone;
 use plugin_factory::{Plugin, axis, register};
-use rand::{rngs::StdRng, seq::SliceRandom};
+use rand::{RngExt as _, rngs::StdRng, seq::SliceRandom};
 use serde::{Deserialize, Serialize};
 
 #[cfg(doc)]
@@ -21,6 +21,13 @@ pub trait Seeding: Plugin + DynClone {
     /// The qualifiers of the division in seeding order, best seed first: a permutation of
     /// `view.dealt()`, positions in `view.field()`.
     fn seed(&self, view: &SeedingView<'_>) -> Vec<usize>;
+
+    /// Where in the order of its division a ranking joining the started phase late goes, see
+    /// [`AddLateEntrant`](crate::AddLateEntrant): the index among the rankings, in the order of
+    /// their initial ranks, it goes before, at most the number of them. By default last.
+    fn late_position(&self, view: &LateSeedingView<'_>) -> usize {
+        view.rated_above().len()
+    }
 }
 
 dyn_clone::clone_trait_object!(Seeding);
@@ -92,6 +99,39 @@ impl<'a> SeedingView<'a> {
     }
 }
 
+/// What a [`Seeding`] sees of the division a ranking joins late, see [`Seeding::late_position`].
+#[derive(Debug, Clone, Copy)]
+pub struct LateSeedingView<'a> {
+    above: &'a [bool],
+    entrant: EntrantId,
+    seed: Seed,
+}
+
+impl<'a> LateSeedingView<'a> {
+    /// The view of a division whose rankings are rated above the entrant `entrant` joining where
+    /// `above` says so, `seed` being the division's.
+    pub(crate) fn new(above: &'a [bool], entrant: EntrantId, seed: Seed) -> Self {
+        Self {
+            above,
+            entrant,
+            seed,
+        }
+    }
+
+    /// For each ranking of the division, in the order of their initial ranks, whether its
+    /// entrants are rated above the entrant joining: placed before them in the registration, which
+    /// orders it by rating (see [`AddLateEntrant`](crate::AddLateEntrant)).
+    pub fn rated_above(&self) -> &'a [bool] {
+        self.above
+    }
+
+    /// The random stream of the seeding of this entrant, derived from the seed of the division.
+    /// Every call starts the same stream again.
+    pub fn rng(&self) -> StdRng {
+        self.seed.rng(Entropy::LateSeeding(self.entrant))
+    }
+}
+
 /// Keeps the order the qualifiers have in the field: by their places in the phases they come
 /// from, those of the registration by rating, the rest by lot.
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
@@ -107,6 +147,12 @@ pub struct SeededInOrder;
 impl Seeding for SeededInOrder {
     fn seed(&self, view: &SeedingView<'_>) -> Vec<usize> {
         view.dealt().to_vec()
+    }
+
+    /// Before the first ranking rated below the entrant: by rating, after those rated as high.
+    fn late_position(&self, view: &LateSeedingView<'_>) -> usize {
+        let above = view.rated_above();
+        above.iter().position(|above| !above).unwrap_or(above.len())
     }
 }
 
@@ -125,6 +171,11 @@ impl Seeding for SeededAtRandom {
         let mut order = view.dealt().to_vec();
         order.shuffle(&mut view.rng());
         order
+    }
+
+    /// Anywhere, by lot.
+    fn late_position(&self, view: &LateSeedingView<'_>) -> usize {
+        view.rng().random_range(0..=view.rated_above().len())
     }
 }
 

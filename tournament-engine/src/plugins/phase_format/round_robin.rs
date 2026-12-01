@@ -4,7 +4,7 @@ use plugin_factory::{Plugin, compatibility::Declaration, config::PluginConfig, r
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    entities::{DivisionData, DivisionView, Match, details::Part},
+    entities::{DivisionData, DivisionView, Match, RankingId, details::Part},
     plugins::{
         facts::NoAbsenceByes,
         metrics_calculator::{
@@ -12,11 +12,12 @@ use crate::{
             points::{MorePoints, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
-        phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
+        phase_format::{PhaseFormat, PhaseSuggestions, Replan, Schedule},
     },
 };
 
 mod circle;
+mod late;
 pub mod random_rounds;
 
 /// Provides [`NoAbsenceByes`], for a format scheduling every round when the phase starts.
@@ -29,7 +30,8 @@ use circle::Circle;
 /// Everyone plays everyone once. With an odd number of rankings, every ranking has a bye in one of
 /// the rounds.
 ///
-/// All rounds are scheduled at once, when the phase starts.
+/// All rounds are scheduled at once, when the phase starts. A ranking joining late is fitted into
+/// them, see [`PhaseFormat::take_late_entrant`].
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::round_robin",
@@ -84,6 +86,19 @@ impl PhaseFormat for RoundRobin {
 
     fn accepts_double_forfeits(&self) -> bool {
         true
+    }
+
+    fn accepts_late_entrants(&self) -> bool {
+        true
+    }
+
+    /// Plays everyone once, fitted into the rounds: in each round where a ranking has a bye or
+    /// whose match moves to a round added, and in catch-ups in the rounds under way (up to the
+    /// first with an open match), as few as can be. The rounds are then as many as the new number
+    /// of rankings needs, unless that leaves more catch-ups than fit, and each ranking keeps one
+    /// match or bye per round, but for catch-ups.
+    fn take_late_entrant(&mut self, phase: &DivisionView<'_>, ranking: RankingId) -> Replan {
+        late::take(phase.data(), ranking)
     }
 }
 

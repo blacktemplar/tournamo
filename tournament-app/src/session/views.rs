@@ -328,8 +328,9 @@ impl Session {
     }
 
     /// The matches of `of` that can be played now, in the order they were scheduled: those without
-    /// a result none of whose entrants still has to play a match of an earlier round. None before
-    /// the start of the phase.
+    /// a result that are the next match of each of their entrants, the first scheduled of the
+    /// earliest round they still have to play in, so that one with a catch-up besides its match of
+    /// a round plays one after the other. None before the start of the phase.
     pub fn playable(&self, of: MatchesOf) -> Vec<MatchRow> {
         self.divisions_of(of)
             .into_iter()
@@ -355,19 +356,25 @@ impl Session {
                 .copied()
                 .collect()
         };
-        // the earliest round each entrant still has to play a match in
-        let mut next_round = HashMap::new();
+        // the match each entrant plays next: of the earliest round it still has to play in, the
+        // first scheduled, so that a catch-up waits for the match of its round
+        let mut next = HashMap::new();
         for r#match in open() {
             for entrant in entrants(r#match) {
-                let round = next_round.entry(entrant).or_insert(r#match.round());
-                *round = (*round).min(r#match.round());
+                next.entry(entrant)
+                    .and_modify(|(round, id)| {
+                        if r#match.round() < *round {
+                            (*round, *id) = (r#match.round(), r#match.id());
+                        }
+                    })
+                    .or_insert((r#match.round(), r#match.id()));
             }
         }
         open()
             .filter(|r#match| {
                 entrants(r#match)
                     .iter()
-                    .all(|entrant| next_round[entrant] == r#match.round())
+                    .all(|entrant| next[entrant].1 == r#match.id())
             })
             .map(|r#match| self.match_row(phase, index, division, r#match))
             .collect()
@@ -566,6 +573,7 @@ impl Session {
             scores: view::scores(&root, r#match),
             parts_won: view::parts_won(&root, r#match),
             details: !root.fields.is_empty() || !matches!(root.parts, Parts::None),
+            catch_up: r#match.is_catch_up(),
         }
     }
 }

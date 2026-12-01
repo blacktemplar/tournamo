@@ -39,7 +39,8 @@ mod pairing;
 /// system: then every round is drawn once the one before it is finished, and the teams drawn play
 /// teams whose rankings have as many [`Points`] together, as far as avoiding opponents allows; of
 /// the rankings of equally many byes, those of the fewest points sit out. A Monster DYP in the
-/// Swiss system requires the points.
+/// Swiss system requires the points, and takes entrants joining late, from the next round it draws
+/// on (see [`AddLateEntrant`](crate::AddLateEntrant)).
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::monster_dyp",
@@ -508,6 +509,11 @@ impl PhaseFormat for MonsterDyp {
 
     fn accepts_double_forfeits(&self) -> bool {
         true
+    }
+
+    fn accepts_late_entrants(&self) -> bool {
+        // in the Swiss system, every round is drawn among the rankings there are by then
+        self.swiss
     }
 }
 

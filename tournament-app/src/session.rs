@@ -461,6 +461,7 @@ mod bracket;
 mod cross_table;
 mod entrants;
 mod entry;
+mod late_entrants;
 mod phase;
 mod phases;
 mod template;

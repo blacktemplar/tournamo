@@ -57,12 +57,12 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 #[cfg(feature = "test-util")]
 pub use crate::plugins::builder::PhasePluginsBuilder;
 use crate::{
-    entities::{DivisionData, DivisionView},
+    entities::{DivisionData, DivisionView, RankingId},
     plugins::{
         draw::Draw,
         match_format::MatchFormat,
         metrics_calculator::MetricsCalculator,
-        phase_format::{PhaseFormat, Schedule},
+        phase_format::{PhaseFormat, Replan, Schedule},
         ranker::{HierarchicalRanker, SliceRanker},
         seeding::Seeding,
         teams::Teams,
@@ -407,6 +407,13 @@ impl PhasePlugins {
     pub(crate) fn schedule(&mut self, data: &DivisionData) -> Schedule {
         let view = DivisionView::new(data, HierarchicalRanker::new(&self.ranking));
         self.format.create_new_matches(&view)
+    }
+
+    /// What the format changes of what is scheduled in the division of `data` played with these
+    /// plugins as `ranking` joins it late, see [`PhaseFormat::take_late_entrant`].
+    pub(crate) fn take_late_entrant(&mut self, data: &DivisionData, ranking: RankingId) -> Replan {
+        let view = DivisionView::new(data, HierarchicalRanker::new(&self.ranking));
+        self.format.take_late_entrant(&view, ranking)
     }
 
     /// The metrics calculators, mutably and in the order they run in, to update metrics.

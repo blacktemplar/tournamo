@@ -56,6 +56,7 @@ mod cross_table;
 mod divisions;
 mod entrants;
 mod entry;
+mod late_entrants;
 mod match_format;
 mod phase;
 mod phases;

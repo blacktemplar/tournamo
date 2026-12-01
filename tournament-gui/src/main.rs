@@ -26,6 +26,7 @@ mod help;
 mod i18n;
 mod icons;
 mod install;
+mod late_entrants;
 mod level;
 mod notices;
 mod phase;

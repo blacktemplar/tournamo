@@ -14,6 +14,7 @@ use crate::{
 };
 
 pub mod add_entrant;
+pub mod add_late_entrant;
 pub mod add_phase;
 pub mod correct_match_result;
 pub mod entry_meta;
@@ -26,6 +27,7 @@ pub mod start_phase;
 pub mod withdraw_entrant;
 
 pub use add_entrant::{AddEntrant, AddEntrantError};
+pub use add_late_entrant::{AddLateEntrant, AddLateEntrantError};
 pub use add_phase::{AddPhase, AddPhaseError};
 pub use correct_match_result::{CorrectMatchResult, CorrectMatchResultError};
 pub use entry_meta::{EntryMeta, Timestamp};
@@ -65,6 +67,7 @@ pub enum CompetitionTransition {
     CorrectMatchResult(CorrectMatchResult),
     MarkAbsent(MarkAbsent),
     WithdrawEntrant(WithdrawEntrant),
+    AddLateEntrant(AddLateEntrant),
 }
 
 /// `$body` with `$transition` bound to the transition `$self`, a `CompetitionTransition`, holds,
@@ -82,6 +85,7 @@ macro_rules! with_transition {
             Self::CorrectMatchResult($transition) => $body,
             Self::MarkAbsent($transition) => $body,
             Self::WithdrawEntrant($transition) => $body,
+            Self::AddLateEntrant($transition) => $body,
         }
     };
 }
@@ -116,7 +120,8 @@ from_transitions!(
     StartPhase,
     CorrectMatchResult,
     MarkAbsent,
-    WithdrawEntrant
+    WithdrawEntrant,
+    AddLateEntrant
 );
 
 /// The state machine of a competition, driven by transitions that can be persisted, each entry of

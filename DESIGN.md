@@ -559,8 +559,8 @@ Forfeits are not byes but match results.
 rounds (`MarkAbsent` of an `Absence`: its ranking, first round, last round or
 none for every round from the first on, and its `AbsenceKind`: a full-, half-
 or zero-point bye asked for, or absent without one, as FIDE's Tournament Report
-Files tell them apart). One mechanism covers a bye asked for, an absence and,
-open-ended, a withdrawal (#65). Whether a round was scheduled does not matter,
+Files tell them apart). One mechanism covers a bye asked for, an absence,
+open-ended, a withdrawal, and the rounds a late entrant missed (#65). Whether a round was scheduled does not matter,
 whether it was played does:
 
 - **A match of a round absent from that has no result is lost by forfeit** by
@@ -624,6 +624,86 @@ matches left instead of forfeiting them, or a choice per phase (e.g. by the
 share of matches played, as some sports' rules have it): the same reason, and
 the forfeits already keep a withdrawn entrant's results from distorting the
 others' (a forfeit win counts as such, and tiebreaks can tell it apart).
+
+**Late entrants.** An entrant arriving after the start joins a running phase
+taking places of the registration whose teams are single entrants and whose
+format takes them (`AddLateEntrant`: the entrant, the phase, their place by
+rating and an `AbsenceKind`; `PhaseFormat::accepts_late_entrants`). No operator
+choice decides where they go, but rules of the plugins dealing the field: the
+transition carries the place in the registration their rating gives (the app's
+count of those rated as high or higher; none if unrated), as FIDE lets a late
+entrant be inserted by rating, and the competition keeps it
+(`Competition::joined_late`) to compare later late entrants by. The phase's
+`Draw` picks the division (`Draw::late_division`: back and forth where the
+snake deals next, at random one of the smallest by lot, in blocks the first
+level with a ranking rated below them, the last if unrated), its `Seeding` the
+initial unique rank there (`Seeding::late_position`: by rank before the first
+rated below, at random by lot), the ranks from there on moving back by one.
+Then the format fits them in (`PhaseFormat::take_late_entrant`), returning a
+`Replan`: open matches and byes dropped, matches and byes added. By default
+nothing: a format pairing round by round (the Monster DYP in the Swiss system,
+later the Dutch system) pairs them from the next round on, and where a format
+leaves them out of rounds paired so far they are absent as the kind given from
+each run of them (`DivisionData::missed`, kept apart from the absences the operator
+takes back or changes), with a bye of that kind in each; until the operator
+pairs the next round (#140), that is the round after the one being played only
+while one of its results is still open. A bye dropped that had counted
+recounts the division. They have the lot after every other and no place of the
+registration, so no phase taking places of it shifts; they are placed by their
+phase as anyone else, and withdraw as anyone else. Taken back by undoing the
+entry, refused where later results depend on them.
+
+A round robin keeps its rounds: every ranking has one match or bye per round,
+but for a catch-up (`Match::is_catch_up`), a match of the late entrant in a
+round under way (up to the last round with a result not forfeited for an
+absence, or the first with an open match but a catch-up if later) next to its
+opponent's match there, at most one per ranking and round. Catch-ups are what
+the operator finds hard to fit in, so they come first in what is minimised;
+each costs two byes later, and an extra round costs more than a catch-up. The
+rounds are as many as the new size needs where that fits. Joining an odd number
+the late entrant plays the ranking with the bye in each round, then catch-ups,
+one matching of rounds to opponents growing from the byes filled (a minimum-cost
+assignment of the fewest catch-ups per join used up the byes of rounds under
+way that later late entrants need, and needed extra rounds three times as
+often). Joining an even number, two rounds are added: the byes are filled, the
+rounds under way first; every planned round left is split (X–Y becomes the
+late entrant against X, Y has a bye, X–Y moves to a new round, the moved
+matches an edge colouring of the new rounds), the rankings given a bye by a
+split all different where that can be, so later late entrants find byes to
+fill; the late entrant plays in the new rounds whom they leave free; catch-ups
+for the rest. Where nothing fits, one more round and again; with more rounds
+than needed the late entrant may sit out a planned round, and a plan that
+always exists ends it. The searches count steps, not time, so a replay plans
+the same. Only open matches move; one played ahead stays in its round.
+Simulated on groups of 3 to 30 taking up to six late entrants, one or two
+never needed an extra round; with three to six in the first rounds, one or two
+joins in a hundred did, nearly all of the fourth or later.
+
+Random rounds keep their number of rounds, also where they are a full round
+robin of a small group (they would grow past the rounds asked for). Nobody
+needs to meet everyone, so the late entrant needs only a match or bye per round
+and no opponent twice, and nobody else may get a match more than the others (a
+catch-up would be one, which counts in a ranking by points) or a second bye.
+The byes are filled first, the rounds under way first, by a matching of rounds
+to the rankings with a bye there (joining an odd number, every round); in each
+planned round left an open match X–Y is split by lot (`DivisionData::rng_of_late`):
+the late entrant plays X, Y has a bye, Y one without another bye, all different,
+found by a search counting its steps; a planned round where nothing fits gives
+the late entrant a bye (none in simulations of groups of 3 to 30); a round
+under way without a match they miss, absent as for a format pairing round by
+round, which here gives no bye (`NoAbsenceByes`).
+
+Rejected: the operator choosing the division and the pairing number (the draw
+dealt the field by a rule, a late entrant should follow it); late entrants in
+a bracket; moving played or running matches of random rounds to a later round
+to make room in the rounds under way (a match's id derives from its round, and
+a finished or running match keeps it); matches without a round for a
+round robin (the round orders the matches, names a bye and identifies a match);
+the round robin drawn anew (matches players have seen change); the next free
+pairing number (a strong late entrant would be paired as the weakest); a place
+at the end of the registration (a phase taking places of the registration not
+started yet would take them, and a phase taking an open-ended range besides the
+one they joined).
 
 Rejected: one `Match | Bye` enum for calculators (an arm that never runs); a bye
 as a match without opponent (every calculator silently wrong); a phantom bye

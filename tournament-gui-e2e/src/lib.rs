@@ -3587,6 +3587,46 @@ impl Gui {
             .await
     }
 
+    /// Adds the entrant `name` arriving late, rated `rating` as typed (`""` for none), in the
+    /// dialog of late entrants, which it opens and leaves open, the rounds drawn before counting
+    /// for them as the kind `missed` says, e.g. `"absent"` or `"half-point bye"`, if the dialog
+    /// asks for it.
+    pub async fn add_late_entrant(
+        &self,
+        name: &str,
+        rating: &str,
+        missed: Option<&str>,
+    ) -> WebDriverResult<()> {
+        let open = self
+            .driver
+            .query(By::Id("late-entrant-form"))
+            .and_displayed()
+            .nowait()
+            .exists()
+            .await?;
+        if !open {
+            self.click("Late entrant").await?;
+        }
+        if let Some(missed) = missed {
+            self.driver
+                .query(By::XPath(format!(
+                    "//*[@role='dialog']//select[@id='late-missed']/option[{}='{missed}']",
+                    without_isolation_marks("normalize-space()")
+                )))
+                .first()
+                .await?
+                .click()
+                .await?;
+        }
+        for (field, text) in [("late-name", name), ("late-rating", rating)] {
+            let input = self.driver.query(By::Id(field)).first().await?;
+            input.clear().await?;
+            input.send_keys(text).await?;
+        }
+        Page::pause().await;
+        self.click_in_dialog("Add").await
+    }
+
     /// Waits until the standings mark `count` teams as withdrawn.
     ///
     /// # Panics

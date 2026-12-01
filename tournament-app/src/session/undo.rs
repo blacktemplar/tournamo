@@ -212,6 +212,9 @@ impl Session {
                 CompetitionTransition::WithdrawEntrant(withdrawn) => {
                     Action::Withdraw(self.entrant_row(&withdrawn.entrant_id()))
                 }
+                CompetitionTransition::AddLateEntrant(added) => {
+                    Action::AddLateEntrant(self.entrant_row(&added.entrant().id()))
+                }
             },
             LogEntryKind::Replace { target, with } => match with {
                 CompetitionTransition::AddPhase(added) => {

@@ -91,6 +91,16 @@ where
         self.0.insert(value.id(), value)
     }
 
+    /// Inserts `value` under its own id at `index`, shifting the entries from there on back by
+    /// one, which costs `O(n)`; an entry already stored under the id moves to `index`.
+    ///
+    /// # Panics
+    /// Panics if `index` is beyond the number of entries.
+    #[inline]
+    pub fn insert_at(&mut self, index: usize, value: V) {
+        self.0.shift_insert(index, value.id(), value);
+    }
+
     /// Returns a mutable reference to the value stored for `id`, or [`None`] if there is none.
     #[inline]
     pub fn get_mut(&mut self, id: &V::Id) -> Option<&mut V> {

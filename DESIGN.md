@@ -2077,12 +2077,24 @@ took no code from it, only the observation below on updates.
 - **Weights in a dense matrix** (`n²` of them, as bbpPairings keeps them; 64 MB
   of `u128` for 2000 players), read row by row on the hot path, so the weight
   function is asked once per pair.
-- **Updates, perhaps later.** bbpPairings' Dutch pairing computes the matching
-  many times per round, changing the weights at a few vertices in between, and
-  its matcher updates the previous solution in `O(k · n²)` instead of starting
-  anew. The Dutch criteria (*The criteria of the Dutch system*) ask for a
-  matching per player of each bracket, so large fields need it; the matcher
-  (which already keeps its state in one struct) gains it then.
+- **Updates** (`Matching`): the Dutch criteria ask for a matching per
+  player of each bracket, each after changing the edges of a vertex or two,
+  so the matcher repairs its last solution as bbpPairings' does rather than
+  start anew: `set_weight` releases the vertex whose edges change (unmatched,
+  its former partner too, out of its blossoms, which hand their duals to
+  their vertices so that every slack stays non-negative and every matched and
+  blossom edge tight) with a dual above every edge, and `solve` grows trees
+  from the vertices unmatched, everything else kept: `O(k · n²)` for `k`
+  vertices released. The vertices unmatched then have different duals, so a
+  tree ends when any of its S-vertices reaches zero, the path from its root
+  flipped if that is another one (Galil's stages assume equal duals of the
+  unmatched, and stop when the first reaches zero); a vertex unmatched at
+  zero stays out of the trees, and a tight edge to it is an augmenting path.
+  The slack between two S-blossoms stays even as long as the roots' duals
+  have the same parity, so a root of an odd dual is released. A weight set
+  unchanged releases nothing. The declared greatest weight fixes `c`, since
+  the weights change; a released vertex's dual, `2 · (max + c)`, keeps every
+  sum within the same `4 · (max + c)`.
 - **Tests** compare it with trying every matching on thousands of random small
   graphs (ties and large weights included), and check on larger ones that the
   dual variables prove the matching optimal (complementary slackness), natively
@@ -2217,10 +2229,14 @@ bbpPairings and record the difference once one is found.
   met, or of the same absolute colour preference unless one is a topscorer
   in the last round (a score above half the most points the rounds before
   could give, as bbpPairings rounds it).
-- **The weight type is chosen by the field**: `Wide<LIMBS>` of 1, 4, 16, 64
-  or 256 limbs (a few monomorphized copies of the procedure), the least that
-  holds the weights with the matcher's headroom; beyond 16384 bits (thousands
-  of different scores) the pairing panics.
+- **The weight type is chosen by the field**: `Wide<LIMBS>` of 4, 8, 16, 32,
+  64 or 256 limbs, the least that holds the weights with the matcher's
+  headroom; beyond 16384 bits (thousands of different scores) the pairing
+  panics. Copying weights wider than needed is most of the time a matching
+  takes (a field of 200 needs about 6 limbs, and took twice as long with 16);
+  each width is a monomorphized copy of the procedure, about 10 KB of the
+  GUI's wasm with gzip, so widths of 1 and 2 limbs, which save little on small
+  fields, are left out.
 - **Bracket by bracket** (`pairing::Bracketing`): before the first bracket a
   matching of everyone checks that a pairing exists and finds the score of
   the bye. Then each bracket (the players moved down and the score group)
@@ -2238,11 +2254,12 @@ bbpPairings and record the difference once one is found.
   heaviest matching the largest), and it breaks ties between matchings of the
   same weight otherwise; every step reads only what the weights decide.
 - **Cost**: the procedure asks for a matching per player of each bracket,
-  each `O(n³)` from scratch, so a round costs `O(n⁴)`: natively a round of 50
-  players takes about 15 ms, of 100 about half a second, of 200 about 10 s,
-  and every replay pairs every round again. bbpPairings' matcher updates its last solution instead
-  (*The matching of the Dutch system*, *Updates, perhaps later*); large
-  fields need that before the Dutch system joins the catalog (#125).
+  each repaired from the last one (*The matching of the Dutch system*,
+  *Updates*), so a round costs about `O(n³)`. Seven rounds take, natively,
+  0.2 s for 100 players, 1.6 s for 200 and 23 s for 500, where bbpPairings
+  takes 0.16 s, 1.2 s and 21 s (generating a tournament, which pairs every
+  round too); matching from scratch each time took 3.2 s for 100 and 61 s for
+  200. Every replay pairs every round again, which large fields still feel.
 - **The format** pairs round 1 as before and each later one once the round
   before is finished, until its number of rounds (a field), leaving out the
   players absent from it; pairing numbers count every ranking of the
@@ -2256,8 +2273,8 @@ with the program, every round of the tournaments it generates (absences,
 forfeits and other points included), and it finds our competitions paired as
 it would pair them.
 
-The Dutch system stays out of the catalog until it pairs large fields fast
-enough and is checked against bbpPairings in full (#125).
+The Dutch system stays out of the catalog until it is checked against
+bbpPairings in full (#125).
 
 ## Dependencies this implies
 

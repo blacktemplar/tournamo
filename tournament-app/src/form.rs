@@ -314,8 +314,14 @@ pub enum Input {
         /// The numbers it takes, e.g. "a number of at least 0".
         hint: Text,
     },
-    /// An answer of `inner` that may be left out, see [`Editable::answer_optional`].
-    Optional { answered: bool, inner: Box<Input> },
+    /// An answer of `inner` that may be left out, see [`Editable::answer_optional`]. `none` is
+    /// what leaving it out means in English, if the field says, e.g. "drawn by lot", see
+    /// [`Translator::field_none`](crate::i18n::Translator::field_none).
+    Optional {
+        answered: bool,
+        inner: Box<Input>,
+        none: Option<&'static str>,
+    },
     /// One plugin.
     Plugin(PluginInput),
     /// A list of plugins.

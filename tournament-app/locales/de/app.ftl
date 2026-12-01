@@ -250,6 +250,7 @@ registration-places-from = Plätze ab { $from } der Anmeldung
 
 # what a setting was expected to hold, said where it differs
 value-none = nicht festgelegt
+value-left-out = { $meaning }
 value-on = ein
 value-off = aus
 value-number = { $number }

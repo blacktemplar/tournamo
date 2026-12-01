@@ -219,6 +219,55 @@ fn Field(form: EditedForm, field: FormField, compared: bool, disabled: bool) -> 
             }
         }
     };
+    // a yes or no that may be left out is one choice of three, leaving it out named by the field
+    if let Input::Optional {
+        answered, inner, ..
+    } = &field.input
+        && let Input::Bool(value) = **inner
+    {
+        let chosen = if *answered { value } else { None };
+        let none = tr
+            .field_none(&field)
+            .unwrap_or_else(|| tr.get("value-none"));
+        let options = [
+            (None, none),
+            (Some(true), tr.get("yes")),
+            (Some(false), tr.get("no")),
+        ];
+        return rsx! {
+            fieldset {
+                class: "field choice",
+                aria_describedby: "{described_by}",
+                legend {
+                    span { class: "label", "{label}" }
+                    {about}
+                }
+                for (index , (option , text)) in options.into_iter().enumerate() {
+                    label { key: "{index}",
+                        input {
+                            r#type: "radio",
+                            // the field is reached by its first answer
+                            id: if index == 0 { "{id}" } else { "{id}-{index}" },
+                            name: "{id}",
+                            checked: option == chosen,
+                            disabled,
+                            onchange: {
+                                let path = path.clone();
+                                move |_| {
+                                    form.edit(|form| match option {
+                                        None => form.answer_optional(&path, false),
+                                        Some(answer) => form.set_bool(&path, answer),
+                                    });
+                                }
+                            },
+                        }
+                        " {text}"
+                    }
+                }
+                {issues}
+            }
+        };
+    }
     match field.input.clone() {
         Input::Bool(value) => rsx! {
             div { class: "field",
@@ -285,7 +334,9 @@ fn Field(form: EditedForm, field: FormField, compared: bool, disabled: bool) -> 
                 }
             }
         }
-        Input::Optional { answered, inner } => {
+        Input::Optional {
+            answered, inner, ..
+        } => {
             // described once, here
             let inner = FormField {
                 input: *inner,

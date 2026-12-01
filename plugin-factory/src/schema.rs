@@ -548,6 +548,8 @@ pub struct Field {
     name: &'static str,
     label: &'static str,
     description: Option<&'static str>,
+    /// What leaving out the answer of an optional field means.
+    none: Option<&'static str>,
     kind: FieldKind,
     default: Option<Value>,
     /// The type of the fact whose presence makes the field irrelevant.
@@ -578,6 +580,7 @@ impl Field {
             name,
             label,
             description: None,
+            none: None,
             kind,
             default: None,
             irrelevant_with: None,
@@ -622,6 +625,15 @@ impl Field {
     #[must_use]
     pub const fn described(mut self, description: &'static str) -> Self {
         self.description = Some(description);
+        self
+    }
+
+    /// This field, an optional one, with `none` as what leaving out its answer means, from
+    /// `#[plugin(none = "..")]`. Called by the derive; not part of the API.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn when_none(mut self, none: &'static str) -> Self {
+        self.none = Some(none);
         self
     }
 
@@ -704,6 +716,12 @@ impl Field {
     /// What an operator answering this field reads about what the answer means, if anything.
     pub fn description(&self) -> Option<&'static str> {
         self.description
+    }
+
+    /// What leaving out the answer of this field, an optional one, means, as an answer reads,
+    /// e.g. `drawn by lot`, if it says.
+    pub fn none(&self) -> Option<&'static str> {
+        self.none
     }
 
     /// What kind of answer this field takes.

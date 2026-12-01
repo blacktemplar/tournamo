@@ -89,7 +89,7 @@ struct Points {
     #[plugin(label = "Rounds")]
     rounds: u32,
     #[serde(default)]
-    #[plugin(label = "Points for a bye", default)]
+    #[plugin(label = "Points for a bye", none = "as for a win", default)]
     for_bye: Option<f64>,
     #[serde(deserialize_with = "Option::deserialize")]
     #[plugin(label = "Cap")]
@@ -351,6 +351,12 @@ fn a_field_is_described_by_its_attribute() {
     assert_eq!(field.label(), "Points for a win");
     assert_eq!(field.description(), Some("what winning a match is worth"));
     assert_eq!(field_of::<Points>("byes").description(), None);
+}
+
+#[test]
+fn an_optional_field_says_what_no_answer_means_where_its_attribute_does() {
+    assert_eq!(field_of::<Points>("for_bye").none(), Some("as for a win"));
+    assert_eq!(field_of::<Points>("cap").none(), None);
 }
 
 #[test]

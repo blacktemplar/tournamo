@@ -873,7 +873,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                 .and_then(|form| form.fields_of(column.calculator))
                 .unwrap_or_default()
                 .iter()
-                .map(|field| format!("{}: {}", tr.field_label(field), answer(&tr, &field.input)))
+                .map(|field| format!("{}: {}", tr.field_label(field), answer(&tr, field)))
                 .collect();
             let about = match about {
                 _ if settings.is_empty() => about,

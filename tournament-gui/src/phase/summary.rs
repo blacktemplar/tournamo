@@ -48,7 +48,7 @@ pub(super) fn Summary(
                             }
                         },
                         input => rsx! {
-                            span { class: "answer", {capitalized(&answer(&tr, input))} }
+                            span { class: "answer", {capitalized(&answer(&tr, &field))} }
                             if let Input::Plugin(PluginInput { chosen: Some(chosen), .. }) = input
                                 && !chosen.fields.is_empty()
                             {
@@ -100,8 +100,13 @@ fn has_fields(list: &ListInput) -> bool {
     list.items.iter().any(|item| !item.fields.is_empty())
 }
 
-/// `input`'s answer as the summary reads it, without the fields of the plugins in it.
-pub fn answer(tr: &Translator, input: &Input) -> String {
+/// `field`'s answer as the summary reads it, without the fields of the plugins in it.
+pub fn answer(tr: &Translator, field: &FormField) -> String {
+    answer_of(tr, field, &field.input)
+}
+
+/// The answer of `field`, taking `input`, as [`answer`] reads it.
+fn answer_of(tr: &Translator, field: &FormField, input: &Input) -> String {
     match input {
         Input::Bool(Some(true)) => tr.get("yes"),
         Input::Bool(Some(false)) => tr.get("no"),
@@ -114,7 +119,9 @@ pub fn answer(tr: &Translator, input: &Input) -> String {
         Input::Optional {
             answered: true,
             inner,
-        } => answer(tr, inner),
+            ..
+        } => answer_of(tr, field, inner),
+        Input::Optional { none: Some(_), .. } => tr.field_none(field).unwrap_or_default(),
         Input::Plugin(PluginInput {
             chosen: Some(chosen),
             ..

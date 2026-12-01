@@ -288,6 +288,8 @@ struct Field {
     name: LitStr,
     label: LitStr,
     description: Option<LitStr>,
+    /// What leaving out the answer of an `Option` field means, from `#[plugin(none = "...")]`.
+    none: Option<LitStr>,
     /// The answer the schema offers, from `#[plugin(default ..)]`.
     default: Option<Offered>,
     /// How the range of numbers the field's type takes is narrowed.
@@ -386,6 +388,7 @@ impl Field {
 
         let mut label = None;
         let mut description = None;
+        let mut none = None;
         let mut default = None;
         let mut narrowing = Narrowing::default();
         let mut irrelevant_with = None;
@@ -397,6 +400,8 @@ impl Field {
                     set_once(&mut label, &meta, meta.value()?.parse()?)
                 } else if meta.path.is_ident("description") {
                     set_once(&mut description, &meta, meta.value()?.parse()?)
+                } else if meta.path.is_ident("none") {
+                    set_once(&mut none, &meta, meta.value()?.parse()?)
                 } else if meta.path.is_ident("default") {
                     set_once(&mut default, &meta, Offered::parse(&meta)?)
                 } else if meta.path.is_ident("min") {
@@ -420,8 +425,8 @@ impl Field {
                     set_once(&mut left_out, &meta, meta.path.clone())
                 } else {
                     Err(meta.error(
-                        "expected `label`, `description`, `default`, `min`, `max`, `multiple_of`, \
-                         `irrelevant_with`, `level` or `skip`",
+                        "expected `label`, `description`, `none`, `default`, `min`, `max`, \
+                         `multiple_of`, `irrelevant_with`, `level` or `skip`",
                     ))
                 }
             })?;
@@ -429,6 +434,7 @@ impl Field {
         if let Some(left_out) = left_out {
             if label.is_some()
                 || description.is_some()
+                || none.is_some()
                 || default.is_some()
                 || narrowing.narrows()
                 || irrelevant_with.is_some()
@@ -438,7 +444,7 @@ impl Field {
                     left_out,
                     format!(
                         "a field of a {what} left out of the schema takes no label, description, \
-                         default, range, fact making it irrelevant or level"
+                         meaning of no answer, default, range, fact making it irrelevant or level"
                     ),
                 ));
             }
@@ -466,6 +472,17 @@ impl Field {
                 ),
             ));
         }
+        if let Some(none) = &none
+            && !is_option(&field.ty)
+        {
+            return Err(Error::new_spanned(
+                none,
+                format!(
+                    "only an `Option` field of a {what} may be left without an answer, which \
+                     `none` says the meaning of"
+                ),
+            ));
+        }
         let label = label.ok_or_else(|| {
             Error::new_spanned(
                 &ident,
@@ -479,6 +496,7 @@ impl Field {
             name,
             label,
             description,
+            none,
             default,
             narrowing,
             irrelevant_with,
@@ -495,6 +513,7 @@ impl Field {
             name,
             label,
             description,
+            none,
             default,
             narrowing,
             irrelevant_with,
@@ -512,6 +531,9 @@ impl Field {
         let described = description
             .as_ref()
             .map(|description| quote!(let field = field.described(#description);));
+        let none = none
+            .as_ref()
+            .map(|none| quote!(let field = field.when_none(#none);));
         let irrelevant_with = irrelevant_with
             .as_ref()
             .map(|fact| quote!(let field = field.made_irrelevant_by::<#fact>();));
@@ -547,6 +569,7 @@ impl Field {
                     <#ty as ::plugin_factory::schema::FieldType>::kind(),
                 );
                 #described
+                #none
                 #irrelevant_with
                 #level
                 #narrowing
@@ -789,8 +812,35 @@ mod tests {
                     state: i64,
                 }
             }),
-            "a field of a plugin left out of the schema takes no label, description, default, \
-             range, fact making it irrelevant or level"
+            "a field of a plugin left out of the schema takes no label, description, meaning of \
+             no answer, default, range, fact making it irrelevant or level"
+        );
+    }
+
+    #[test]
+    fn an_optional_field_names_what_no_answer_means() {
+        let expanded = expand_plugin(&parse_quote! {
+            #[plugin(id = "colours", label = "colours")]
+            struct Colours {
+                #[serde(default)]
+                #[plugin(label = "white", none = "drawn by lot")]
+                white: Option<bool>,
+            }
+        })
+        .unwrap()
+        .to_string();
+
+        assert!(expanded.contains(&quote!(field.when_none("drawn by lot")).to_string()));
+        assert_eq!(
+            error_of(parse_quote! {
+                #[plugin(id = "colours", label = "colours")]
+                struct Colours {
+                    #[plugin(label = "white", none = "drawn by lot")]
+                    white: bool,
+                }
+            }),
+            "only an `Option` field of a plugin may be left without an answer, which `none` says \
+             the meaning of"
         );
     }
 

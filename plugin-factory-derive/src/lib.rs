@@ -47,6 +47,8 @@ pub fn axis(arguments: TokenStream, input: TokenStream) -> TokenStream {
 ///   `multiple_of` has to be a multiple of what the type takes multiples of, and `min` and `max`
 ///   multiples of `multiple_of`. A bound wider than the type's leaves the type's; a bound or
 ///   default out of the range makes building the schema panic;
+/// - on an `Option` field, `none = "..."`, optional: what leaving out its answer means, as an
+///   answer reads (`Field::none`), e.g. `drawn by lot`;
 /// - `irrelevant_with = Fact`, optional: a type implementing `Fact` whose presence in the
 ///   composite makes the field irrelevant, so that a UI may leave it out (`Field::irrelevant_with`,
 ///   `Draft::irrelevant`); it is answered all the same;

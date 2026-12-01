@@ -433,6 +433,24 @@ Rejected: a step anchored at `min` (HTML's `step`: depends on two declarations,
 inexact for decimals); checking only in `Deserialize` (late, and tells a UI
 nothing).
 
+## A choice among named answers
+
+Fields have no kind choosing among named values. A choice of three where one
+means "none of the two", e.g. the Dutch system's colour of the top player in
+round 1 (white, black, or drawn by lot), is an `Option<bool>` whose field says
+what leaving it out means (`#[plugin(none = "drawn by lot")]`, `Field::none`,
+translated as `.field-<name>-none`). A form shows an optional yes or no as one
+choice of three (the GUI: a group of radio buttons, leaving it out first); a
+summary and a mark name the meaning of no answer instead of "not set".
+
+Rejected for now: a choice field kind in `plugin-factory` (the derive, the
+schema, drafts, the app's forms, the GUI, the CLI and translations, for one
+field); a plugin axis of fieldless plugins per setting (each a tag, a page of
+the manual and translations); two fields, one of them ignored by the other,
+which every form would show. **Revisit** once enum-like fields recur: then a
+choice kind is added and such `Option<bool>`s become enums, with a converter of
+the saved files once released.
+
 ## Consumer data on entities
 
 Consumers attach data core never reads (a table, a database id, a club).
@@ -2119,7 +2137,8 @@ bbpPairings decides them:
    odd pairing number, else the other one.
 
 **The initial colour**, that of the top player in round 1, is a field of the
-format: white, black, or by lot (none given), drawn from the division's
+format: white, black, or by lot (no answer, see [A choice among named
+answers](#a-choice-among-named-answers)), drawn from the division's
 `rng`, so that it replays the same and every round reads it anew (rule 5
 needs it in every round) without the format keeping it. Round 1 is these
 rules applied to players without games: the top half against the bottom half

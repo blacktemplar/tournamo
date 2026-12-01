@@ -4,6 +4,22 @@
   margin: var(--space-3) 0;
 }
 
+/* a yes or no that may be left out (phase/fields.rs): its answers on a line after its label */
+fieldset.field.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+
+fieldset.field.choice legend {
+  float: left;
+  padding: 0;
+}
+
 /* no box in the card, but room above, its label heading it */
 .field.list {
   margin-top: var(--space-6);

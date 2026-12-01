@@ -320,6 +320,7 @@ registration-places-from = places from { $from } of the registration
 
 # what a setting was expected to hold, said where it differs
 value-none = not set
+value-left-out = { $meaning }
 value-on = on
 value-off = off
 value-number = { $number }

@@ -4,9 +4,9 @@
 use std::num::NonZeroU32;
 
 use tournament_engine::{
-    AddEntrant, AddPhase, Competition, CompetitionStateMachine, Division, Entrant, EntrantId,
-    EntryMeta, MatchResult, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId,
-    ReportMatchResult, Sides, StartCompetition,
+    AbsenceKind, AddEntrant, AddPhase, ByeKind, Competition, CompetitionStateMachine, Division,
+    Entrant, EntrantId, EntryMeta, MarkAbsent, PhaseId, PhasePlugins, PhasePluginsBuilder,
+    RankingId, ReportMatchResult, Sides, StartCompetition,
     plugin_factory::downcast_ref,
     plugins::{
         metrics_calculator::{MorePoints, PointsCalculator, WinsDrawsLossesCalculator},
@@ -17,6 +17,8 @@ use tournament_engine::{
 };
 use vec1::vec1;
 
+use crate::chess::Chess;
+
 /// The phase of a converted competition, its only one.
 pub fn phase() -> PhaseId {
     PhaseId::new(Uuid::from_u128(0xbb9))
@@ -24,21 +26,17 @@ pub fn phase() -> PhaseId {
 
 /// The competition of the tournament `history`: an entrant per player, by their ids, a phase of
 /// [`GivenRounds`] of its rounds around `inner`, scored by its scoring, the start ordering the
-/// entrants by starting number, and the result of each game reported, round by round.
+/// entrants by starting number, and round by round the result of each game reported, forfeits
+/// too. Each player not paired in a round other than for the pairing-allocated bye is marked
+/// absent from it with the bye they asked for, before the round is paired, so that `inner` pairs
+/// it without them: before the last result of the round before.
+///
+/// A player absent from the first round is paired in it by `inner` all the same, since the round
+/// is paired at the start, before anyone can be marked absent; they are marked absent once it is.
 ///
 /// # Panics
-/// If the history holds what a competition cannot yet: a game not played (a forfeit), one not
-/// rated, a player not paired other than for the pairing-allocated bye, points for a loss, a
-/// forfeit loss or a zero-point bye, or a game without colours. Or if `inner` needs metrics
-/// besides the points and the wins, draws and losses.
+/// If `inner` needs metrics besides the points and the wins, draws and losses.
 pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> CompetitionStateMachine {
-    for (number, round) in (1..).zip(&history.rounds) {
-        let absent = round
-            .unpaired
-            .iter()
-            .find(|unpaired| unpaired.absence != Absence::PairingAllocatedBye);
-        assert_eq!(absent, None, "round {number}: a player not paired (#65)");
-    }
     let format = GivenRounds::new(inner, history.rounds.iter().map(pairings_of).collect());
     let mut machine = CompetitionStateMachine::default();
     let apply = |machine: &mut CompetitionStateMachine, transition| {
@@ -58,25 +56,50 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
     );
     let order = history.players.iter().map(|player| vec1![player.id]);
     apply(&mut machine, StartCompetition::new(order.collect()).into());
-    for (number, round) in (1..).zip(&history.rounds) {
+    let ranking_of: Vec<(EntrantId, RankingId)> = division(machine.current())
+        .data()
+        .rankings()
+        .values()
+        .map(|ranking| (ranking.entrants()[0], ranking.id()))
+        .collect();
+    // who is absent from the round at `index`
+    let absences = |index: usize| -> Vec<MarkAbsent> {
+        let Some(round) = history.rounds.get(index) else {
+            return Vec::new();
+        };
+        let number = u32::try_from(index + 1)
+            .ok()
+            .and_then(NonZeroU32::new)
+            .expect("fewer than 2^32 rounds");
+        round
+            .unpaired
+            .iter()
+            .filter_map(|unpaired| {
+                let kind = kind_of(unpaired.absence)?;
+                let (_, ranking) = ranking_of
+                    .iter()
+                    .find(|(player, _)| *player == unpaired.player)
+                    .expect("a ranking of every player");
+                let absence = tournament_engine::Absence::new(*ranking, number, Some(number), kind);
+                Some(MarkAbsent::new(phase(), absence))
+            })
+            .collect()
+    };
+    for absence in absences(0) {
+        apply(&mut machine, absence.into());
+    }
+    for (index, round) in history.rounds.iter().enumerate() {
         let division = division(machine.current());
-        let round_number = NonZeroU32::new(number).expect("from 1");
+        let round_number = u32::try_from(index + 1)
+            .ok()
+            .and_then(NonZeroU32::new)
+            .expect("fewer than 2^32 rounds");
         let entrant = |ranking: &RankingId| division.data().rankings()[ranking].entrants()[0];
         let mut reports = Vec::new();
         for game in &round.games {
             let Some(decision) = &game.outcome else {
                 continue;
             };
-            assert_ne!(
-                decision.result(),
-                MatchResult::DoubleForfeit,
-                "round {number}: a double forfeit (#65)"
-            );
-            assert_eq!(
-                decision.reason(),
-                None,
-                "round {number}: {decision:?} (#65)"
-            );
             let r#match = division
                 .data()
                 .matches()
@@ -93,6 +116,10 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
                 decision.clone(),
             ));
         }
+        // the next round is paired with the last result of this one
+        for absence in absences(index + 1) {
+            apply(&mut machine, absence.into());
+        }
         for report in reports {
             apply(&mut machine, report.into());
         }
@@ -100,47 +127,66 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
     machine
 }
 
-/// The plugins of a phase of `format` scored by `scoring`, ranked by points.
+/// The kind of absence of a player not paired for `absence`; `None` for the pairing-allocated
+/// bye, which the format gives.
+fn kind_of(absence: Absence) -> Option<AbsenceKind> {
+    match absence {
+        Absence::PairingAllocatedBye => None,
+        Absence::FullPointBye => Some(AbsenceKind::FullPointBye),
+        Absence::HalfPointBye => Some(AbsenceKind::HalfPointBye),
+        Absence::ZeroPointBye => Some(AbsenceKind::ZeroPointBye),
+        Absence::NotPaired => Some(AbsenceKind::Absent),
+    }
+}
+
+/// What a bye of `kind` is in a tournament of games.
+fn absence_of(kind: ByeKind) -> Absence {
+    match kind {
+        ByeKind::Allocated => Absence::PairingAllocatedBye,
+        ByeKind::Absence(AbsenceKind::FullPointBye) => Absence::FullPointBye,
+        ByeKind::Absence(AbsenceKind::HalfPointBye) => Absence::HalfPointBye,
+        ByeKind::Absence(AbsenceKind::ZeroPointBye) => Absence::ZeroPointBye,
+        ByeKind::Absence(AbsenceKind::Absent) => Absence::NotPaired,
+    }
+}
+
+/// The plugins of a phase of `format` scored by `scoring`, ranked by points, its games played as
+/// [`Chess`]: a full-point bye is
+/// worth a win, a half-point bye a draw, and a round absent from a zero-point bye, as in TRF.
 pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
     let Scoring {
         win,
         draw,
+        loss,
+        forfeit_loss,
+        zero_point_bye,
         pairing_allocated_bye,
-        ..
     } = *scoring;
-    assert_eq!(
-        Scoring {
-            win,
-            draw,
-            pairing_allocated_bye,
-            ..Scoring::default()
-        },
-        *scoring,
-        "points a competition cannot give yet (#65)"
-    );
+    let points = PointsCalculator::new(win, draw)
+        .with_points_for_bye(pairing_allocated_bye)
+        .with_points_for_losses(loss, forfeit_loss)
+        .with_points_for_absence(AbsenceKind::FullPointBye, win)
+        .with_points_for_absence(AbsenceKind::HalfPointBye, draw)
+        .with_points_for_absence(AbsenceKind::ZeroPointBye, zero_point_bye)
+        .with_points_for_absence(AbsenceKind::Absent, zero_point_bye);
     PhasePluginsBuilder::new()
         .format(format)
+        .match_format(Chess)
         .add_ranking(MorePoints)
         .add_metric(WinsDrawsLossesCalculator)
-        .add_metric(PointsCalculator::new(win, draw).with_points_for_bye(pairing_allocated_bye))
+        .add_metric(points)
         .build()
         .expect("the plugins are ordered")
 }
 
-/// The pairings of `round`: its games, white as side A, and its pairing-allocated bye; not who
-/// asked for a bye or was absent.
-///
-/// # Panics
-/// If a game has no colours.
+/// The pairings of `round`: its games, white as side A (a game without colours as listed), and its
+/// pairing-allocated bye; not who asked for a bye or was absent.
 pub fn pairings_of(round: &Round) -> Pairings {
     Pairings {
         matches: round
             .games
             .iter()
-            .map(|game| {
-                assert!(game.coloured, "a game without colours");
-                Sides::new(vec1![game.sides.a], vec1![game.sides.b])
-            })
+            .map(|game| Sides::new(vec1![game.sides.a], vec1![game.sides.b]))
             .collect(),
         byes: round
             .unpaired
@@ -161,8 +207,9 @@ pub fn division(competition: &Competition) -> &Division {
 
 /// What the phase [`phase`] of `competition` played, as a tournament of games: the players by
 /// their initial unique ranks, numbered from 1, the matches of each round with side A white and
-/// their results, the byes as pairing-allocated byes, and the points of the phase's
-/// [`PointsCalculator`]. The number of rounds and the initial colour are not known.
+/// their results, the byes by their kind, a player with neither absent, and the points of the
+/// phase's [`PointsCalculator`]. The number of rounds and the initial colour are not known, nor
+/// which forfeits were decided before the colours were.
 ///
 /// # Panics
 /// If a side of a match is not a single entrant.
@@ -223,7 +270,7 @@ pub fn history_of(competition: &Competition) -> History {
             let mut unpaired: Vec<Unpaired> = byes
                 .map(|bye| Unpaired {
                     player: entrant(&bye.ranking()),
-                    absence: Absence::PairingAllocatedBye,
+                    absence: absence_of(bye.kind()),
                 })
                 .collect();
             let paired = |id: EntrantId| {
@@ -264,8 +311,10 @@ fn scoring_of(division: &Division) -> Scoring {
     Scoring {
         win: points.points_for_win(),
         draw: points.points_for_draw(),
+        loss: points.points_for_loss(),
+        forfeit_loss: points.points_for_forfeit_loss(),
+        zero_point_bye: points.points_for(ByeKind::Absence(AbsenceKind::ZeroPointBye)),
         pairing_allocated_bye: points.points_for_bye(),
-        ..Scoring::default()
     }
 }
 

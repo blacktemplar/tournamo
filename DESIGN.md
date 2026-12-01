@@ -619,7 +619,11 @@ calculator answering what a bye already answers); separate transitions for a
 bye asked for, an absence and a withdrawal (the same rule thrice); a
 transition taking an absence back (the log undoes and replaces any entry);
 dropping a scheduled match of an absent ranking (its opponent loses a result
-it was paired for; a forfeit is what happened).
+it was paired for; a forfeit is what happened); for a withdrawal, removing its
+matches left instead of forfeiting them, or a choice per phase (e.g. by the
+share of matches played, as some sports' rules have it): the same reason, and
+the forfeits already keep a withdrawn entrant's results from distorting the
+others' (a forfeit win counts as such, and tiebreaks can tell it apart).
 
 Rejected: one `Match | Bye` enum for calculators (an arm that never runs); a bye
 as a match without opponent (every calculator silently wrong); a phantom bye
@@ -756,10 +760,12 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   bracket (a double elimination always leaves a second chance); the coin
   winner losing the next pairing without playing it (no match would record the
   loss, so the ranks could not count it), which a single elimination's
-  match for third place would need after a semifinal lost by both (Dave, who
-  gets it as a bye, ties with the two who did not turn up; left until a
-  pairing can be lost without a match, with withdrawals); refusing a double
-  forfeit in a final (both lost, as both drew a match of a round robin).
+  match for third place would need after a semifinal lost by both. Dave, who
+  gets that match as a bye, ties with the two who did not turn up, on purpose:
+  three lost a semifinal and nobody played for third, so they share the place;
+  ranking him above them would make a bye decide a medal. Rejected too:
+  refusing a double forfeit in a final (both lost, as both drew a match of a
+  round robin).
 - **The engine trusts what is reported.** 25–21 in a game to 21, or values
   disagreeing with the decision, are accepted: the referee is the authority,
   and rules vary from tournament to tournament. The engine refuses only what it
@@ -1892,14 +1898,25 @@ round (#4).
 
 The format compared may be partial: `FirstRound` of the tests pairs round 1
 only, and later rounds it schedules nothing for are skipped, so the Dutch
-system is compared as it grows. Unplayed games (forfeits, requested byes,
-absences) are not converted into a competition yet (it holds them, as forfeits
-and `MarkAbsent`, since #65), so the comparisons use
-tournaments without them (bbpPairings' generator takes no rate of 0; the
-largest rate it takes, 2147483647, means never); the interop tests stay on
-`trf::History` and keep them: bbpPairings' own tournaments, written back from
-their history, check without a discrepancy, and the next round of arbitrary
-histories (every result and bye, other points) is paired. bbpPairings refuses
+system is compared as it grows. A tournament's unplayed games are converted
+too: forfeits and double forfeits are reported, and a player not paired other
+than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
+round before it is paired, i.e. before the last result of the round before, so
+that the format compared pairs it without them (round 1, paired at the start,
+once it is), with the bye they asked for (`F`, `H`, `Z`) or none (a blank
+round), scored by every kind of points TRF has; a game not rated takes a
+test match format declaring its reason. The interop tests go through a
+competition as well (TRF → Competition → TRF): bbpPairings' own tournaments
+check without a discrepancy, the next round of arbitrary histories (every
+result and bye, other points) is paired, and each request is cut from a
+competition. The number of rounds (#125) and the initial colour (#121), which a
+competition does not know yet, are taken from the file; a forfeit whose colours
+were never drawn comes back coloured (a competition's side A is white), which
+bbpPairings does not mind. Only the comparison of
+round 1 keeps everyone present (bbpPairings' generator without byes asked for
+and retirements; it takes no rate of 0, and the largest, 2147483647, means
+never): a competition pairs round 1 at the start, before anyone can be marked
+absent from it. bbpPairings refuses
 gaps in the starting numbers, which a test pins. A round paired otherwise
 saves the request (the rounds before it, and who asked for a bye in it, a
 `trf::History` cut as a file for `bbpPairings.exe --dutch <file> -p`) in

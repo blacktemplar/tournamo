@@ -9,8 +9,9 @@ bbpPairings.exe --dutch -g <config> -o <name>.trf -s <seed>
 ```
 
 The configs set `ForfeitRate`, `RetiredRate` and `HalfPointByeRate` to 2147483647, the largest rate
-bbpPairings takes (it takes no 0), so that every game is played and nobody asks for a bye: a
-competition cannot hold either yet (#65).
+bbpPairings takes (it takes no 0), so that every game is played and nobody asks for a bye: they are
+the tournaments a format of ours pairs, from round 1 on, before which nobody can be marked absent. The tournaments with games not played are those of
+`src/trf/fixtures`.
 
 | File                | Seed | Config                                                           |
 |---------------------|------|------------------------------------------------------------------|

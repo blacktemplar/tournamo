@@ -171,11 +171,11 @@ impl Config {
     /// The largest rate bbpPairings takes, which in effect never happens: it takes no 0.
     const NEVER: u32 = i32::MAX as u32;
 
-    /// This config without games forfeited, players retiring and byes asked for, which a
-    /// competition cannot hold yet (#65).
-    pub fn all_played(self) -> Self {
+    /// This config without byes asked for and players retiring, who may be absent from round 1:
+    /// a competition pairs it at the start, before anyone can be marked absent from it, so the
+    /// format compared would pair them. Games forfeited stay.
+    pub fn all_present(self) -> Self {
         Self {
-            forfeits: Some(Self::NEVER),
             retirements: Some(Self::NEVER),
             half_point_byes: Some(Self::NEVER),
             ..self

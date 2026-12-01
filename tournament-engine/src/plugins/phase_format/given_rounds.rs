@@ -99,8 +99,9 @@ impl Answer {
 /// one is finished, the inner format is asked what it would schedule from the division as it is
 /// then, and its [`Answer`] is kept ([`Self::answers`]) but not scheduled. After the given rounds
 /// the phase is finished, or, [`then_inner`](Self::then_inner), the inner format schedules from
-/// there on, its answer after the last given round scheduled as it gave it. Everything else of
-/// [`PhaseFormat`] is the inner format's.
+/// there on, its answer after the last given round scheduled as it gave it. It takes a double
+/// forfeit, which the given rounds may hold; everything else of [`PhaseFormat`] is the inner
+/// format's.
 ///
 /// This only makes sense with an inner format that derives everything it schedules from the
 /// [`DivisionView`], as the Monster DYP does: one keeping state of its own, such as a knockout's
@@ -251,6 +252,10 @@ impl PhaseFormat for GivenRounds {
 
     fn accepts_correction(&self, phase: &DivisionData, r#match: &Match, corrected: &Part) -> bool {
         self.inner.accepts_correction(phase, r#match, corrected)
+    }
+
+    fn accepts_double_forfeits(&self) -> bool {
+        true
     }
 }
 

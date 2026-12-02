@@ -13,6 +13,7 @@ pub use entities::{
     Absence, AbsenceKind, Annotated, Bye, ByeId, ByeKind, Competition, Division, DivisionData,
     DivisionView, Entrant, EntrantId, Match, MatchId, MatchResult, NewMatch, Origin, Phase,
     PhaseId, Placed, Qualifier, Ranking, RankingId, ResultOfTeam, Seed, Source, SourceOf, Team,
+    WithoutRoles,
     columns::{Columns, Shown, Table},
     details::{Decision, EnteredValue, FieldKey, Part, ResultReason, Sides, Values},
     standings::{PhaseStanding, PhaseStandings, Standing, Standings},

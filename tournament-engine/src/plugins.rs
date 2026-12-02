@@ -170,6 +170,14 @@ pub struct PhasePlugins {
         default = match_format::default()
     )]
     match_format: Box<dyn MatchFormat>,
+    #[plugin(
+        label = "roles of the sides",
+        description = "whether the side named first in a match has a role of its own, such as \
+                       white in chess or playing at home",
+        default = false,
+        level = expert
+    )]
+    sides_have_roles: bool,
     #[serde(default)]
     #[plugin(
         label = "ranked by",
@@ -284,6 +292,7 @@ impl PhasePlugins {
             draw: Box::new(draw::Snake),
             seeding: Box::new(seeding::SeededInOrder),
             match_format,
+            sides_have_roles: false,
             ranking,
             metrics: DependencyOrderedSet::new(metrics)?,
             across: Vec::new(),
@@ -308,6 +317,12 @@ impl PhasePlugins {
     /// These plugins forming the teams by `teams`.
     pub(crate) fn with_teams(mut self, teams: Box<dyn Teams>) -> Self {
         self.teams = teams;
+        self
+    }
+
+    /// These plugins giving the sides of their matches roles, or not.
+    pub(crate) fn with_sides_have_roles(mut self, sides_have_roles: bool) -> Self {
+        self.sides_have_roles = sides_have_roles;
         self
     }
 
@@ -356,6 +371,12 @@ impl PhasePlugins {
         &*self.match_format
     }
 
+    /// Whether the side named first in a match has a role of its own, such as white in chess or
+    /// playing at home, see [`Division::sides_have_roles`](crate::Division::sides_have_roles).
+    pub fn sides_have_roles(&self) -> bool {
+        self.sides_have_roles
+    }
+
     /// The answers to a [`Competition::phase_draft`](crate::Competition::phase_draft) these
     /// plugins are built from, without their runtime state, see [`Config::of`].
     pub fn config(&self) -> Config {
@@ -389,6 +410,7 @@ impl PhasePlugins {
             list(Self::ACROSS).iter().map(built).collect(),
         )
         .with_teams(built(answer(Self::TEAMS)))
+        .with_sides_have_roles(self.sides_have_roles)
     }
 
     /// The ranker across the parallel divisions of a phase with these plugins: the slice rankers

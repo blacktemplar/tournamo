@@ -807,6 +807,7 @@ fn every_plugin_is_serialized_under_its_id() {
         "tournament_engine::seeded_in_order"
     );
     assert_eq!(plugins["across"], json!([]));
+    assert_eq!(plugins["sides_have_roles"], false);
 }
 
 /// The plugins no phase of [`played_competition`] has, pinned like those it has.

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use vec1::Vec1;
 
 use crate::{
-    EntrantId, RankingId, Sides,
+    Annotated, EntrantId, RankingId, Sides, WithoutRoles,
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
     plugins::phase_format::{Bracket, PhaseFormat, PhaseSuggestions, Schedule, Stage},
     type_map::TypeMap,
@@ -17,11 +17,16 @@ use crate::{
 pub struct Pairings {
     pub matches: Vec<Sides<Vec1<EntrantId>>>,
     pub byes: Vec<EntrantId>,
+    /// The indices in `matches` of the matches whose sides have no roles, scheduled annotated
+    /// [`WithoutRoles`].
+    #[serde(default)]
+    pub without_roles: Vec<usize>,
 }
 
 impl Pairings {
     /// Whether these are the pairings of `other`, in any order of the matches and byes: the same
-    /// sides, each side A of a match side A again, and the same byes.
+    /// sides, each side A of a match side A again, and the same byes, whether sides have roles or
+    /// not.
     pub fn same_as(&self, other: &Self) -> bool {
         fn counted<T: Eq + Hash>(items: &[T]) -> HashMap<&T, usize> {
             let mut counts = HashMap::new();
@@ -86,6 +91,7 @@ impl Answer {
                 .filter(|(of, _)| *of == round)
                 .map(|(_, entrant)| *entrant)
                 .collect(),
+            without_roles: Vec::new(),
         }
     }
 }
@@ -208,7 +214,15 @@ impl PhaseFormat for GivenRounds {
             matches: given
                 .matches
                 .iter()
-                .map(|sides| NewMatch::new(rankings(&sides.a), rankings(&sides.b), round))
+                .enumerate()
+                .map(|(index, sides)| {
+                    let r#match = NewMatch::new(rankings(&sides.a), rankings(&sides.b), round);
+                    if given.without_roles.contains(&index) {
+                        r#match.with_annotation(WithoutRoles)
+                    } else {
+                        r#match
+                    }
+                })
                 .collect(),
             byes: given
                 .byes

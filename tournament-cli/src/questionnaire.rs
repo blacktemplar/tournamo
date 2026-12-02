@@ -1174,6 +1174,7 @@ mod tests {
                 "Draw",
                 "Seeding",
                 "Match format",
+                "Roles of the sides",
                 "Ranked by",
                 "Ranked by, then",
                 "Ranked by, then",
@@ -1288,6 +1289,7 @@ mod tests {
             Step::Accept,
             Step::Accept,
             Step::Accept,
+            Step::Accept,
             Step::Pick("more Buchholz"),
             Step::Pick(NO_FURTHER_ONE),
         ]);
@@ -1314,6 +1316,7 @@ mod tests {
             Step::Accept,
             Step::Accept,
             Step::Accept,
+            Step::Accept,
             Step::Pick("later elimination"),
             Step::Pick(NO_FURTHER_ONE),
             Step::Many(&["round of elimination"]),
@@ -1325,7 +1328,7 @@ mod tests {
         fill(&mut draft, &mut script).unwrap();
         assert_eq!(script.retries, 1);
         assert_eq!(
-            &script.asked[10..],
+            &script.asked[11..],
             ["Format", "Double elimination: grand final reset"]
         );
         assert!(draft.build().is_ok());
@@ -1335,6 +1338,7 @@ mod tests {
     fn a_missing_configurable_dependency_is_asked_again_instead_of_ignored() {
         let mut script = Script::new([
             Step::Pick("round robin"),
+            Step::Accept,
             Step::Accept,
             Step::Accept,
             Step::Accept,
@@ -1350,7 +1354,7 @@ mod tests {
         let mut draft = phase_draft();
         fill(&mut draft, &mut script).unwrap();
         assert_eq!(script.retries, 1);
-        assert_eq!(script.asked[8], "Metrics");
+        assert_eq!(script.asked[9], "Metrics");
         assert_eq!(ids(&draft, "metrics"), ["points"]);
         draft.add_implied();
         assert!(draft.build().is_ok());
@@ -1406,6 +1410,7 @@ mod tests {
                 Step::Pick("Monster DYP"),
                 Step::Integer(7),
                 // opponents by points, rounds with the same partner and against the same opponent
+                Step::Accept,
                 Step::Accept,
                 Step::Accept,
                 Step::Accept,

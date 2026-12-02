@@ -198,6 +198,7 @@ pub fn pairings_of(round: &Round) -> Pairings {
             .filter(|unpaired| unpaired.absence == Absence::PairingAllocatedBye)
             .map(|unpaired| unpaired.player)
             .collect(),
+        ..Pairings::default()
     }
 }
 

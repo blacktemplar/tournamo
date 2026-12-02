@@ -25,7 +25,7 @@ pub(crate) use division::forfeit_by;
 pub use division::{Division, DivisionData, DivisionView};
 pub use entrant::Entrant;
 pub use ids::{ByeId, EntrantId, MatchId, PhaseId, RankingId};
-pub use r#match::{Match, MatchResult, NewMatch, ResultOfTeam, Team};
+pub use r#match::{Match, MatchResult, NewMatch, ResultOfTeam, Team, WithoutRoles};
 pub use phase::Phase;
 pub use ranking::Ranking;
 pub(crate) use seed::Entropy;

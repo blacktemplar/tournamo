@@ -186,6 +186,7 @@ fn the_field_names_are_those_of_the_schema() {
             PhasePlugins::DRAW,
             PhasePlugins::SEEDING,
             PhasePlugins::MATCH_FORMAT,
+            PhasePlugins::SIDES_HAVE_ROLES,
             PhasePlugins::RANKING,
             PhasePlugins::METRICS,
             PhasePlugins::ACROSS,

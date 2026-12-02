@@ -1033,6 +1033,29 @@ for the match's decision); checking the rules of a sport in the engine; the
 name `MatchRules` (the plugin describes the shape of a match, as a
 `PhaseFormat` does of a phase, not the rules of a sport).
 
+### Roles of the sides
+
+Whether the side named first in a match has a role of its own (white in
+chess, playing at home) is a matter of the sport, not of the format that
+paired it: an expert setting of the phase, `PhasePlugins::sides_have_roles`, a
+yes or no, no by default. It changes nothing that is played; consumers read it
+(the TRF converters of the tests write a game's colours only where its sides
+have roles). A match whose sides have no roles although its phase gives them
+some, as a game forfeited before its colours were drawn, which a file of
+another program may hold, is annotated `WithoutRoles` by whoever schedules it
+(`GivenRounds` from its pairings, later the match override of #4);
+`Division::sides_have_roles` answers for a match. The Dutch system pairs
+colours as side A and B either way.
+
+Rejected: asking the format (`PhaseFormat::sides_have_roles`), since the same
+format is played in sports with and without roles; a field of every match
+format, which would repeat it in each of them; a flag on the forfeit's
+`Decision`, since the roles are fixed when the match is scheduled, not when it
+is decided, and every saved result would carry it; a field of `Match`, since
+nothing in the engine relies on it and the exception is what annotations are
+for. A choice of kinds of roles (colours, home and away, serving first) waits
+until a consumer needs to tell them apart.
+
 ## Phases, divisions and qualification
 
 A competition is played in phases (issue #6). A phase is one configuration of
@@ -2149,7 +2172,8 @@ every round of every fixture and of tournaments it generates.
 
 ### The colours of the Dutch system
 
-Side A of a match plays white. The GUI and the CLI show the sides as they do
+Side A of a match plays white, where the phase gives sides roles (see [Roles
+of the sides](#roles-of-the-sides)). The GUI and the CLI show the sides as they do
 for every format, without naming colours: chess players read the first named
 as white, and what side A means in another sport (the home side, say) is not
 the format's to say; the manual's page says it. The colours of a pair are given

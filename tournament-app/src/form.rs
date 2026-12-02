@@ -221,7 +221,8 @@ impl FormView {
 
     /// The fields a summary of the phase shows: those the form shows, but neither the teams where
     /// everyone plays as they come in, nor the divisions where it is played in one, so that it
-    /// reads as a phase without teams and divisions, nor the seeding where it is in order.
+    /// reads as a phase without teams and divisions, nor the seeding where it is in order, nor the
+    /// roles of the sides where they have none.
     pub fn summary(&self) -> Vec<FormField> {
         let chosen = |field: &FormField, id: &str| {
             matches!(
@@ -237,6 +238,7 @@ impl FormView {
                     !matches!(field.input, Input::Integer { value: Some(1), .. })
                 }
                 PhasePlugins::SEEDING => !chosen(field, <SeededInOrder as PluginType>::ID),
+                PhasePlugins::SIDES_HAVE_ROLES => !matches!(field.input, Input::Bool(Some(false))),
                 _ => true,
             })
             .cloned()

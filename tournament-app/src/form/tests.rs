@@ -109,6 +109,7 @@ fn a_new_phase_is_answered_as_its_format_recommends() {
             "divisions",
             "seeding",
             "match_format",
+            "sides_have_roles",
             "ranking",
             "metrics"
         ]
@@ -983,9 +984,9 @@ fn draw_and_seeding_are_asked_for_only_where_they_matter() {
     assert!(shown(&form, "seeding"));
 }
 
-/// A phase of one division seeded in order, everyone playing as they come in, reads as one without
-/// teams and divisions; otherwise its summary says how many and how they are dealt, how they are
-/// seeded, and who plays together.
+/// A phase of one division seeded in order, everyone playing as they come in, whose sides have no
+/// roles, reads as one without teams, divisions and roles; otherwise its summary says how many and
+/// how they are dealt, how they are seeded, who plays together, and that sides have roles.
 #[test]
 fn a_summary_leaves_out_one_division_seeding_in_order_and_teams_as_they_come() {
     let mut form = new_form();
@@ -1026,6 +1027,7 @@ fn a_summary_leaves_out_one_division_seeding_in_order_and_teams_as_they_come() {
     );
 
     form.choose(&path("teams"), Some(RandomPairs::ID)).unwrap();
+    form.set_bool(&path("sides_have_roles"), true).unwrap();
 
     assert_eq!(
         names(&form),
@@ -1034,6 +1036,7 @@ fn a_summary_leaves_out_one_division_seeding_in_order_and_teams_as_they_come() {
             "teams",
             "seeding",
             "match_format",
+            "sides_have_roles",
             "ranking",
             "metrics"
         ]

@@ -604,12 +604,13 @@ mod v5 {
     }
 }
 
-/// A phase, added or of the competition, comes from no template.
+/// A phase, added or of the competition, comes from no template, and it and each of its
+/// divisions give the sides of their matches no roles.
 mod v6 {
     use serde_json::{Map, Value, json};
 
     /// An entry gets no time; an `AddPhase`, applied or replacing another, comes from no
-    /// template.
+    /// template, and gives sides no roles.
     pub(super) fn log_entry(entry: &mut Value) {
         if let Some(entry) = entry.as_object_mut()
             && entry.contains_key("id")
@@ -621,17 +622,29 @@ mod v6 {
         } else {
             "/kind/Replace/with/AddPhase"
         };
-        if let Some(Value::Object(add_phase)) = entry.pointer_mut(transition) {
+        if let Some(Value::Object(add_phase)) = entry.pointer_mut(transition)
+            && add_phase.contains_key("sources")
+        {
             of_no_template(add_phase);
+            without_roles(add_phase);
         }
     }
 
     pub(super) fn competition(competition: &mut Value) {
         if let Some(Value::Array(phases)) = competition.get_mut("phases") {
-            phases
-                .iter_mut()
-                .filter_map(Value::as_object_mut)
-                .for_each(of_no_template);
+            for phase in phases.iter_mut().filter_map(Value::as_object_mut) {
+                of_no_template(phase);
+                if !phase.contains_key("sources") {
+                    continue;
+                }
+                without_roles(phase);
+                if let Some(Value::Array(divisions)) = phase.get_mut("divisions") {
+                    divisions
+                        .iter_mut()
+                        .filter_map(Value::as_object_mut)
+                        .for_each(without_roles);
+                }
+            }
         }
     }
 
@@ -639,6 +652,17 @@ mod v6 {
     fn of_no_template(phase: &mut Map<String, Value>) {
         if phase.contains_key("sources") && phase.contains_key("plugins") {
             phase.entry("template").or_insert(Value::Null);
+        }
+    }
+
+    /// A phase or division, whose plugins have a format, giving the sides of its matches no roles.
+    fn without_roles(holder: &mut Map<String, Value>) {
+        if let Some(Value::Object(plugins)) = holder.get_mut("plugins")
+            && plugins.contains_key("format")
+        {
+            plugins
+                .entry("sides_have_roles")
+                .or_insert(Value::Bool(false));
         }
     }
 }
@@ -979,10 +1003,11 @@ mod tests {
         session
     }
 
-    /// `plugins`, keeping their teams, played in one division, dealt in order, as plugins of format
-    /// 4 are: without the fields of teams and divisions.
+    /// `plugins`, keeping their teams, played in one division, dealt in order, giving sides no
+    /// roles, as plugins of format 4 are: without the fields of teams, divisions and roles.
     fn without_divisions(plugins: &mut Value) {
         let plugins = plugins.as_object_mut().unwrap();
+        assert_eq!(plugins.remove("sides_have_roles"), Some(json!(false)));
         assert_eq!(
             plugins.remove("teams"),
             Some(json!({ "type": "tournament_engine::keep", "value": null }))
@@ -1334,17 +1359,19 @@ mod tests {
         );
     }
 
-    /// A phase of format 5, added, edited or of the competition, comes from no template.
+    /// A phase of format 5, added, edited or of the competition, comes from no template and gives
+    /// sides no roles, and so does each division of one of the competition.
     #[test]
-    fn a_phase_comes_from_no_template_in_format_6() {
+    fn a_phase_comes_from_no_template_and_gives_sides_no_roles_in_format_6() {
         let round_robin = json!({ "type": "tournament_engine::round_robin", "value": null });
         let sources = json!([{ "of": "Registration", "from": 1, "to": null }]);
         let added =
             json!({ "id": "phase", "sources": sources, "plugins": { "format": round_robin } });
+        let without_roles = json!({ "format": round_robin, "sides_have_roles": false });
         let converted = json!({
             "id": "phase",
             "sources": sources,
-            "plugins": { "format": round_robin },
+            "plugins": without_roles,
             "template": null,
         });
         let apply =
@@ -1355,7 +1382,6 @@ mod tests {
                 "with": { "AddPhase": phase },
             } } })
         };
-        let of_competition = |phase: &Value| json!({ "phases": [phase] });
 
         assert_eq!(
             converted_by(v6::log_entry, apply(&added)),
@@ -1365,14 +1391,19 @@ mod tests {
             converted_by(v6::log_entry, replace(&added)),
             untimed(replace(&converted))
         );
-        let mut competition = of_competition(&added);
+        let division = |plugins: &Value| json!({ "plugins": plugins, "number_base": 0 });
+        let mut started = added.clone();
+        started["divisions"] = json!([division(&json!({ "format": round_robin }))]);
+        let mut competition = json!({ "phases": [started] });
         v6::competition(&mut competition);
-        assert_eq!(competition, of_competition(&converted));
-        // a phase of a template stays of it
+        let mut expected = converted.clone();
+        expected["divisions"] = json!([division(&without_roles)]);
+        assert_eq!(competition, json!({ "phases": [expected] }));
+        // a phase of a template stays of it, a phase giving sides roles gives them
         let of_template = json!({
             "id": "phase",
             "sources": sources,
-            "plugins": { "format": round_robin },
+            "plugins": { "format": round_robin, "sides_have_roles": true },
             "template": { "template": "a template", "phase": 0 },
         });
         assert_eq!(

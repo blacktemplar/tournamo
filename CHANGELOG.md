@@ -63,6 +63,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   withdrawals are left out of the rounds paired after, late entrants paired
   from the next one. A field of 200 players pairs its rounds in well under a
   second.
+- **Roles of the sides.** An expert setting of a phase says whether the side
+  named first in a match has a role of its own, such as white in chess or
+  playing at home; no by default, as for competitions saved before. The sides
+  are shown the same way either way.
 - **Points by round.** A metric of the points scored in each round, which
   the standings do not show, for pairing by the points before a round, as
   the Dutch system does.

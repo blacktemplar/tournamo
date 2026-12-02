@@ -11,8 +11,8 @@ pub(super) mod builder;
 
 use super::seed::Entropy;
 use crate::{
-    Absence, Bye, ByeId, Decision, EntrantId, Match, MatchId, MatchResult, NewMatch, Part, Ranking,
-    RankingId, ResultReason, Seed, Sides, Standing, Standings, Team,
+    Absence, Annotated, Bye, ByeId, Decision, EntrantId, Match, MatchId, MatchResult, NewMatch,
+    Part, Ranking, RankingId, ResultReason, Seed, Sides, Standing, Standings, Team, WithoutRoles,
     map::{IdMap, Map},
     plugins::{
         PhasePlugins,
@@ -429,6 +429,13 @@ impl Division {
     /// holding the state of its format and calculators.
     pub fn plugins(&self) -> &PhasePlugins {
         &self.plugins
+    }
+
+    /// Whether the side named first in `match`, a match of this division, has a role of its own,
+    /// such as white in chess or playing at home: if the phase gives sides roles
+    /// ([`PhasePlugins::sides_have_roles`]) and the match is not annotated [`WithoutRoles`].
+    pub fn sides_have_roles(&self, r#match: &Match) -> bool {
+        self.plugins.sides_have_roles() && r#match.annotation::<WithoutRoles>().is_none()
     }
 
     /// What the numbers its format asks for are relative to: the highest number of a match in the

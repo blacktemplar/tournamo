@@ -85,6 +85,7 @@ impl PhaseFormat for RandomRounds {
                 PluginConfig::of::<BuchholzOfBuchholzCalculator>(),
             ],
             across: PhaseSuggestions::across_by_points(),
+            ..PhaseSuggestions::default()
         }
     }
 

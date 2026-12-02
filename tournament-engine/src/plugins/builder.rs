@@ -67,6 +67,7 @@ pub struct PhasePluginsBuilder {
     draw: Option<Box<dyn Draw>>,
     seeding: Option<Box<dyn Seeding>>,
     across: Vec<Box<dyn SliceRanker>>,
+    sides_have_roles: bool,
 }
 
 impl PhasePluginsBuilder {
@@ -91,6 +92,13 @@ impl PhasePluginsBuilder {
     /// Enters the results of matches by `format`, replacing a match format given before.
     pub fn match_format(mut self, format: impl MatchFormat) -> Self {
         self.match_format = Some(Box::new(format));
+        self
+    }
+
+    /// Gives the side named first in a match a role of its own, such as white, if
+    /// `sides_have_roles`, see [`PhasePlugins::sides_have_roles`]; they have none by default.
+    pub fn sides_have_roles(mut self, sides_have_roles: bool) -> Self {
+        self.sides_have_roles = sides_have_roles;
         self
     }
 
@@ -161,7 +169,8 @@ impl PhasePluginsBuilder {
                     ),
                     self.across,
                 )
-                .with_teams(self.teams.unwrap_or_else(|| Box::new(Keep))),
+                .with_teams(self.teams.unwrap_or_else(|| Box::new(Keep)))
+                .with_sides_have_roles(self.sides_have_roles),
         )
     }
 }

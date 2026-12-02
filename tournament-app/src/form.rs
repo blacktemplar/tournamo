@@ -221,7 +221,8 @@ impl FormView {
 
     /// The fields a summary of the phase shows: those the form shows, but neither the teams where
     /// everyone plays as they come in, nor the divisions where it is played in one, so that it
-    /// reads as a phase without teams and divisions, nor the seeding where it is in order.
+    /// reads as a phase without teams and divisions, nor the seeding where it is in order, nor the
+    /// roles of the sides where they have none.
     pub fn summary(&self) -> Vec<FormField> {
         let chosen = |field: &FormField, id: &str| {
             matches!(
@@ -237,6 +238,7 @@ impl FormView {
                     !matches!(field.input, Input::Integer { value: Some(1), .. })
                 }
                 PhasePlugins::SEEDING => !chosen(field, <SeededInOrder as PluginType>::ID),
+                PhasePlugins::SIDES_HAVE_ROLES => !matches!(field.input, Input::Bool(Some(false))),
                 _ => true,
             })
             .cloned()
@@ -772,9 +774,8 @@ impl PhaseForm {
     /// the format and match format, which the others follow and which follow nothing, and the
     /// ranking, metrics and comparison across groups, which follow suggestions as one.
     fn holding(&self, except: Option<&str>) -> Vec<&'static str> {
-        let Some(overrides) = &self.overrides else {
-            return Vec::new();
-        };
+        let none = Config::new();
+        let overrides = self.overrides.as_ref().unwrap_or(&none);
         let irrelevant = irrelevant(&self.draft);
         expected::fields(&self.draft)
             .into_iter()
@@ -797,9 +798,8 @@ impl PhaseForm {
         draft: &mut Draft<PhasePlugins>,
         holding: &[&'static str],
     ) -> Result<Vec<&'static str>, ConfigError> {
-        let Some(overrides) = &self.overrides else {
-            return Ok(Vec::new());
-        };
+        let none = Config::new();
+        let overrides = self.overrides.as_ref().unwrap_or(&none);
         let irrelevant = irrelevant(draft);
         let mut moved = Vec::new();
         for &name in holding {

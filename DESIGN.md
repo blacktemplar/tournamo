@@ -1033,6 +1033,36 @@ for the match's decision); checking the rules of a sport in the engine; the
 name `MatchRules` (the plugin describes the shape of a match, as a
 `PhaseFormat` does of a phase, not the rules of a sport).
 
+### Roles of the sides
+
+Whether the side named first in a match has a role of its own (white in
+chess, playing at home) is a matter of the sport, not of the format that
+paired it: an expert setting of the phase, `PhasePlugins::sides_have_roles`, a
+yes or no, no by default. A format suggests it (`PhaseSuggestions`), as the
+Dutch system suggests yes, and it follows the format in the form while it holds
+the suggestion, like the settings following a template's. The Dutch system
+pairs by colours where sides have roles, reading it from the `DivisionView`,
+unless its own field says otherwise; nothing else that is played depends on it. Consumers read it
+(the TRF converters of the tests write a game's colours only where its sides
+have roles). A match whose sides have no roles although its phase gives them
+some, as a game forfeited before its colours were drawn, which a file of
+another program may hold, is annotated `WithoutRoles` by whoever schedules it
+(`GivenRounds` from its pairings, later the match override of #4);
+`Division::sides_have_roles` answers for a match.
+
+Rejected: asking the format (`PhaseFormat::sides_have_roles`), since the same
+format is played in sports with and without roles; the phase's roles deciding
+the Dutch system's colours with no way for the format to say otherwise (a home
+side named need not be balanced); a yes or no of the format defaulting to the
+roles, which no form could follow, as only the phase's own fields follow
+anything; a field of every match
+format, which would repeat it in each of them; a flag on the forfeit's
+`Decision`, since the roles are fixed when the match is scheduled, not when it
+is decided, and every saved result would carry it; a field of `Match`, since
+nothing in the engine relies on it and the exception is what annotations are
+for. A choice of kinds of roles (colours, home and away, serving first) waits
+until a consumer needs to tell them apart.
+
 ## Phases, divisions and qualification
 
 A competition is played in phases (issue #6). A phase is one configuration of
@@ -2012,9 +2042,9 @@ check without a discrepancy, the next round of arbitrary histories (every
 result and bye, other points) is paired, and each request is cut from a
 competition. The number of rounds (#125), which a competition does not know
 yet, is taken from the file, and so is the initial colour, a field of the
-format; a forfeit whose colours
-were never drawn comes back coloured (a competition's side A is white), which
-bbpPairings does not mind. Round 1 with a player
+format. The phase gives sides roles (side A white), and a forfeit whose
+colours were never drawn is scheduled `WithoutRoles` (see [Roles of the
+sides](#roles-of-the-sides)), so that it comes back without colours. Round 1 with a player
 absent from it is not compared: a competition pairs round 1 at the start,
 before anyone can be marked absent from it (the checks of the colours keep
 everyone present instead, by bbpPairings' generator without byes asked for and
@@ -2149,12 +2179,26 @@ every round of every fixture and of tournaments it generates.
 
 ### The colours of the Dutch system
 
-Side A of a match plays white. The GUI and the CLI show the sides as they do
+Side A of a match plays white, where the phase gives sides roles (see [Roles
+of the sides](#roles-of-the-sides)). The GUI and the CLI show the sides as they do
 for every format, without naming colours: chess players read the first named
 as white, and what side A means in another sport (the home side, say) is not
-the format's to say; the manual's page says it. The colours of a pair are given
-once the pairing is made (#121), by a function of the two players' pairing
-state and pairing numbers alone (`dutch::colour_of`), the rules of C.04.3 E in order, decided as
+the format's to say; the manual's page says it.
+
+For such a sport, the phase gives sides no roles (see [Roles of the
+sides](#roles-of-the-sides); the Dutch system suggests roles), which the
+format's field `colours` (expert, a choice of three like the initial colour)
+follows unless it says yes or no, e.g. no for a home side named but not
+balanced. Without colours for the pairing: no player has a colour preference, so the absolute
+criterion of colours keeps nobody apart, and the criteria of colours are left
+out of the weights, so the floats decide among the pairings of a bracket. The
+sides are still given as the colours would be (`colour_of` is unchanged),
+alternating them for free. Out of bbpPairings' reach, this is tested on its
+own; the full set covers only colours counting.
+
+The colours of a pair are given once the pairing is made (#121), by a function
+of the two players' pairing state and pairing numbers alone
+(`dutch::colour_of`), the rules of C.04.3 E in order, decided as
 bbpPairings decides them:
 
 1. Both preferences granted, or the only one.

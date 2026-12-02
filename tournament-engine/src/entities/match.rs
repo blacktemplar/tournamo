@@ -306,6 +306,15 @@ impl Match {
     }
 }
 
+/// An annotation of a match whose sides have no roles although its phase gives them some, as a
+/// game forfeited before its colours were drawn: whoever schedules it says so, see
+/// [`Division::sides_have_roles`](crate::Division::sides_have_roles).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct WithoutRoles;
+
+#[typetag::serde(name = "tournament_engine::without_roles")]
+impl TypeMapValue for WithoutRoles {}
+
 impl Annotated for Match {
     fn annotations(&self) -> &TypeMap {
         self.contest.annotations()

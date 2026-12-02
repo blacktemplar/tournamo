@@ -154,7 +154,7 @@ fn absence_of(kind: ByeKind) -> Absence {
 }
 
 /// The plugins of a phase of `format` scored by `scoring`, ranked by points, its games played as
-/// [`Chess`]: a full-point bye is
+/// [`Chess`], side A white: a full-point bye is
 /// worth a win, a half-point bye a draw, and a round absent from a zero-point bye, as in TRF.
 pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
     let Scoring {
@@ -175,6 +175,7 @@ pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
     PhasePluginsBuilder::new()
         .format(format)
         .match_format(Chess)
+        .sides_have_roles(true)
         .add_ranking(MorePoints)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(points)
@@ -183,8 +184,8 @@ pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
         .expect("the plugins are ordered")
 }
 
-/// The pairings of `round`: its games, white as side A (a game without colours as listed), and its
-/// pairing-allocated bye; not who asked for a bye or was absent.
+/// The pairings of `round`: its games, white as side A (a game without colours as listed, its sides
+/// without roles), and its pairing-allocated bye; not who asked for a bye or was absent.
 pub fn pairings_of(round: &Round) -> Pairings {
     Pairings {
         matches: round
@@ -198,6 +199,9 @@ pub fn pairings_of(round: &Round) -> Pairings {
             .filter(|unpaired| unpaired.absence == Absence::PairingAllocatedBye)
             .map(|unpaired| unpaired.player)
             .collect(),
+        without_roles: (0..round.games.len())
+            .filter(|&index| !round.games[index].coloured)
+            .collect(),
     }
 }
 
@@ -210,10 +214,10 @@ pub fn division(competition: &Competition) -> &Division {
 }
 
 /// What the phase [`phase`] of `competition` played, as a tournament of games: the players by
-/// their initial unique ranks, numbered from 1, the matches of each round with side A white and
-/// their results, the byes by their kind, a player with neither absent, and the points of the
-/// phase's [`PointsCalculator`]. The number of rounds and the initial colour are not known, nor
-/// which forfeits were decided before the colours were.
+/// their initial unique ranks, numbered from 1, the matches of each round with side A white where
+/// their sides have roles and their results, the byes by their kind, a player with neither absent,
+/// and the points of the phase's [`PointsCalculator`]. The number of rounds and the initial colour
+/// are not known.
 ///
 /// # Panics
 /// If a side of a match is not a single entrant.
@@ -260,7 +264,7 @@ pub fn history_of(competition: &Competition) -> History {
                     };
                     Game {
                         sides: Sides::new(side(m.team_a()), side(m.team_b())),
-                        coloured: true,
+                        coloured: division.sides_have_roles(m),
                         outcome: m.decision().cloned(),
                     }
                 })

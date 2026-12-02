@@ -22,6 +22,7 @@ struct Field {
     players: Vec<(RankingId, PlayerState)>,
     round: u32,
     topscorers_above: Option<Score>,
+    colours: bool,
 }
 
 impl Field {
@@ -36,6 +37,7 @@ impl Field {
             players,
             round: 1,
             topscorers_above: None,
+            colours: true,
         }
     }
 
@@ -48,6 +50,12 @@ impl Field {
     /// The field in the last round, in which the players of more than `score` are topscorers.
     fn last_round(mut self, score: f64) -> Self {
         self.topscorers_above = Some(Score::new(score));
+        self
+    }
+
+    /// The field paired without regard to colours.
+    fn without_colours(mut self) -> Self {
+        self.colours = false;
         self
     }
 
@@ -91,6 +99,7 @@ impl Field {
             Round {
                 number: NonZeroU32::new(self.round).unwrap(),
                 topscorers_above: self.topscorers_above,
+                colours: self.colours,
             },
         )
     }
@@ -153,6 +162,15 @@ fn topscorers_of_the_same_absolute_colour_preference_meet_in_the_last_round() {
         .colours(0, &[W, W])
         .colours(1, &[W, W]);
     assert_eq!(field.last_round(2.0).pairs(), [(0, 2), (1, 3)]);
+}
+
+#[test]
+fn without_colours_players_of_the_same_absolute_colour_preference_meet() {
+    let field = Field::of(&[2.0, 2.0, 0.0, 0.0])
+        .in_round(3)
+        .colours(0, &[W, W])
+        .colours(1, &[W, W]);
+    assert_eq!(field.without_colours().pairs(), [(0, 1), (2, 3)]);
 }
 
 #[test]
@@ -294,6 +312,8 @@ fn colours_come_before_floats() {
         .game(2, 1)
         .floated(2, 2, Float::Down);
     assert_eq!(field.pairs(), [(0, 1), (2, 3)]);
+    // unless colours do not count: then 2 does not float again
+    assert_eq!(field.without_colours().pairs(), [(0, 2), (1, 3)]);
 }
 
 /// Whether the players `free` can be paired by the absolute criteria.
@@ -304,7 +324,13 @@ fn pairable(field: &Field, free: &mut [bool]) -> bool {
     free[u] = false;
     let player = |u: usize| {
         let (ranking, state) = &field.players[u];
-        Player::new(*ranking, state, u, NonZeroU32::new(field.round).unwrap())
+        Player::new(
+            *ranking,
+            state,
+            u,
+            NonZeroU32::new(field.round).unwrap(),
+            field.colours,
+        )
     };
     let pairable = (u + 1..free.len()).any(|v| {
         if !free[v] || !player(u).may_meet(&player(v), field.topscorers_above) {

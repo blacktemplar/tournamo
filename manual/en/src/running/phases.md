@@ -40,6 +40,7 @@ The settings of a phase itself:
 | Draw | How the entrants are dealt to the groups, see [Groups, draw and seeding](../reference/groups.md). |
 | Seeding | In which order the format seeds the entrants of a group. |
 | Match format | What is entered for a match, see [Match formats](../reference/match-formats.md). |
+| Roles of the sides | Whether the side named first in a match has a role of its own, such as white in chess or playing at home: no, unless the format suggests it, as the [Dutch system](../reference/formats/dutch.md) does, whose pairing by colours follows it unless set otherwise. The sides are shown the same way either way. |
 | Order of the standings | The criteria the standings are ranked by, see [The standings](../reference/standings.md). |
 | Metrics | What is calculated for each entrant, see [Metrics](../reference/metrics.md). |
 | Compared across groups by | How entrants of the same place in different groups are ranked against each other. |

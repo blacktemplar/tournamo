@@ -482,6 +482,7 @@ impl PhaseFormat for MonsterDyp {
                 PluginConfig::of::<PointsCalculator>(),
             ],
             across: PhaseSuggestions::across_by_points(),
+            ..PhaseSuggestions::default()
         }
     }
 

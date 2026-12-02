@@ -9,10 +9,11 @@ use crate::{
     },
 };
 
-/// A division of `players` started with `format`, with a seed of `seed`.
+/// A division of `players` started with `format` by colours, with a seed of `seed`.
 fn started(format: Dutch, players: u32, seed: u8) -> Division {
     let mut division = DivisionBuilder::new()
         .format(format)
+        .sides_have_roles(true)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(
             PointsCalculator::new(Score::ONE, Score::new(0.5)).with_points_for_bye(Score::ONE),
@@ -129,4 +130,11 @@ fn a_player_absent_from_a_round_is_left_out_of_it() {
     assert_eq!(round(&division, 2), (vec![(2, 1)], vec![3]));
     finish(&mut division, 0);
     assert_eq!(round(&division, 3).0.len(), 2);
+}
+
+#[test]
+fn a_dutch_system_saved_without_pairing_by_colours_follows_the_roles_of_the_sides() {
+    let saved = serde_json::json!({ "rounds": 7, "top_white": null });
+    let format: Dutch = serde_json::from_value(saved).unwrap();
+    assert_eq!(format.colours, None);
 }

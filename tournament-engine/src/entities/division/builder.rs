@@ -82,6 +82,13 @@ impl DivisionBuilder {
         self
     }
 
+    /// Gives the sides of its matches roles if `sides_have_roles`, see
+    /// [`PhasePluginsBuilder::sides_have_roles`].
+    pub fn sides_have_roles(mut self, sides_have_roles: bool) -> Self {
+        self.plugins = self.plugins.sides_have_roles(sides_have_roles);
+        self
+    }
+
     /// Adds `players` more rankings, each a single entrant, ranked after the rankings already
     /// added.
     pub fn add_players(mut self, players: u32) -> Self {

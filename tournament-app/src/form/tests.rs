@@ -8,7 +8,9 @@ use tournament_engine::plugins::{
         PointsCalculator, PointsDifferenceCalculator, RoundOfEliminationCalculator,
         RoundOfFirstLossCalculator, SonnebornBergerCalculator, WinsDrawsLossesCalculator,
     },
-    phase_format::{DoubleElimination, MonsterDyp, RandomRounds, RoundRobin, SingleElimination},
+    phase_format::{
+        DoubleElimination, Dutch, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
+    },
     seeding::SeededAtRandom,
     teams::RandomPairs,
 };
@@ -109,6 +111,7 @@ fn a_new_phase_is_answered_as_its_format_recommends() {
             "divisions",
             "seeding",
             "match_format",
+            "sides_have_roles",
             "ranking",
             "metrics"
         ]
@@ -983,9 +986,9 @@ fn draw_and_seeding_are_asked_for_only_where_they_matter() {
     assert!(shown(&form, "seeding"));
 }
 
-/// A phase of one division seeded in order, everyone playing as they come in, reads as one without
-/// teams and divisions; otherwise its summary says how many and how they are dealt, how they are
-/// seeded, and who plays together.
+/// A phase of one division seeded in order, everyone playing as they come in, whose sides have no
+/// roles, reads as one without teams, divisions and roles; otherwise its summary says how many and
+/// how they are dealt, how they are seeded, who plays together, and that sides have roles.
 #[test]
 fn a_summary_leaves_out_one_division_seeding_in_order_and_teams_as_they_come() {
     let mut form = new_form();
@@ -1026,6 +1029,7 @@ fn a_summary_leaves_out_one_division_seeding_in_order_and_teams_as_they_come() {
     );
 
     form.choose(&path("teams"), Some(RandomPairs::ID)).unwrap();
+    form.set_bool(&path("sides_have_roles"), true).unwrap();
 
     assert_eq!(
         names(&form),
@@ -1034,6 +1038,7 @@ fn a_summary_leaves_out_one_division_seeding_in_order_and_teams_as_they_come() {
             "teams",
             "seeding",
             "match_format",
+            "sides_have_roles",
             "ranking",
             "metrics"
         ]
@@ -1419,4 +1424,37 @@ fn the_fields_told_are_those_shown_and_those_differing() {
         ]
     );
     assert_eq!(told(&form, Level::Expert).len(), 5);
+}
+
+/// Whether the sides of the phase of `form` have roles.
+fn roles(form: &PhaseForm) -> bool {
+    match field(&form.view(), "sides_have_roles").input {
+        Input::Bool(Some(roles)) => roles,
+        ref input => panic!("roles of the sides as {input:?}"),
+    }
+}
+
+/// The sides have roles in the Dutch system, which suggests them, and none in other formats, as
+/// long as they hold what the format suggests; set otherwise by hand, they stay.
+#[test]
+fn the_roles_of_the_sides_follow_the_format_until_set_by_hand() {
+    let mut form = new_form();
+    assert!(!roles(&form));
+
+    form.choose(&path("format"), Some(Dutch::ID)).unwrap();
+    assert!(roles(&form));
+    assert_eq!(
+        english_all(&form.view().followed.unwrap().said),
+        [
+            "adjusted to the format Dutch system: roles of the sides, order of the standings and \
+             metrics"
+        ]
+    );
+    form.choose(&path("format"), Some(RoundRobin::ID)).unwrap();
+    assert!(!roles(&form));
+
+    form.choose(&path("format"), Some(Dutch::ID)).unwrap();
+    form.set_bool(&path("sides_have_roles"), false).unwrap();
+    form.enter(&path("format.rounds"), "5").unwrap();
+    assert!(!roles(&form));
 }

@@ -132,13 +132,15 @@ fn with_entrants(entrants: usize) -> CompetitionStateMachine {
 }
 
 /// Runs a whole Swiss tournament: adds `entrants` entrants and a single phase of the [`Dutch`]
-/// system ranked by points, Buchholz and Sonneborn-Berger, starts the competition and reports the
-/// result of every match, round by round, each round paired once the one before is finished.
+/// system by colours, ranked by points, Buchholz and Sonneborn-Berger, starts the competition and
+/// reports the result of every match, round by round, each round paired once the one before is
+/// finished.
 #[allow(dead_code)] // the example plays only the other tournament
 pub fn run_swiss(entrants: usize) -> CompetitionStateMachine {
     let mut sm = with_entrants(entrants);
     let plugins = PhasePluginsBuilder::new()
         .format(Dutch::new(SWISS_ROUNDS, Some(true)))
+        .sides_have_roles(true)
         .add_ranking(MorePoints)
         .add_ranking(MoreBuchholz)
         .add_ranking(MoreSonnebornBerger)

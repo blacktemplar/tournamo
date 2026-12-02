@@ -36,6 +36,8 @@ phase =
     .field-seeding-description = in welcher Reihenfolge das Format die Teilnehmer einer Gruppe setzt
     .field-match_format = Spielformat
     .field-match_format-description = was zu einem Spiel eingetragen wird
+    .field-sides_have_roles = Rollen der Seiten
+    .field-sides_have_roles-description = ob die zuerst genannte Seite eines Spiels eine eigene Rolle hat, etwa Weiß im Schach oder das Heimrecht
     .field-ranking = Reihenfolge der Tabelle
     .field-ranking-description = die Besten zuerst; jedes Kriterium entscheidet nur, wo die vor ihm gleich sind
     .field-metrics = Kennzahlen
@@ -129,6 +131,9 @@ plugin-tournament_engine-dutch =
     .field-top_white = Weiß für den Ersten der Setzliste
     .field-top_white-description = in der ersten Runde, die Farben wechseln von Brett zu Brett
     .field-top_white-none = ausgelost
+    .field-colours = Paarung nach Farben
+    .field-colours-description = Weiß und Schwarz wechseln für jeden Spieler, soweit die Punkte es zulassen; ohne sie, für Sportarten ohne Farben, zählen nur die Punkte, das Auf- und Abrücken und dass niemand zweimal aufeinandertrifft
+    .field-colours-none = wie die Rollen der Seiten
 
 ## Draws
 

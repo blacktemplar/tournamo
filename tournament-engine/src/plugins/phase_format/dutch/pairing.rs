@@ -19,6 +19,9 @@ pub struct Round {
     /// In the last round, the score above which a player is a topscorer, who may meet a player of
     /// the same absolute colour preference; [`None`] before the last round.
     pub topscorers_above: Option<Score>,
+    /// Whether colours count: if not, the players are paired as if none had a colour preference
+    /// or had played a colour, and the criteria of colours are left out.
+    pub colours: bool,
 }
 
 /// The pairing of a round: who plays whom, and who gets the pairing-allocated bye, each player by
@@ -47,7 +50,9 @@ pub fn pair(players: &[(RankingId, &PlayerState)], round: Round) -> Option<Pairi
     let mut sorted: Vec<Player<'_>> = players
         .iter()
         .enumerate()
-        .map(|(index, &(ranking, state))| Player::new(ranking, state, index, round.number))
+        .map(|(index, &(ranking, state))| {
+            Player::new(ranking, state, index, round.number, round.colours)
+        })
         .collect();
     // by score, the highest first, then by pairing number
     sorted.sort_by(|a, b| b.score.cmp(&a.score).then(a.index.cmp(&b.index)));
@@ -57,7 +62,12 @@ pub fn pair(players: &[(RankingId, &PlayerState)], round: Round) -> Option<Pairi
             bye: None,
         });
     }
-    let criteria = Criteria::new(&sorted, round.number.get() - 1, round.topscorers_above);
+    let criteria = Criteria::new(
+        &sorted,
+        round.number.get() - 1,
+        round.topscorers_above,
+        round.colours,
+    );
     // the weights the matching takes, which add up `4 · (n / 2 + 1)` times the largest weight,
     // `2^(bits + 1)`
     let needed = criteria.bits() + 1 + criteria::bits(sorted.len() / 2 + 1) + 3;

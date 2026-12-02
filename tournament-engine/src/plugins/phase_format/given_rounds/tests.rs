@@ -97,6 +97,7 @@ fn scheduled(division: &Division, round: u32) -> Pairings {
             .filter(|bye| bye.round() == round)
             .map(|bye| entrant(&bye.ranking()))
             .collect(),
+        ..Pairings::default()
     }
 }
 
@@ -120,10 +121,12 @@ fn two_rounds() -> Vec<Pairings> {
         Pairings {
             matches: vec![game(3, 0), game(1, 2)],
             byes: vec![],
+            ..Pairings::default()
         },
         Pairings {
             matches: vec![game(0, 2), game(1, 3)],
             byes: vec![],
+            ..Pairings::default()
         },
     ]
 }
@@ -154,6 +157,7 @@ fn the_inner_format_is_asked_on_the_history_before_each_round_and_after_the_last
     let first = Pairings {
         matches: vec![game(0, 1), game(2, 3)],
         byes: vec![],
+        ..Pairings::default()
     };
     assert!(answer(&division, 0, 1).same_as(&first));
 
@@ -163,6 +167,7 @@ fn the_inner_format_is_asked_on_the_history_before_each_round_and_after_the_last
     let second = Pairings {
         matches: vec![game(1, 3), game(0, 2)],
         byes: vec![],
+        ..Pairings::default()
     };
     assert!(answer(&division, 1, 2).same_as(&second));
 
@@ -189,10 +194,49 @@ fn after_the_given_rounds_the_inner_format_may_go_on() {
 }
 
 #[test]
+fn a_match_given_without_roles_has_none_where_the_others_have_them() {
+    let rounds = vec![Pairings {
+        matches: vec![game(0, 1), game(3, 2)],
+        without_roles: vec![1],
+        ..Pairings::default()
+    }];
+    let mut division = DivisionBuilder::new()
+        .format(GivenRounds::new(Box::new(ByStandings), rounds))
+        .sides_have_roles(true)
+        .add_players(4)
+        .build();
+    division.create_new_matches();
+    let roles = |a: u128| {
+        let r#match = division
+            .data()
+            .matches()
+            .values()
+            .find(|m| division.data().rankings()[&m.team_a()[0]].entrants()[0] == player(a))
+            .unwrap();
+        division.sides_have_roles(r#match)
+    };
+    assert!(roles(0));
+    assert!(!roles(3));
+}
+
+#[test]
+fn no_match_has_roles_where_the_phase_gives_none() {
+    let division = division(GivenRounds::new(Box::new(ByStandings), two_rounds()), 4);
+    assert!(
+        division
+            .data()
+            .matches()
+            .values()
+            .all(|m| !division.sides_have_roles(m))
+    );
+}
+
+#[test]
 fn a_given_bye_goes_to_the_ranking_of_its_entrant() {
     let rounds = vec![Pairings {
         matches: vec![game(2, 0)],
         byes: vec![player(1)],
+        ..Pairings::default()
     }];
     let division = division(GivenRounds::new(Box::new(ByStandings), rounds.clone()), 3);
     assert!(scheduled(&division, 1).same_as(&rounds[0]));
@@ -208,6 +252,7 @@ fn a_monster_dyp_inside_answers_first_with_its_whole_schedule() {
             vec1![player(2), player(3)],
         )],
         byes: vec![],
+        ..Pairings::default()
     }];
     let division = division(
         GivenRounds::new(Box::new(MonsterDyp::new(3)), rounds.clone()),
@@ -236,6 +281,7 @@ fn a_monster_dyp_inside_has_nothing_more_to_answer_once_something_is_scheduled()
                 vec1![player(2), player(3)]
             )],
             byes: vec![],
+            ..Pairings::default()
         };
         2
     ];

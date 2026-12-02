@@ -31,8 +31,10 @@ impl<'a> Player<'a> {
         state: &'a PlayerState,
         index: usize,
         round: NonZeroU32,
+        colours: bool,
     ) -> Self {
-        let preference = state.colour_preference();
+        // where colours do not count, no preference keeps two players apart
+        let preference = state.colour_preference().filter(|_| colours);
         let last_two: Vec<Colour> = state
             .games()
             .iter()
@@ -105,8 +107,9 @@ impl<'a> Player<'a> {
 /// 3. The same for the next bracket, so that the players moved down leave it pairable.
 /// 4. The fewest games not played of the player with the bye, where the bye goes to the only
 ///    player left over by the top bracket (C9).
-/// 5. Colours: the fewest pairs of players with the same absolute colour difference, with the same
-///    absolute preference, with the same preference, with the same strong preference.
+/// 5. Colours, where they count: the fewest pairs of players with the same absolute colour
+///    difference, with the same absolute preference, with the same preference, with the same
+///    strong preference.
 /// 6. Floats: the fewest players floating down again, and up again, from the round before and the
 ///    one before that (C14 to C17); then their scores (C18 to C21).
 /// 7. Room for the procedure choosing among pairings equal so far (the exchanges, the opponents of
@@ -118,6 +121,8 @@ pub(super) struct Criteria {
     /// The number of rounds before the one paired.
     played_rounds: u32,
     topscorers_above: Option<Score>,
+    /// Whether the criteria of colours count.
+    colours: bool,
     /// The bits holding the number of a score group's players, at most.
     group_bits: u32,
     /// The bits holding a count of each score group, each in a field of its own.
@@ -150,11 +155,12 @@ impl<T: Weight + From<u64> + Shl<u32, Output = Self>> Wide for T {}
 
 impl Criteria {
     /// The criteria for `players`, those to pair, ordered by score, the highest first, in a round
-    /// after `played_rounds` rounds.
+    /// after `played_rounds` rounds, with those of colours if `colours`.
     pub fn new(
         players: &[Player<'_>],
         played_rounds: u32,
         topscorers_above: Option<Score>,
+        colours: bool,
     ) -> Self {
         let mut shifts = HashMap::new();
         let mut scores_bits = 0;
@@ -168,6 +174,7 @@ impl Criteria {
         Self {
             played_rounds,
             topscorers_above,
+            colours,
             group_bits: bits(largest),
             scores_bits,
             shifts,
@@ -200,7 +207,7 @@ impl Criteria {
         let rounds_back = self.played_rounds.min(2);
         2 + 2 * (group + scores)
             + 2 * group
-            + 4 * group
+            + if self.colours { 4 * group } else { 0 }
             + rounds_back * 2 * group
             + rounds_back * 2 * scores
             + 3 * group
@@ -257,32 +264,34 @@ impl Criteria {
             }
         }
 
-        // colours, as bbpPairings words them (`insertColorBits`)
-        let same = lower.preference == higher.preference;
-        let absolute_imbalance = |player: &Player<'_>| player.imbalance > 1;
-        let colours = [
-            !absolute_imbalance(lower) || !absolute_imbalance(higher) || !same,
-            !lower.is_absolute()
-                || !higher.is_absolute()
-                || !same
-                || if lower.imbalance == higher.imbalance {
-                    lower.repeated.is_none() || lower.repeated != higher.repeated
-                } else {
-                    let narrower = if lower.imbalance > higher.imbalance {
-                        higher
+        if self.colours {
+            // colours, as bbpPairings words them (`insertColorBits`)
+            let same = lower.preference == higher.preference;
+            let absolute_imbalance = |player: &Player<'_>| player.imbalance > 1;
+            let colours = [
+                !absolute_imbalance(lower) || !absolute_imbalance(higher) || !same,
+                !lower.is_absolute()
+                    || !higher.is_absolute()
+                    || !same
+                    || if lower.imbalance == higher.imbalance {
+                        lower.repeated.is_none() || lower.repeated != higher.repeated
                     } else {
-                        lower
-                    };
-                    narrower.repeated != lower.preference.map(Colour::opposite)
-                },
-            !same || lower.preference.is_none() || higher.preference.is_none(),
-            (!lower.is_strong() && !lower.is_absolute())
-                || (!higher.is_strong() && !higher.is_absolute())
-                || (lower.is_absolute() && higher.is_absolute())
-                || !same,
-        ];
-        for colour in colours {
-            weight = (weight << group) + flag(in_current && colour);
+                        let narrower = if lower.imbalance > higher.imbalance {
+                            higher
+                        } else {
+                            lower
+                        };
+                        narrower.repeated != lower.preference.map(Colour::opposite)
+                    },
+                !same || lower.preference.is_none() || higher.preference.is_none(),
+                (!lower.is_strong() && !lower.is_absolute())
+                    || (!higher.is_strong() && !higher.is_absolute())
+                    || (lower.is_absolute() && higher.is_absolute())
+                    || !same,
+            ];
+            for colour in colours {
+                weight = (weight << group) + flag(in_current && colour);
+            }
         }
 
         // floats: how many players float again, then their scores

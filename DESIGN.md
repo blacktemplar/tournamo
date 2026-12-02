@@ -2074,7 +2074,9 @@ program: the fixtures of `tests/bbp_pairings/fixtures/` (several sizes, odd
 fields, 3-1-0 scoring), read and played round by round, their round trip TRF →
 Competition → TRF, and the replay of our competitions. Everything calling the
 program needs `BBP_PAIRINGS` and is skipped without it. The **full set** (2500
-tournaments of each direction) is `#[ignore]`d and runs in CI (the manual hook
+tournaments of each direction, of up to 61 and 80 players, and 18 large ones of
+100 to 300 players and 13 to 15 rounds in both directions) is `#[ignore]`d and
+runs in CI (the manual hook
 `bbp-pairings`, on the release of bbpPairings the workflow pins by checksum).
 The converters live in the tests until the app imports and exports TRF.
 

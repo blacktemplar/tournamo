@@ -847,6 +847,53 @@ mod with_binary {
         assert!(unplayed.has_each(), "{unplayed:?}");
     }
 
+    #[test]
+    #[ignore = "large fields of 100 to 300 players: a minute"]
+    fn large_tournaments() {
+        let Some(bbp) = BbpPairings::from_env("large tournaments") else {
+            return;
+        };
+        // (whether ours, for bbpPairings to check, else its own; players; rounds; seed), the
+        // largest first, so that the threads finish together
+        let mut tasks: Vec<(bool, u32, u32, u64)> = [(100, 13), (150, 14), (200, 15), (300, 15)]
+            .into_iter()
+            .flat_map(|(players, rounds)| (0..3).map(move |seed| (false, players, rounds, seed)))
+            .chain(
+                [(100, 13), (200, 14), (300, 15)]
+                    .into_iter()
+                    // seeds that are no multiple of 4 play unplayed games too
+                    .flat_map(|(players, rounds)| [1, 2].map(|seed| (true, players, rounds, seed))),
+            )
+            .collect();
+        tasks.sort_by_key(|&(_, players, rounds, _)| std::cmp::Reverse(players * rounds));
+        let compared = AtomicUsize::new(0);
+        in_parallel(&tasks, |&(ours, players, rounds, seed)| {
+            let name = format!("large-{players}-{rounds}-seed-{seed}");
+            if ours {
+                let scoring = &scorings()[seed as usize % 3];
+                let format = Dutch::new(rounds, Some(seed % 2 == 0));
+                let machine = play(format, players, scoring, 0.3, seed);
+                check(&bbp, &name, &machine);
+                assert_eq!(history_of(machine.current()).rounds.len(), rounds as usize);
+                return;
+            }
+            let config = Config {
+                players: Some(players),
+                rounds: Some(rounds),
+                draws: Some(30),
+                ..Config::default()
+            };
+            let history = generated(&bbp, &name, &config, seed)
+                .unwrap_or_else(|| panic!("{name}: bbpPairings pairs every round"));
+            let comparison = compare(&name, &history, Box::new(dutch_of(&history)));
+            assert!(comparison.skipped <= 1, "{name}: {comparison:?}");
+            compared.fetch_add(comparison.compared, Ordering::Relaxed);
+        });
+        let compared = compared.into_inner();
+        eprintln!("large tournaments: {compared} rounds compared");
+        assert!(compared >= 12 * 13 - 12, "{compared}");
+    }
+
     /// The request for the round after an arbitrary competition, see [`arbitrary_history`].
     fn arbitrary_request(rng: &mut StdRng) -> Request {
         let history = arbitrary_history(rng);

@@ -253,6 +253,39 @@ fn repairs_its_matching_after_weights_change() {
     }
 }
 
+/// Edges changed anywhere, some at vertices released already, some changing at half the
+/// vertices or more, which start anew: the matching is as good as one found anew, and its duals
+/// prove it optimal.
+#[test]
+fn repairs_its_matching_after_edges_change_anywhere() {
+    let mut rng = StdRng::seed_from_u64(128);
+    for _ in 0..300 {
+        let len = rng.random_range(2..=10);
+        let max = [0, 1, 3, 10, 1_000_000][rng.random_range(0..5)];
+        let density = [0.2, 0.5, 0.8, 1.0][rng.random_range(0..4)];
+        let mut graph = random_graph(&mut rng, len, density, max);
+        let mut matcher = Matcher::empty(len, max);
+        for u in 0..len {
+            for v in u + 1..len {
+                matcher.set_weight(u, v, graph.weight(u, v));
+            }
+        }
+        for _ in 0..8 {
+            matcher.solve();
+            matcher.check_optimum();
+            assert_eq!(graph.value(&matcher.mate), graph.brute_force());
+            for _ in 0..rng.random_range(1..=len) {
+                let (u, v) = (rng.random_range(0..len), rng.random_range(0..len));
+                if u != v {
+                    let weight = rng.random_bool(density).then(|| rng.random_range(0..=max));
+                    graph = graph.set(u, v, weight);
+                    matcher.set_weight(u, v, weight);
+                }
+            }
+        }
+    }
+}
+
 /// Repairing scales: on larger graphs too, every repaired matching is proven optimal.
 #[test]
 fn repairs_its_matching_on_larger_graphs() {

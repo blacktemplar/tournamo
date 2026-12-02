@@ -1,10 +1,12 @@
 //! Benchmarks a whole tournament with a large `RandomRounds` phase that calculates every metric
 //! this crate offers, reading the standings of the finished phase, and a round trip of the
-//! finished competition through both serialization formats.
+//! finished competition through both serialization formats; and a Swiss tournament of the Dutch
+//! system, played and loaded from its log.
 //!
 //! The number of entrants defaults to 1000 and can be configured through the `BENCH_ENTRANTS`
 //! environment variable, which takes a comma separated list of entrant counts that are all
-//! benchmarked separately, e.g. `BENCH_ENTRANTS=100,1000,2000 cargo bench`.
+//! benchmarked separately, e.g. `BENCH_ENTRANTS=100,1000,2000 cargo bench`. The Swiss tournament
+//! has 200 players, or as many as `BENCH_SWISS_PLAYERS` lists likewise.
 //!
 //! The tournament itself is built by the shared [`tournament`] module, which the
 //! `profile_tournament` example uses to run the exact same workload outside of criterion.
@@ -12,7 +14,7 @@
 use std::{env, time::Duration};
 
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use tournament_engine::Competition;
+use tournament_engine::{Competition, CompetitionStateMachine};
 
 use crate::tournament::DEFAULT_ENTRANTS;
 
@@ -22,8 +24,13 @@ mod tournament;
 /// The entrant counts configured through the `BENCH_ENTRANTS` environment variable, which takes a
 /// comma separated list of entrant counts, e.g. `BENCH_ENTRANTS=100,1000,2000`.
 pub fn entrant_counts() -> Vec<usize> {
-    let Ok(counts) = env::var("BENCH_ENTRANTS") else {
-        return vec![DEFAULT_ENTRANTS];
+    counts_of("BENCH_ENTRANTS", DEFAULT_ENTRANTS)
+}
+
+/// The counts the environment variable `name` lists, else `default`.
+fn counts_of(name: &str, default: usize) -> Vec<usize> {
+    let Ok(counts) = env::var(name) else {
+        return vec![default];
     };
     counts
         .split(',')
@@ -31,7 +38,7 @@ pub fn entrant_counts() -> Vec<usize> {
             count
                 .trim()
                 .parse()
-                .expect("BENCH_ENTRANTS must be a comma separated list of entrant counts")
+                .unwrap_or_else(|_| panic!("{name} must be a comma separated list of counts"))
         })
         .collect()
 }
@@ -111,10 +118,34 @@ fn serialization_round_trip(c: &mut Criterion) {
     group.finish();
 }
 
+/// Benchmarks a whole Swiss tournament of the Dutch system: playing it, each round paired once the
+/// one before is finished, and loading it from its log, which pairs every round again.
+fn swiss(c: &mut Criterion) {
+    let mut group = c.benchmark_group("swiss");
+    group.sample_size(10);
+    for players in counts_of("BENCH_SWISS_PLAYERS", 200) {
+        group.bench_with_input(
+            BenchmarkId::new("play", players),
+            &players,
+            |b, &players| {
+                b.iter_with_large_drop(|| tournament::run_swiss(players));
+            },
+        );
+        let log = serde_json::to_vec(&tournament::run_swiss(players)).unwrap();
+        group.bench_with_input(BenchmarkId::new("load", players), &log, |b, log| {
+            b.iter_with_large_drop(|| {
+                serde_json::from_slice::<CompetitionStateMachine>(log).expect("a saved log replays")
+            });
+        });
+    }
+    group.finish();
+}
+
 criterion_group!(
     benches,
     full_tournament,
     standings,
-    serialization_round_trip
+    serialization_round_trip,
+    swiss
 );
 criterion_main!(benches);

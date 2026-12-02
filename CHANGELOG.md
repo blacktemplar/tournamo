@@ -53,9 +53,19 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Added
 
+- **The Dutch system.** FIDE's Swiss system for chess as a format: every
+  round, once the one before is finished, players of the same score meet,
+  nobody twice against the same opponent, with colours alternating (side A
+  plays white), the bye to a player of the lowest score who had none, paired
+  as bbpPairings, FIDE's reference, pairs it. Its settings are the rounds and
+  the colour of the top player in round 1 (or drawn by lot); it suggests
+  ranking by points, then Buchholz and Sonneborn-Berger. Absent players and
+  withdrawals are left out of the rounds paired after, late entrants paired
+  from the next one. A field of 200 players pairs its rounds in well under a
+  second.
 - **Points by round.** A metric of the points scored in each round, which
   the standings do not show, for pairing by the points before a round, as
-  FIDE's Dutch system will.
+  the Dutch system does.
 - **A manual.** The operators' manual, in English and German, online next to
   the app (linked from the footer and the help): how to run a competition, a
   page for each task (results, mistakes, absences, withdrawals, late entrants,

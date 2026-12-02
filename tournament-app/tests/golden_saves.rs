@@ -45,7 +45,9 @@ use tournament_engine::{
             DoubleElimination, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
         },
         teams::RandomPairs,
-        template::{DoubleEliminationTemplate, GroupsAndKnockout, RoundsAndKnockout},
+        template::{
+            DoubleEliminationTemplate, GroupsAndKnockout, RoundsAndKnockout, SwissTemplate,
+        },
     },
 };
 #[cfg(target_arch = "wasm32")]
@@ -338,6 +340,7 @@ const SCRIPTS: &[(&str, Script)] = &[
     ("double-elimination-24", double_elimination_24),
     ("monster-dyp", monster_dyp),
     ("monster-dyp-by-points", monster_dyp_by_points),
+    ("swiss", swiss),
     ("scored", scored),
     ("best-of", best_of),
     ("games", games),
@@ -493,6 +496,23 @@ fn monster_dyp_by_points(session: &mut Session) {
     session.add_phase(&PhaseForm::new(draft)).unwrap();
     session.start().unwrap();
     play(session, &[MatchResult::AWins, MatchResult::BWins], 3);
+}
+
+/// A Swiss of the Dutch system set up by its template, an odd field, so with a pairing-allocated
+/// bye every round: two rounds played, with draws, each paired from the points of the rounds
+/// before, the third partly played.
+fn swiss(session: &mut Session) {
+    enter(
+        session,
+        &["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"],
+    );
+    add_template(session, SwissTemplate::ID);
+    session.start().unwrap();
+    play(
+        session,
+        &[MatchResult::AWins, MatchResult::Draw, MatchResult::BWins],
+        13,
+    );
 }
 
 /// Scores entered, ranked by the points difference, one result chosen against its score, played to

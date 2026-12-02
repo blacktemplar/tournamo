@@ -2280,7 +2280,16 @@ bbpPairings and record the difference once one is found.
   before is finished, until its number of rounds (a field), leaving out the
   players absent from it; pairing numbers count every ranking of the
   division, as bbpPairings numbers players absent from the round. Where no
-  pairing exists it schedules nothing, for now (#125).
+  pairing exists (more rounds than a small field can play without a
+  rematch), it schedules nothing, so the phase ends early: FIDE's rules leave
+  that case to the arbiter, and a pairing breaking an absolute criterion is
+  what bbpPairings refuses too.
+- **In the catalog**, it suggests more points, then Buchholz and
+  Sonneborn-Berger (the points of each round it pairs by among the metrics),
+  takes late entrants (paired from the next round paired, as every round is
+  paired among the rankings there are) and double forfeits, and accepts any
+  correction, keeping the later pairings as FIDE's rules keep them; undoing a
+  result is refused as usual where a later round depends on it.
 
 Each criterion has unit tests on small hand-built fields, showing that it
 decides against those below it, among them bbpPairings' own tests of C5 and
@@ -2289,8 +2298,10 @@ with the program, every round of the tournaments it generates (absences,
 forfeits and other points included), and it finds our competitions paired as
 it would pair them.
 
-The Dutch system stays out of the catalog until it is checked against
-bbpPairings in full (#125).
+The full set of the comparison (2500 tournaments bbpPairings generated, of 7
+to 61 players and 5 to 11 rounds, and 2500 competitions of ours of 2 to 80
+players) has no mismatch, so no finding of a difference between the rules and
+bbpPairings is recorded yet.
 
 ## Dependencies this implies
 

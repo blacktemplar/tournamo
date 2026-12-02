@@ -23,6 +23,7 @@
   - [Jeder gegen jeden](reference/formats/round-robin.md)
   - [Zufällige Runden](reference/formats/random-rounds.md)
   - [Monster-DYP](reference/formats/monster-dyp.md)
+  - [Holländisches System](reference/formats/dutch.md)
   - [K.-o.-System](reference/formats/single-elimination.md)
   - [Doppel-K.-o.-System](reference/formats/double-elimination.md)
 - [Vorlagen](reference/templates.md)

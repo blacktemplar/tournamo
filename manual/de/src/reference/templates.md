@@ -41,6 +41,12 @@ Ein [Monster-DYP](formats/monster-dyp.md) aller.
 
 {{#include ../generated/settings/tournament_engine-template-monster_dyp.md}}
 
+## Schweizer System
+
+Ein Schweizer System aller, nach dem [Holländischen System](formats/dutch.md).
+
+{{#include ../generated/settings/tournament_engine-template-swiss.md}}
+
 ## Jeder gegen jeden
 
 [Jeder gegen jeden](formats/round-robin.md) für alle.

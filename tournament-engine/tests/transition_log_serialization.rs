@@ -29,7 +29,7 @@ use tournament_engine::{
             Points, PointsByRoundCalculator, PointsCalculator, PointsPerMatchCalculator,
             RoundOfFirstLossCalculator, WinsDrawsLossesCalculator,
         },
-        phase_format::{DoubleElimination, MonsterDyp, PhaseFormat, SingleElimination},
+        phase_format::{DoubleElimination, Dutch, MonsterDyp, PhaseFormat, SingleElimination},
         ranker::SliceRanker,
         seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder, Seeding},
         teams::{BestWithWorst, Keep, RandomPairs, Split, Teams},
@@ -887,6 +887,16 @@ fn the_monster_dyp_is_serialized_under_its_id_and_version() {
     assert_eq!(
         serde_json::to_value(format).unwrap()["type"],
         "tournament_engine::monster_dyp@2"
+    );
+}
+
+#[test]
+fn the_dutch_system_is_serialized_under_its_id() {
+    let format: Box<dyn PhaseFormat> = Box::new(Dutch::new(7, None));
+
+    assert_eq!(
+        serde_json::to_value(format).unwrap()["type"],
+        "tournament_engine::dutch"
     );
 }
 

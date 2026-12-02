@@ -7,6 +7,7 @@ The format of a phase decides who plays whom, and when.
 | [Round robin](formats/round-robin.md) | everyone plays everyone once | small groups, a fair ranking of everyone |
 | [Random rounds](formats/random-rounds.md) | some rounds of a round robin, drawn at random | many entrants, little time |
 | [Monster DYP](formats/monster-dyp.md) | every round new teams of two, drawn by lot | foosball and the like, everyone ranked on their own |
+| [Dutch system](formats/dutch.md) | every round players of the same score, by FIDE's Swiss rules | chess, many players and few rounds |
 | [Single elimination](formats/single-elimination.md) | a knockout: the loser of a match is out | a quick final phase |
 | [Double elimination](formats/double-elimination.md) | a knockout with a second chance | a final phase where one bad match is not the end |
 

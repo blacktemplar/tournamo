@@ -7,6 +7,7 @@ Das Format einer Phase entscheidet, wer gegen wen spielt und wann.
 | [Jeder gegen jeden](formats/round-robin.md) | alle einmal gegen alle | kleine Gruppen, eine faire Reihung aller |
 | [Zufällige Runden](formats/random-rounds.md) | einige Runden von Jeder gegen jeden, zufällig gewählt | viele Teilnehmer, wenig Zeit |
 | [Monster-DYP](formats/monster-dyp.md) | jede Runde neue, geloste Zweierteams | Tischfußball und Ähnliches, jeder für sich gewertet |
+| [Holländisches System](formats/dutch.md) | jede Runde Spieler mit gleich vielen Punkten, nach den Schweizer Regeln der FIDE | Schach, viele Spieler und wenige Runden |
 | [K.-o.-System](formats/single-elimination.md) | wer ein Spiel verliert, scheidet aus | eine schnelle Endrunde |
 | [Doppel-K.-o.-System](formats/double-elimination.md) | ein K.-o.-System mit zweiter Chance | eine Endrunde, in der ein schlechtes Spiel nicht das Ende ist |
 

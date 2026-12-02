@@ -1,0 +1,66 @@
+# Holländisches System
+
+Das Schweizer System der FIDE-Regeln für Schach (C.04.3), wie das
+Referenzprogramm bbpPairings es paart: Jede Runde spielen Spieler mit gleich
+vielen Punkten gegeneinander, niemand trifft zweimal auf denselben Gegner, und
+die Farben wechseln. Seite A eines Spiels hat Weiß.
+
+## Wie die Runden gepaart werden
+
+- **Runde 1** wird gepaart, wenn die Phase beginnt, in der Reihenfolge, in der
+  die Phase ihre Teilnehmer setzt (nach Wertungszahl, wo sie eine haben): die
+  obere Hälfte gegen die untere, der Erste gegen den Ersten der unteren Hälfte
+  und so weiter. Die Farben wechseln von Brett zu Brett; der Erste bekommt die
+  Farbe von *Weiß für den Ersten der Setzliste* oder eine ausgeloste.
+- **Jede weitere Runde** wird gepaart, sobald die davor fertig ist, nach den
+  Regeln des Holländischen Systems: Die Spieler werden in Punktgruppen gepaart,
+  von der höchsten Punktzahl abwärts, so viele wie möglich innerhalb ihrer
+  Gruppe, die übrigen rücken in die nächste ab; von den Paarungen, die das
+  zulassen, wird die genommen, die die Farben ausgleicht und vermeidet, dass
+  dieselben Spieler wieder auf- oder abrücken. Zwei Spieler treffen nie
+  zweimal aufeinander, und zwei, die beide dieselbe Farbe bekommen müssen, nur
+  in der letzten Runde unter den Führenden.
+- **Bei einer ungeraden Zahl von Spielern** bekommt einer das Freilos: aus der
+  niedrigsten Punktzahl, die die übrigen paarbar lässt, nie jemand, der schon
+  ein Freilos hatte oder ein Spiel kampflos gewonnen hat. Es ist die *Punkte für
+  ein Freilos* wert, standardmäßig einen Sieg.
+- **Die Farben** eines Paars richten sich danach, was jeder gespielt hat: die
+  Farbe, die er seltener hatte, oder die andere als zuletzt; wollen beide
+  dieselbe, bekommt sie der, der sie dringender braucht.
+
+Die Phase endet nach ihren *Runden*. Lässt sich keine Paarung mehr nach den
+Regeln finden (etwa bei mehr Runden, als ein kleines Feld ohne Wiederholungen
+spielen kann), wird keine weitere Runde gepaart und die Phase endet früher.
+
+## Die Tabelle
+
+Vorgeschlagen: **mehr Punkte**, dann **mehr Buchholz** und **mehr
+Sonneborn-Berger**, mit den Siegen, Unentschieden und Niederlagen.
+
+## Einstellungen
+
+{{#include ../../generated/settings/tournament_engine-dutch.md}}
+
+## Abwesenheiten, Rückzüge und Nachzügler
+
+**Abwesenheiten:** Die noch nicht gepaarten Runden werden ohne ihn gepaart, mit dem beantragten Freilos.
+
+Eine noch nicht gepaarte Runde wird ohne den Abwesenden gepaart, und er bekommt
+das beantragte Freilos: so viel wert wie ein Sieg, ein Unentschieden oder
+nichts, oder abwesend. Aus einer schon gepaarten Runde lässt er sich nicht
+herausnehmen: Sein Spiel ist kampflos verloren.
+
+**Rückzüge:** Die Runden danach werden ohne ihn gepaart.
+
+**Nachzügler:** Spielt ab der nächsten gepaarten Runde mit, die Runden davor zählen wie gewählt.
+
+Ein Nachzügler wird ab der nächsten gepaarten Runde mitgepaart, und die zuvor
+gepaarten Runden zählen für ihn als abwesend oder als das gewählte Freilos. Die
+nächste Runde wird gepaart, sobald das letzte Ergebnis der Runde davor
+eintrifft; ein vorher hinzugefügter Nachzügler spielt sie also schon mit.
+
+## Ein Ergebnis korrigieren
+
+Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Trotzdem
+korrigieren*): Die danach gepaarten Runden bleiben, wie sie sind, wie die
+FIDE-Regeln es vorsehen.

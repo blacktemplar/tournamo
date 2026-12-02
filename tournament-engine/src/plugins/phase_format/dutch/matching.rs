@@ -91,8 +91,9 @@ impl<W: Weight> Matching<W> {
     }
 
     /// Gives the edge between `u` and `v` the weight `weight`, [`None`] for no edge. The next
-    /// [`Self::solve`] repairs the matching at every vertex given as `u` since the last one; the
-    /// fewer of them, the faster.
+    /// [`Self::solve`] repairs the matching at every vertex given as `u` since the last one, but
+    /// where `v` was given so already; the fewer of them, the faster. Where they are at least half
+    /// the vertices, it starts anew.
     ///
     /// # Panics
     ///
@@ -120,13 +121,15 @@ impl<W: Weight> Matching<W> {
 // Maximum cardinality comes from the weights: every edge weighs `c` more than it was given, where
 // `c = ⌊len / 2⌋ · max + 1` exceeds the weight of any matching, so that a matching of more pairs
 // always weighs more. That keeps every dual variable non-negative, so unsigned weights do: every
-// vertex is either free, with at most the dual it started out with or was released with (`2 · top`
-// at most), or matched along a tight edge, with a dual of at most twice its weight; a blossom's
-// dual is at most its matched edges' weight.
+// vertex is either free, with at most the dual it started out with or was fitted to its edges
+// with (`2 · top` at most, where `top = c + max`), or matched along a
+// tight edge, with a dual of at most twice its weight; a blossom's dual is at most its matched
+// edges' weight.
 //
 // A changed weight is taken as bbpPairings' matcher takes it: the vertex is released (unmatched,
-// out of its blossoms, which hand their duals to their vertices) with a dual above every edge, and
-// the next `solve` grows trees from the vertices unmatched, keeping everything else.
+// out of its blossoms, which hand their duals to their vertices), and the next `solve` gives it
+// the least dual its edges allow and grows trees from the vertices unmatched, keeping everything
+// else.
 // The dual variables are doubled (the slack of an edge is `dual(u) + dual(v) − 2 · weight`), so
 // that integers hold them exactly; the slack of an edge between two S-blossoms is always even.
 
@@ -214,8 +217,9 @@ struct Matcher<W> {
     c: W,
     /// The greatest weight an edge may be given.
     max: W,
-    /// `c` plus `max`: every sum of the algorithm stays within `4 · top`.
-    top: W,
+    /// The vertices released since the last [`Self::solve`], in the order they were.
+    released: Vec<usize>,
+    is_released: Vec<bool>,
 }
 
 impl<W: Weight> Matcher<W> {
@@ -281,13 +285,15 @@ impl<W: Weight> Matcher<W> {
             queue: Vec::new(),
             c,
             max,
-            top,
+            released: Vec::new(),
+            is_released: vec![false; n],
         }
     }
 
     /// Gives the edge between `u` and `v` the weight `weight`, [`None`] for no edge, keeping what
     /// the last [`Self::solve`] found of every edge not at `u`: unless the weight stays the same,
-    /// `u` is released from its partner and its blossoms, and its dual raised above every edge.
+    /// `u` is released from its partner and its blossoms, unless `u` or `v` is already, and the
+    /// next [`Self::solve`] fits its dual to its edges.
     ///
     /// # Panics
     /// If `weight` is above the greatest weight declared.
@@ -303,16 +309,19 @@ impl<W: Weight> Matcher<W> {
         if self.weight(u, v) == weight {
             return;
         }
-        self.release(u);
+        if !self.is_released[u] && !self.is_released[v] {
+            self.release(u);
+            self.is_released[u] = true;
+            self.released.push(u);
+        }
         self.weights[u * self.n + v] = weight;
         self.weights[v * self.n + u] = weight;
         self.edges[u * self.n + v] = weight != W::ZERO;
         self.edges[v * self.n + u] = weight != W::ZERO;
     }
 
-    /// Unmatches `v` and makes it a top-level vertex of a dual above every edge, keeping every
-    /// edge's slack non-negative and every matched edge and the edges around every blossom left
-    /// tight.
+    /// Unmatches `v` and makes it a top-level vertex, keeping every edge's slack as it was or
+    /// greater, and every matched edge and the edges around every blossom left tight.
     fn release(&mut self, v: usize) {
         let b = self.in_blossom[v];
         let base = self.base[b].expect("a blossom in use has a base");
@@ -336,7 +345,77 @@ impl<W: Weight> Matcher<W> {
             self.dual[b] = W::ZERO;
             self.expand_blossom(b, true);
         }
-        self.dual[v] = self.top + self.top;
+    }
+
+    /// Sets the dual of the vertex `v`, unmatched and a top-level vertex, to the least that keeps
+    /// the slack of its edges non-negative.
+    fn fit_dual(&mut self, v: usize) {
+        let mut dual = W::ZERO;
+        for w in 0..self.n {
+            if self.is_edge(v, w) {
+                let weight = self.weight(v, w);
+                let needed = weight + weight;
+                if needed > self.dual[w] {
+                    dual = dual.max(needed - self.dual[w]);
+                }
+            }
+        }
+        self.dual[v] = dual;
+    }
+
+    /// Starts anew from a greedy matching: forgets the matching and the blossoms, gives each
+    /// vertex the weight of its heaviest edge as its dual, and matches the edges as heavy as both
+    /// their vertices' heaviest, the first first.
+    fn restart(&mut self) {
+        let n = self.n;
+        self.mate.fill(None);
+        self.in_blossom = (0..n).collect();
+        self.parent.fill(None);
+        for b in n..2 * n {
+            self.children[b].clear();
+            self.ends[b].clear();
+            self.base[b] = None;
+        }
+        self.unused = (n..2 * n).rev().collect();
+        self.dual[n..].fill(W::ZERO);
+        for v in 0..n {
+            let row = &self.weights[v * n..(v + 1) * n];
+            self.dual[v] = row.iter().copied().max().unwrap_or(W::ZERO);
+        }
+        for u in 0..n {
+            if self.mate[u].is_some() || self.dual[u] == W::ZERO {
+                continue;
+            }
+            let heaviest = self.dual[u];
+            if let Some(v) = (u + 1..n).find(|&v| {
+                self.mate[v].is_none() && self.weight(u, v) == heaviest && self.dual[v] == heaviest
+            }) {
+                self.mate[u] = Some(v);
+                self.mate[v] = Some(u);
+            }
+        }
+    }
+
+    /// Raises the dual of the unmatched vertex `v`, the base of its top-level blossom, by one,
+    /// keeping every edge as tight as it was: that of `v` if it is a blossom of its own, else
+    /// those of the vertices of its blossom, whose dual goes down by one, releasing `v` from the
+    /// blossoms of dual zero.
+    fn raise_by_one(&mut self, v: usize) {
+        loop {
+            let b = self.in_blossom[v];
+            if b == v {
+                self.dual[v] = self.dual[v] + W::ONE;
+                return;
+            }
+            if self.dual[b] > W::ZERO {
+                self.dual[b] = self.dual[b] - W::ONE;
+                for leaf in self.leaves(b) {
+                    self.dual[leaf] = self.dual[leaf] + W::ONE;
+                }
+                return;
+            }
+            self.expand_blossom(b, false);
+        }
     }
 
     /// The weight of the edge between `u` and `v` (plus `c`), [`Weight::ZERO`] if there is none.
@@ -505,24 +584,28 @@ impl<W: Weight> Matcher<W> {
         self.set_best_edges(b, best_to);
     }
 
-    /// Notes `edge` in `best_to` (by top-level blossom) if it is the least-slack edge yet from the
-    /// S-blossom `b` to another S-blossom.
-    fn consider(&self, b: usize, (i, j, weight): Edge<W>, best_to: &mut [Option<Edge<W>>]) {
+    /// Notes `edge` in `best_to` (by top-level blossom, with its slack) if it is the least-slack
+    /// edge yet from the S-blossom `b` to another S-blossom.
+    fn consider(&self, b: usize, (i, j, weight): Edge<W>, best_to: &mut [Option<(W, Edge<W>)>]) {
         let (i, j) = if self.in_blossom[j] == b {
             (j, i)
         } else {
             (i, j)
         };
         let bj = self.in_blossom[j];
+        if bj == b || self.label[bj] != S {
+            return;
+        }
         let edge = (i, j, weight);
-        if bj != b && self.label[bj] == S && self.beats(self.slack(edge), best_to[bj]) {
-            best_to[bj] = Some(edge);
+        let slack = self.slack(edge);
+        if best_to[bj].is_none_or(|(least, _)| slack < least) {
+            best_to[bj] = Some((slack, edge));
         }
     }
 
     /// [`Self::consider`]s every edge from the vertices in `child`, a blossom inside `b` or `b`
     /// itself.
-    fn consider_edges_of(&self, child: usize, b: usize, best_to: &mut [Option<Edge<W>>]) {
+    fn consider_edges_of(&self, child: usize, b: usize, best_to: &mut [Option<(W, Edge<W>)>]) {
         for leaf in self.leaves(child) {
             for other in 0..self.n {
                 if self.is_edge(leaf, other) {
@@ -534,16 +617,21 @@ impl<W: Weight> Matcher<W> {
 
     /// Takes the least-slack edges `best_to` from the S-blossom `b` to each other S-blossom as its
     /// best edges.
-    fn set_best_edges(&mut self, b: usize, best_to: Vec<Option<Edge<W>>>) {
-        let edges: Vec<Edge<W>> = best_to.into_iter().flatten().collect();
-        let mut best = None;
-        for &edge in &edges {
-            if self.beats(self.slack(edge), best) {
-                best = Some(edge);
+    fn set_best_edges(&mut self, b: usize, best_to: Vec<Option<(W, Edge<W>)>>) {
+        let mut best: Option<(W, Edge<W>)> = None;
+        for &(slack, edge) in best_to.iter().flatten() {
+            if best.is_none_or(|(least, _)| slack < least) {
+                best = Some((slack, edge));
             }
         }
-        self.best_edge[b] = best;
-        self.best_edges[b] = (b >= self.n).then_some(edges);
+        self.best_edge[b] = best.map(|(_, edge)| edge);
+        self.best_edges[b] = (b >= self.n).then(|| {
+            best_to
+                .into_iter()
+                .flatten()
+                .map(|(_, edge)| edge)
+                .collect()
+        });
     }
 
     /// Dissolves the top-level blossom `b`: a T-blossom whose dual reached zero, relabelling its
@@ -725,18 +813,38 @@ impl<W: Weight> Matcher<W> {
     // the last solution left unmatched) may have different duals; each tree goes on until an
     // S-vertex's dual reaches zero: the root's, which then stays unmatched, or another's, to
     // which the path from the root is flipped, making it the one unmatched. The slack between two
-    // S-blossoms stays even as long as the roots' duals have the same parity, so a root of an odd
-    // dual is released, which makes it even.
+    // S-blossoms stays even as long as the roots' duals have the same parity, so a root of
+    // another parity than the first is raised by one.
+    //
+    // Where at least half the vertices were released, the solution before helps little: starting
+    // anew from a greedy matching takes fewer augmentations, and spares the many blossoms Galil's
+    // equal duals grow on the nearly equal weights of a round before its first bracket.
     fn solve(&mut self) {
+        let released = std::mem::take(&mut self.released);
+        if 2 * released.len() >= self.n {
+            self.restart();
+        } else {
+            for &v in &released {
+                self.fit_dual(v);
+            }
+        }
+        for v in released {
+            self.is_released[v] = false;
+        }
         self.label.fill(FREE);
         self.label_end.fill(None);
         self.best_edge.fill(None);
         self.best_edges.fill(None);
         self.queue.clear();
+        let is_odd = |dual: W| dual != dual.half() + dual.half();
+        let mut odd = None;
         for v in 0..self.n {
-            if self.mate[v].is_none() && self.dual[v] > W::ZERO {
-                if self.dual[v].half() + self.dual[v].half() != self.dual[v] {
-                    self.release(v);
+            if self.mate[v].is_none()
+                && self.dual[v] > W::ZERO
+                && self.base[self.in_blossom[v]] == Some(v)
+            {
+                if *odd.get_or_insert(is_odd(self.dual[v])) != is_odd(self.dual[v]) {
+                    self.raise_by_one(v);
                 }
                 self.assign_label(v, S, None);
             }
@@ -777,6 +885,8 @@ impl<W: Weight> Matcher<W> {
         let mut queue = std::mem::take(&mut self.queue);
         queue.retain(|&v| is_s(self, v));
         self.queue = queue;
+        // after the last augmentations of a solution few are left, if any
+        let s_vertices: Vec<usize> = (0..n).filter(|&v| is_s(self, v)).collect();
         // the notes of the vertices outside S-blossoms: the least-slack edge to an S-vertex, and
         // whether one inside a T-blossom was reached from one
         for v in 0..n {
@@ -789,7 +899,7 @@ impl<W: Weight> Matcher<W> {
                 if !is_s(self, end.at) {
                     self.label[v] = FREE;
                     self.label_end[v] = None;
-                    self.best_edge[v] = self.least_slack_from_s(v);
+                    self.best_edge[v] = self.least_slack_from_s(v, &s_vertices);
                     if let Some(edge) = self.best_edge[v]
                         && self.slack(edge) == W::ZERO
                     {
@@ -803,7 +913,7 @@ impl<W: Weight> Matcher<W> {
             } else if self.label[v] == FREE
                 && (dissolved[v] || self.best_edge[v].is_some_and(|edge| !is_s(self, edge.0)))
             {
-                self.best_edge[v] = self.least_slack_from_s(v);
+                self.best_edge[v] = self.least_slack_from_s(v, &s_vertices);
             }
         }
         // the least-slack edges of the S-blossoms to other S-blossoms
@@ -815,7 +925,7 @@ impl<W: Weight> Matcher<W> {
             {
                 if b < n {
                     self.best_edge[b] = self
-                        .least_slack_from_s(b)
+                        .least_slack_from_s(b, &s_vertices)
                         .map(|(s, v, weight)| (v, s, weight));
                 } else {
                     let mut best_to = vec![None; 2 * n];
@@ -838,21 +948,21 @@ impl<W: Weight> Matcher<W> {
     }
 
     /// The least-slack edge from an S-vertex outside the top-level blossom of `v` to the vertex
-    /// `v`, as `(S-vertex, v, weight)`.
-    fn least_slack_from_s(&self, v: usize) -> Option<Edge<W>> {
+    /// `v`, as `(S-vertex, v, weight)`, of `s_vertices`, every S-vertex.
+    fn least_slack_from_s(&self, v: usize, s_vertices: &[usize]) -> Option<Edge<W>> {
         let bv = self.in_blossom[v];
-        let mut best = None;
-        for s in 0..self.n {
+        let mut best: Option<(W, Edge<W>)> = None;
+        for &s in s_vertices {
             // the matrix is symmetric: read it along the row of `v`
-            let bs = self.in_blossom[s];
-            if self.is_edge(v, s) && bs != bv && self.label[bs] == S {
+            if self.is_edge(v, s) && self.in_blossom[s] != bv {
                 let edge = (s, v, self.weight(v, s));
-                if self.beats(self.slack(edge), best) {
-                    best = Some(edge);
+                let slack = self.slack(edge);
+                if best.is_none_or(|(least, _)| slack < least) {
+                    best = Some((slack, edge));
                 }
             }
         }
-        best
+        best.map(|(_, edge)| edge)
     }
 
     /// Grows the alternating trees until it finds an augmenting path, which it augments, or

@@ -1,0 +1,62 @@
+# Dutch system
+
+The Swiss system of FIDE's rules for chess (C.04.3), as the reference program
+bbpPairings pairs it: every round, players of the same score meet, nobody
+meets the same opponent twice, and colours alternate. Side A of a match plays
+white.
+
+## How the rounds are paired
+
+- **Round 1** is paired when the phase starts, by the order the phase seeds its
+  entrants in (by rating, where they have one): the top half against the bottom
+  half, the first against the first of the lower half, and so on. The colours
+  alternate from board to board, the top player getting the colour of *White
+  for the top player*, or one drawn by lot.
+- **Every later round** is paired once the round before is finished, by the
+  rules of the Dutch system: players are paired in score groups from the
+  highest score down, as many as possible within their group, the rest moved
+  down to the next one; of the pairings that allow, the one balancing colours
+  and avoiding the same players floating up or down again is taken. Two
+  players never meet twice, and two players who must both get the same colour
+  meet only in the last round, among the leaders.
+- **With an odd number of players**, one gets the bye: of the lowest score the
+  others leave pairable, never someone who had a bye already or won a match
+  without playing it. It is worth the *points for a bye*, a win by default.
+- **The colours** of a pair follow what each player played: the colour they
+  played less, or the other one than last; where both want the same, the one
+  wanting it more gets it.
+
+The phase ends after its *Rounds*. Where no pairing fits the rules any more
+(e.g. more rounds than a small field can play without rematches), no further
+round is paired and the phase ends early.
+
+## The standings
+
+Suggested: **more points**, then **more Buchholz** and **more
+Sonneborn-Berger**, showing the wins, draws and losses.
+
+## Settings
+
+{{#include ../../generated/settings/tournament_engine-dutch.md}}
+
+## Absences, withdrawals and late entrants
+
+**Absences:** The rounds not paired yet are paired without them, with the bye asked for.
+
+A round not paired yet is paired without the absent player, and they get the
+bye asked for: worth a win, a draw or nothing, or absent. A round already
+paired cannot leave them out: their match is lost by forfeit.
+
+**Withdrawals:** The rounds after are paired without them.
+
+**Late entrants:** Plays from the next round paired, the rounds before count as chosen.
+
+A late entrant is paired from the next round paired, and the rounds paired
+before count for them as absent or as the bye chosen. The next round is paired
+as the last result of the round before comes in, so a late entrant added
+before that already plays it.
+
+## Correcting a result
+
+Any result can be corrected in place (*Correct anyway*): the rounds paired
+after it stay as they are, as FIDE's rules keep them.

@@ -2082,21 +2082,33 @@ took no code from it, only the observation below on updates.
 - **Updates** (`Matching`): the Dutch criteria ask for a matching per
   player of each bracket, each after changing the edges of a vertex or two,
   so the matcher repairs its last solution as bbpPairings' does rather than
-  start anew: `set_weight` releases the vertex whose edges change (unmatched,
-  its former partner too, out of its blossoms, which hand their duals to
-  their vertices so that every slack stays non-negative and every matched and
-  blossom edge tight) with a dual above every edge, and `solve` grows trees
-  from the vertices unmatched, everything else kept: `O(k · n²)` for `k`
-  vertices released. The vertices unmatched then have different duals, so a
+  start anew: `set_weight` releases the vertex whose edges change, unless
+  the other end of the edge is released already (unmatched, its former
+  partner too, out of its blossoms, which hand their duals to their vertices
+  so that every slack stays non-negative and every matched and blossom edge
+  tight), and `solve` gives each vertex released the least dual its edges
+  allow and grows trees from the vertices unmatched, everything else kept:
+  `O(k · n²)` for `k` vertices released. The vertices unmatched then have different duals, so a
   tree ends when any of its S-vertices reaches zero, the path from its root
   flipped if that is another one (Galil's stages assume equal duals of the
   unmatched, and stop when the first reaches zero); a vertex unmatched at
   zero stays out of the trees, and a tight edge to it is an augmenting path.
   The slack between two S-blossoms stays even as long as the roots' duals
-  have the same parity, so a root of an odd dual is released. A weight set
-  unchanged releases nothing. The declared greatest weight fixes `c`, since
-  the weights change; a released vertex's dual, `2 · (max + c)`, keeps every
-  sum within the same `4 · (max + c)`.
+  have the same parity, so a root of another parity than the first is raised
+  by one (in a blossom, which hands one of its dual to its vertices, or is
+  dissolved at zero). A weight set unchanged releases nothing. The declared
+  greatest weight fixes `c`, since the weights change; a released vertex's
+  dual, at most `2 · (max + c)`, keeps every sum within the same
+  `4 · (max + c)`.
+- **Starting anew where most changed**: where at least half the vertices were
+  released (as every round starts, its weights set before the first bracket),
+  `solve` starts from a greedy matching instead: each vertex's dual the weight
+  of its heaviest edge, the edges as heavy as both their vertices' heaviest
+  matched. Galil's equal duals grow blossom after blossom on the nearly equal
+  weights before the first bracket (a round of 200 took 0.4 s to match them);
+  the greedy start leaves little to augment. After an augmentation, only the
+  S-vertices left are searched for the least-slack edges noted, and a
+  least-slack edge is compared by the slack noted with it.
 - **Tests** compare it with trying every matching on thousands of random small
   graphs (ties and large weights included), and check on larger ones that the
   dual variables prove the matching optimal (complementary slackness), natively
@@ -2257,16 +2269,27 @@ bbpPairings and record the difference once one is found.
   same weight otherwise; every step reads only what the weights decide.
 - **Cost**: the procedure asks for a matching per player of each bracket,
   each repaired from the last one (*The matching of the Dutch system*,
-  *Updates*), so a round costs about `O(n³)`. Seven rounds take, natively,
-  0.16 s for 100 players, 1.3 s for 200 and 17 s for 500, where bbpPairings
-  takes 0.16 s, 1.2 s and 21 s (generating a tournament, which pairs every
-  round too); matching from scratch each time took 3.2 s for 100 and 61 s for
-  200. Every replay pairs every round again, which large fields still feel.
+  *Updates*), so a round costs about `O(n³)`. Nine rounds (benchmark
+  `large_tournament`, `swiss`, played or loaded alike) take natively 0.07 s
+  for 100 players, 0.44 s for 200 and 7.5 s for 500, in wasm about 0.13 s,
+  0.6 s and 13 s; bbpPairings took 0.16 s, 1.2 s and 21 s for seven rounds
+  (generating a tournament, which pairs every round too), matching from
+  scratch each time 3.2 s for 100 and 61 s for 200. Every replay pairs every
+  round again, which large fields still feel.
 - **The format** pairs round 1 as before and each later one once the round
   before is finished, until its number of rounds (a field), leaving out the
   players absent from it; pairing numbers count every ranking of the
   division, as bbpPairings numbers players absent from the round. Where no
-  pairing exists it schedules nothing, for now (#125).
+  pairing exists (more rounds than a small field can play without a
+  rematch), it schedules nothing, so the phase ends early: FIDE's rules leave
+  that case to the arbiter, and a pairing breaking an absolute criterion is
+  what bbpPairings refuses too.
+- **In the catalog**, it suggests more points, then Buchholz and
+  Sonneborn-Berger (the points of each round it pairs by among the metrics),
+  takes late entrants (paired from the next round paired, as every round is
+  paired among the rankings there are) and double forfeits, and accepts any
+  correction, keeping the later pairings as FIDE's rules keep them; undoing a
+  result is refused as usual where a later round depends on it.
 
 Each criterion has unit tests on small hand-built fields, showing that it
 decides against those below it, among them bbpPairings' own tests of C5 and
@@ -2275,8 +2298,10 @@ with the program, every round of the tournaments it generates (absences,
 forfeits and other points included), and it finds our competitions paired as
 it would pair them.
 
-The Dutch system stays out of the catalog until it is checked against
-bbpPairings in full (#125).
+The full set of the comparison (2500 tournaments bbpPairings generated, of 7
+to 61 players and 5 to 11 rounds, and 2500 competitions of ours of 2 to 80
+players) has no mismatch, so no finding of a difference between the rules and
+bbpPairings is recorded yet.
 
 ## Dependencies this implies
 

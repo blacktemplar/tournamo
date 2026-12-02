@@ -10,10 +10,10 @@ use tournament_engine::{
     },
     plugins::{
         metrics_calculator::{
-            LaterElimination, MorePoints, MorePointsPerMatch, PointsCalculator,
-            RoundOfEliminationCalculator,
+            LaterElimination, MorePoints, MorePointsPerMatch, PointsByRoundCalculator,
+            PointsCalculator, RoundOfEliminationCalculator,
         },
-        phase_format::{PhaseFormat, PhaseSuggestions, RandomRounds, RoundRobin, Schedule},
+        phase_format::{Dutch, PhaseFormat, PhaseSuggestions, RandomRounds, RoundRobin, Schedule},
     },
 };
 #[cfg(target_arch = "wasm32")]
@@ -197,5 +197,26 @@ fn a_bye_scores_no_point_in_a_round_robin_but_a_win_in_random_rounds() {
     assert_eq!(
         points_for_bye(PluginConfig::of::<RandomRounds>()),
         Score::ONE
+    );
+}
+
+/// The Dutch system's suggestions make a phase it can play: the points of each round it pairs by
+/// among them.
+#[test]
+fn the_suggestions_of_the_dutch_system_build() {
+    let draft = Competition::default()
+        .phase_draft(&[Source::registration()])
+        .with("format", PluginConfig::of::<Dutch>())
+        .unwrap();
+    let mut draft = PhasePlugins::with_suggestions(draft).unwrap();
+    draft.add_implied();
+
+    let plugins = draft.build().unwrap();
+
+    assert!(
+        plugins
+            .metrics()
+            .iter()
+            .any(|calculator| downcast_ref::<PointsByRoundCalculator, _>(&**calculator).is_some())
     );
 }

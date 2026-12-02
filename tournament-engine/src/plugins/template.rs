@@ -25,7 +25,7 @@ use crate::{
     plugins::{
         PhasePlugins, Phrase,
         phase_format::{
-            DoubleElimination, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
+            DoubleElimination, Dutch, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
         },
         seeding::GroupWinnersApart,
     },
@@ -387,6 +387,22 @@ pub struct RandomRoundsTemplate;
 impl Template for RandomRoundsTemplate {
     fn phases(&self) -> Vec1<TemplatePhase> {
         played_in::<RandomRounds>()
+    }
+}
+
+/// A Swiss tournament of everyone, by FIDE's Dutch system.
+#[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
+#[plugin(
+    id = "tournament_engine::template::swiss",
+    label = "Swiss system",
+    description = "some rounds, each between players of the same score, as in chess"
+)]
+pub struct SwissTemplate;
+
+#[register]
+impl Template for SwissTemplate {
+    fn phases(&self) -> Vec1<TemplatePhase> {
+        played_in::<Dutch>()
     }
 }
 

@@ -23,6 +23,7 @@
   - [Round robin](reference/formats/round-robin.md)
   - [Random rounds](reference/formats/random-rounds.md)
   - [Monster DYP](reference/formats/monster-dyp.md)
+  - [Dutch system](reference/formats/dutch.md)
   - [Single elimination](reference/formats/single-elimination.md)
   - [Double elimination](reference/formats/double-elimination.md)
 - [Templates](reference/templates.md)

@@ -5,6 +5,7 @@
 
 facts =
     .points = die Punkte
+    .points-by-round = die Punkte jeder Runde
     .buchholz = die Buchholz-Wertung
     .games-won = die gewonnenen Sätze
     .games-balance = die gewonnenen und verlorenen Sätze
@@ -121,6 +122,13 @@ plugin-tournament_engine-monster_dyp =
     .field-max_same_partner-description = wie oft zwei Teilnehmer ein Team bilden dürfen, bevor die Auslosung es vermeidet
     .field-max_same_opponent = Runden gegen denselben Gegner
     .field-max_same_opponent-description = wie oft zwei Teilnehmer gegeneinander spielen dürfen, bevor die Auslosung es vermeidet
+plugin-tournament_engine-dutch =
+    .label = Holländisches System
+    .description = das Schweizer System der FIDE-Regeln für Schach: jede Runde spielen Spieler mit gleich vielen Punkten gegeneinander, niemand zweimal gegen denselben Gegner, mit abwechselnden Farben
+    .field-rounds = Runden
+    .field-top_white = Weiß für den Ersten der Setzliste
+    .field-top_white-description = in der ersten Runde, die Farben wechseln von Brett zu Brett
+    .field-top_white-none = ausgelost
 
 ## Draws
 
@@ -352,6 +360,9 @@ plugin-tournament_engine-template-double_elimination =
 plugin-tournament_engine-template-monster_dyp =
     .label = Monster-DYP
     .description = Runden mit einem neu gelosten Partner für jedes Spiel, jeder für sich gewertet
+plugin-tournament_engine-template-swiss =
+    .label = Schweizer System
+    .description = einige Runden, jede zwischen Spielern mit gleich vielen Punkten, wie im Schach
 plugin-tournament_engine-template-round_robin =
     .label = Jeder gegen jeden
     .description = alle spielen gegen alle

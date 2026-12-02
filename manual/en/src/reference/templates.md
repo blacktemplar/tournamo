@@ -40,6 +40,12 @@ A [Monster DYP](formats/monster-dyp.md) of everyone.
 
 {{#include ../generated/settings/tournament_engine-template-monster_dyp.md}}
 
+## Swiss system
+
+A Swiss tournament of everyone, by the [Dutch system](formats/dutch.md).
+
+{{#include ../generated/settings/tournament_engine-template-swiss.md}}
+
 ## Round robin
 
 A [round robin](formats/round-robin.md) of everyone.

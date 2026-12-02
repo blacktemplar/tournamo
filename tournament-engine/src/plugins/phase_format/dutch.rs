@@ -9,7 +9,7 @@ use std::num::NonZeroU32;
 
 pub use colour::{Paired, colour_of};
 pub use pairing::{Pairing, Round, pair};
-use plugin_factory::{Phrase, Plugin, PluginType, compatibility::Declaration};
+use plugin_factory::{Phrase, Plugin, compatibility::Declaration, config::PluginConfig, register};
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 pub use state::{Colour, ColourPreference, Float, Game, PairingState, PlayerState, Strength};
@@ -20,8 +20,12 @@ use crate::{
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
     plugins::{
         facts::CalculatesMetric,
-        metrics_calculator::{PointsByRound, PointsCalculator},
-        phase_format::{PhaseFormat, Schedule},
+        metrics_calculator::{
+            BuchholzCalculator, MoreBuchholz, MorePoints, MoreSonnebornBerger, PointsByRound,
+            PointsByRoundCalculator, PointsCalculator, SonnebornBergerCalculator,
+            WinsDrawsLossesCalculator,
+        },
+        phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
     },
 };
 
@@ -191,9 +195,28 @@ impl Dutch {
     }
 }
 
-// kept out of the catalog until it is checked against bbpPairings in full
-#[typetag::serde(name = <Dutch as PluginType>::ID)]
+#[register]
 impl PhaseFormat for Dutch {
+    /// Ranked by points, then Buchholz and Sonneborn-Berger, and showing the wins, draws and
+    /// losses as well; the pairing-allocated bye scores a win, as FIDE's rules give it.
+    fn suggestions(&self) -> PhaseSuggestions {
+        PhaseSuggestions {
+            ranking: vec![
+                PluginConfig::of::<MorePoints>(),
+                PluginConfig::of::<MoreBuchholz>(),
+                PluginConfig::of::<MoreSonnebornBerger>(),
+            ],
+            metrics: vec![
+                PluginConfig::of::<WinsDrawsLossesCalculator>(),
+                PluginConfig::of::<PointsCalculator>(),
+                PluginConfig::of::<PointsByRoundCalculator>(),
+                PluginConfig::of::<BuchholzCalculator>(),
+                PluginConfig::of::<SonnebornBergerCalculator>(),
+            ],
+            across: PhaseSuggestions::across_by_points(),
+        }
+    }
+
     /// The first round when the division starts, each later one once the round before is
     /// finished, side A playing white.
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
@@ -210,6 +233,12 @@ impl PhaseFormat for Dutch {
     }
 
     fn accepts_double_forfeits(&self) -> bool {
+        true
+    }
+
+    /// A ranking joining late is paired from the next round paired, as every round is paired
+    /// among the rankings there are by then.
+    fn accepts_late_entrants(&self) -> bool {
         true
     }
 }

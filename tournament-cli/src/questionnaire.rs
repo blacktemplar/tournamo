@@ -1213,6 +1213,7 @@ mod tests {
             [
                 "round robin",
                 "double elimination",
+                "Dutch system",
                 "Monster DYP",
                 "random rounds",
                 "single elimination"

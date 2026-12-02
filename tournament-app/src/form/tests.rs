@@ -207,6 +207,7 @@ fn a_field_offers_all_registered_plugins_the_recommended_first() {
         [
             "round robin",
             "double elimination",
+            "Dutch system",
             "Monster DYP",
             "random rounds",
             "single elimination"

@@ -1,0 +1,6 @@
+<a id="tournament_engine-dutch"></a>
+
+| Setting | Shown from | Default | What it means |
+|---|---|---|---|
+| Rounds | Basic | 7 | A whole number from 1. |
+| White for the top player | Advanced | drawn by lot | In the first round, the colours alternating from board to board. |

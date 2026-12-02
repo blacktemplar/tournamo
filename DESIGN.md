@@ -2039,8 +2039,11 @@ round), scored by every kind of points TRF has; a game not rated takes a
 test match format declaring its reason. Every test reading or writing a TRF
 file goes through a competition (TRF → Competition → TRF): bbpPairings' own
 tournaments check without a discrepancy, the next round of arbitrary
-competitions (every result and bye, other points) is paired, and each request
-is cut from a competition. The number of rounds (`XXR`) and the colour of the
+competitions (every result and bye, other points, histories no pairing system
+would give) is paired as our Dutch system pairs it, also in that neither finds
+a valid pairing (1000 in every run with the program, 30000 in the full set:
+the tournaments of either direction resemble real ones and rarely reach the
+edge cases these do), and each request is cut from a competition. The number of rounds (`XXR`) and the colour of the
 top player in round 1 (`XXC`) are those of the competition's Dutch system, the
 colour as drawn where it is drawn by lot (`Dutch::top_white_in`); a file
 without them is played with as many rounds as it has and the colour

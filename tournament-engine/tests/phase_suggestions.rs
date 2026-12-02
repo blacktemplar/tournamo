@@ -38,6 +38,7 @@ impl PhaseFormat for Custom {
                 PluginConfig::of::<PointsCalculator>().with("points_for_win", self.points),
             ],
             across: Vec::new(),
+            ..PhaseSuggestions::default()
         }
     }
 
@@ -219,4 +220,35 @@ fn the_suggestions_of_the_dutch_system_build() {
             .iter()
             .any(|calculator| downcast_ref::<PointsByRoundCalculator, _>(&**calculator).is_some())
     );
+}
+
+#[test]
+fn the_dutch_system_suggests_sides_with_roles_and_other_formats_none() {
+    let roles = |format: PluginConfig| {
+        let draft = Competition::default()
+            .phase_draft(&[Source::registration()])
+            .with("format", format)
+            .unwrap();
+        PhasePlugins::with_suggestions(draft)
+            .unwrap()
+            .answers()
+            .get("sides_have_roles")
+            .cloned()
+    };
+
+    assert_eq!(roles(PluginConfig::of::<Dutch>()), Some(true.into()));
+    assert_eq!(roles(PluginConfig::of::<RoundRobin>()), Some(false.into()));
+}
+
+#[test]
+fn sides_without_roles_answered_stay_without_them_in_the_dutch_system() {
+    let draft = Competition::default()
+        .phase_draft(&[Source::registration()])
+        .with("format", PluginConfig::of::<Dutch>())
+        .unwrap()
+        .with("sides_have_roles", false)
+        .unwrap();
+    let draft = PhasePlugins::with_suggestions(draft).unwrap();
+
+    assert_eq!(draft.answers().get("sides_have_roles"), Some(&false.into()));
 }

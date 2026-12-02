@@ -175,7 +175,7 @@ pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
     PhasePluginsBuilder::new()
         .format(format)
         .match_format(Chess)
-        .sides_have_roles()
+        .sides_have_roles(true)
         .add_ranking(MorePoints)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(points)

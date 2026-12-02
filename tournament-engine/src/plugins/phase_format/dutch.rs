@@ -35,6 +35,11 @@ use crate::{
 /// The first round pairs the players by their initial order, the top half against the bottom half,
 /// the last of an odd number with the bye; each later one, once the round before is finished, by
 /// the criteria of the Dutch system ([`pair`]), leaving out the players absent from it.
+///
+/// Colours count as its field `colours` says, by default where the phase gives sides roles
+/// ([`PhasePlugins::sides_have_roles`](crate::PhasePlugins::sides_have_roles)), as it suggests;
+/// without them, for sports without colours, no player prefers one, and only the scores, the floats
+/// and meeting nobody twice decide. Either way side A is given as white would be.
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::dutch",
@@ -57,6 +62,18 @@ pub struct Dutch {
         default
     )]
     top_white: Option<bool>,
+    // a choice of three like `top_white`
+    #[serde(default)]
+    #[plugin(
+        label = "pairing by colours",
+        description = "white and black alternating for each player as far as the scores allow; \
+                       without it, for sports without colours, only the scores, the floats and \
+                       meeting nobody twice count",
+        none = "as the roles of the sides",
+        default,
+        level = expert
+    )]
+    colours: Option<bool>,
 }
 
 impl Dutch {
@@ -66,7 +83,21 @@ impl Dutch {
     /// Requires the `test-util` feature.
     #[cfg(feature = "test-util")]
     pub const fn new(rounds: u32, top_white: Option<bool>) -> Self {
-        Self { rounds, top_white }
+        Self {
+            rounds,
+            top_white,
+            colours: None,
+        }
+    }
+
+    /// The same, pairing by colours if `colours` whatever the roles of the sides.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    #[must_use]
+    pub const fn by_colours(mut self, colours: bool) -> Self {
+        self.colours = Some(colours);
+        self
     }
 
     fn declare_static(declaration: &mut Declaration) {
@@ -172,6 +203,7 @@ impl Dutch {
             Round {
                 number: round,
                 topscorers_above,
+                colours: self.colours.unwrap_or(view.sides_have_roles()),
             },
         ) else {
             return Schedule::default();
@@ -198,7 +230,8 @@ impl Dutch {
 #[register]
 impl PhaseFormat for Dutch {
     /// Ranked by points, then Buchholz and Sonneborn-Berger, and showing the wins, draws and
-    /// losses as well; the pairing-allocated bye scores a win, as FIDE's rules give it.
+    /// losses as well; the pairing-allocated bye scores a win, as FIDE's rules give it. Sides have
+    /// roles, white and black.
     fn suggestions(&self) -> PhaseSuggestions {
         PhaseSuggestions {
             ranking: vec![
@@ -214,6 +247,7 @@ impl PhaseFormat for Dutch {
                 PluginConfig::of::<SonnebornBergerCalculator>(),
             ],
             across: PhaseSuggestions::across_by_points(),
+            sides_have_roles: true,
         }
     }
 

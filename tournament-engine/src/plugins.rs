@@ -218,12 +218,21 @@ impl PhasePlugins {
         }
     }
 
-    /// The names of the fields the format suggests answers for, see
-    /// [`PhaseFormat::suggestions`].
+    /// The names of the fields the format suggests answers for that follow its suggestions as
+    /// one, see [`PhaseFormat::suggestions`].
     pub const SUGGESTED: [&str; 3] = [Self::RANKING, Self::METRICS, Self::ACROSS];
 
-    /// The suggested answer for a root ranking, metrics or across field, otherwise its schema
-    /// default. Suggestions come only from the configured format and are not filtered for
+    /// The names of the fields whose answers the format suggests: those of [`Self::SUGGESTED`]
+    /// and the roles of the sides.
+    const FROM_FORMAT: [&str; 4] = [
+        Self::RANKING,
+        Self::METRICS,
+        Self::ACROSS,
+        Self::SIDES_HAVE_ROLES,
+    ];
+
+    /// The suggested answer for a root ranking, metrics, across or roles field, otherwise its
+    /// schema default. Suggestions come only from the configured format and are not filtered for
     /// compatibility; the comparison across groups is suggested only where the draft answers more
     /// than one group, and nothing otherwise.
     ///
@@ -231,7 +240,7 @@ impl PhasePlugins {
     /// Returns a configuration error if the path is unknown. An incomplete or rejected format
     /// supplies no suggestions; validation reports its problems independently.
     pub fn default_value(draft: &Draft<Self>, path: &Path) -> Result<Option<Value>, ConfigError> {
-        let field = Self::SUGGESTED
+        let field = Self::FROM_FORMAT
             .into_iter()
             .find(|field| *path == Path::ROOT.field(*field));
         if let Some(field) = field
@@ -250,6 +259,7 @@ impl PhasePlugins {
             return Ok(Some(match field {
                 Self::RANKING => suggestions.ranking.into(),
                 Self::METRICS => suggestions.metrics.into(),
+                Self::SIDES_HAVE_ROLES => suggestions.sides_have_roles.into(),
                 _ if several => suggestions.across.into(),
                 _ => Vec::<PluginConfig>::new().into(),
             }));
@@ -257,13 +267,14 @@ impl PhasePlugins {
         draft.default_value(path)
     }
 
-    /// Fills unanswered fields with schema defaults and the format's suggested ranking and metrics.
-    /// Existing choices are preserved. No implied plugins are added.
+    /// Fills unanswered fields with schema defaults and the format's suggestions: ranking,
+    /// metrics, comparison across groups and roles of the sides. Existing choices are preserved.
+    /// No implied plugins are added.
     ///
     /// # Errors
     /// Returns a configuration error if a default or suggestion does not fit its schema.
     pub fn with_suggestions(mut draft: Draft<Self>) -> Result<Draft<Self>, ConfigError> {
-        let unanswered: Vec<_> = Self::SUGGESTED
+        let unanswered: Vec<_> = Self::FROM_FORMAT
             .into_iter()
             .filter(|field| draft.answers().get(field).is_none())
             .collect();
@@ -421,20 +432,38 @@ impl PhasePlugins {
 
     /// The division of `data` played with these plugins, as its format sees it.
     pub(crate) fn view<'a>(&'a self, data: &'a DivisionData) -> DivisionView<'a> {
-        DivisionView::new(data, &self.ranking, &self.metrics, &*self.match_format)
+        DivisionView::new(
+            data,
+            &self.ranking,
+            &self.metrics,
+            &*self.match_format,
+            self.sides_have_roles,
+        )
     }
 
     /// The matches and byes the format schedules next in the phase of `data` played with these
     /// plugins, see [`PhaseFormat::create_new_matches`].
     pub(crate) fn schedule(&mut self, data: &DivisionData) -> Schedule {
-        let view = DivisionView::new(data, &self.ranking, &self.metrics, &*self.match_format);
+        let view = DivisionView::new(
+            data,
+            &self.ranking,
+            &self.metrics,
+            &*self.match_format,
+            self.sides_have_roles,
+        );
         self.format.create_new_matches(&view)
     }
 
     /// What the format changes of what is scheduled in the division of `data` played with these
     /// plugins as `ranking` joins it late, see [`PhaseFormat::take_late_entrant`].
     pub(crate) fn take_late_entrant(&mut self, data: &DivisionData, ranking: RankingId) -> Replan {
-        let view = DivisionView::new(data, &self.ranking, &self.metrics, &*self.match_format);
+        let view = DivisionView::new(
+            data,
+            &self.ranking,
+            &self.metrics,
+            &*self.match_format,
+            self.sides_have_roles,
+        );
         self.format.take_late_entrant(&view, ranking)
     }
 

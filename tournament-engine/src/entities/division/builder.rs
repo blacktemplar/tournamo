@@ -82,9 +82,10 @@ impl DivisionBuilder {
         self
     }
 
-    /// Gives the sides of its matches roles, see [`PhasePluginsBuilder::sides_have_roles`].
-    pub fn sides_have_roles(mut self) -> Self {
-        self.plugins = self.plugins.sides_have_roles();
+    /// Gives the sides of its matches roles if `sides_have_roles`, see
+    /// [`PhasePluginsBuilder::sides_have_roles`].
+    pub fn sides_have_roles(mut self, sides_have_roles: bool) -> Self {
+        self.plugins = self.plugins.sides_have_roles(sides_have_roles);
         self
     }
 

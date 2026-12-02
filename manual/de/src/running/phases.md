@@ -41,7 +41,7 @@ Die Einstellungen einer Phase selbst:
 | Auslosung | Wie die Teilnehmer auf die Gruppen verteilt werden, siehe [Gruppen, Auslosung und Setzung](../reference/groups.md). |
 | Setzung | In welcher Reihenfolge das Format die Teilnehmer einer Gruppe setzt. |
 | Spielformat | Was zu einem Spiel eingetragen wird, siehe [Spielformate](../reference/match-formats.md). |
-| Rollen der Seiten | Ob die zuerst genannte Seite eines Spiels eine eigene Rolle hat, etwa Weiß im Schach oder das Heimrecht. Die Seiten werden so oder so gleich angezeigt. |
+| Rollen der Seiten | Ob die zuerst genannte Seite eines Spiels eine eigene Rolle hat, etwa Weiß im Schach oder das Heimrecht: Nein, außer das Format schlägt es vor wie das [Holländische System](../reference/formats/dutch.md), dessen Paarung nach Farben sich danach richtet, wenn sie nicht anders eingestellt ist. Die Seiten werden so oder so gleich angezeigt. |
 | Reihenfolge der Tabelle | Die Kriterien, nach denen die Tabelle reiht, siehe [Die Tabelle](../reference/standings.md). |
 | Kennzahlen | Was für jeden Teilnehmer berechnet wird, siehe [Kennzahlen](../reference/metrics.md). |
 | Gruppenübergreifend verglichen nach | Wie Teilnehmer desselben Platzes in verschiedenen Gruppen gegeneinander gereiht werden. |

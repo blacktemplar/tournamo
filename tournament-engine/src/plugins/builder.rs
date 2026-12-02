@@ -95,10 +95,10 @@ impl PhasePluginsBuilder {
         self
     }
 
-    /// Gives the side named first in a match a role of its own, such as white, see
-    /// [`PhasePlugins::sides_have_roles`].
-    pub fn sides_have_roles(mut self) -> Self {
-        self.sides_have_roles = true;
+    /// Gives the side named first in a match a role of its own, such as white, if
+    /// `sides_have_roles`, see [`PhasePlugins::sides_have_roles`]; they have none by default.
+    pub fn sides_have_roles(mut self, sides_have_roles: bool) -> Self {
+        self.sides_have_roles = sides_have_roles;
         self
     }
 

@@ -59,14 +59,18 @@ later one: a file whose `"format"` changes is migrated, not refused.
   plays white), the bye to a player of the lowest score who had none, paired
   as bbpPairings, FIDE's reference, pairs it. Its settings are the rounds and
   the colour of the top player in round 1 (or drawn by lot); it suggests
-  ranking by points, then Buchholz and Sonneborn-Berger. Absent players and
+  ranking by points, then Buchholz and Sonneborn-Berger, and sides with
+  roles, white and black: without them, for sports without colours, it pairs
+  without regard to colours, unless its expert setting pairing by colours
+  says otherwise. Absent players and
   withdrawals are left out of the rounds paired after, late entrants paired
   from the next one. A field of 200 players pairs its rounds in well under a
   second.
 - **Roles of the sides.** An expert setting of a phase says whether the side
   named first in a match has a role of its own, such as white in chess or
-  playing at home; no by default, as for competitions saved before. The sides
-  are shown the same way either way.
+  playing at home; no by default, as for competitions saved before, but yes
+  where the format suggests it, as the Dutch system does. The sides are shown
+  the same way either way.
 - **Points by round.** A metric of the points scored in each round, which
   the standings do not show, for pairing by the points before a round, as
   the Dutch system does.

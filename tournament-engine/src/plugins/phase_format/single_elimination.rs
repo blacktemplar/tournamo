@@ -177,6 +177,7 @@ impl PhaseFormat for SingleElimination {
                 PluginConfig::of::<WinsDrawsLossesCalculator>(),
             ],
             across: Vec::new(),
+            ..PhaseSuggestions::default()
         }
     }
 

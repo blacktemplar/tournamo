@@ -188,7 +188,7 @@ impl dyn PhaseFormat {
     }
 }
 
-/// The ranking criteria, in priority order, and metrics suggested for a phase.
+/// The ranking criteria, in priority order, metrics and roles of the sides suggested for a phase.
 /// Each config must belong to the corresponding axis. Suggestions are validated like user choices.
 #[derive(Debug, Default)]
 pub struct PhaseSuggestions {
@@ -198,6 +198,9 @@ pub struct PhaseSuggestions {
     /// suggested only for a phase played in several, see
     /// [`PhasePlugins::default_value`](crate::plugins::PhasePlugins::default_value).
     pub across: Vec<PluginConfig>,
+    /// Whether the sides of the matches have roles, see
+    /// [`PhasePlugins::sides_have_roles`](crate::plugins::PhasePlugins::sides_have_roles).
+    pub sides_have_roles: bool,
 }
 
 impl PhaseSuggestions {

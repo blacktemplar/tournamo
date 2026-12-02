@@ -202,7 +202,7 @@ fn a_match_given_without_roles_has_none_where_the_others_have_them() {
     }];
     let mut division = DivisionBuilder::new()
         .format(GivenRounds::new(Box::new(ByStandings), rounds))
-        .sides_have_roles()
+        .sides_have_roles(true)
         .add_players(4)
         .build();
     division.create_new_matches();

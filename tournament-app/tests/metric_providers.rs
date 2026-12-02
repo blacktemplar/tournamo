@@ -118,6 +118,7 @@ impl PhaseFormat for RatedRounds {
             ranking: vec![PluginConfig::of::<HigherRating>()],
             metrics: vec![PluginConfig::of::<Glicko>()],
             across: Vec::new(),
+            ..PhaseSuggestions::default()
         }
     }
 

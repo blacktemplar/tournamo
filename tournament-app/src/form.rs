@@ -774,9 +774,8 @@ impl PhaseForm {
     /// the format and match format, which the others follow and which follow nothing, and the
     /// ranking, metrics and comparison across groups, which follow suggestions as one.
     fn holding(&self, except: Option<&str>) -> Vec<&'static str> {
-        let Some(overrides) = &self.overrides else {
-            return Vec::new();
-        };
+        let none = Config::new();
+        let overrides = self.overrides.as_ref().unwrap_or(&none);
         let irrelevant = irrelevant(&self.draft);
         expected::fields(&self.draft)
             .into_iter()
@@ -799,9 +798,8 @@ impl PhaseForm {
         draft: &mut Draft<PhasePlugins>,
         holding: &[&'static str],
     ) -> Result<Vec<&'static str>, ConfigError> {
-        let Some(overrides) = &self.overrides else {
-            return Ok(Vec::new());
-        };
+        let none = Config::new();
+        let overrides = self.overrides.as_ref().unwrap_or(&none);
         let irrelevant = irrelevant(draft);
         let mut moved = Vec::new();
         for &name in holding {

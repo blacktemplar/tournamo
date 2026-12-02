@@ -8,7 +8,9 @@ use tournament_engine::plugins::{
         PointsCalculator, PointsDifferenceCalculator, RoundOfEliminationCalculator,
         RoundOfFirstLossCalculator, SonnebornBergerCalculator, WinsDrawsLossesCalculator,
     },
-    phase_format::{DoubleElimination, MonsterDyp, RandomRounds, RoundRobin, SingleElimination},
+    phase_format::{
+        DoubleElimination, Dutch, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
+    },
     seeding::SeededAtRandom,
     teams::RandomPairs,
 };
@@ -1422,4 +1424,37 @@ fn the_fields_told_are_those_shown_and_those_differing() {
         ]
     );
     assert_eq!(told(&form, Level::Expert).len(), 5);
+}
+
+/// Whether the sides of the phase of `form` have roles.
+fn roles(form: &PhaseForm) -> bool {
+    match field(&form.view(), "sides_have_roles").input {
+        Input::Bool(Some(roles)) => roles,
+        ref input => panic!("roles of the sides as {input:?}"),
+    }
+}
+
+/// The sides have roles in the Dutch system, which suggests them, and none in other formats, as
+/// long as they hold what the format suggests; set otherwise by hand, they stay.
+#[test]
+fn the_roles_of_the_sides_follow_the_format_until_set_by_hand() {
+    let mut form = new_form();
+    assert!(!roles(&form));
+
+    form.choose(&path("format"), Some(Dutch::ID)).unwrap();
+    assert!(roles(&form));
+    assert_eq!(
+        english_all(&form.view().followed.unwrap().said),
+        [
+            "adjusted to the format Dutch system: roles of the sides, order of the standings and \
+             metrics"
+        ]
+    );
+    form.choose(&path("format"), Some(RoundRobin::ID)).unwrap();
+    assert!(!roles(&form));
+
+    form.choose(&path("format"), Some(Dutch::ID)).unwrap();
+    form.set_bool(&path("sides_have_roles"), false).unwrap();
+    form.enter(&path("format.rounds"), "5").unwrap();
+    assert!(!roles(&form));
 }

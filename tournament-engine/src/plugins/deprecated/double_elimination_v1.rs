@@ -95,6 +95,7 @@ impl PhaseFormat for DoubleEliminationV1 {
                 PluginConfig::of::<WinsDrawsLossesCalculator>(),
             ],
             across: Vec::new(),
+            ..PhaseSuggestions::default()
         }
     }
 

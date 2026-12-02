@@ -330,6 +330,7 @@ pub struct DivisionView<'a> {
     ranking: &'a [Box<dyn SliceRanker>],
     metrics: &'a DependencyOrderedSet<dyn MetricsCalculator>,
     match_format: &'a dyn MatchFormat,
+    sides_have_roles: bool,
 }
 
 impl<'a> DivisionView<'a> {
@@ -338,13 +339,21 @@ impl<'a> DivisionView<'a> {
         ranking: &'a [Box<dyn SliceRanker>],
         metrics: &'a DependencyOrderedSet<dyn MetricsCalculator>,
         match_format: &'a dyn MatchFormat,
+        sides_have_roles: bool,
     ) -> Self {
         Self {
             data,
             ranking,
             metrics,
             match_format,
+            sides_have_roles,
         }
+    }
+
+    /// Whether the phase gives the sides of its matches roles, see
+    /// [`PhasePlugins::sides_have_roles`].
+    pub fn sides_have_roles(&self) -> bool {
+        self.sides_have_roles
     }
 
     pub fn data(&self) -> &'a DivisionData {

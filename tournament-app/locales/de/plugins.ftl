@@ -131,6 +131,9 @@ plugin-tournament_engine-dutch =
     .field-top_white = Weiß für den Ersten der Setzliste
     .field-top_white-description = in der ersten Runde, die Farben wechseln von Brett zu Brett
     .field-top_white-none = ausgelost
+    .field-colours = Paarung nach Farben
+    .field-colours-description = Weiß und Schwarz wechseln für jeden Spieler, soweit die Punkte es zulassen; ohne sie, für Sportarten ohne Farben, zählen nur die Punkte, das Auf- und Abrücken und dass niemand zweimal aufeinandertrifft
+    .field-colours-none = wie die Rollen der Seiten
 
 ## Draws
 

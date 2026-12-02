@@ -58,6 +58,7 @@ impl PhaseFormat for RoundRobin {
                 PluginConfig::of::<SonnebornBergerCalculator>(),
             ],
             across: PhaseSuggestions::across_by_points(),
+            ..PhaseSuggestions::default()
         }
     }
 

@@ -605,7 +605,8 @@ mod v5 {
 }
 
 /// A phase, added or of the competition, comes from no template, and it and each of its
-/// divisions give the sides of their matches no roles.
+/// divisions give the sides of their matches no roles, but those of the Dutch system, which paired
+/// by colours.
 mod v6 {
     use serde_json::{Map, Value, json};
 
@@ -655,14 +656,16 @@ mod v6 {
         }
     }
 
-    /// A phase or division, whose plugins have a format, giving the sides of its matches no roles.
+    /// A phase or division, whose plugins have a format, giving the sides of its matches no roles,
+    /// or roles where it is played in the Dutch system.
     fn without_roles(holder: &mut Map<String, Value>) {
         if let Some(Value::Object(plugins)) = holder.get_mut("plugins")
-            && plugins.contains_key("format")
+            && let Some(format) = plugins.get("format")
         {
+            let dutch = format.get("type") == Some(&json!("tournament_engine::dutch"));
             plugins
                 .entry("sides_have_roles")
-                .or_insert(Value::Bool(false));
+                .or_insert(Value::Bool(dutch));
         }
     }
 }
@@ -1360,7 +1363,7 @@ mod tests {
     }
 
     /// A phase of format 5, added, edited or of the competition, comes from no template and gives
-    /// sides no roles, and so does each division of one of the competition.
+    /// sides no roles but in the Dutch system, and so does each division of one of the competition.
     #[test]
     fn a_phase_comes_from_no_template_and_gives_sides_no_roles_in_format_6() {
         let round_robin = json!({ "type": "tournament_engine::round_robin", "value": null });
@@ -1399,6 +1402,16 @@ mod tests {
         let mut expected = converted.clone();
         expected["divisions"] = json!([division(&without_roles)]);
         assert_eq!(competition, json!({ "phases": [expected] }));
+        // the Dutch system paired by colours
+        let dutch = json!({ "type": "tournament_engine::dutch", "value": { "rounds": 7 } });
+        let swiss = json!({ "id": "phase", "sources": sources, "plugins": { "format": dutch } });
+        let mut by_colours = swiss.clone();
+        by_colours["plugins"]["sides_have_roles"] = json!(true);
+        by_colours["template"] = Value::Null;
+        assert_eq!(
+            converted_by(v6::log_entry, apply(&swiss)),
+            untimed(apply(&by_colours))
+        );
         // a phase of a template stays of it, a phase giving sides roles gives them
         let of_template = json!({
             "id": "phase",

@@ -30,8 +30,19 @@ fn entrant(id: u128) -> EntrantId {
     EntrantId::new(Uuid::from_u128(id))
 }
 
-/// A started Swiss of `rounds` rounds among `entrants` entrants, ordered by their ids.
-fn started(entrants: u128, rounds: u32) -> CompetitionStateMachine {
+/// The plugins of a Swiss of `rounds` rounds by colours, the top player white in round 1.
+fn swiss(rounds: u32) -> PhasePluginsBuilder {
+    PhasePluginsBuilder::new()
+        .format(Dutch::new(rounds, Some(true)))
+        .sides_have_roles(true)
+        .add_ranking(MorePoints)
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+        .add_metric(PointsByRoundCalculator)
+}
+
+/// A competition of `plugins` started among `entrants` entrants, ordered by their ids.
+fn started(plugins: PhasePluginsBuilder, entrants: u128) -> CompetitionStateMachine {
     let mut machine = CompetitionStateMachine::default();
     for id in 0..entrants {
         machine
@@ -41,14 +52,7 @@ fn started(entrants: u128, rounds: u32) -> CompetitionStateMachine {
             )
             .unwrap();
     }
-    let plugins = PhasePluginsBuilder::new()
-        .format(Dutch::new(rounds, Some(true)))
-        .add_ranking(MorePoints)
-        .add_metric(WinsDrawsLossesCalculator)
-        .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
-        .add_metric(PointsByRoundCalculator)
-        .build()
-        .unwrap();
+    let plugins = plugins.build().unwrap();
     machine
         .apply_new(
             AddPhase::new(phase_id(), plugins).into(),
@@ -116,7 +120,7 @@ fn play_round(machine: &mut CompetitionStateMachine) {
 
 #[test]
 fn a_withdrawn_player_is_not_paired_again() {
-    let mut machine = started(8, 3);
+    let mut machine = started(swiss(3), 8);
     let withdrawn = ranking_of(&machine, entrant(3));
     play_round(&mut machine);
     assert!(paired_in(&machine, 2).contains(&withdrawn));
@@ -136,7 +140,7 @@ fn a_withdrawn_player_is_not_paired_again() {
 
 #[test]
 fn a_late_entrant_is_paired_from_the_next_round_paired() {
-    let mut machine = started(7, 3);
+    let mut machine = started(swiss(3), 7);
     machine
         .apply_new(
             AddLateEntrant::new(
@@ -161,7 +165,7 @@ fn a_late_entrant_is_paired_from_the_next_round_paired() {
 
 #[test]
 fn a_correction_keeps_the_rounds_paired_after_it() {
-    let mut machine = started(8, 3);
+    let mut machine = started(swiss(3), 8);
     let first = open_matches(&machine)[0];
     play_round(&mut machine);
     let second_round = open_matches(&machine);
@@ -181,7 +185,7 @@ fn a_correction_keeps_the_rounds_paired_after_it() {
 
 #[test]
 fn a_result_is_not_undone_once_the_round_after_it_has_results() {
-    let mut machine = started(8, 3);
+    let mut machine = started(swiss(3), 8);
     let first = open_matches(&machine)[0];
     play_round(&mut machine);
     let next = open_matches(&machine)[0];
@@ -199,7 +203,15 @@ fn a_result_is_not_undone_once_the_round_after_it_has_results() {
 
 #[test]
 fn a_whole_tournament_pairs_nobody_twice_against_the_same_opponent() {
-    let mut machine = started(31, 7);
+    // by colours, and for a sport without them
+    for plugins in [swiss(7), swiss(7).sides_have_roles(false)] {
+        played_without_rematches(plugins);
+    }
+}
+
+/// Plays all 7 rounds of `plugins` among 31 entrants and checks that nobody met twice.
+fn played_without_rematches(plugins: PhasePluginsBuilder) {
+    let mut machine = started(plugins, 31);
     for _ in 0..7 {
         play_round(&mut machine);
     }
@@ -219,4 +231,40 @@ fn a_whole_tournament_pairs_nobody_twice_against_the_same_opponent() {
     assert_eq!(pairs.len(), 2 * 7 * 15);
     let byes: HashSet<_> = data.byes().values().map(|bye| bye.ranking()).collect();
     assert_eq!(byes.len(), 7);
+}
+
+/// The sides of every match of all 7 rounds of `plugins` among 31 entrants, in the order they
+/// were paired.
+fn paired_all(plugins: PhasePluginsBuilder) -> Vec<(RankingId, RankingId)> {
+    let mut machine = started(plugins, 31);
+    for _ in 0..7 {
+        play_round(&mut machine);
+    }
+    division(&machine)
+        .data()
+        .matches()
+        .values()
+        .map(|m| (m.team_a()[0], m.team_b()[0]))
+        .collect()
+}
+
+#[test]
+fn colours_count_as_the_roles_of_the_sides_say_unless_the_format_says_otherwise() {
+    let by_colours = paired_all(swiss(7));
+    let without = paired_all(swiss(7).sides_have_roles(false));
+    assert_ne!(by_colours, without);
+
+    let dutch = Dutch::new(7, Some(true));
+    assert_eq!(
+        paired_all(swiss(7).format(dutch.clone().by_colours(false))),
+        without
+    );
+    assert_eq!(
+        paired_all(
+            swiss(7)
+                .sides_have_roles(false)
+                .format(dutch.by_colours(true))
+        ),
+        by_colours
+    );
 }

@@ -2028,8 +2028,7 @@ a phase's configuration and become something saved files depend on. The app's
 TRF import logs the pairings as given instead, by changing the matches of a
 round (#4).
 
-The format compared may be partial: rounds it schedules nothing for are
-skipped, so that a format is compared as it grows. A tournament's unplayed games are converted
+A round the format compared schedules nothing for is paired otherwise. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other
 than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
 round before it is paired, i.e. before the last result of the round before, so

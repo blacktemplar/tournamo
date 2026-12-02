@@ -290,6 +290,20 @@ fn a_round_paired_otherwise_is_named_and_saved() {
     }
 }
 
+#[test]
+#[cfg_attr(target_arch = "wasm32", ignore = "a panic aborts in wasm")]
+fn a_round_the_format_pairs_nothing_for_is_paired_otherwise() {
+    let (_, text) = FIXTURES[0];
+    let history = history(text);
+    // pairing round 1 alone
+    let short = Dutch::new(1, Some(initial_colour(&history) != Some(Colour::Black)));
+    let panic =
+        std::panic::catch_unwind(|| compare("one-round", &history, Box::new(short))).unwrap_err();
+    let message = panic.downcast_ref::<String>().unwrap();
+    assert!(message.contains("one-round, round 2"), "{message}");
+    assert!(!message.contains("one-round, round 1"), "{message}");
+}
+
 /// What the Dutch system of the competition of `history`, whose last round pairs nobody (see
 /// [`competition_of`]), pairs that round with.
 fn next_round_of(history: &History) -> Pairings {

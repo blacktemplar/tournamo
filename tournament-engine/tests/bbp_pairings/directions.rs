@@ -24,15 +24,16 @@ use crate::{
 pub struct Comparison {
     /// Rounds `inner` paired as the tournament did.
     pub compared: usize,
-    /// Rounds `inner` did not pair.
+    /// Rounds 1 with a player absent, which a competition pairs at the start, before anyone can be
+    /// marked absent.
     pub skipped: usize,
 }
 
 /// Compares what `inner` pairs each round of `history` with, given the rounds before it, with the
 /// round the tournament played, in one replay of a [`GivenRounds`] (see [`competition_of`]): the
-/// same matches, the same colours (side A white) and the same byes. A round `inner` schedules
-/// nothing for is skipped, and so is round 1 if a player is absent from it: a competition pairs it
-/// at the start, before anyone can be marked absent.
+/// same matches, the same colours (side A white) and the same byes; a round `inner` schedules
+/// nothing for is paired otherwise. Round 1 is skipped if a player is absent from it: a
+/// competition pairs it at the start, before anyone can be marked absent.
 ///
 /// # Panics
 /// If `inner` pairs a round otherwise, after saving the request of each such round cut from the
@@ -57,7 +58,7 @@ pub fn compare(name: &str, history: &History, inner: Box<dyn PhaseFormat>) -> Co
             .any(|unpaired| unpaired.absence != Absence::PairingAllocatedBye)
     };
     for (round, (played, answer)) in (1..).zip(history.rounds.iter().zip(answers)) {
-        if answer.is_empty() || (round == 1 && absent(played)) {
+        if round == 1 && absent(played) {
             comparison.skipped += 1;
             continue;
         }

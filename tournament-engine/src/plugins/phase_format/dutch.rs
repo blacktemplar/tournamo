@@ -57,6 +57,20 @@ pub struct Dutch {
         default
     )]
     top_white: Option<bool>,
+    #[serde(default = "yes")]
+    #[plugin(
+        label = "pairing by colours",
+        description = "white and black alternating for each player as far as the scores allow; \
+                       without it, for sports without colours, only the scores, the floats and \
+                       meeting nobody twice count",
+        default = true,
+        level = expert
+    )]
+    colours: bool,
+}
+
+const fn yes() -> bool {
+    true
 }
 
 impl Dutch {
@@ -66,7 +80,21 @@ impl Dutch {
     /// Requires the `test-util` feature.
     #[cfg(feature = "test-util")]
     pub const fn new(rounds: u32, top_white: Option<bool>) -> Self {
-        Self { rounds, top_white }
+        Self {
+            rounds,
+            top_white,
+            colours: true,
+        }
+    }
+
+    /// The same, pairing without regard to colours.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    #[must_use]
+    pub const fn without_colours(mut self) -> Self {
+        self.colours = false;
+        self
     }
 
     fn declare_static(declaration: &mut Declaration) {
@@ -172,6 +200,7 @@ impl Dutch {
             Round {
                 number: round,
                 topscorers_above,
+                colours: self.colours,
             },
         ) else {
             return Schedule::default();

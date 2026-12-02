@@ -130,3 +130,10 @@ fn a_player_absent_from_a_round_is_left_out_of_it() {
     finish(&mut division, 0);
     assert_eq!(round(&division, 3).0.len(), 2);
 }
+
+#[test]
+fn a_dutch_system_saved_before_colours_could_be_left_out_pairs_by_colours() {
+    let saved = serde_json::json!({ "rounds": 7, "top_white": null });
+    let format: Dutch = serde_json::from_value(saved).unwrap();
+    assert!(format.colours);
+}

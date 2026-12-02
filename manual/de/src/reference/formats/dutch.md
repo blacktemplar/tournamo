@@ -27,6 +27,12 @@ die Farben wechseln. Seite A eines Spiels hat Weiß.
 - **Die Farben** eines Paars richten sich danach, was jeder gespielt hat: die
   Farbe, die er seltener hatte, oder die andere als zuletzt; wollen beide
   dieselbe, bekommt sie der, der sie dringender braucht.
+- **Für eine Sportart ohne Farben** schaltet man *Paarung nach Farben* ab
+  (eine Experteneinstellung): Dann entscheiden die Farben nichts, zwei Spieler
+  können sich treffen, egal was sie gespielt haben, und von den Paarungen
+  innerhalb der Punktgruppen wird die genommen, bei der die wenigsten Spieler
+  wieder auf- oder abrücken. Die Seiten wechseln trotzdem, wie es die Farben
+  täten.
 
 Die Phase endet nach ihren *Runden*. Lässt sich keine Paarung mehr nach den
 Regeln finden (etwa bei mehr Runden, als ein kleines Feld ohne Wiederholungen

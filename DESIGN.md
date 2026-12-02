@@ -2152,9 +2152,19 @@ every round of every fixture and of tournaments it generates.
 Side A of a match plays white. The GUI and the CLI show the sides as they do
 for every format, without naming colours: chess players read the first named
 as white, and what side A means in another sport (the home side, say) is not
-the format's to say; the manual's page says it. The colours of a pair are given
-once the pairing is made (#121), by a function of the two players' pairing
-state and pairing numbers alone (`dutch::colour_of`), the rules of C.04.3 E in order, decided as
+the format's to say; the manual's page says it.
+
+For such a sport, the field `colours` (expert, on by default) turns the colours
+off for the pairing: no player has a colour preference, so the absolute
+criterion of colours keeps nobody apart, and the criteria of colours are left
+out of the weights, so the floats decide among the pairings of a bracket. The
+sides are still given as the colours would be (`colour_of` is unchanged),
+alternating them for free. Out of bbpPairings' reach, this is tested on its
+own; the full set covers only colours counting.
+
+The colours of a pair are given once the pairing is made (#121), by a function
+of the two players' pairing state and pairing numbers alone
+(`dutch::colour_of`), the rules of C.04.3 E in order, decided as
 bbpPairings decides them:
 
 1. Both preferences granted, or the only one.

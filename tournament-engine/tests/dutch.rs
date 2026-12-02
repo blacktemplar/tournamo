@@ -30,8 +30,8 @@ fn entrant(id: u128) -> EntrantId {
     EntrantId::new(Uuid::from_u128(id))
 }
 
-/// A started Swiss of `rounds` rounds among `entrants` entrants, ordered by their ids.
-fn started(entrants: u128, rounds: u32) -> CompetitionStateMachine {
+/// A started Swiss of `format` among `entrants` entrants, ordered by their ids.
+fn started(format: Dutch, entrants: u128) -> CompetitionStateMachine {
     let mut machine = CompetitionStateMachine::default();
     for id in 0..entrants {
         machine
@@ -42,7 +42,7 @@ fn started(entrants: u128, rounds: u32) -> CompetitionStateMachine {
             .unwrap();
     }
     let plugins = PhasePluginsBuilder::new()
-        .format(Dutch::new(rounds, Some(true)))
+        .format(format)
         .add_ranking(MorePoints)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
@@ -116,7 +116,7 @@ fn play_round(machine: &mut CompetitionStateMachine) {
 
 #[test]
 fn a_withdrawn_player_is_not_paired_again() {
-    let mut machine = started(8, 3);
+    let mut machine = started(Dutch::new(3, Some(true)), 8);
     let withdrawn = ranking_of(&machine, entrant(3));
     play_round(&mut machine);
     assert!(paired_in(&machine, 2).contains(&withdrawn));
@@ -136,7 +136,7 @@ fn a_withdrawn_player_is_not_paired_again() {
 
 #[test]
 fn a_late_entrant_is_paired_from_the_next_round_paired() {
-    let mut machine = started(7, 3);
+    let mut machine = started(Dutch::new(3, Some(true)), 7);
     machine
         .apply_new(
             AddLateEntrant::new(
@@ -161,7 +161,7 @@ fn a_late_entrant_is_paired_from_the_next_round_paired() {
 
 #[test]
 fn a_correction_keeps_the_rounds_paired_after_it() {
-    let mut machine = started(8, 3);
+    let mut machine = started(Dutch::new(3, Some(true)), 8);
     let first = open_matches(&machine)[0];
     play_round(&mut machine);
     let second_round = open_matches(&machine);
@@ -181,7 +181,7 @@ fn a_correction_keeps_the_rounds_paired_after_it() {
 
 #[test]
 fn a_result_is_not_undone_once_the_round_after_it_has_results() {
-    let mut machine = started(8, 3);
+    let mut machine = started(Dutch::new(3, Some(true)), 8);
     let first = open_matches(&machine)[0];
     play_round(&mut machine);
     let next = open_matches(&machine)[0];
@@ -199,7 +199,17 @@ fn a_result_is_not_undone_once_the_round_after_it_has_results() {
 
 #[test]
 fn a_whole_tournament_pairs_nobody_twice_against_the_same_opponent() {
-    let mut machine = started(31, 7);
+    for format in [
+        Dutch::new(7, Some(true)),
+        Dutch::new(7, Some(true)).without_colours(),
+    ] {
+        played_without_rematches(format);
+    }
+}
+
+/// Plays all 7 rounds of `format` among 31 entrants and checks that nobody met twice.
+fn played_without_rematches(format: Dutch) {
+    let mut machine = started(format, 31);
     for _ in 0..7 {
         play_round(&mut machine);
     }

@@ -58,7 +58,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   nobody twice against the same opponent, with colours alternating (side A
   plays white), the bye to a player of the lowest score who had none, paired
   as bbpPairings, FIDE's reference, pairs it. Its settings are the rounds and
-  the colour of the top player in round 1 (or drawn by lot); it suggests
+  the colour of the top player in round 1 (or drawn by lot), and, for sports
+  without colours, pairing without regard to them; it suggests
   ranking by points, then Buchholz and Sonneborn-Berger. Absent players and
   withdrawals are left out of the rounds paired after, late entrants paired
   from the next one. A field of 200 players pairs its rounds in well under a

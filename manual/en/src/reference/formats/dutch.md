@@ -25,6 +25,11 @@ white.
 - **The colours** of a pair follow what each player played: the colour they
   played less, or the other one than last; where both want the same, the one
   wanting it more gets it.
+- **For a sport without colours**, turn off *Pairing by colours* (an expert
+  setting): the colours then decide nothing, so two players may meet whatever
+  they played, and of the pairings within the score groups the one with the
+  fewest players floating up or down again is taken. The sides still
+  alternate as the colours would.
 
 The phase ends after its *Rounds*. Where no pairing fits the rules any more
 (e.g. more rounds than a small field can play without rematches), no further

@@ -2226,10 +2226,12 @@ rules applied to players without games: the top half against the bottom half
 by pairing number, colours alternating from the top board.
 
 **Pairing numbers** are the order of the division's rankings
-(`initial_unique_rank`), counted among the players paired. Who counts once
-some are absent from a round is left to the later rounds of the pairing:
-bbpPairings numbers every player it pairs, and those who were paired in
-an earlier round even when absent from this one.
+(`initial_unique_rank`), counted as bbpPairings counts them (its effective
+pairing numbers, `Tournament::updateRanks`): every player paired in the round,
+and a player absent from it only if they took part in a pairing before, with
+a match (a forfeit too) or the pairing-allocated bye. A player who only ever
+asked for byes takes no number, which changes the parity rule 5 reads for
+everyone after them.
 
 Besides unit tests of each rule and of the colours not depending on which
 player of a pair is asked about, every pair of every round of the fixtures
@@ -2330,8 +2332,9 @@ bbpPairings and record the difference once one is found.
   round again, which large fields still feel.
 - **The format** pairs round 1 as before and each later one once the round
   before is finished, until its number of rounds (a field), leaving out the
-  players absent from it; pairing numbers count every ranking of the
-  division, as bbpPairings numbers players absent from the round. Where no
+  players absent from it; pairing numbers count those paired and those absent
+  who took part in a pairing before (see [The colours of the Dutch
+  system](#the-colours-of-the-dutch-system)). Where no
   pairing exists (more rounds than a small field can play without a
   rematch), it schedules nothing, so the phase ends early: FIDE's rules leave
   that case to the arbiter, and a pairing breaking an absolute criterion is

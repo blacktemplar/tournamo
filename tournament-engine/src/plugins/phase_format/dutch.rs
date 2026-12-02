@@ -16,7 +16,7 @@ pub use state::{Colour, ColourPreference, Float, Game, PairingState, PlayerState
 use vec1::vec1;
 
 use crate::{
-    RankingId, Score,
+    ByeKind, RankingId, Score,
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
     plugins::{
         facts::CalculatesMetric,
@@ -187,10 +187,23 @@ impl Dutch {
         }
         let round = last.saturating_add(1);
         let state = PairingState::of(view, round);
+        let absent = |ranking: RankingId| data.absence_of(ranking, round).is_some();
+        // numbered as bbpPairings numbers them: a player absent from the round takes a number only
+        // if they took part in a pairing before, with a match or the pairing-allocated bye
+        let took_part = |ranking: RankingId| {
+            data.matches()
+                .values()
+                .any(|r#match| r#match.rankings().any(|of| *of == ranking))
+                || data
+                    .byes()
+                    .values()
+                    .any(|bye| bye.ranking() == ranking && bye.kind() == ByeKind::Allocated)
+        };
         let present: Vec<(RankingId, Paired<'_>)> = state
             .players()
+            .filter(|(ranking, _)| !absent(*ranking) || took_part(*ranking))
             .zip(NonZeroU32::MIN..)
-            .filter(|((ranking, _), _)| data.absence_of(*ranking, round).is_none())
+            .filter(|((ranking, _), _)| !absent(*ranking))
             .map(|((ranking, state), number)| (ranking, Paired { state, number }))
             .collect();
         let players: Vec<_> = present

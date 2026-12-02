@@ -30,12 +30,13 @@ use tournament_engine::{
     Bye, CompetitionStateMachine, Decision, DivisionView, EntrantId, Match, MatchResult,
     ResultReason, Score, Sides,
     plugin_factory::{Plugin, PluginType, downcast_ref},
-    plugins::phase_format::{Dutch, GivenRounds, PhaseFormat, Schedule},
+    plugins::phase_format::{Dutch, GivenRounds, Pairings, PhaseFormat, Schedule},
     trf::{
         Absence, Colour, Game, History, NOT_RATED, Player, Round, Scoring, TrfFile, Unpaired,
         entrant_id,
     },
 };
+use vec1::vec1;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
@@ -287,6 +288,69 @@ fn a_round_paired_otherwise_is_named_and_saved() {
         assert!(request.rounds.is_empty());
         assert_eq!(request.players, history.players);
     }
+}
+
+/// What the Dutch system of the competition of `history`, whose last round pairs nobody (see
+/// [`competition_of`]), pairs that round with.
+fn next_round_of(history: &History) -> Pairings {
+    let machine = competition_of(history, Box::new(dutch_of(history)));
+    let division = convert::division(machine.current());
+    let given = downcast_ref::<GivenRounds, _>(division.format()).unwrap();
+    let round = NonZeroU32::new(u32::try_from(history.rounds.len()).unwrap()).unwrap();
+    given.answers().last().unwrap().round(round)
+}
+
+/// A player absent from a round who never took part in a pairing takes no pairing number, as
+/// bbpPairings numbers players: player 2, the first numbered, ranks above player 3 without a game
+/// played, so takes the initial colour, white.
+#[test]
+fn a_player_never_paired_and_absent_takes_no_pairing_number() {
+    let players: Vec<Player> = (1..=4)
+        .map(|number| Player {
+            id: entrant_id(number),
+            number,
+        })
+        .collect();
+    let unpaired = |number, absence| Unpaired {
+        player: entrant_id(number),
+        absence,
+    };
+    let history = History {
+        players,
+        rounds: vec![
+            Round {
+                games: vec![Game {
+                    sides: Sides::new(entrant_id(4), entrant_id(3)),
+                    coloured: true,
+                    outcome: Some(Decision::new(MatchResult::DoubleForfeit)),
+                }],
+                unpaired: vec![
+                    unpaired(1, Absence::NotPaired),
+                    unpaired(2, Absence::PairingAllocatedBye),
+                ],
+            },
+            Round {
+                games: Vec::new(),
+                unpaired: vec![unpaired(1, Absence::FullPointBye)],
+            },
+        ],
+        scoring: Scoring::default(),
+        total_rounds: Some(2),
+        first_colour: Some(Colour::White),
+    };
+
+    let paired = next_round_of(&history);
+
+    let expected = Pairings {
+        matches: vec![Sides::new(vec1![entrant_id(2)], vec1![entrant_id(3)])],
+        byes: vec![entrant_id(4)],
+        ..Pairings::default()
+    };
+    assert!(
+        paired.same_as(&expected),
+        "{}",
+        convert::describe(&paired, &history)
+    );
 }
 
 #[test]

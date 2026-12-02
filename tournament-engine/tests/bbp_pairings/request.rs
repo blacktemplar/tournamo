@@ -1,11 +1,15 @@
 //! What a pairing engine pairs a round from, as a file: the rounds before it, and the players who
-//! asked for a bye in it. This is what bbpPairings pairs with `-p`, and what a comparison saves of
-//! a round paired otherwise.
+//! asked for a bye in it, both as a competition holds them. This is what bbpPairings pairs with
+//! `-p`, and what a comparison saves of a round paired otherwise.
+
+use std::num::NonZeroU32;
 
 use tournament_engine::{
-    EntrantId,
+    ByeKind, Competition, EntrantId,
     trf::{Absence, Colour, History, Line, Round, TrfFile, Unpaired},
 };
+
+use crate::convert::{absence_of, division, history_of};
 
 /// What an engine pairs a round from: the rounds before it, and the players not to be paired in
 /// it, who asked for a bye.
@@ -18,31 +22,34 @@ pub struct Request {
 }
 
 impl Request {
-    /// The request for round `round` (from 1) of `history`: its rounds before it, and who was not
-    /// paired in it other than for the pairing-allocated bye.
+    /// The request for round `round` (from 1) of the phase of `competition`, which it may not have
+    /// paired yet: what it played before (see [`history_of`]), [completed](completed) where it
+    /// is not played in the Dutch system, and who is absent from the round.
     ///
     /// # Panics
-    /// If `history` has no round `round`, or a player is absent from it without a requested bye
-    /// (TRF has no entry for such a player in the round to pair).
-    pub fn cut(history: &History, round: usize) -> Self {
-        let mut cut = history.clone();
-        let total = history
-            .total_rounds
-            .unwrap_or(0)
-            .max(u32::try_from(history.rounds.len()).expect("fewer than 2^32 rounds"));
-        cut.total_rounds = Some(total);
-        cut.first_colour = history.first_colour.or_else(|| initial_colour(history));
-        cut.rounds.truncate(round - 1);
-        let absent = history.rounds[round - 1]
-            .unpaired
-            .iter()
-            .filter(|unpaired| unpaired.absence != Absence::PairingAllocatedBye)
-            .copied()
+    /// If the competition played fewer rounds before `round`, or a player is absent from it
+    /// without a requested bye (TRF has no entry for such a player in the round to pair).
+    pub fn cut(competition: &Competition, round: usize) -> Self {
+        let mut history = completed(history_of(competition));
+        assert!(history.rounds.len() >= round - 1, "rounds before {round}");
+        history.rounds.truncate(round - 1);
+        let number = u32::try_from(round)
+            .ok()
+            .and_then(NonZeroU32::new)
+            .expect("a round from 1");
+        let data = division(competition).data();
+        let absent = data
+            .rankings()
+            .values()
+            .filter_map(|ranking| {
+                let absence = data.absence_of(ranking.id(), number)?;
+                Some(Unpaired {
+                    player: ranking.entrants()[0],
+                    absence: absence_of(ByeKind::Absence(absence.kind())),
+                })
+            })
             .collect();
-        let request = Self {
-            history: cut,
-            absent,
-        };
+        let request = Self { history, absent };
         request.check_absent();
         request
     }
@@ -101,6 +108,22 @@ impl Request {
             }
         }
         file
+    }
+}
+
+/// `history` with what a competition of it knows (see [`dutch_of`](crate::dutch_of)) and the file
+/// may leave out: its number of rounds, else as many as it played, at least 1, and the colour of
+/// the top player in round 1, else as bbpPairings infers it ([`initial_colour`]), else white.
+pub fn completed(history: History) -> History {
+    let played = u32::try_from(history.rounds.len()).expect("fewer than 2^32 rounds");
+    let first_colour = history
+        .first_colour
+        .or_else(|| initial_colour(&history))
+        .unwrap_or(Colour::White);
+    History {
+        total_rounds: Some(history.total_rounds.unwrap_or(played).max(1)),
+        first_colour: Some(first_colour),
+        ..history
     }
 }
 

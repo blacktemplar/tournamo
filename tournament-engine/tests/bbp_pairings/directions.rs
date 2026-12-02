@@ -35,8 +35,8 @@ pub struct Comparison {
 /// at the start, before anyone can be marked absent.
 ///
 /// # Panics
-/// If `inner` pairs a round otherwise, after saving the request of each such round (the file for
-/// `bbpPairings.exe --dutch <file> -p`) as `<name>-round-<round>.trf` in
+/// If `inner` pairs a round otherwise, after saving the request of each such round cut from the
+/// competition (the file for `bbpPairings.exe --dutch <file> -p`) as `<name>-round-<round>.trf` in
 /// `target/tmp/bbp-mismatches` (not in wasm), or if the history cannot be a competition.
 pub fn compare(name: &str, history: &History, inner: Box<dyn PhaseFormat>) -> Comparison {
     let machine = competition_of(history, inner);
@@ -68,7 +68,7 @@ pub fn compare(name: &str, history: &History, inner: Box<dyn PhaseFormat>) -> Co
             continue;
         }
         let file = format!("{name}-round-{round}.trf");
-        let saved = save(&file, &Request::cut(history, round as usize));
+        let saved = save(&file, &Request::cut(machine.current(), round as usize));
         found.push(format!(
             "{name}, round {round} ({saved}):\n  bbpPairings {}\n  ours        {}",
             describe(&expected, history),

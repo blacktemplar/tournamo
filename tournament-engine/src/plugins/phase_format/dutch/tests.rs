@@ -89,8 +89,12 @@ fn the_last_of_an_odd_number_has_the_bye_in_the_first_round() {
 #[test]
 fn the_colour_of_the_top_player_is_drawn_by_lot_from_the_seed() {
     let top_white = |seed: u8| {
-        let (matches, _) = pairings(&started(Dutch::new(7, None), 4, seed));
-        matches[0].0 == 1
+        let format = Dutch::new(7, None);
+        let division = started(format.clone(), 4, seed);
+        let (matches, _) = pairings(&division);
+        let white = matches[0].0 == 1;
+        assert_eq!(format.top_white_in(division.data()), white, "seed {seed}");
+        white
     };
     let drawn: Vec<bool> = (0..16).map(top_white).collect();
     assert!(drawn.contains(&true) && drawn.contains(&false), "{drawn:?}");

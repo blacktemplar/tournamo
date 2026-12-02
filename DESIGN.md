@@ -2004,7 +2004,10 @@ metrics, byes and points take the path they take in the app
    the same pairs, the same colours (side A white), the same bye.
 2. **Our tournaments, checked by bbpPairings.** A seeded generator of results
    (the higher-rated side wins more often, as the Elo rating predicts, and a
-   share of the games is drawn) plays whole competitions of the format, which
+   share of the games is drawn) plays whole competitions of the format, in
+   three of four with games forfeited by one side or both, and, before each
+   round after the first is paired, players marked absent from it (with a bye
+   asked for or without), withdrawing and joining late, which
    go through Competition → TRF (rounds by `Match::round`, side A white, byes
    as `U`, starting numbers in the order of `initial_unique_rank`) to `-c`.
    The log of each, saved and replayed, gives the same tournament.

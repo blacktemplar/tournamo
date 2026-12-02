@@ -24,7 +24,7 @@ use colours::check_colours;
 use convert::{competition_of, history_of};
 use directions::{compare, play};
 use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
-use request::initial_colour;
+use request::{completed, initial_colour};
 use serde::{Deserialize, Serialize};
 use tournament_engine::{
     Bye, CompetitionStateMachine, Decision, DivisionView, EntrantId, Match, MatchResult,
@@ -79,17 +79,18 @@ fn history(text: &str) -> History {
     history
 }
 
-/// The Dutch system, with the number of rounds and the initial colour of `history`.
+/// The Dutch system, with the number of rounds and the initial colour of `history`, as
+/// [`completed`] gives them.
 fn dutch_of(history: &History) -> Dutch {
-    let played = u32::try_from(history.rounds.len()).unwrap();
-    let rounds = history.total_rounds.unwrap_or(played).max(1);
-    Dutch::new(rounds, Some(initial_colour(history) != Some(Colour::Black)))
-}
-
-/// The Dutch system of one round, with the initial colour of `history`: for a competition of the
-/// rounds of `history` alone, which asks its format what it would pair before each of them.
-fn first_round_of(history: &History) -> Dutch {
-    Dutch::new(1, Some(initial_colour(history) != Some(Colour::Black)))
+    let History {
+        total_rounds,
+        first_colour,
+        ..
+    } = completed(history.clone());
+    Dutch::new(
+        total_rounds.expect("completed"),
+        Some(first_colour == Some(Colour::White)),
+    )
 }
 
 /// The number of rounds the Dutch system plays in our competitions.
@@ -124,9 +125,14 @@ fn replayed(machine: &CompetitionStateMachine) -> CompetitionStateMachine {
 fn every_fixture_comes_back_from_its_competition() {
     for (name, text) in FIXTURES.into_iter().chain(WITH_UNPLAYED) {
         let history = history(text);
-        let machine = competition_of(&history, Box::new(first_round_of(&history)));
-        assert_eq!(history_of(machine.current()), history, "{name}");
-        assert_eq!(history_of(replayed(&machine).current()), history, "{name}");
+        let machine = competition_of(&history, Box::new(dutch_of(&history)));
+        let completed = completed(history);
+        assert_eq!(history_of(machine.current()), completed, "{name}");
+        assert_eq!(
+            history_of(replayed(&machine).current()),
+            completed,
+            "{name}"
+        );
     }
 }
 
@@ -157,8 +163,12 @@ fn any_history_comes_back_from_its_competition() {
             total_rounds: None,
             first_colour: None,
         };
-        let machine = competition_of(&history, Box::new(Dutch::new(ROUNDS, Some(true))));
-        assert_eq!(history_of(machine.current()), history, "state {state}");
+        let machine = competition_of(&history, Box::new(dutch_of(&history)));
+        assert_eq!(
+            history_of(machine.current()),
+            completed(history),
+            "state {state}"
+        );
     }
 }
 
@@ -325,16 +335,9 @@ mod with_binary {
         request::Request,
     };
 
-    /// `history` as a competition plays it ([`competition_of`], then [`history_of`]), with the
-    /// number of rounds and the initial colour of `history`, which a competition does not know
-    /// yet.
-    fn through_competition(history: &History) -> History {
-        let machine = competition_of(history, Box::new(first_round_of(history)));
-        History {
-            total_rounds: history.total_rounds,
-            first_colour: history.first_colour,
-            ..history_of(machine.current())
-        }
+    /// The competition of `history`, played in its Dutch system ([`dutch_of`]).
+    fn competition(history: &History) -> CompetitionStateMachine {
+        competition_of(history, Box::new(dutch_of(history)))
     }
 
     /// Small tournaments of each kind bbpPairings generates: by default, with forfeits,
@@ -416,8 +419,11 @@ mod with_binary {
         let generated: Vec<_> = generated.collect();
         assert!(generated.len() >= 8, "bbpPairings generates tournaments");
         for (name, history) in fixtures.chain(generated) {
-            // the file of the competition, which keeps the games, the points and nothing else
-            let rewritten = through_competition(&history).to_trf().unwrap();
+            // the file of the competition, which keeps the games, the points, the number of rounds
+            // and the initial colour, and nothing else
+            let rewritten = history_of(competition(&history).current())
+                .to_trf()
+                .unwrap();
             let discrepancies = bbp
                 .check(&rewritten)
                 .unwrap_or_else(|failure| panic!("{name}: {failure}"));
@@ -433,8 +439,7 @@ mod with_binary {
         let mut rng = StdRng::seed_from_u64(118);
         let mut paired = 0;
         for state in 0..300 {
-            let mut request = arbitrary_request(&mut rng);
-            request.history = through_competition(&request.history);
+            let request = arbitrary_request(&mut rng);
             let file = request.to_trf();
             match bbp.pair(&file) {
                 Ok(pairing) => {
@@ -501,9 +506,10 @@ mod with_binary {
                 let Some(history) = generated(&bbp, name, &config, seed) else {
                     continue;
                 };
-                let history = through_competition(&history);
+                let machine = competition(&history);
+                let history = history_of(machine.current());
                 for (round, played) in (1..).zip(&history.rounds) {
-                    let request = Request::cut(&history, round);
+                    let request = Request::cut(machine.current(), round);
                     let paired = bbp
                         .pair(&request.to_trf())
                         .unwrap_or_else(|failure| panic!("{name}, seed {seed}: {failure}"));
@@ -543,8 +549,9 @@ mod with_binary {
         let mut compared = 0;
         for (name, history) in fixtures.chain(generated_histories) {
             let states = state::states_of(&history);
+            let machine = competition(&history);
             for (round, (state, numbers)) in (1..=history.rounds.len()).zip(&states) {
-                let request = Request::cut(&history, round);
+                let request = Request::cut(machine.current(), round);
                 let listed = bbp
                     .checklist(&request.to_trf())
                     .unwrap_or_else(|failure| panic!("{name}, round {round}: {failure}"));
@@ -680,9 +687,9 @@ mod with_binary {
         });
     }
 
-    /// A history of any results and byes TRF holds (not following any system of pairing),
-    /// numbered without gaps, with points of any kind, and the players absent from the round
-    /// after it.
+    /// The request for the round after a competition of any results and byes TRF holds (not
+    /// following any system of pairing), numbered without gaps, with points of any kind, some
+    /// players absent from that round with a bye they asked for.
     fn arbitrary_request(rng: &mut StdRng) -> Request {
         // numbered without gaps, as bbpPairings needs
         let players: Vec<Player> = (1..=rng.random_range(2..=16))
@@ -701,7 +708,7 @@ mod with_binary {
         });
         let scoring = scorings[rng.random_range(0..scorings.len())];
         let played = rng.random_range(0..=4);
-        let rounds = (0..played)
+        let mut rounds = (0..played)
             .map(|_| arbitrary_round(rng, &players))
             .collect::<Vec<_>>();
         let total_rounds = played + rng.random_range(1..=3);
@@ -719,20 +726,23 @@ mod with_binary {
                 });
             }
         }
-        Request {
-            history: History {
-                players,
-                rounds,
-                scoring,
-                total_rounds: Some(total_rounds),
-                first_colour: Some(if rng.random_bool(0.5) {
-                    Colour::White
-                } else {
-                    Colour::Black
-                }),
-            },
-            absent,
-        }
+        // the round after, pairing nobody yet, of who is absent from it
+        rounds.push(Round {
+            games: Vec::new(),
+            unpaired: absent,
+        });
+        let history = History {
+            players,
+            rounds,
+            scoring,
+            total_rounds: Some(total_rounds),
+            first_colour: Some(if rng.random_bool(0.5) {
+                Colour::White
+            } else {
+                Colour::Black
+            }),
+        };
+        Request::cut(competition(&history).current(), history.rounds.len())
     }
 }
 

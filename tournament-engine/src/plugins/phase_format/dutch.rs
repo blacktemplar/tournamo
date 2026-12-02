@@ -110,11 +110,20 @@ impl Dutch {
     /// The colour of the top player in the first round, which decides the colours of players
     /// without a preference in every round: as configured, or drawn by the division's lot, the
     /// same on every call.
+    /// How many rounds it plays.
+    pub fn rounds(&self) -> u32 {
+        self.rounds
+    }
+
+    /// Whether the top player has white in the first round of `data`, a division played in this
+    /// format: as configured, or else as drawn by lot from the division's seed.
+    pub fn top_white_in(&self, data: &DivisionData) -> bool {
+        self.top_white
+            .unwrap_or_else(|| data.rng().random_bool(0.5))
+    }
+
     fn initial_colour(&self, data: &DivisionData) -> Colour {
-        let top_white = self
-            .top_white
-            .unwrap_or_else(|| data.rng().random_bool(0.5));
-        if top_white {
+        if self.top_white_in(data) {
             Colour::White
         } else {
             Colour::Black

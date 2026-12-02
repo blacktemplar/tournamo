@@ -2036,28 +2036,33 @@ round before it is paired, i.e. before the last result of the round before, so
 that the format compared pairs it without them (round 1, paired at the start,
 once it is), with the bye they asked for (`F`, `H`, `Z`) or none (a blank
 round), scored by every kind of points TRF has; a game not rated takes a
-test match format declaring its reason. The interop tests go through a
-competition as well (TRF → Competition → TRF): bbpPairings' own tournaments
-check without a discrepancy, the next round of arbitrary histories (every
-result and bye, other points) is paired, and each request is cut from a
-competition. The number of rounds (#125), which a competition does not know
-yet, is taken from the file, and so is the initial colour, a field of the
-format. The phase gives sides roles (side A white), and a forfeit whose
-colours were never drawn is scheduled `WithoutRoles` (see [Roles of the
-sides](#roles-of-the-sides)), so that it comes back without colours. Round 1 with a player
-absent from it is not compared: a competition pairs round 1 at the start,
-before anyone can be marked absent from it (the checks of the colours keep
-everyone present instead, by bbpPairings' generator without byes asked for and
-retirements; it takes no rate of 0, and the largest, 2147483647, means never).
-bbpPairings refuses
-gaps in the starting numbers, which a test pins. A round paired otherwise
-saves the request (the rounds before it, and who asked for a bye in it, a
-`trf::History` cut as a file for `bbpPairings.exe --dutch <file> -p`) in
-`target/tmp/bbp-mismatches/`, named by tournament and round. A test with the
-binary checks that bbpPairings pairs each request cut from its tournaments as
-it did, byes asked for included, which is what makes such a file reproduce the
-round; `GivenRounds` with the Dutch system covers the converters but never writes a
-cut, so this check stays, on the history.
+test match format declaring its reason. Every test reading or writing a TRF
+file goes through a competition (TRF → Competition → TRF): bbpPairings' own
+tournaments check without a discrepancy, the next round of arbitrary
+competitions (every result and bye, other points) is paired, and each request
+is cut from a competition. The number of rounds (`XXR`) and the colour of the
+top player in round 1 (`XXC`) are those of the competition's Dutch system, the
+colour as drawn where it is drawn by lot (`Dutch::top_white_in`); a file
+without them is played with as many rounds as it has and the colour
+bbpPairings infers from round 1, so that it comes back with them. The phase
+gives sides roles (side A white), and a forfeit whose colours were never drawn
+is scheduled `WithoutRoles` (see [Roles of the sides](#roles-of-the-sides)), so
+that it comes back without colours. Round 1 with a player absent from it is not
+compared: a competition pairs round 1 at the start, before anyone can be
+marked absent from it (the checks of the colours keep everyone present instead,
+by bbpPairings' generator without byes asked for and retirements; it takes no
+rate of 0, and the largest, 2147483647, means never). bbpPairings refuses gaps
+in the starting numbers, which a test pins. A round paired otherwise saves the
+request in `target/tmp/bbp-mismatches/`, named by tournament and round: what
+the competition compared played before the round, with its number of rounds
+and initial colour, and who is absent from the round with a bye they asked
+for, as a file for `bbpPairings.exe --dutch <file> -p`. The competition may
+have marked them absent from a round it has not paired yet: a history whose
+last round pairs nobody is converted into a competition that plays the rounds
+before and marks the players of the last absent from it, which is how an
+arbitrary request is made. A test with the binary checks that bbpPairings pairs
+each request cut from its tournaments as it did, byes asked for included, which
+is what makes such a file reproduce the round.
 
 The **fast set** runs in every `cargo test`, natively and in wasm, without the
 program: the fixtures of `tests/bbp_pairings/fixtures/` (several sizes, odd

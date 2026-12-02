@@ -12,9 +12,9 @@ use tournament_engine::{
         metrics_calculator::{
             MorePoints, PointsByRoundCalculator, PointsCalculator, WinsDrawsLossesCalculator,
         },
-        phase_format::{GivenRounds, Pairings, PhaseFormat},
+        phase_format::{Dutch, GivenRounds, Pairings, PhaseFormat},
     },
-    trf::{Absence, Game, History, Player, Round, Scoring, Unpaired},
+    trf::{Absence, Colour, Game, History, Player, Round, Scoring, Unpaired},
     uuid::Uuid,
 };
 use vec1::vec1;
@@ -36,11 +36,26 @@ pub fn phase() -> PhaseId {
 /// A player absent from the first round is paired in it by `inner` all the same, since the round
 /// is paired at the start, before anyone can be marked absent; they are marked absent once it is.
 ///
+/// A last round pairing nobody, neither in a game nor with the pairing-allocated bye, is the round
+/// after the tournament, as a request holds it (see [`Request`](crate::request::Request)): it is
+/// not played, its players only marked absent from it.
+///
 /// # Panics
 /// If `inner` needs metrics besides the points, the points by round and the wins, draws and
 /// losses.
 pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> CompetitionStateMachine {
-    let format = GivenRounds::new(inner, history.rounds.iter().map(pairings_of).collect());
+    let pairs_nobody = |round: &Round| {
+        round.games.is_empty()
+            && round
+                .unpaired
+                .iter()
+                .all(|unpaired| unpaired.absence != Absence::PairingAllocatedBye)
+    };
+    let played = match history.rounds.split_last() {
+        Some((last, before)) if pairs_nobody(last) => before,
+        _ => &history.rounds[..],
+    };
+    let format = GivenRounds::new(inner, played.iter().map(pairings_of).collect());
     let mut machine = CompetitionStateMachine::default();
     let apply = |machine: &mut CompetitionStateMachine, transition| {
         machine
@@ -91,7 +106,7 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
     for absence in absences(0) {
         apply(&mut machine, absence.into());
     }
-    for (index, round) in history.rounds.iter().enumerate() {
+    for (index, round) in played.iter().enumerate() {
         let division = division(machine.current());
         let round_number = u32::try_from(index + 1)
             .ok()
@@ -143,7 +158,7 @@ fn kind_of(absence: Absence) -> Option<AbsenceKind> {
 }
 
 /// What a bye of `kind` is in a tournament of games.
-fn absence_of(kind: ByeKind) -> Absence {
+pub fn absence_of(kind: ByeKind) -> Absence {
     match kind {
         ByeKind::Allocated => Absence::PairingAllocatedBye,
         ByeKind::Absence(AbsenceKind::FullPointBye) => Absence::FullPointBye,
@@ -216,14 +231,16 @@ pub fn division(competition: &Competition) -> &Division {
 /// What the phase [`phase`] of `competition` played, as a tournament of games: the players by
 /// their initial unique ranks, numbered from 1, the matches of each round with side A white where
 /// their sides have roles and their results, the byes by their kind, a player with neither absent,
-/// and the points of the phase's [`PointsCalculator`]. The number of rounds and the initial colour
-/// are not known.
+/// and the points of the phase's [`PointsCalculator`]; the number of rounds and the colour of the
+/// top player in round 1 of its [`Dutch`] system, played on its own or inside [`GivenRounds`], if
+/// it is played in one.
 ///
 /// # Panics
 /// If a side of a match is not a single entrant.
 pub fn history_of(competition: &Competition) -> History {
     let division = division(competition);
     let data = division.data();
+    let dutch = dutch_in(division);
     let players: Vec<Player> = data
         .rankings()
         .values()
@@ -304,9 +321,24 @@ pub fn history_of(competition: &Competition) -> History {
         players,
         rounds,
         scoring: scoring_of(division),
-        total_rounds: None,
-        first_colour: None,
+        total_rounds: dutch.map(Dutch::rounds),
+        first_colour: dutch.map(|dutch| {
+            if dutch.top_white_in(data) {
+                Colour::White
+            } else {
+                Colour::Black
+            }
+        }),
     }
+}
+
+/// The Dutch system `division` is played in, on its own or inside [`GivenRounds`].
+fn dutch_in(division: &Division) -> Option<&Dutch> {
+    let format = division.format();
+    downcast_ref::<Dutch, _>(format).or_else(|| {
+        downcast_ref::<GivenRounds, _>(format)
+            .and_then(|given| downcast_ref::<Dutch, _>(given.inner()))
+    })
 }
 
 fn scoring_of(division: &Division) -> Scoring {

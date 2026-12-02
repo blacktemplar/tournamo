@@ -2035,9 +2035,9 @@ check without a discrepancy, the next round of arbitrary histories (every
 result and bye, other points) is paired, and each request is cut from a
 competition. The number of rounds (#125), which a competition does not know
 yet, is taken from the file, and so is the initial colour, a field of the
-format; a forfeit whose colours
-were never drawn comes back coloured (a competition's side A is white), which
-bbpPairings does not mind. Round 1 with a player
+format. The phase gives sides roles (side A white), and a forfeit whose
+colours were never drawn is scheduled `WithoutRoles` (see [Roles of the
+sides](#roles-of-the-sides)), so that it comes back without colours. Round 1 with a player
 absent from it is not compared: a competition pairs round 1 at the start,
 before anyone can be marked absent from it (the checks of the colours keep
 everyone present instead, by bbpPairings' generator without byes asked for and

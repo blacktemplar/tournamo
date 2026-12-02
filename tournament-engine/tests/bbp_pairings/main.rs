@@ -122,38 +122,11 @@ fn replayed(machine: &CompetitionStateMachine) -> CompetitionStateMachine {
 
 #[test]
 fn every_fixture_comes_back_from_its_competition() {
-    for (name, text) in FIXTURES {
+    for (name, text) in FIXTURES.into_iter().chain(WITH_UNPLAYED) {
         let history = history(text);
         let machine = competition_of(&history, Box::new(first_round_of(&history)));
         assert_eq!(history_of(machine.current()), history, "{name}");
         assert_eq!(history_of(replayed(&machine).current()), history, "{name}");
-    }
-}
-
-/// `history` with every game as coloured: a competition does not know which forfeits were decided
-/// before the colours were.
-fn coloured(mut history: History) -> History {
-    for game in history.rounds.iter_mut().flat_map(|round| &mut round.games) {
-        game.coloured = true;
-    }
-    history
-}
-
-#[test]
-fn every_tournament_with_games_not_played_comes_back_from_its_competition() {
-    for (name, text) in WITH_UNPLAYED {
-        let history = history(text);
-        let machine = competition_of(&history, Box::new(first_round_of(&history)));
-        assert_eq!(
-            history_of(machine.current()),
-            coloured(history.clone()),
-            "{name}"
-        );
-        assert_eq!(
-            history_of(replayed(&machine).current()),
-            coloured(history),
-            "{name}"
-        );
     }
 }
 
@@ -185,11 +158,7 @@ fn any_history_comes_back_from_its_competition() {
             first_colour: None,
         };
         let machine = competition_of(&history, Box::new(Dutch::new(ROUNDS, Some(true))));
-        assert_eq!(
-            history_of(machine.current()),
-            coloured(history),
-            "state {state}"
-        );
+        assert_eq!(history_of(machine.current()), history, "state {state}");
     }
 }
 
@@ -358,7 +327,7 @@ mod with_binary {
 
     /// `history` as a competition plays it ([`competition_of`], then [`history_of`]), with the
     /// number of rounds and the initial colour of `history`, which a competition does not know
-    /// yet: every game coloured, the rest as it was.
+    /// yet.
     fn through_competition(history: &History) -> History {
         let machine = competition_of(history, Box::new(first_round_of(history)));
         History {

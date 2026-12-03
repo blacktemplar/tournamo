@@ -67,18 +67,6 @@ impl Request {
         }
     }
 
-    /// The players to pair, in the order of their starting numbers.
-    // asked only by what calls bbpPairings
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn to_pair(&self) -> Vec<EntrantId> {
-        self.history
-            .players
-            .iter()
-            .map(|player| player.id)
-            .filter(|&id| !self.absent.iter().any(|unpaired| unpaired.player == id))
-            .collect()
-    }
-
     /// The request as bbpPairings reads it: the rounds before, and an entry in the round to pair
     /// for each player absent from it.
     ///

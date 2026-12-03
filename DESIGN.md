@@ -2069,15 +2069,36 @@ arbitrary request is made. A test with the binary checks that bbpPairings pairs
 each request cut from its tournaments as it did, byes asked for included, which
 is what makes such a file reproduce the round.
 
+**The corpus of Gacrux.** Gacrux (`OttoMilvang/TieBreakServer`, MIT, FIDE's
+checker of pairings and tie-breaks, which its endorsement of tournament
+programs uses) tests itself on a corpus of TRF-2026 tournaments, each marked
+valid if its pairings are those the rules prescribe (and its ranks those its
+tie-breaks give). Its tournaments of individuals that are valid and use no
+record changing the pairings that we lack (`250` acceleration, `260` players
+who must not meet, `299` adjustments of a score) are read into a competition
+and paired by the Dutch system as in direction 1, once bbpPairings has checked
+them (`-c`) without a discrepancy: the corpus is a source of tournaments, not a
+second reference. A tournament bbpPairings pairs otherwise would be a
+disagreement between the corpus and bbpPairings, decided like any doubt about
+bbpPairings' reading of the rules; at the commit pinned, there is none (and it
+refuses each of these tournaments marked invalid), while Gacrux refuses some the
+corpus marks valid. The records it holds that do not change the pairings of a finished
+tournament are read as lines without meaning (`152` the colour of the top
+player, inferred from round 1; `212` the tie-breaks). Its ranks are not
+compared: few of its tournaments have only tie-breaks we offer and every game
+played, and our Buchholz and Sonneborn-Berger count unplayed games otherwise
+than FIDE's rules (#132).
+
 The **fast set** runs in every `cargo test`, natively and in wasm, without the
 program: the fixtures of `tests/bbp_pairings/fixtures/` (several sizes, odd
-fields, 3-1-0 scoring), read and played round by round, their round trip TRF →
-Competition → TRF, and the replay of our competitions. Everything calling the
-program needs `BBP_PAIRINGS` and is skipped without it. The **full set** (2500
-tournaments of each direction, of up to 61 and 80 players, and 18 large ones of
-100 to 300 players and 13 to 15 rounds in both directions) is `#[ignore]`d and
-runs in CI (the manual hook
-`bbp-pairings`, on the release of bbpPairings the workflow pins by checksum).
+fields, 3-1-0 scoring, and a sample of the corpus of Gacrux), read and played
+round by round, their round trip TRF → Competition → TRF, and the replay of our
+competitions. Everything calling the program needs `BBP_PAIRINGS` and is
+skipped without it, the corpus also `GACRUX_CORPUS`. The **full set** (2500
+tournaments of each direction, of up to 61 and 80 players, 18 large ones of
+100 to 300 players and 13 to 15 rounds in both directions, and the corpus) is
+`#[ignore]`d and runs in CI (the manual hook `bbp-pairings`, on the release of
+bbpPairings and the commit of the corpus the workflow pins by checksum).
 The converters live in the tests until the app imports and exports TRF.
 
 ### The matching of the Dutch system

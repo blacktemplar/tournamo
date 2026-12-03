@@ -36,3 +36,17 @@ bbpPairings.exe --dutch <name>.trf -p pairing.txt -l checklists/<name>.txt
 It lists what the Dutch system knows of each player before that round: the score, the colours, the
 colour preference, whether the player may get the bye (`C2`), the floats of the two rounds before
 (`C14`, `C16`) and the opponents. That of `bbp-odd` is also checked by hand against the rules.
+
+## The corpus of Gacrux
+
+`gacrux/<name>.trf` are tournaments of the corpus of Gacrux, FIDE's checker of pairings and
+tie-breaks (<https://github.com/OttoMilvang/TieBreakServer>, `tests/corpus/corpus.jsonl.gz` at
+commit `49b01e67ccb2f94945fa97b97ade66a35584b341`, `ind_00190` as
+`tests/corpus/fixture_overlays/02-tiebreak.jsonl.gz` replaces it), each the `trf` of its record as
+it is, under the licence in `gacrux/LICENSE`. They are valid, of the Dutch system, and use none of
+the records the tests leave out (`corpus::UNSUPPORTED`): two with every game played, the others with
+forfeits, byes asked for and absences, `ind_00220` and `ind_01821` with a player absent from
+round 1.
+
+The whole corpus is the directory `GACRUX_CORPUS` names, holding `corpus.jsonl` and
+`fixture_overlays/*.jsonl`, the files of that commit uncompressed, as the CI workflow fetches them.

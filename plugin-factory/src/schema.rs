@@ -750,9 +750,11 @@ pub enum FieldKind {
     /// Any number of distinct plugins of the axis, answered by a [`Value::Array`] of
     /// [`PluginConfig`]s.
     ///
-    /// A plugin given twice is rejected with [`ConfigError::Duplicate`], whatever it is configured
-    /// with. Unless `ordered`, the list is a set: the order of its plugins means nothing, and a
-    /// [`DependencyOrderedSet`] puts them into the order they run in when it is built.
+    /// Unless `ordered`, the list is a set: the order of its plugins means nothing, a
+    /// [`DependencyOrderedSet`] puts them into the order they run in when it is built, and a plugin
+    /// given twice is rejected with [`ConfigError::Duplicate`], whatever it is configured with. An
+    /// ordered list takes a plugin again if it is configured otherwise, and rejects it given twice
+    /// with the same answer.
     List { axis: AnyAxis, ordered: bool },
     /// An answer of the kind or nothing, answered by an answer of the kind or by [`Value::Null`].
     ///
@@ -854,7 +856,7 @@ impl FieldKind {
                 }),
             },
             (Self::Optional(inner), _) => inner.walk(answer, at, complete),
-            (Self::List { axis, .. }, Value::Array(answers)) => {
+            (Self::List { axis, ordered }, Value::Array(answers)) => {
                 let element = Self::Plugin(*axis);
                 let walked = answers
                     .iter()
@@ -863,10 +865,16 @@ impl FieldKind {
                         element.walk(answer, &at.clone().index(position), complete)
                     })
                     .collect::<Result<Vec<_>, _>>()?;
-                // a plugin is the same plugin whatever it is configured with
+                // in a set, a plugin is the same plugin whatever it is configured with; in an
+                // ordered list, one configured otherwise is another step, e.g. a criterion
+                // ranking by another variant of its metric
                 if let Some(position) = first_repeated(&walked, |a, b| {
-                    PluginAnswer::read(a).map(PluginAnswer::id)
-                        == PluginAnswer::read(b).map(PluginAnswer::id)
+                    if *ordered {
+                        a == b
+                    } else {
+                        PluginAnswer::read(a).map(PluginAnswer::id)
+                            == PluginAnswer::read(b).map(PluginAnswer::id)
+                    }
                 }) {
                     return Err(ConfigError::Duplicate {
                         path: at.clone().index(position),

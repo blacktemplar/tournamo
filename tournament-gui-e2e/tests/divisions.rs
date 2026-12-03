@@ -218,7 +218,9 @@ async fn each_table_shows_what_it_is_ranked_by_and_what_the_operator_ticks() {
             "3",
             "Back and forth",
             "Winner only",
-            "More points, more Sonneborn-Berger",
+            // at the expert level, the criteria with their settings, each on a line of its own
+            "More points",
+            "More Sonneborn-Berger",
             "Win-draw-loss record",
             "Points",
             "Sonneborn-Berger",

@@ -906,11 +906,11 @@ impl<T: Configurable, P: AsyncPrompter> Asker<'_, T, P> {
                 .map(|entry| Choice::of(entry))
                 .chain([Choice::nothing(NO_FURTHER_ONE)])
                 .collect();
-            // a plugin in the list already is no candidate any more, so this is the first default
-            // still to be added
-            let cursor = defaults
-                .iter()
-                .find_map(|default| {
+            // the default at this position, offered first; an ordered list may take a plugin
+            // again configured otherwise, so it may be one in the list already
+            let next = defaults.get(position);
+            let cursor = next
+                .and_then(|default| {
                     candidates
                         .iter()
                         .position(|entry| entry.id() == default.plugin())
@@ -928,9 +928,13 @@ impl<T: Configurable, P: AsyncPrompter> Asker<'_, T, P> {
             let Some(candidate) = candidates.get(chosen) else {
                 break;
             };
-            let default = defaults
-                .iter()
-                .find(|default| default.plugin() == candidate.id());
+            let default = next
+                .filter(|default| default.plugin() == candidate.id())
+                .or_else(|| {
+                    defaults
+                        .iter()
+                        .find(|default| default.plugin() == candidate.id())
+                });
             self.put(candidate, &at, default).await?;
         }
         Ok(())

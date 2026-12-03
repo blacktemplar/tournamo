@@ -592,13 +592,13 @@ fn an_answer_that_is_not_one_its_field_takes_is_not_set() {
 }
 
 #[test]
-fn a_plugin_already_in_a_list_is_not_set_into_it_again() {
-    let mut draft = answered(&[("metrics", json!([plugin::<Wins>(), plugin::<Buchholz>()]))]);
+fn a_plugin_already_in_a_list_is_not_set_into_it_again_with_the_same_answer() {
+    let wins = || plugin::<Wins>().with("for_win", 2);
+    let mut draft = answered(&[("metrics", json!([wins(), plugin::<Buchholz>()]))]);
     let before = draft.answers().clone();
     let duplicate = |at: &str| Err(ConfigError::Duplicate { path: path(at) });
-    let wins = || plugin::<Wins>().with("for_win", 2);
 
-    // whatever it is configured with, appended or in another position
+    // appended or in another position
     assert_eq!(
         draft.set(&path("metrics[2]"), wins()),
         duplicate("metrics[2]")
@@ -613,11 +613,19 @@ fn a_plugin_already_in_a_list_is_not_set_into_it_again() {
     );
     assert_eq!(draft.answers(), &before);
 
-    // a plugin replacing itself is no repeat
-    draft.set(&path("metrics[0]"), wins()).unwrap();
+    // the list is ordered, so the plugin configured otherwise is another answer
+    let other = plugin::<Wins>().with("for_win", 3);
+    draft.set(&path("metrics[2]"), other.clone()).unwrap();
     assert_eq!(
         draft.answers().get("metrics"),
-        Some(&json!([wins(), plugin::<Buchholz>()]))
+        Some(&json!([wins(), plugin::<Buchholz>(), other]))
+    );
+
+    // a plugin replacing itself is no repeat
+    draft.set(&path("metrics[0]"), plugin::<Wins>()).unwrap();
+    assert_eq!(
+        draft.answers().get("metrics"),
+        Some(&json!([plugin::<Wins>(), plugin::<Buchholz>(), other]))
     );
 }
 
@@ -643,7 +651,7 @@ fn choices_include_alternative_providers_of_an_already_provided_fact() {
 }
 
 #[test]
-fn a_plugin_answering_another_position_of_a_list_is_no_candidate_there() {
+fn a_fieldless_plugin_answering_another_position_of_a_list_is_no_candidate_there() {
     let draft = answered(&[
         ("metrics", json!([plugin::<Buchholz>(), plugin::<Wins>()])),
         (
@@ -664,7 +672,8 @@ fn a_plugin_answering_another_position_of_a_list_is_no_candidate_there() {
         "wins",
     ];
 
-    // the wins are left out whatever they are configured with
+    // the Buchholz, which has no fields, is left out; the list is ordered, so the wins, which may
+    // come again configured otherwise, are not
     assert_eq!(
         ids("metrics[2]"),
         [
@@ -674,24 +683,13 @@ fn a_plugin_answering_another_position_of_a_list_is_no_candidate_there() {
             "later_exit",
             "losses",
             "match_count",
-            "score"
+            "score",
+            "wins"
         ]
     );
     // what answers the position itself stays a candidate, and so does what answers another
     // field
-    assert_eq!(
-        ids("metrics[0]"),
-        [
-            "buchholz",
-            "combined",
-            "draws",
-            "exit_round",
-            "later_exit",
-            "losses",
-            "match_count",
-            "score"
-        ]
-    );
+    assert_eq!(ids("metrics[0]"), all);
     assert_eq!(ids("metrics"), all);
     assert_eq!(ids("tie_break.parts[0]"), all);
 }

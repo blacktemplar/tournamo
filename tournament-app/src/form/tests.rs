@@ -193,7 +193,7 @@ fn a_field_for_draws_is_left_out_without_draws() {
 }
 
 /// The plugins recommended come first, the others follow by label; a plugin chosen in a list
-/// is not offered for it again.
+/// is not offered for it again, unless the list is ordered and it has fields.
 #[test]
 fn a_field_offers_all_registered_plugins_the_recommended_first() {
     let view = new_form().view();
@@ -218,11 +218,20 @@ fn a_field_offers_all_registered_plugins_the_recommended_first() {
     );
     let ranking = list(&view, "ranking");
     assert!(ranking.items.iter().all(|item| item.plugin.recommended));
+    // more points, which has no fields, is not offered again; more Sonneborn-Berger is, since the
+    // ranking is ordered and it may come again configured otherwise
     assert!(
         ranking
             .options
             .iter()
-            .all(|option| !option.recommended && option.id != MorePoints::ID)
+            .all(|option| option.id != MorePoints::ID
+                && (!option.recommended || option.id == MoreSonnebornBerger::ID))
+    );
+    assert!(
+        ranking
+            .options
+            .iter()
+            .any(|option| option.id == MoreSonnebornBerger::ID)
     );
     assert!(
         ranking
@@ -1424,6 +1433,45 @@ fn the_fields_told_are_those_shown_and_those_differing() {
         ]
     );
     assert_eq!(told(&form, Level::Expert).len(), 5);
+}
+
+/// The Dutch system ranks by Buchholz cut 1 and then the whole Buchholz: told at the advanced
+/// level, the first says it leaves out the lowest, the second says nothing, so that they are told
+/// apart; at the expert level both show their settings.
+#[test]
+fn a_buchholz_cut_is_told_where_the_other_is_not() {
+    let mut form = new_form();
+    form.choose(&path("format"), Some(Dutch::ID)).unwrap();
+    let told = |level| -> Vec<(&'static str, Vec<&'static str>)> {
+        let view = form.view_told(level);
+        let Input::List(ranking) = &field(&view, "ranking").input else {
+            panic!("the ranking is a list");
+        };
+        ranking
+            .items
+            .iter()
+            .map(|item| {
+                (
+                    item.plugin.id,
+                    item.fields.iter().map(|field| field.name).collect(),
+                )
+            })
+            .collect()
+    };
+
+    assert_eq!(
+        told(Level::Advanced),
+        [
+            (MorePoints::ID, vec![]),
+            (MoreBuchholz::ID, vec!["lowest"]),
+            (MoreBuchholz::ID, vec![]),
+            (MoreSonnebornBerger::ID, vec![]),
+        ]
+    );
+    assert_eq!(
+        told(Level::Expert)[2],
+        (MoreBuchholz::ID, vec!["lowest", "highest"])
+    );
 }
 
 /// Whether the sides of the phase of `form` have roles.

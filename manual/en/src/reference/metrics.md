@@ -59,6 +59,14 @@ The games won minus those lost.
 
 The points of all opponents, as chess counts it: whoever met stronger opponents has more.
 
+Rounds not played count as FIDE's tie-break rules (in force since 1 March 2026) count them:
+
+- A **bye** counts as a game against an opponent with the player's own points, but at most the points of a draw in every round.
+- A **forfeit**, won or lost, counts as a game against an opponent with the player's own points, but at most those of the opponent drawn.
+- For the Buchholz of their opponents, a **bye a player asked for** after which they played no more (or in the last round) counts as a draw, whatever it gave them.
+
+A phase of a competition saved with an earlier version counts as it did then, a bye as no opponent and a forfeit as a game played, until the phase is edited.
+
 {{#include ../generated/settings/tournament_engine-buchholz.md}}
 
 ## Buchholz of Buchholz

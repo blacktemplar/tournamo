@@ -611,8 +611,9 @@ mod v6 {
     use serde_json::{Map, Value, json};
 
     /// An entry gets no time; an `AddPhase`, applied or replacing another, comes from no
-    /// template, and gives sides no roles.
+    /// template, and gives sides no roles; its Buchholz counts rounds not played as before.
     pub(super) fn log_entry(entry: &mut Value) {
+        buchholz_as_before(entry);
         if let Some(entry) = entry.as_object_mut()
             && entry.contains_key("id")
         {
@@ -632,6 +633,7 @@ mod v6 {
     }
 
     pub(super) fn competition(competition: &mut Value) {
+        buchholz_as_before(competition);
         if let Some(Value::Array(phases)) = competition.get_mut("phases") {
             for phase in phases.iter_mut().filter_map(Value::as_object_mut) {
                 of_no_template(phase);
@@ -646,6 +648,23 @@ mod v6 {
                         .for_each(without_roles);
                 }
             }
+        }
+    }
+
+    /// Every Buchholz calculator in `value`, which had no fields, counting the rounds not played
+    /// as before, rather than as FIDE's rules do.
+    fn buchholz_as_before(value: &mut Value) {
+        match value {
+            Value::Object(object) => {
+                if object.get("type") == Some(&json!("tournament_engine::buchholz"))
+                    && object.get("value") == Some(&Value::Null)
+                {
+                    object.insert("value".to_owned(), json!({ "unplayed_rounds": "AsBefore" }));
+                }
+                object.values_mut().for_each(buchholz_as_before);
+            }
+            Value::Array(values) => values.iter_mut().for_each(buchholz_as_before),
+            _ => {}
         }
     }
 
@@ -1440,6 +1459,43 @@ mod tests {
         assert_eq!(converted_by(v6::log_entry, undo.clone()), untimed(undo));
         assert_eq!(converted_by(v6::log_entry, timed.clone()), timed);
         assert_eq!(converted_by(v6::log_entry, json!("entry")), json!("entry"));
+    }
+
+    /// A Buchholz of format 5, of a phase added or of a division of the competition, counts the
+    /// rounds not played as it did then; one that says how it counts them stays as it is.
+    #[test]
+    fn a_buchholz_counts_rounds_not_played_as_before_in_format_6() {
+        let buchholz = json!({ "type": "tournament_engine::buchholz", "value": null });
+        let as_before = json!({
+            "type": "tournament_engine::buchholz",
+            "value": { "unplayed_rounds": "AsBefore" },
+        });
+        let as_fide = json!({
+            "type": "tournament_engine::buchholz",
+            "value": { "unplayed_rounds": "Fide" },
+        });
+        let entry = |metrics: &Value| {
+            json!({ "id": "add", "kind": { "Apply": { "AddPhase": {
+                "id": "phase",
+                "plugins": { "metrics": [metrics] },
+            } } } })
+        };
+
+        assert_eq!(
+            converted_by(v6::log_entry, entry(&buchholz)),
+            untimed(entry(&as_before))
+        );
+        assert_eq!(
+            converted_by(v6::log_entry, entry(&as_fide)),
+            untimed(entry(&as_fide))
+        );
+        let mut competition =
+            json!({ "phases": [{ "divisions": [{ "plugins": { "metrics": [buchholz] } }] }] });
+        v6::competition(&mut competition);
+        assert_eq!(
+            competition,
+            json!({ "phases": [{ "divisions": [{ "plugins": { "metrics": [as_before] } }] }] })
+        );
     }
 
     /// A started competition of format 4 gets its lots in the order its phase started in, as its

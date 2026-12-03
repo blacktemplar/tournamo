@@ -213,7 +213,7 @@ fn a_calculator_runs_after_the_calculators_of_the_metrics_it_reads() {
     let plugins = PhasePluginsBuilder::new()
         .add_metric(BuchholzOfBuchholzCalculator)
         .add_metric(FULL_HALF)
-        .add_metric(BuchholzCalculator)
+        .add_metric(BuchholzCalculator::new())
         .add_metric(ONE_HALF)
         .add_metric(WinsDrawsLossesCalculator)
         .build()

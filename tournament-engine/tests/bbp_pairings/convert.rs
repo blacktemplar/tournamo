@@ -44,6 +44,16 @@ pub fn phase() -> PhaseId {
 /// If `inner` needs metrics besides the points, the points by round and the wins, draws and
 /// losses.
 pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> CompetitionStateMachine {
+    competition_with(history, inner, |plugins| plugins)
+}
+
+/// The competition of the tournament `history`, as [`competition_of`] makes it, its phase with the
+/// plugins `more` adds to those of [`plugins`].
+pub fn competition_with(
+    history: &History,
+    inner: Box<dyn PhaseFormat>,
+    more: impl FnOnce(PhasePluginsBuilder) -> PhasePluginsBuilder,
+) -> CompetitionStateMachine {
     let pairs_nobody = |round: &Round| {
         round.games.is_empty()
             && round
@@ -70,7 +80,13 @@ pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> Competi
     }
     apply(
         &mut machine,
-        AddPhase::new(phase(), plugins(format, &history.scoring)).into(),
+        AddPhase::new(
+            phase(),
+            more(builder(format, &history.scoring))
+                .build()
+                .expect("the plugins are ordered"),
+        )
+        .into(),
     );
     let order = history.players.iter().map(|player| vec1![player.id]);
     apply(&mut machine, StartCompetition::new(order.collect()).into());
@@ -172,6 +188,13 @@ pub fn absence_of(kind: ByeKind) -> Absence {
 /// [`Chess`], side A white: a full-point bye is
 /// worth a win, a half-point bye a draw, and a round absent from a zero-point bye, as in TRF.
 pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
+    builder(format, scoring)
+        .build()
+        .expect("the plugins are ordered")
+}
+
+/// The builder of [`plugins`].
+fn builder(format: impl PhaseFormat, scoring: &Scoring) -> PhasePluginsBuilder {
     let Scoring {
         win,
         draw,
@@ -195,8 +218,6 @@ pub fn plugins(format: impl PhaseFormat, scoring: &Scoring) -> PhasePlugins {
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(points)
         .add_metric(PointsByRoundCalculator)
-        .build()
-        .expect("the plugins are ordered")
 }
 
 /// The pairings of `round`: its games, white as side A (a game without colours as listed, its sides

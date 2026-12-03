@@ -486,8 +486,13 @@ impl Division {
         self.initialize_metrics();
     }
 
-    /// Gives every ranking of this division the default value of every metric calculated for it.
+    /// Gives every ranking of this division the default value of every metric calculated for it,
+    /// once every calculator has [prepared](MetricsCalculator::prepare).
     fn initialize_metrics(&mut self) {
+        let calculators = self.plugins.metrics().clone();
+        for calculator in self.plugins.metrics_mut() {
+            calculator.prepare(&calculators);
+        }
         let ranking_ids: Vec<_> = self.data.rankings.keys().copied().collect();
         let metrics: Vec<_> = self
             .plugins

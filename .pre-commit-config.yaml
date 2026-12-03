@@ -128,13 +128,13 @@ repos:
     hooks:
       # TRF files end their lines in a bare CR, as TRF16 asks; the tests read them as they are
       - id: trailing-whitespace
-        exclude: ^tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures)/(.*\.trf|checklists/.*\.txt)$
+        exclude: ^tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures|tests/fide_tie_breaks/fixtures)/(.*\.trf|checklists/.*\.txt)$
       - id: check-added-large-files
       - id: check-case-conflict
       - id: check-illegal-windows-names
       # golden saves stay as their version wrote them
       - id: end-of-file-fixer
-        exclude: ^(tournament-app/tests/saves/|tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures)/(.*\.trf|checklists/.*\.txt)$)
+        exclude: ^(tournament-app/tests/saves/|tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures|tests/fide_tie_breaks/fixtures)/(.*\.trf|checklists/.*\.txt)$)
       - id: fix-byte-order-marker
       - id: check-json
       - id: check-toml
@@ -142,7 +142,7 @@ repos:
       - id: check-yaml
       - id: check-xml
       - id: mixed-line-ending
-        exclude: ^tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures)/(.*\.trf|checklists/.*\.txt)$
+        exclude: ^tournament-engine/(src/trf/fixtures|tests/bbp_pairings/fixtures|tests/fide_tie_breaks/fixtures)/(.*\.trf|checklists/.*\.txt)$
       - id: check-symlinks
       - id: destroyed-symlinks
       - id: check-merge-conflict

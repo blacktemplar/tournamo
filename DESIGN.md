@@ -1473,6 +1473,53 @@ Rejected:
   metric for show (ticking its box does it), a text next to a box on by rule
   (the look tells it apart, the reason is its description).
 
+### FIDE's tie-breaks
+
+The tie-breaks follow FIDE's regulations in force since 1 March 2026 (C.07)
+where FIDE defines them (#132, #165); **Gacrux** (`OttoMilvang/TieBreakServer`,
+MIT), the checker FIDE's endorsement of tournament programs uses, is the
+reference: `tournament-engine/tests/fide_tie_breaks` reads tournaments of its
+tests into a competition (with the converters of the comparison with
+bbpPairings) and compares every value with the table Gacrux gives for them
+under the rules of 2026, its fixtures and their tables in `fixtures/` (how each
+table was made in its `README.md`).
+
+**Rounds not played (Article 16).** Buchholz counts a round a ranking did not
+play as a game against a dummy of the ranking's own score, capped for a forfeit
+at the scheduled opponent's score and for a bye at the points of a draw times
+the number of rounds; for its opponents, a ranking's bye it asked for (a half-
+or zero-point bye, or absent, which FIDE counts as a zero-point bye) that only
+rounds it was not available to play follow (byes asked for, forfeits lost) or
+that is in the last round counts as a draw (`unplayed_rounds.rs`, shared with
+Sonneborn-Berger). The number of rounds is the last round counted so far, so
+the values are final once the last round is; FIDE defines them for the final
+standings only.
+
+- **The existing plugins change, not new ones.** With every game played FIDE's
+  Buchholz is ours; with byes ours penalised a ranking for a bye (one opponent
+  fewer), in any sport, so nothing is lost by following FIDE everywhere, and an
+  operator gets no second Buchholz to choose from. A phase saved before keeps
+  counting as it did, so that saved competitions rank as they were played: the
+  calculator has a field left out of its schema (`UnplayedRounds`), FIDE's way
+  for a phase configured now, the old way where the converter of the file
+  format gives it to a saved phase (which had no field). Editing the phase
+  configures it anew, FIDE's way, as a new version of a plugin would be taken
+  up. A new version was not needed, since a converter keeps the old behaviour
+  (see *Versions of a plugin*); a setting shown to the operator was rejected,
+  since the old behaviour has no use but replaying.
+- **The points of a draw come from the points calculator**, which a calculator
+  reads through `Calculator::prepare`: every calculator is handed all the
+  calculators of its division before anything is counted (when the division
+  starts and whenever its metrics are calculated anew) and keeps what it needs
+  as state (`#[plugin(skip)]`). Handing every update the other calculators would
+  have changed every calculator for one need.
+- **Incremental on the hot path.** A result or a bye changes the score and the
+  rounds of its rankings, so it changes the Buchholz of these and of their
+  opponents; a new last round changes the cap of every bye. Only those are
+  recalculated, each from its own rounds, so a result costs what the rounds of
+  some twenty rankings cost, whatever the size of the division (recalculating
+  every ranking made a phase of 1000 entrants three times slower to play).
+
 ### Templates
 
 A template (`plugins::template::Template`, an axis whose plugins have no
@@ -2086,8 +2133,8 @@ corpus marks valid. The records it holds that do not change the pairings of a fi
 tournament are read as lines without meaning (`152` the colour of the top
 player, inferred from round 1; `212` the tie-breaks). Its ranks are not
 compared: few of its tournaments have only tie-breaks we offer and every game
-played, and our Buchholz and Sonneborn-Berger count unplayed games otherwise
-than FIDE's rules (#132).
+played, and our Sonneborn-Berger counts unplayed games otherwise than FIDE's
+rules (#132).
 
 The **fast set** runs in every `cargo test`, natively and in wasm, without the
 program: the fixtures of `tests/bbp_pairings/fixtures/` (several sizes, odd

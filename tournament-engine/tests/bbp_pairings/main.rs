@@ -10,8 +10,8 @@
 //! bbpPairings generated, and a sample of the corpus. Everything calling bbpPairings needs the
 //! program, named by the environment variable `BBP_PAIRINGS` (a release of
 //! <https://github.com/BieremaBoyzProgramming/bbpPairings>), and is skipped without it, as the
-//! whole corpus is without `GACRUX_CORPUS`; the full set is `#[ignore]`d:
-//! `cargo test -p tournament-engine --test bbp_pairings -- --include-ignored`.
+//! whole corpus is without `GACRUX_CORPUS`; the full set is `#[ignore]`d. `full-set.sh` runs
+//! everything, by default with `bbpPairings` on the PATH and the corpus in `target/gacrux`.
 
 mod chess;
 mod colours;

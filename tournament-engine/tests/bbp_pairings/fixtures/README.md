@@ -50,9 +50,10 @@ round 1.
 
 The whole corpus is the directory `GACRUX_CORPUS` names, holding `corpus.jsonl` and
 `fixture_overlays/*.jsonl`, the files of that commit uncompressed, as `../fetch-gacrux-corpus.sh`
-fetches them (for CI too):
+fetches them (for CI too). `../full-set.sh` (hook `bbp-pairings`) takes `target/gacrux`, where the
+script fetches them by default, if `GACRUX_CORPUS` is unset:
 
 ```sh
 tournament-engine/tests/bbp_pairings/fetch-gacrux-corpus.sh   # into target/gacrux
-export GACRUX_CORPUS="$PWD/target/gacrux"
+tournament-engine/tests/bbp_pairings/full-set.sh              # or: prek run --all-files --stage manual bbp-pairings
 ```

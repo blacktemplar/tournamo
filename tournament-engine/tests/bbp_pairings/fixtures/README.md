@@ -49,4 +49,10 @@ forfeits, byes asked for and absences, `ind_00220` and `ind_01821` with a player
 round 1.
 
 The whole corpus is the directory `GACRUX_CORPUS` names, holding `corpus.jsonl` and
-`fixture_overlays/*.jsonl`, the files of that commit uncompressed, as the CI workflow fetches them.
+`fixture_overlays/*.jsonl`, the files of that commit uncompressed, as `../fetch-gacrux-corpus.sh`
+fetches them (for CI too):
+
+```sh
+tournament-engine/tests/bbp_pairings/fetch-gacrux-corpus.sh   # into target/gacrux
+export GACRUX_CORPUS="$PWD/target/gacrux"
+```

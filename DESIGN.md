@@ -2098,7 +2098,8 @@ skipped without it, the corpus also `GACRUX_CORPUS`. The **full set** (2500
 tournaments of each direction, of up to 61 and 80 players, 18 large ones of
 100 to 300 players and 13 to 15 rounds in both directions, and the corpus) is
 `#[ignore]`d and runs in CI (the manual hook `bbp-pairings`, on the release of
-bbpPairings and the commit of the corpus the workflow pins by checksum).
+bbpPairings the workflow pins by checksum and the corpus at the commit
+`fetch-gacrux-corpus.sh` pins, with its checksums).
 The converters live in the tests until the app imports and exports TRF.
 
 ### The matching of the Dutch system

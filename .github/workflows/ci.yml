@@ -46,13 +46,12 @@ jobs:
           extra-args: --all-files --stage manual wasm-test
 
   # the comparisons with bbpPairings, of the release pinned here (the program and its checksum),
-  # and the corpus of Gacrux at the commit pinned here (its files and their checksums)
+  # and the corpus of Gacrux at the commit its script pins
   bbp-pairings:
     runs-on: ubuntu-latest
     env:
       BBP_VERSION: v6.0.0
       BBP_SHA256: bffd2d5a4dc9d86eb3d9886339e8ca446d88683f77559f0889ea0d2040e7d827
-      GACRUX_COMMIT: 49b01e67ccb2f94945fa97b97ade66a35584b341
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -64,21 +63,7 @@ jobs:
           echo "$BBP_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
           echo "BBP_PAIRINGS=$RUNNER_TEMP/bbpPairings-$BBP_VERSION/bbpPairings.exe" >> "$GITHUB_ENV"
-      - run: |
-          corpus="$RUNNER_TEMP/gacrux"
-          mkdir -p "$corpus/fixture_overlays"
-          while read -r sha file; do
-            curl -fsSL -o "$corpus/$file" \
-              "https://raw.githubusercontent.com/OttoMilvang/TieBreakServer/$GACRUX_COMMIT/tests/corpus/$file"
-            echo "$sha  $corpus/$file" | sha256sum --check
-            gunzip "$corpus/$file"
-          done <<'EOF'
-          cd244338580861e5aef25e966d82044f6f9fa71f5a1e35df89bc9f7a43493a5e corpus.jsonl.gz
-          f81e9451fd24a6b2fca7cbe7604764ae233bd1ec33fed9d8cc5cd84b3b8f0d11 fixture_overlays/00-status-codes.jsonl.gz
-          ca467a4235f6c3b9e125cc133c5e90bc140a30d927b14466f36d2e5093ac711c fixture_overlays/02-tiebreak.jsonl.gz
-          ed642832e5dafc916e83458503a9a52d9749a2e86d19b2ec8cafd8c85e825cb6 fixture_overlays/05-c046-team.jsonl.gz
-          EOF
-          echo "GACRUX_CORPUS=$corpus" >> "$GITHUB_ENV"
+      - run: tournament-engine/tests/bbp_pairings/fetch-gacrux-corpus.sh "$RUNNER_TEMP/gacrux" >> "$GITHUB_ENV"
       - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
         with:
           extra-args: --all-files --stage manual bbp-pairings

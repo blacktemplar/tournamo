@@ -3,15 +3,21 @@
 //! format of ours is asked to pair each round ([`directions::compare`]), and our competitions
 //! played to the end, which bbpPairings checks round by round ([`directions::play`]).
 //!
+//! Besides, the tournaments of the corpus of Gacrux, FIDE's checker of pairings and tie-breaks,
+//! that bbpPairings accepts are read into a competition and paired as they were ([`corpus`]).
+//!
 //! The fast set runs without bbpPairings, here and in wasm: the tournaments of `fixtures/`, which
-//! bbpPairings generated. Everything calling bbpPairings needs the program, named by the
-//! environment variable `BBP_PAIRINGS` (a release of
-//! <https://github.com/BieremaBoyzProgramming/bbpPairings>), and is skipped without it; the full
-//! set is `#[ignore]`d: `cargo test -p tournament-engine --test bbp_pairings -- --include-ignored`.
+//! bbpPairings generated, and a sample of the corpus. Everything calling bbpPairings needs the
+//! program, named by the environment variable `BBP_PAIRINGS` (a release of
+//! <https://github.com/BieremaBoyzProgramming/bbpPairings>), and is skipped without it, as the
+//! whole corpus is without `GACRUX_CORPUS`; the full set is `#[ignore]`d. `full-set.sh` runs
+//! everything, by default with `bbpPairings` on the PATH and the corpus in `target/gacrux`.
 
 mod chess;
 mod colours;
 mod convert;
+#[cfg(not(target_arch = "wasm32"))]
+mod corpus;
 mod directions;
 #[cfg(not(target_arch = "wasm32"))]
 mod harness;
@@ -64,6 +70,19 @@ const WITH_UNPLAYED: [(&str, &str); 3] = [
         "bbp-points",
         include_str!("../../src/trf/fixtures/bbp-points.trf"),
     ),
+];
+
+/// A sample of the corpus of Gacrux, tournaments of the Dutch system with every kind of game
+/// and bye, some with a player absent from round 1, see `fixtures/README.md`.
+const CORPUS_SAMPLE: [(&str, &str); 8] = [
+    ("ind_00020", include_str!("fixtures/gacrux/ind_00020.trf")),
+    ("ind_00044", include_str!("fixtures/gacrux/ind_00044.trf")),
+    ("ind_00092", include_str!("fixtures/gacrux/ind_00092.trf")),
+    ("ind_00190", include_str!("fixtures/gacrux/ind_00190.trf")),
+    ("ind_00220", include_str!("fixtures/gacrux/ind_00220.trf")),
+    ("ind_00526", include_str!("fixtures/gacrux/ind_00526.trf")),
+    ("ind_01821", include_str!("fixtures/gacrux/ind_01821.trf")),
+    ("ind_04201", include_str!("fixtures/gacrux/ind_04201.trf")),
 ];
 
 /// The checklists bbpPairings writes when pairing the round after the last of each of
@@ -162,7 +181,11 @@ fn replayed(machine: &CompetitionStateMachine) -> CompetitionStateMachine {
 
 #[test]
 fn every_fixture_comes_back_from_its_competition() {
-    for (name, text) in FIXTURES.into_iter().chain(WITH_UNPLAYED) {
+    for (name, text) in FIXTURES
+        .into_iter()
+        .chain(WITH_UNPLAYED)
+        .chain(CORPUS_SAMPLE)
+    {
         let history = history(text);
         let machine = competition_of(&history, Box::new(dutch_of(&history)));
         let completed = completed(history);
@@ -291,6 +314,20 @@ fn every_round_of_every_fixture_is_paired_as_bbp_pairings_did() {
         let history = history(text);
         let comparison = compare(name, &history, Box::new(dutch_of(&history)));
         assert_eq!(comparison.compared, history.rounds.len(), "{name}");
+    }
+}
+
+/// Round 1 with a player absent from it is not compared, see [`compare`].
+#[test]
+fn every_round_of_the_corpus_sample_is_paired_as_it_was() {
+    for (name, text) in CORPUS_SAMPLE {
+        let history = history(text);
+        let comparison = compare(name, &history, Box::new(dutch_of(&history)));
+        assert_eq!(
+            comparison.compared + comparison.skipped,
+            history.rounds.len(),
+            "{name}"
+        );
     }
 }
 
@@ -845,6 +882,43 @@ mod with_binary {
         let unplayed = unplayed.into_inner().unwrap();
         eprintln!("direction 2: {unplayed:?}");
         assert!(unplayed.has_each(), "{unplayed:?}");
+    }
+
+    /// Each tournament of the corpus that is ours ([`corpus::Tournament::is_ours`]) is one that
+    /// bbpPairings pairs as it was paired (a tournament it pairs otherwise is a disagreement of
+    /// the corpus with our reference, to be decided), and so does a format of ours.
+    #[test]
+    #[ignore = "2600 tournaments: minutes"]
+    fn the_tournaments_of_the_corpus_are_paired_as_they_were() {
+        let Some(bbp) = BbpPairings::from_env("the corpus") else {
+            return;
+        };
+        let Some(corpus) = corpus::from_env("the corpus") else {
+            return;
+        };
+        let ours: Vec<_> = corpus.iter().filter(|t| t.is_ours()).collect();
+        let total = Mutex::new(Comparison::default());
+        in_parallel(&ours, |tournament| {
+            let name = &tournament.name;
+            let file =
+                TrfFile::parse(&tournament.trf).unwrap_or_else(|error| panic!("{name}: {error}"));
+            let discrepancies = bbp
+                .check(&file)
+                .unwrap_or_else(|failure| panic!("{name}: {failure}"));
+            assert_eq!(
+                discrepancies,
+                Vec::<String>::new(),
+                "{name}: bbpPairings pairs it otherwise"
+            );
+            let history = history(&tournament.trf);
+            let comparison = compare(name, &history, Box::new(dutch_of(&history)));
+            let mut total = total.lock().unwrap();
+            total.compared += comparison.compared;
+            total.skipped += comparison.skipped;
+        });
+        let total = total.into_inner().unwrap();
+        eprintln!("the corpus: {} tournaments, {total:?}", ours.len());
+        assert!(ours.len() > 2500, "{} tournaments", ours.len());
     }
 
     #[test]

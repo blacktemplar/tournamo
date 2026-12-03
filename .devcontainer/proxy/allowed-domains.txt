@@ -54,9 +54,19 @@ productionresultssa19.blob.core.windows.net
 # axe-core, which the end-to-end tests check the pages with
 cdn.jsdelivr.net
 
+# the corpus of Gacrux, FIDE's checker of pairings and tie-breaks, which
+# tournament-engine/tests/bbp_pairings/fetch-gacrux-corpus.sh fetches
+raw.githubusercontent.com
+
 # documentation
 docs.rs
 doc.rust-lang.org
+
+# FIDE's handbook (the rules of the Swiss systems and tie-breaks, TRF) and its documents
+www.fide.com
+handbook.fide.com
+doc.fide.com
+arbiters.fide.com
 
 # dioxus website
 dioxus.dev

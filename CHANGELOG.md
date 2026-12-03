@@ -63,6 +63,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Added
 
+- **Buchholz and Sonneborn-Berger with cuts.** The criteria more Buchholz and
+  more Sonneborn-Berger can leave out the rounds against the weakest and the
+  strongest opponents, as FIDE's cut 1, cut 2, median 1 and median 2 do, a
+  round not played by choice first; listed twice, one ranks by the cut value
+  and then the whole one.
 - **The Dutch system.** FIDE's Swiss system for chess as a format: every
   round, once the one before is finished, players of the same score meet,
   nobody twice against the same opponent, with colours alternating (side A

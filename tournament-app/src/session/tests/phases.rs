@@ -70,7 +70,11 @@ fn an_edit_names_the_results_of_a_later_phase_it_does_not_fit() {
     draft
         .set(
             &ConfigPath::ROOT.field("ranking"),
-            vec![PluginConfig::of::<MoreBuchholz>()],
+            vec![
+                PluginConfig::of::<MoreBuchholz>()
+                    .with("lowest", 0)
+                    .with("highest", 0),
+            ],
         )
         .unwrap();
 

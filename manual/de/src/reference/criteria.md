@@ -68,6 +68,8 @@ Eine Feinwertung, die die gewonnenen Sätze zählt, nicht die verlorenen. Brauch
 
 Eine Feinwertung zugunsten derer, die auf stärkere Gegner trafen: die Punkte aller Gegner.
 
+Sie kann die Runden gegen die schwächsten und die stärksten Gegner auslassen, wie es die Modifikatoren der FIDE tun: Buchholz mit Streichwertung 1 lässt die niedrigste aus, Streichwertung 2 die beiden niedrigsten, Median 1 die niedrigste und die höchste, Median 2 je die beiden. Eine Runde, die der Spieler nicht spielen wollte (ein beantragtes Freilos, eine kampflos verlorene Partie), wird zuerst ausgelassen. Wer erst nach der gestrichenen und dann nach der ganzen Buchholz-Wertung reihen will, nimmt das Kriterium zweimal; die Tabelle zeigt die ganze.
+
 {{#include ../generated/settings/tournament_engine-more_buchholz.md}}
 
 ## Höhere Fein-Buchholz-Wertung
@@ -79,6 +81,8 @@ Eine Feinwertung, wenn auch die Buchholz-Wertung gleich ist, nach den Gegnern de
 ## Höhere Sonneborn-Berger-Wertung
 
 Eine Feinwertung zugunsten derer, die stärkere Gegner besiegten oder gegen sie unentschieden spielten.
+
+Wie die höhere Buchholz-Wertung kann sie die Runden gegen die schwächsten und die stärksten Gegner auslassen (Streichwertung und Median der FIDE); von mehreren Gegnern mit den wenigsten Punkten wird die Runde ausgelassen, die am wenigsten beitrug.
 
 {{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
 

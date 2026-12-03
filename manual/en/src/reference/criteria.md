@@ -68,6 +68,8 @@ A tie break counting the games won, not those lost. Needs a match format with ga
 
 A tie break favouring those who met stronger opponents: the points of all opponents.
 
+It can leave out the rounds against the weakest and the strongest opponents, as FIDE's modifiers do: Buchholz cut 1 leaves out the lowest, cut 2 the two lowest, median 1 the lowest and the highest, median 2 the two of each. A round the player chose not to play (a bye asked for, a forfeit lost) is left out first. List the criterion twice to rank by the cut Buchholz and then the whole one; the table of standings shows the whole one.
+
 {{#include ../generated/settings/tournament_engine-more_buchholz.md}}
 
 ## More Buchholz of Buchholz
@@ -79,6 +81,8 @@ A tie break for when the Buchholz is level too, by the opponents’ opponents.
 ## More Sonneborn-Berger
 
 A tie break favouring those who beat or drew stronger opponents.
+
+Like more Buchholz, it can leave out the rounds against the weakest and the strongest opponents (FIDE's cut and median); of several opponents of the fewest points, the round that added the least is left out.
 
 {{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
 

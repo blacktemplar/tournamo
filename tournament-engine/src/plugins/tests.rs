@@ -405,7 +405,7 @@ fn every_registered_calculator_provides_the_metric_it_calculates() {
 fn a_round_robin_ranked_by_the_sonneborn_berger_fits_with_every_metric_it_reads() {
     let plugins = PhasePluginsBuilder::new()
         .add_ranking(MorePoints)
-        .add_ranking(MoreSonnebornBerger)
+        .add_ranking(MoreSonnebornBerger::default())
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(ONE_HALF)
         .add_metric(FULL_HALF)

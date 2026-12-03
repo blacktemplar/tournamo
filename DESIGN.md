@@ -1514,6 +1514,19 @@ standings only.
   up. A new version was not needed, since a converter keeps the old behaviour
   (see *Versions of a plugin*); a setting shown to the operator was rejected,
   since the old behaviour has no use but replaying.
+- **Modifiers are settings of the criterion** (FIDE's cut and median,
+  Article 14): how many of the lowest and of the highest rounds the criterion
+  leaves out, so that a list ranks by Buchholz cut 1 and then Buchholz with one
+  metric and one calculator. The metric holds what each round added (in an
+  order of their own, so that it does not depend on the order results came
+  in), with the opponent's score and whether the round was not played by
+  choice, and the criterion cuts when it compares; a cut of the lowest leaves
+  out such a round first (Article 16.5). Two whole numbers, not a choice of
+  FIDE's four names, since plugins have no field of named choices and the
+  numbers cover the four. A metric per modifier was rejected: a calculator and
+  a column per variant, and two of them in one list impossible without
+  instances of a metric. The column shows the whole value; a column of a
+  criterion's own, showing what it ranks by, is left for later.
 - **The points of a draw come from the points calculator**, which a calculator
   reads through `Calculator::prepare`: every calculator is handed all the
   calculators of its division before anything is counted (when the division

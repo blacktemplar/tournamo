@@ -654,7 +654,8 @@ mod v6 {
 
     /// Every Buchholz calculator in `value`, which had no fields, and every Sonneborn-Berger
     /// calculator, which had its weights, counting the rounds not played as before, rather than as
-    /// FIDE's rules do.
+    /// FIDE's rules do; every criterion ranking by them leaving no round out; every value of them
+    /// a ranking holds, its total, with no rounds.
     fn counting_as_before(value: &mut Value) {
         match value {
             Value::Object(object) => {
@@ -668,8 +669,30 @@ mod v6 {
                 {
                     object.insert("value".to_owned(), json!({ "unplayed_rounds": "AsBefore" }));
                 }
+                // the metrics of a ranking, which held their total alone, as of a phase saved
+                // before, which knows nothing of the rounds
+                if matches!(
+                    calculator,
+                    Some("tournament_engine::buchholz" | "tournament_engine::sonneborn_berger")
+                ) && let Some(total) = object.get("value").filter(|value| value.is_number())
+                {
+                    let total = total.clone();
+                    object.insert("value".to_owned(), json!({ "total": total, "added": [] }));
+                }
+                // the criteria, which had no fields, leave nothing out
+                if matches!(
+                    calculator,
+                    Some(
+                        "tournament_engine::more_buchholz"
+                            | "tournament_engine::more_sonneborn_berger"
+                    )
+                ) && object.get("value") == Some(&Value::Null)
+                {
+                    object.insert("value".to_owned(), json!({ "lowest": 0, "highest": 0 }));
+                }
                 if calculator == Some("tournament_engine::sonneborn_berger")
                     && let Some(Value::Object(weights)) = object.get_mut("value")
+                    && weights.contains_key("weight_for_win")
                 {
                     weights
                         .entry("unplayed_rounds")
@@ -1537,6 +1560,49 @@ mod tests {
         assert_eq!(
             converted_by(v6::log_entry, calculator(as_fide.clone())),
             untimed(calculator(as_fide))
+        );
+    }
+
+    /// A criterion ranking by the Buchholz or the Sonneborn-Berger of format 5 leaves no round out.
+    #[test]
+    fn a_criterion_of_the_buchholz_leaves_no_round_out_in_format_6() {
+        let entry = |ranking: Value| {
+            json!({ "id": "add", "kind": { "Apply": { "AddPhase": {
+                "id": "phase",
+                "plugins": { "ranking": ranking },
+            } } } })
+        };
+        let unit = |id: &str| json!({ "type": id, "value": null });
+        let none_left_out =
+            |id: &str| json!({ "type": id, "value": { "lowest": 0, "highest": 0 } });
+        let ids = [
+            "tournament_engine::more_buchholz",
+            "tournament_engine::more_sonneborn_berger",
+        ];
+
+        assert_eq!(
+            converted_by(v6::log_entry, entry(json!(ids.map(unit)))),
+            untimed(entry(json!(ids.map(none_left_out))))
+        );
+    }
+
+    /// A Buchholz or Sonneborn-Berger a ranking of format 5 holds, its total, holds no rounds.
+    #[test]
+    fn a_buchholz_of_a_ranking_holds_no_rounds_in_format_6() {
+        let metrics = |buchholz: Value, sonneborn_berger: Value| {
+            json!({ "phases": [{ "divisions": [{ "data": { "rankings": [{ "metrics": [
+                { "type": "tournament_engine::buchholz", "value": buchholz },
+                { "type": "tournament_engine::sonneborn_berger", "value": sonneborn_berger },
+            ] }] } }] }] })
+        };
+        let mut competition = metrics(json!(4.5), json!(2.0));
+        v6::competition(&mut competition);
+        assert_eq!(
+            competition,
+            metrics(
+                json!({ "total": 4.5, "added": [] }),
+                json!({ "total": 2.0, "added": [] })
+            )
         );
     }
 

@@ -15,7 +15,8 @@ async fn a_phase_without_a_format_is_configured_by_answering_its_questions() {
 
         terminal
             .expect_reply(
-                "phase added: round robin, ranked by more points, then more Sonneborn-Berger",
+                "phase added: round robin, ranked by more points, then more Sonneborn-Berger \
+                 (lowest left out: 0, highest left out: 0)",
             )
             .await?;
         terminal.expect_prompt("tournament*> ").await

@@ -1177,6 +1177,8 @@ mod tests {
                 "Roles of the sides",
                 "Ranked by",
                 "Ranked by, then",
+                "More Sonneborn-Berger: lowest left out",
+                "More Sonneborn-Berger: highest left out",
                 "Ranked by, then",
                 "Metrics",
                 "Points: points for a win",
@@ -1291,6 +1293,9 @@ mod tests {
             Step::Accept,
             Step::Accept,
             Step::Pick("more Buchholz"),
+            // nothing left out
+            Step::Accept,
+            Step::Accept,
             Step::Pick(NO_FURTHER_ONE),
         ]);
         let mut draft = phase_draft();

@@ -80,6 +80,8 @@ Die Buchholz-Wertung aller Gegner.
 
 Die Punkte der besiegten Gegner plus die Hälfte der Punkte der Gegner, gegen die unentschieden gespielt wurde (die Gewichte unten).
 
+Nicht gespielte Runden zählen wie bei der Buchholz oben, jede gewichtet mit dem Ergebnis, dem ihre Punkte entsprechen: Ein Freilos, das so viel wie ein Sieg wert ist, zählt seinen Gegner voll, eines, das so viel wie ein Remis wert ist, zur Hälfte, eines, das weniger wert ist, gar nicht.
+
 {{#include ../generated/settings/tournament_engine-sonneborn_berger.md}}
 
 ## Runde der ersten Niederlage

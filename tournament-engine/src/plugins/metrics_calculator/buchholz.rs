@@ -338,6 +338,11 @@ crate::register_criterion!(MoreSonnebornBerger);
 
 /// Offered with the classical weights: the points of a beaten opponent count fully, those of an
 /// opponent that was played to a draw count half.
+///
+/// Counts the rounds a ranking did not play as FIDE's tie-break regulations do (C.07 of 2026,
+/// Article 16), as [`BuchholzCalculator`] does, a round not played weighted by the result its
+/// points correspond to. A phase of a competition saved before counts a forfeit as a match
+/// played and a bye as no opponent, as it did then.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::sonneborn_berger",
@@ -363,6 +368,14 @@ pub struct SonnebornBergerCalculator {
         irrelevant_with = NoDraws
     )]
     weight_for_draw: Score,
+    /// FIDE's rules for a phase configured now; the converter of the file format gives a phase
+    /// saved before the old way.
+    #[serde(default)]
+    #[plugin(skip)]
+    unplayed_rounds: UnplayedRounds,
+    #[serde(default)]
+    #[plugin(skip)]
+    fide_rounds: FideRounds,
 }
 
 impl SonnebornBergerCalculator {
@@ -376,12 +389,32 @@ impl SonnebornBergerCalculator {
         Self {
             weight_for_win,
             weight_for_draw,
+            unplayed_rounds: UnplayedRounds::Fide,
+            fide_rounds: FideRounds::new(),
         }
+    }
+
+    /// Counts the rounds not played as a phase of a competition saved before FIDE's rules were
+    /// followed does.
+    #[cfg(test)]
+    pub(crate) const fn as_before(mut self) -> Self {
+        self.unplayed_rounds = UnplayedRounds::AsBefore;
+        self
     }
 
     fn declare_static(declaration: &mut Declaration) {
         provides_metric::<Self>(declaration);
         declaration.require::<CalculatesMetric<Points>>(Phrase::new("points", "the points"));
+    }
+
+    /// The Sonneborn-Berger of a ranking whose rounds count as `opponents`.
+    fn sonneborn_berger(&self, opponents: &[Opponent]) -> SonnebornBerger {
+        SonnebornBerger(
+            opponents
+                .iter()
+                .map(|opponent| self.weight(opponent.result()) * opponent.score())
+                .sum(),
+        )
     }
 
     fn weight(&self, result: ResultOfTeam) -> Score {
@@ -402,28 +435,54 @@ impl Calculator for SonnebornBergerCalculator {
         r#match: &Match,
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, SonnebornBerger)> {
-        weighted_opponent_sum_changes::<Points, SonnebornBerger>(
-            phase_data,
-            Some(r#match),
-            old_metrics,
-            |result| self.weight(result),
-        )
+        match self.unplayed_rounds {
+            UnplayedRounds::Fide => {
+                let changed: Vec<_> = r#match.rankings().copied().collect();
+                let weights = *self;
+                self.fide_rounds
+                    .changes(phase_data, r#match.round().get(), &changed, |opponents| {
+                        weights.sonneborn_berger(opponents)
+                    })
+            }
+            UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, SonnebornBerger>(
+                phase_data,
+                Some(r#match),
+                old_metrics,
+                |result| self.weight(result),
+            ),
+        }
     }
 
-    /// A bye has no opponent to count, but the points it is worth count for the opponents that beat
+    /// A bye counts a dummy opponent, weighted by the result its points correspond to, see
+    /// [`SonnebornBergerCalculator`], and the points it is worth count for the opponents that beat
     /// its ranking or played it to a draw.
     fn after_bye(
         &mut self,
         phase_data: &DivisionData,
-        _: &Bye,
+        bye: &Bye,
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, SonnebornBerger)> {
-        weighted_opponent_sum_changes::<Points, SonnebornBerger>(
-            phase_data,
-            None,
-            old_metrics,
-            |result| self.weight(result),
-        )
+        match self.unplayed_rounds {
+            UnplayedRounds::Fide => {
+                let weights = *self;
+                self.fide_rounds.changes(
+                    phase_data,
+                    bye.round().get(),
+                    &[bye.ranking()],
+                    |opponents| weights.sonneborn_berger(opponents),
+                )
+            }
+            UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, SonnebornBerger>(
+                phase_data,
+                None,
+                old_metrics,
+                |result| self.weight(result),
+            ),
+        }
+    }
+
+    fn prepare(&mut self, calculators: &DependencyOrderedSet<dyn MetricsCalculator>) {
+        self.fide_rounds.prepare(calculators);
     }
 }
 

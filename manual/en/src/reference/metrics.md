@@ -79,6 +79,8 @@ The Buchholz of all opponents.
 
 The points of the opponents that were beaten, plus half of those of the opponents played to a draw (the weights below).
 
+Rounds not played count as for the Buchholz above, each weighted by the result its points correspond to: a bye worth a win counts its opponent fully, one worth a draw half, one worth less not at all.
+
 {{#include ../generated/settings/tournament_engine-sonneborn_berger.md}}
 
 ## Round of the first loss

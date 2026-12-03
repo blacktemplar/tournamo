@@ -818,19 +818,24 @@ fn the_neustadtl_scores_of_a_published_cross_table_are_reproduced() {
     }
 }
 
-/// `2` has a bye in round 1 and `1` one in round 2, each worth as much as a win, so that the
-/// bye of `1` is scheduled only after `0` beat it.
-#[test]
-fn the_points_of_a_bye_count_for_the_opponents_that_beat_its_ranking() {
-    let mut phase = test_utils::phase_with_byes(
+/// A phase of three players, scored [`THREE_ONE`] with a bye worth as much as a win, weighted by
+/// `sonneborn_berger`: `2` has a bye in round 1 and `1` one in round 2, so that the bye of `1` is
+/// scheduled only after `0` beat it.
+fn phase_with_two_byes_weighted(sonneborn_berger: SonnebornBergerCalculator) -> Division {
+    test_utils::phase_with_byes(
         DivisionBuilder::new()
             .add_players(3)
             .add_metric(WinsDrawsLossesCalculator)
             .add_metric(THREE_ONE.with_points_for_bye(Score::new(3.0)))
-            .add_metric(FULL_HALF),
+            .add_metric(sonneborn_berger),
         vec![(1, vec![0], vec![1]), (2, vec![0], vec![2])],
         vec![(1, 2), (2, 1)],
-    );
+    )
+}
+
+#[test]
+fn a_bye_counts_a_dummy_weighted_by_the_result_its_points_correspond_to() {
+    let mut phase = phase_with_two_byes_weighted(FULL_HALF);
 
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
@@ -842,14 +847,31 @@ fn the_points_of_a_bye_count_for_the_opponents_that_beat_its_ranking() {
 
     // `0` beat `1` (3 points) and drew against `2` (4 points)
     assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("5")));
-    // `1` lost its only match, and a bye has no opponent whose points could count
+    // `1` lost its match and won against a dummy of its own three points, capped at a draw in
+    // each of the two rounds
+    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("2")));
+    // `2` won against a dummy capped at two points and drew against `0` (4 points)
+    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("4")));
+}
+
+#[test]
+fn a_phase_saved_before_counts_no_opponent_for_a_bye_in_the_sonneborn_berger() {
+    let mut phase = phase_with_two_byes_weighted(FULL_HALF.as_before());
+
+    let first_match = match_id(&phase, 1, &[0], &[1]);
+    phase.report_match_result(first_match, MatchResult::AWins);
+    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
+
+    let second_match = match_id(&phase, 2, &[0], &[2]);
+    phase.report_match_result(second_match, MatchResult::Draw);
+
+    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("5")));
     assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("0")));
-    // `2` drew against `0` (4 points)
     assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("2")));
 }
 
 #[test]
-#[should_panic(expected = "called `Option::unwrap()` on a `None` value")]
+#[should_panic(expected = "the phase calculates the points")]
 fn calculating_the_sonneborn_berger_without_the_points_metric_panics() {
     let mut phase = test_utils::phase_with(
         DivisionBuilder::new().add_players(2).add_metric(FULL_HALF),

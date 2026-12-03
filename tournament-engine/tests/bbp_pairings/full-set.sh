@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs every test of tests/bbp_pairings, the full set included, optimised (hook bbp-pairings, and
-# CI), with the bbpPairings BBP_PAIRINGS names, by default bbpPairings on the PATH, and the corpus of
+# Runs every test of tests/bbp_pairings and tests/fide_tie_breaks, the full set included, optimised
+# (hook bbp-pairings, and CI), with the bbpPairings BBP_PAIRINGS names, by default bbpPairings on the PATH, and the corpus of
 # Gacrux in the directory GACRUX_CORPUS names, by default target/gacrux; refuses to run without
 # either, since the tests would skip themselves. Arguments go to the test binary (e.g. a filter).
 set -eu
@@ -21,5 +21,6 @@ fi
 BBP_PAIRINGS=$(command -v "$BBP_PAIRINGS")
 GACRUX_CORPUS=$(cd "$GACRUX_CORPUS" && pwd)
 export BBP_PAIRINGS GACRUX_CORPUS
-exec cargo test --profile release-checked -p tournament-engine --test bbp_pairings -- \
+exec cargo test --profile release-checked -p tournament-engine --test bbp_pairings \
+    --test fide_tie_breaks -- \
     --include-ignored "$@"

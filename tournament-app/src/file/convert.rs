@@ -611,9 +611,10 @@ mod v6 {
     use serde_json::{Map, Value, json};
 
     /// An entry gets no time; an `AddPhase`, applied or replacing another, comes from no
-    /// template, and gives sides no roles; its Buchholz counts rounds not played as before.
+    /// template, and gives sides no roles; its Buchholz and Sonneborn-Berger count rounds not
+    /// played as before.
     pub(super) fn log_entry(entry: &mut Value) {
-        buchholz_as_before(entry);
+        counting_as_before(entry);
         if let Some(entry) = entry.as_object_mut()
             && entry.contains_key("id")
         {
@@ -633,7 +634,7 @@ mod v6 {
     }
 
     pub(super) fn competition(competition: &mut Value) {
-        buchholz_as_before(competition);
+        counting_as_before(competition);
         if let Some(Value::Array(phases)) = competition.get_mut("phases") {
             for phase in phases.iter_mut().filter_map(Value::as_object_mut) {
                 of_no_template(phase);
@@ -651,19 +652,32 @@ mod v6 {
         }
     }
 
-    /// Every Buchholz calculator in `value`, which had no fields, counting the rounds not played
-    /// as before, rather than as FIDE's rules do.
-    fn buchholz_as_before(value: &mut Value) {
+    /// Every Buchholz calculator in `value`, which had no fields, and every Sonneborn-Berger
+    /// calculator, which had its weights, counting the rounds not played as before, rather than as
+    /// FIDE's rules do.
+    fn counting_as_before(value: &mut Value) {
         match value {
             Value::Object(object) => {
-                if object.get("type") == Some(&json!("tournament_engine::buchholz"))
+                let calculator = object
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+                let calculator = calculator.as_deref();
+                if calculator == Some("tournament_engine::buchholz")
                     && object.get("value") == Some(&Value::Null)
                 {
                     object.insert("value".to_owned(), json!({ "unplayed_rounds": "AsBefore" }));
                 }
-                object.values_mut().for_each(buchholz_as_before);
+                if calculator == Some("tournament_engine::sonneborn_berger")
+                    && let Some(Value::Object(weights)) = object.get_mut("value")
+                {
+                    weights
+                        .entry("unplayed_rounds")
+                        .or_insert_with(|| json!("AsBefore"));
+                }
+                object.values_mut().for_each(counting_as_before);
             }
-            Value::Array(values) => values.iter_mut().for_each(buchholz_as_before),
+            Value::Array(values) => values.iter_mut().for_each(counting_as_before),
             _ => {}
         }
     }
@@ -1495,6 +1509,34 @@ mod tests {
         assert_eq!(
             competition,
             json!({ "phases": [{ "divisions": [{ "plugins": { "metrics": [as_before] } }] }] })
+        );
+    }
+
+    /// A Sonneborn-Berger of format 5 counts the rounds not played as it did then, keeping its
+    /// weights; one that says how it counts them stays as it is.
+    #[test]
+    fn a_sonneborn_berger_counts_rounds_not_played_as_before_in_format_6() {
+        let calculator = |value: Value| {
+            json!({ "id": "add", "kind": { "Apply": { "AddPhase": {
+                "id": "phase",
+                "plugins": { "metrics": [
+                    { "type": "tournament_engine::sonneborn_berger", "value": value },
+                ] },
+            } } } })
+        };
+        let weights = json!({ "weight_for_win": 1.0, "weight_for_draw": 0.5 });
+        let mut as_before = weights.clone();
+        as_before["unplayed_rounds"] = json!("AsBefore");
+        let mut as_fide = weights.clone();
+        as_fide["unplayed_rounds"] = json!("Fide");
+
+        assert_eq!(
+            converted_by(v6::log_entry, calculator(weights)),
+            untimed(calculator(as_before))
+        );
+        assert_eq!(
+            converted_by(v6::log_entry, calculator(as_fide.clone())),
+            untimed(calculator(as_fide))
         );
     }
 

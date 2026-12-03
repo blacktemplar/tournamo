@@ -117,6 +117,44 @@ fn scorings() -> [Scoring; 3] {
     ]
 }
 
+/// What a competition of [`play`] holds besides games played, counted: games forfeited, absences
+/// marked, withdrawals, and entrants who joined late (each missing the rounds before).
+#[derive(Debug, Default, Clone, Copy)]
+struct Unplayed {
+    forfeits: usize,
+    absences: usize,
+    withdrawals: usize,
+    late: usize,
+}
+
+impl Unplayed {
+    fn of(machine: &CompetitionStateMachine) -> Self {
+        let data = convert::division(machine.current()).data();
+        Self {
+            forfeits: data
+                .matches()
+                .values()
+                .filter(|m| m.decision().is_some_and(Decision::is_forfeit))
+                .count(),
+            absences: data.absences().len(),
+            withdrawals: data.withdrawals().len(),
+            late: data.missed().len(),
+        }
+    }
+
+    fn add(&mut self, other: Self) {
+        self.forfeits += other.forfeits;
+        self.absences += other.absences;
+        self.withdrawals += other.withdrawals;
+        self.late += other.late;
+    }
+
+    /// Whether there is some of each.
+    fn has_each(self) -> bool {
+        self.forfeits > 0 && self.absences > 0 && self.withdrawals > 0 && self.late > 0
+    }
+}
+
 /// The competition the log of `machine` replays into, once saved and read.
 fn replayed(machine: &CompetitionStateMachine) -> CompetitionStateMachine {
     serde_json::from_str(&serde_json::to_string(machine).unwrap()).unwrap()
@@ -290,6 +328,20 @@ fn a_round_paired_otherwise_is_named_and_saved() {
     }
 }
 
+#[test]
+#[cfg_attr(target_arch = "wasm32", ignore = "a panic aborts in wasm")]
+fn a_round_the_format_pairs_nothing_for_is_paired_otherwise() {
+    let (_, text) = FIXTURES[0];
+    let history = history(text);
+    // pairing round 1 alone
+    let short = Dutch::new(1, Some(initial_colour(&history) != Some(Colour::Black)));
+    let panic =
+        std::panic::catch_unwind(|| compare("one-round", &history, Box::new(short))).unwrap_err();
+    let message = panic.downcast_ref::<String>().unwrap();
+    assert!(message.contains("one-round, round 2"), "{message}");
+    assert!(!message.contains("one-round, round 1"), "{message}");
+}
+
 /// What the Dutch system of the competition of `history`, whose last round pairs nobody (see
 /// [`competition_of`]), pairs that round with.
 fn next_round_of(history: &History) -> Pairings {
@@ -355,6 +407,7 @@ fn a_player_never_paired_and_absent_takes_no_pairing_number() {
 
 #[test]
 fn our_competitions_replay_from_their_logs_into_the_same_tournament() {
+    let mut unplayed = Unplayed::default();
     for (seed, players) in (0..12).zip([2, 5, 8, 13, 20, 33].into_iter().cycle()) {
         let scoring = &scorings()[seed as usize % 3];
         let machine = play(
@@ -377,7 +430,9 @@ fn our_competitions_replay_from_their_logs_into_the_same_tournament() {
             history,
             "seed {seed}"
         );
+        unplayed.add(Unplayed::of(&machine));
     }
+    assert!(unplayed.has_each(), "{unplayed:?}");
 }
 
 /// What needs bbpPairings.
@@ -701,6 +756,7 @@ mod with_binary {
         let Some(bbp) = BbpPairings::from_env("direction 2") else {
             return;
         };
+        let mut unplayed = Unplayed::default();
         for (seed, players) in (0..12).zip([2, 3, 8, 13, 20, 33].into_iter().cycle()) {
             let scoring = &scorings()[seed as usize % 3];
             let machine = play(
@@ -711,7 +767,9 @@ mod with_binary {
                 seed,
             );
             check(&bbp, &format!("seed {seed}"), &replayed(&machine));
+            unplayed.add(Unplayed::of(&machine));
         }
+        assert!(unplayed.has_each(), "{unplayed:?}");
     }
 
     /// Runs `job` on each of `tasks`, on as many threads as there are processors.
@@ -769,6 +827,7 @@ mod with_binary {
 
         // direction 2: competitions of 2 to 80 players
         let competitions: Vec<u64> = (0..2500).collect();
+        let unplayed = Mutex::new(Unplayed::default());
         in_parallel(&competitions, |&seed| {
             let players = 2 + u32::try_from(seed * 7 % 79).unwrap();
             let scoring = &scorings()[seed as usize % 3];
@@ -781,7 +840,58 @@ mod with_binary {
                 seed,
             );
             check(&bbp, &format!("seed {seed}"), &replayed(&machine));
+            unplayed.lock().unwrap().add(Unplayed::of(&machine));
         });
+        let unplayed = unplayed.into_inner().unwrap();
+        eprintln!("direction 2: {unplayed:?}");
+        assert!(unplayed.has_each(), "{unplayed:?}");
+    }
+
+    #[test]
+    #[ignore = "large fields of 100 to 300 players: a minute"]
+    fn large_tournaments() {
+        let Some(bbp) = BbpPairings::from_env("large tournaments") else {
+            return;
+        };
+        // (whether ours, for bbpPairings to check, else its own; players; rounds; seed), the
+        // largest first, so that the threads finish together
+        let mut tasks: Vec<(bool, u32, u32, u64)> = [(100, 13), (150, 14), (200, 15), (300, 15)]
+            .into_iter()
+            .flat_map(|(players, rounds)| (0..3).map(move |seed| (false, players, rounds, seed)))
+            .chain(
+                [(100, 13), (200, 14), (300, 15)]
+                    .into_iter()
+                    // seeds that are no multiple of 4 play unplayed games too
+                    .flat_map(|(players, rounds)| [1, 2].map(|seed| (true, players, rounds, seed))),
+            )
+            .collect();
+        tasks.sort_by_key(|&(_, players, rounds, _)| std::cmp::Reverse(players * rounds));
+        let compared = AtomicUsize::new(0);
+        in_parallel(&tasks, |&(ours, players, rounds, seed)| {
+            let name = format!("large-{players}-{rounds}-seed-{seed}");
+            if ours {
+                let scoring = &scorings()[seed as usize % 3];
+                let format = Dutch::new(rounds, Some(seed % 2 == 0));
+                let machine = play(format, players, scoring, 0.3, seed);
+                check(&bbp, &name, &machine);
+                assert_eq!(history_of(machine.current()).rounds.len(), rounds as usize);
+                return;
+            }
+            let config = Config {
+                players: Some(players),
+                rounds: Some(rounds),
+                draws: Some(30),
+                ..Config::default()
+            };
+            let history = generated(&bbp, &name, &config, seed)
+                .unwrap_or_else(|| panic!("{name}: bbpPairings pairs every round"));
+            let comparison = compare(&name, &history, Box::new(dutch_of(&history)));
+            assert!(comparison.skipped <= 1, "{name}: {comparison:?}");
+            compared.fetch_add(comparison.compared, Ordering::Relaxed);
+        });
+        let compared = compared.into_inner();
+        eprintln!("large tournaments: {compared} rounds compared");
+        assert!(compared >= 12 * 13 - 12, "{compared}");
     }
 
     /// The request for the round after an arbitrary competition, see [`arbitrary_history`].

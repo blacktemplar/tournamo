@@ -2004,7 +2004,10 @@ metrics, byes and points take the path they take in the app
    the same pairs, the same colours (side A white), the same bye.
 2. **Our tournaments, checked by bbpPairings.** A seeded generator of results
    (the higher-rated side wins more often, as the Elo rating predicts, and a
-   share of the games is drawn) plays whole competitions of the format, which
+   share of the games is drawn) plays whole competitions of the format, in
+   three of four with games forfeited by one side or both, and, before each
+   round after the first is paired, players marked absent from it (with a bye
+   asked for or without), withdrawing and joining late, which
    go through Competition → TRF (rounds by `Match::round`, side A white, byes
    as `U`, starting numbers in the order of `initial_unique_rank`) to `-c`.
    The log of each, saved and replayed, gives the same tournament.
@@ -2028,8 +2031,7 @@ a phase's configuration and become something saved files depend on. The app's
 TRF import logs the pairings as given instead, by changing the matches of a
 round (#4).
 
-The format compared may be partial: rounds it schedules nothing for are
-skipped, so that a format is compared as it grows. A tournament's unplayed games are converted
+A round the format compared schedules nothing for is paired otherwise. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other
 than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
 round before it is paired, i.e. before the last result of the round before, so
@@ -2072,7 +2074,9 @@ program: the fixtures of `tests/bbp_pairings/fixtures/` (several sizes, odd
 fields, 3-1-0 scoring), read and played round by round, their round trip TRF →
 Competition → TRF, and the replay of our competitions. Everything calling the
 program needs `BBP_PAIRINGS` and is skipped without it. The **full set** (2500
-tournaments of each direction) is `#[ignore]`d and runs in CI (the manual hook
+tournaments of each direction, of up to 61 and 80 players, and 18 large ones of
+100 to 300 players and 13 to 15 rounds in both directions) is `#[ignore]`d and
+runs in CI (the manual hook
 `bbp-pairings`, on the release of bbpPairings the workflow pins by checksum).
 The converters live in the tests until the app imports and exports TRF.
 

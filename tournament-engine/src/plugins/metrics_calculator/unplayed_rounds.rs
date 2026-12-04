@@ -39,6 +39,14 @@ pub(crate) struct FideRounds {
 }
 
 impl FideRounds {
+    /// Nothing counted yet, nothing prepared.
+    pub(crate) const fn new() -> Self {
+        Self {
+            points: None,
+            rounds: 0,
+        }
+    }
+
     /// Takes the points calculator among `calculators`, if any, before anything is counted.
     pub(crate) fn prepare(&mut self, calculators: &DependencyOrderedSet<dyn MetricsCalculator>) {
         self.points = calculators
@@ -97,6 +105,13 @@ impl Opponent {
     pub(crate) fn score(self) -> Score {
         match self {
             Opponent::Played { score, .. } | Opponent::Dummy { score, .. } => score,
+        }
+    }
+
+    /// The result of the ranking against it.
+    pub(crate) fn result(self) -> ResultOfTeam {
+        match self {
+            Opponent::Played { result, .. } | Opponent::Dummy { result, .. } => result,
         }
     }
 }

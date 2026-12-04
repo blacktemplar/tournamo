@@ -1482,7 +1482,12 @@ reference: `tournament-engine/tests/fide_tie_breaks` reads tournaments of its
 tests into a competition (with the converters of the comparison with
 bbpPairings) and compares every value with the table Gacrux gives for them
 under the rules of 2026, its fixtures and their tables in `fixtures/` (how each
-table was made in its `README.md`).
+table was made in its `README.md`). Where `GACRUX_CORPUS` names the corpus (see
+*bbpPairings as the reference*), every tournament of it that is ours and whose
+list of tie-breaks (record `212`) we offer is ranked by that list, and each
+player's rank in the corpus must be one the tie it is in here takes up (ties
+are broken by lot here; the corpus records only the final ranks, not the
+values).
 
 **Rounds not played (Article 16).** Buchholz counts a round a ranking did not
 play as a game against a dummy of the ranking's own score, capped for a forfeit
@@ -1490,14 +1495,16 @@ at the scheduled opponent's score and for a bye at the points of a draw times
 the number of rounds; for its opponents, a ranking's bye it asked for (a half-
 or zero-point bye, or absent, which FIDE counts as a zero-point bye) that only
 rounds it was not available to play follow (byes asked for, forfeits lost) or
-that is in the last round counts as a draw (`unplayed_rounds.rs`, shared with
-Sonneborn-Berger). The number of rounds is the last round counted so far, so
+that is in the last round counts as a draw (`unplayed_rounds.rs`).
+Sonneborn-Berger counts the same rounds, each weighted by the result of the
+ranking against it, for a dummy of a bye the result its points correspond to
+(a win for the points of a win, a draw for those of a draw, else a loss). The number of rounds is the last round counted so far, so
 the values are final once the last round is; FIDE defines them for the final
 standings only.
 
 - **The existing plugins change, not new ones.** With every game played FIDE's
-  Buchholz is ours; with byes ours penalised a ranking for a bye (one opponent
-  fewer), in any sport, so nothing is lost by following FIDE everywhere, and an
+  Buchholz and Sonneborn-Berger are ours; with byes ours penalised a ranking
+  for a bye (one opponent fewer), in any sport, so nothing is lost by following FIDE everywhere, and an
   operator gets no second Buchholz to choose from. A phase saved before keeps
   counting as it did, so that saved competitions rank as they were played: the
   calculator has a field left out of its schema (`UnplayedRounds`), FIDE's way
@@ -2132,9 +2139,8 @@ refuses each of these tournaments marked invalid), while Gacrux refuses some the
 corpus marks valid. The records it holds that do not change the pairings of a finished
 tournament are read as lines without meaning (`152` the colour of the top
 player, inferred from round 1; `212` the tie-breaks). Its ranks are not
-compared: few of its tournaments have only tie-breaks we offer and every game
-played, and our Sonneborn-Berger counts unplayed games otherwise than FIDE's
-rules (#132).
+compared here: those of its tournaments whose tie-breaks we offer are compared
+in `tests/fide_tie_breaks`, see [FIDE's tie-breaks](#fides-tie-breaks).
 
 The **fast set** runs in every `cargo test`, natively and in wasm, without the
 program: the fixtures of `tests/bbp_pairings/fixtures/` (several sizes, odd

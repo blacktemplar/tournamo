@@ -1,10 +1,15 @@
 //! The tie-breaks of FIDE's regulations (C.07 in force since 1 March 2026) on tournaments whose
 //! values are known: those of `fixtures/` (see its `README.md`), read into a competition as the
 //! comparisons with bbpPairings read theirs, with the plugins of the tie-break added, and the
-//! values compared with those Gacrux, FIDE's checker of tie-breaks, gives.
+//! values compared with those Gacrux, FIDE's checker of tie-breaks, gives. Besides, the ranks of
+//! the tournaments of Gacrux' corpus whose tie-breaks we offer are compared with those the corpus
+//! gives them, where `GACRUX_CORPUS` names it (see `tests/bbp_pairings`).
 
 #[path = "../bbp_pairings/chess.rs"]
 mod chess;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "../bbp_pairings/corpus.rs"]
+mod corpus;
 // the converters of the comparisons with bbpPairings, which use more of them
 #[path = "../bbp_pairings/convert.rs"]
 #[allow(dead_code, reason = "shared with the comparisons with bbpPairings")]
@@ -14,7 +19,9 @@ use convert::{competition_with, division};
 use tournament_engine::{
     CompetitionStateMachine, PhasePluginsBuilder, Score,
     plugins::{
-        metrics_calculator::{Buchholz, BuchholzCalculator},
+        metrics_calculator::{
+            Buchholz, BuchholzCalculator, SonnebornBerger, SonnebornBergerCalculator,
+        },
         phase_format::Dutch,
     },
     trf::{History, TrfFile, entrant_id},
@@ -104,5 +111,137 @@ fn the_buchholz_of_held_s_exercises_is_that_of_gacrux() {
             expected,
             "player {number}"
         );
+    }
+}
+
+/// FIDE's Sonneborn-Berger: the points of a beaten opponent count fully, those of one played to a
+/// draw half.
+fn sonneborn_berger() -> SonnebornBergerCalculator {
+    SonnebornBergerCalculator::new(Score::ONE, Score::new(0.5))
+}
+
+#[test]
+fn the_sonneborn_berger_of_many_unplayed_rounds_is_that_of_gacrux() {
+    let machine = competition(MANY_UNPLAYED, |plugins| {
+        plugins.add_metric(sonneborn_berger())
+    });
+    for (number, expected) in column(MANY_UNPLAYED_VALUES, "SB") {
+        assert_eq!(
+            value_of::<SonnebornBerger>(&machine, number),
+            expected,
+            "player {number}"
+        );
+    }
+}
+
+#[test]
+fn the_sonneborn_berger_of_held_s_exercises_is_that_of_gacrux() {
+    let machine = competition(HELD_SWISS_5, |plugins| {
+        plugins.add_metric(sonneborn_berger())
+    });
+    for (number, expected) in column(HELD_SWISS_5_VALUES, "SB") {
+        assert_eq!(
+            value_of::<SonnebornBerger>(&machine, number),
+            expected,
+            "player {number}"
+        );
+    }
+}
+
+/// The tournaments of the corpus of Gacrux, ranked by their tie-breaks.
+#[cfg(not(target_arch = "wasm32"))]
+mod with_corpus {
+    use tournament_engine::{
+        plugins::metrics_calculator::{MoreBuchholz, MoreSonnebornBerger},
+        trf::Line,
+    };
+
+    use super::*;
+    use crate::corpus::Tournament;
+
+    /// `plugins` ranking by the tie-break of FIDE's acronym `acronym` too, or `None` if we do not
+    /// offer it. The points rank first in every phase of the converters.
+    fn ranked_by(acronym: &str, plugins: PhasePluginsBuilder) -> Option<PhasePluginsBuilder> {
+        match acronym {
+            "BH" => Some(
+                plugins
+                    .add_ranking(MoreBuchholz)
+                    .add_metric(BuchholzCalculator::new()),
+            ),
+            "SB" => Some(
+                plugins
+                    .add_ranking(MoreSonnebornBerger)
+                    .add_metric(sonneborn_berger()),
+            ),
+            _ => None,
+        }
+    }
+
+    /// The tie-breaks of `tournament` after the points, as its record `212` lists them, if it has
+    /// one listing the points first.
+    fn tie_breaks(tournament: &Tournament) -> Option<Vec<&str>> {
+        let list = tournament
+            .trf
+            .lines()
+            .find_map(|line| line.strip_prefix("212 "))?;
+        let mut acronyms = list.trim().split(',');
+        (acronyms.next()? == "PTS").then(|| acronyms.collect())
+    }
+
+    /// Ranks the tournaments of the corpus that are ours and whose tie-breaks we offer, ties by
+    /// lot, and checks that each player's rank in the corpus is one of the ranks its tie in our
+    /// standings takes up.
+    #[test]
+    #[ignore = "the corpus of Gacrux: a minute"]
+    fn the_ranks_of_the_corpus_are_those_its_tie_breaks_give() {
+        let Some(corpus) = corpus::from_env("the ranks of the corpus") else {
+            return;
+        };
+        let mut compared = 0;
+        for tournament in corpus.iter().filter(|tournament| tournament.is_ours()) {
+            let Some(acronyms) = tie_breaks(tournament) else {
+                continue;
+            };
+            if acronyms
+                .iter()
+                .any(|acronym| ranked_by(acronym, PhasePluginsBuilder::new()).is_none())
+            {
+                continue;
+            }
+            let machine = competition(&tournament.trf, |plugins| {
+                acronyms.iter().fold(plugins, |plugins, acronym| {
+                    ranked_by(acronym, plugins).unwrap()
+                })
+            });
+            let file = TrfFile::parse(&tournament.trf).unwrap();
+            let standings = division(machine.current()).standings();
+            for standing in standings.iter() {
+                let tied = standings
+                    .iter()
+                    .filter(|other| other.rank() == standing.rank())
+                    .count();
+                let (number, rank) = file
+                    .lines
+                    .iter()
+                    .find_map(|line| match line {
+                        Line::Player(player)
+                            if entrant_id(player.number) == standing.ranking().entrants()[0] =>
+                        {
+                            Some((player.number, player.rank.expect("a rank")))
+                        }
+                        _ => None,
+                    })
+                    .expect("a player of every ranking");
+                let first = standing.rank().get();
+                assert!(
+                    (first..first + tied as u32).contains(&u32::from(rank)),
+                    "{}: player {number} ranks {rank} in the corpus, {first} of {tied} tied here",
+                    tournament.name
+                );
+            }
+            compared += 1;
+        }
+        eprintln!("the ranks of the corpus: {compared} tournaments");
+        assert!(compared > 300, "{compared} tournaments");
     }
 }

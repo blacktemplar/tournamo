@@ -3056,13 +3056,14 @@ The page is a PWA (files in `tournament-gui/public/`, copied next to
   debug symbols otherwise) with the `wasm-release` profile (`opt-level = "s"`,
   LTO, one codegen unit), at about the speed of `release`; `"z"` is smaller but
   much slower. CI keeps the wasm within a budget (`tournament-gui/check-size.sh`,
-  1.7 MB with gzip): a guard against a change making it much larger, not a
+  1.8 MB with gzip): a guard against a change making it much larger, not a
   target, since the page is installed once and cached; a page for visitors,
-  who load it once, would need a budget of its own. Raised from 1.5 MB and
-  again from 1.6 MB as the page grew by its features (the Monster DYP's draw
-  by about 17 KB, absences and late entrants by about 37 KB each, with no new
-  dependency), keeping room for a few more without letting through a large new
-  dependency.
+  who load it once, would need a budget of its own. Raised from 1.5 MB, from
+  1.6 MB and from 1.7 MB as the page grew by its features (the Monster DYP's
+  draw by about 17 KB, absences and late entrants by about 37 KB each, FIDE's
+  tie-breaks for rounds not played and their modifiers by about 28 KB, with no
+  new dependency), in steps of 100 KB, keeping room for a few more without
+  letting through a large new dependency.
 
 Rejected: precaching a build-time list (dx makes none); network first for
 assets (waits on a bad venue connection, and content-named assets never go

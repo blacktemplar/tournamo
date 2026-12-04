@@ -114,6 +114,73 @@ fn the_buchholz_of_held_s_exercises_is_that_of_gacrux() {
     }
 }
 
+/// FIDE's modifiers, by their suffix of Gacrux' acronyms, each with how many of the lowest and of
+/// the highest values it leaves out.
+const MODIFIERS: [(&str, u32, u32); 5] = [
+    ("", 0, 0),
+    ("/C1", 1, 0),
+    ("/C2", 2, 0),
+    ("/M1", 1, 1),
+    ("/M2", 2, 2),
+];
+
+/// The value of the player of the starting number `number` in `machine` of the metric `M`,
+/// leaving out as `cut` does with a number of lowest and of highest values.
+fn cut_of<M: tournament_engine::TypeMapValue>(
+    machine: &CompetitionStateMachine,
+    number: u16,
+    cut: impl Fn(&M) -> Score,
+) -> Score {
+    let data = division(machine.current()).data();
+    let ranking = data
+        .rankings()
+        .values()
+        .find(|ranking| ranking.entrants()[0] == entrant_id(number))
+        .expect("a ranking of every player");
+    cut(ranking.metric::<M>().expect("the phase calculates it"))
+}
+
+#[test]
+fn every_modifier_of_the_buchholz_gives_what_gacrux_does() {
+    for (trf, values) in [
+        (MANY_UNPLAYED, MANY_UNPLAYED_VALUES),
+        (HELD_SWISS_5, HELD_SWISS_5_VALUES),
+    ] {
+        let machine = competition(trf, |plugins| plugins.add_metric(BuchholzCalculator::new()));
+        for (suffix, lowest, highest) in MODIFIERS {
+            for (number, expected) in column(values, &format!("BH{suffix}")) {
+                assert_eq!(
+                    cut_of(&machine, number, |buchholz: &Buchholz| buchholz
+                        .cut(lowest, highest)),
+                    expected,
+                    "BH{suffix} of player {number}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn every_modifier_of_the_sonneborn_berger_gives_what_gacrux_does() {
+    for (trf, values) in [
+        (MANY_UNPLAYED, MANY_UNPLAYED_VALUES),
+        (HELD_SWISS_5, HELD_SWISS_5_VALUES),
+    ] {
+        let machine = competition(trf, |plugins| plugins.add_metric(sonneborn_berger()));
+        for (suffix, lowest, highest) in MODIFIERS {
+            for (number, expected) in column(values, &format!("SB{suffix}")) {
+                assert_eq!(
+                    cut_of(&machine, number, |sonneborn_berger: &SonnebornBerger| {
+                        sonneborn_berger.cut(lowest, highest)
+                    }),
+                    expected,
+                    "SB{suffix} of player {number}"
+                );
+            }
+        }
+    }
+}
+
 /// FIDE's Sonneborn-Berger: the points of a beaten opponent count fully, those of one played to a
 /// draw half.
 fn sonneborn_berger() -> SonnebornBergerCalculator {
@@ -159,18 +226,23 @@ mod with_corpus {
     use super::*;
     use crate::corpus::Tournament;
 
-    /// `plugins` ranking by the tie-break of FIDE's acronym `acronym` too, or `None` if we do not
-    /// offer it. The points rank first in every phase of the converters.
+    /// `plugins` ranking by the tie-break of FIDE's acronym `acronym` too, a modifier of
+    /// [`MODIFIERS`] included, or `None` if we do not offer it. The points rank first in every
+    /// phase of the converters.
     fn ranked_by(acronym: &str, plugins: PhasePluginsBuilder) -> Option<PhasePluginsBuilder> {
-        match acronym {
+        let (tie_break, suffix) = acronym
+            .find('/')
+            .map_or((acronym, ""), |slash| acronym.split_at(slash));
+        let &(_, lowest, highest) = MODIFIERS.iter().find(|(of, ..)| *of == suffix)?;
+        match tie_break {
             "BH" => Some(
                 plugins
-                    .add_ranking(MoreBuchholz)
+                    .add_ranking(MoreBuchholz::cut(lowest, highest))
                     .add_metric(BuchholzCalculator::new()),
             ),
             "SB" => Some(
                 plugins
-                    .add_ranking(MoreSonnebornBerger)
+                    .add_ranking(MoreSonnebornBerger::cut(lowest, highest))
                     .add_metric(sonneborn_berger()),
             ),
             _ => None,
@@ -242,6 +314,6 @@ mod with_corpus {
             compared += 1;
         }
         eprintln!("the ranks of the corpus: {compared} tournaments");
-        assert!(compared > 300, "{compared} tournaments");
+        assert!(compared > 500, "{compared} tournaments");
     }
 }

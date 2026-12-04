@@ -286,6 +286,20 @@ fn a_plugin_repeated_in_a_list_is_an_error_even_if_the_config_is_incomplete() {
 }
 
 #[test]
+fn a_plugin_configured_otherwise_is_taken_again_in_an_ordered_list() {
+    let config = ranker().with(
+        "tie_breakers",
+        vec![
+            PluginConfig::configured(Points::ID, points()),
+            PluginConfig::of::<Matches>(),
+            PluginConfig::configured(Points::ID, points().with("for_win", 2)),
+        ],
+    );
+
+    assert!(built::<Ranker>(config).is_ok());
+}
+
+#[test]
 fn a_plugin_repeated_in_an_ordered_list_is_an_error_too() {
     let config = ranker().with(
         "tie_breakers",

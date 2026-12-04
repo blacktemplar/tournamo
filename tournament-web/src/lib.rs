@@ -432,7 +432,8 @@ mod tests {
 
         assert_eq!(
             accept_every_question(&mut shell),
-            "phase added: round robin, ranked by more points, then more Sonneborn-Berger"
+            "phase added: round robin, ranked by more points, then more Sonneborn-Berger (lowest \
+             left out: 0, highest left out: 0)"
         );
         assert_eq!(shell.prompt(), "tournament*> ");
     }

@@ -36,7 +36,7 @@ use crate::{
     catalog::{AnyAxis, PluginEntry},
     compatibility::{self, Declaration, Declared, Incompatibility, OpenFacts, RequiredFact},
     config::{self, Config, ConfigError, Path, PluginAnswer, PluginConfig, Segment, Value},
-    schema::{Configurable, Schema},
+    schema::{Configurable, FieldKind, Schema},
 };
 
 /// The answers to the schema of the composite `T` given so far, see the [module](self).
@@ -316,7 +316,8 @@ impl<T: Configurable> Draft<T> {
     /// The registered plugins of the axis at `path`, in id order; empty for scalar fields.
     /// Compatibility does not restrict the choices: [`Self::issues`] and [`Self::build`] report
     /// problems after selection. At a list position, plugins used at other positions of that
-    /// list are excluded. At the list field itself, all plugins of its axis are returned.
+    /// list are excluded, but in an ordered list those with fields, which may come again
+    /// configured otherwise. At the list field itself, all plugins of its axis are returned.
     ///
     /// # Errors
     /// Returns [`ConfigError::UnknownField`] if `path` addresses nothing in the answers. A path may
@@ -327,13 +328,19 @@ impl<T: Configurable> Draft<T> {
             return Ok(Vec::new());
         };
         let taken: Vec<_> = match &position {
-            Position::Item { list, index, .. } => list
-                .plugins()
-                .into_iter()
-                .enumerate()
-                .filter(|(other, _)| other != index)
-                .map(|(_, plugin)| plugin.entry.id())
-                .collect(),
+            // an ordered list takes a plugin again configured otherwise, which only a plugin with
+            // fields can be
+            Position::Item { list, index, .. } => {
+                let ordered = matches!(list.field.kind(), FieldKind::List { ordered: true, .. });
+                list.plugins()
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(other, plugin)| {
+                        other != index && !(ordered && !plugin.entry.schema().fields().is_empty())
+                    })
+                    .map(|(_, plugin)| plugin.entry.id())
+                    .collect()
+            }
             Position::Field(_) => Vec::new(),
         };
         Ok(slot

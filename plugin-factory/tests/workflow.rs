@@ -540,10 +540,17 @@ fn an_operator_configures_a_phase_one_answer_at_a_time() {
     // a whole number answers a decimal field
     draft.set(&path("metrics[2].for_win"), 3).unwrap();
 
-    // Only duplicate plugins are excluded, not conflicting alternative providers.
+    // Only plugins that would repeat an answer are excluded, not conflicting alternative
+    // providers; the list is ordered, so the wins, which have fields, may come again configured
+    // otherwise.
     assert_eq!(
         choices(&draft, "metrics[3]"),
-        ["full::combined", "full::match_count", "full::score"]
+        [
+            "full::combined",
+            "full::match_count",
+            "full::score",
+            "full::wins"
+        ]
     );
 
     // the match count is left to be added as implied

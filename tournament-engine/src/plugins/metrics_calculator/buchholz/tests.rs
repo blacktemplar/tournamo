@@ -88,16 +88,18 @@ fn phase_with_points(
     )
 }
 
-fn buchholz_of(phase: &Division, ranking_index: usize) -> Buchholz {
-    test_utils::metric_of(phase, ranking_index)
+/// The total of the Buchholz of the ranking at `ranking_index`.
+fn buchholz_of(phase: &Division, ranking_index: usize) -> Score {
+    test_utils::metric_ref_of::<Buchholz>(phase, ranking_index).total()
 }
 
 fn buchholz_of_buchholz_of(phase: &Division, ranking_index: usize) -> BuchholzOfBuchholz {
     test_utils::metric_of(phase, ranking_index)
 }
 
-fn sonneborn_berger_of(phase: &Division, ranking_index: usize) -> SonnebornBerger {
-    test_utils::metric_of(phase, ranking_index)
+/// The total of the Sonneborn-Berger of the ranking at `ranking_index`.
+fn sonneborn_berger_of(phase: &Division, ranking_index: usize) -> Score {
+    test_utils::metric_ref_of::<SonnebornBerger>(phase, ranking_index).total()
 }
 
 /// Plays [`SCENARIO`] in a phase calculating the buchholz, see [`play_scenario`]. Scored with
@@ -133,7 +135,7 @@ fn initialize_metrics_starts_every_ranking_at_zero() {
     let phase = phase_with(4, vec![]);
 
     for ranking_index in 0..4 {
-        assert_eq!(buchholz_of(&phase, ranking_index), Buchholz(score("0")));
+        assert_eq!(buchholz_of(&phase, ranking_index), score("0"));
     }
 }
 
@@ -142,23 +144,23 @@ fn the_buchholz_of_a_ranking_is_the_sum_of_the_points_of_its_opponents() {
     let phase = scenario(0..SCENARIO.len());
 
     // opponents of `0` are `1` (3 points) and `2` (7 points)
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("10")));
+    assert_eq!(buchholz_of(&phase, 0), score("10"));
     // opponents of `1` are `0` (3), `3` (1) and `2` (7)
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("11")));
+    assert_eq!(buchholz_of(&phase, 1), score("11"));
     // opponents of `2` are `3` (1), `0` (3) and `1` (3)
-    assert_eq!(buchholz_of(&phase, 2), Buchholz(score("7")));
+    assert_eq!(buchholz_of(&phase, 2), score("7"));
     // opponents of `3` are `2` (7) and `1` (3)
-    assert_eq!(buchholz_of(&phase, 3), Buchholz(score("10")));
+    assert_eq!(buchholz_of(&phase, 3), score("10"));
 }
 
 #[test]
 fn the_order_in_which_results_are_reported_does_not_change_the_buchholz() {
     let phase = scenario((0..SCENARIO.len()).rev());
 
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("10")));
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("11")));
-    assert_eq!(buchholz_of(&phase, 2), Buchholz(score("7")));
-    assert_eq!(buchholz_of(&phase, 3), Buchholz(score("10")));
+    assert_eq!(buchholz_of(&phase, 0), score("10"));
+    assert_eq!(buchholz_of(&phase, 1), score("11"));
+    assert_eq!(buchholz_of(&phase, 2), score("7"));
+    assert_eq!(buchholz_of(&phase, 3), score("10"));
 }
 
 #[test]
@@ -168,15 +170,15 @@ fn points_an_opponent_wins_later_are_added_retroactively() {
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
     // `1` has no points yet, so beating it is worth nothing so far
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("0")));
+    assert_eq!(buchholz_of(&phase, 0), score("0"));
 
     let second_match = match_id(&phase, 2, &[1], &[2]);
     phase.report_match_result(second_match, MatchResult::AWins);
 
     // the three points `1` won in its second match count for `0` as well
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("3")));
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("3")));
-    assert_eq!(buchholz_of(&phase, 2), Buchholz(score("3")));
+    assert_eq!(buchholz_of(&phase, 0), score("3"));
+    assert_eq!(buchholz_of(&phase, 1), score("3"));
+    assert_eq!(buchholz_of(&phase, 2), score("3"));
 }
 
 #[test]
@@ -195,10 +197,10 @@ fn only_opponents_of_reported_matches_count() {
 
     // the scheduled but unreported match of `0` against `2` contributes nothing, even though
     // `2` won its first match
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("0")));
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("3")));
-    assert_eq!(buchholz_of(&phase, 2), Buchholz(score("0")));
-    assert_eq!(buchholz_of(&phase, 3), Buchholz(score("3")));
+    assert_eq!(buchholz_of(&phase, 0), score("0"));
+    assert_eq!(buchholz_of(&phase, 1), score("3"));
+    assert_eq!(buchholz_of(&phase, 2), score("0"));
+    assert_eq!(buchholz_of(&phase, 3), score("3"));
 }
 
 #[test]
@@ -213,11 +215,11 @@ fn every_ranking_of_a_team_counts_the_points_of_every_opponent_ranking() {
 
     // `2` and `3` end up with one point each, counted once for each of the two matches
     for ranking_index in [0, 1] {
-        assert_eq!(buchholz_of(&phase, ranking_index), Buchholz(score("4")));
+        assert_eq!(buchholz_of(&phase, ranking_index), score("4"));
     }
     // `0` and `1` end up with four points each, again counted for both matches
     for ranking_index in [2, 3] {
-        assert_eq!(buchholz_of(&phase, ranking_index), Buchholz(score("16")));
+        assert_eq!(buchholz_of(&phase, ranking_index), score("16"));
     }
 }
 
@@ -243,18 +245,18 @@ fn a_bye_counts_a_dummy_of_the_rankings_own_points_up_to_a_draw_in_every_round()
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
     // the bye `1` got after its loss gave it three points, which count for `0` already
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("3")));
+    assert_eq!(buchholz_of(&phase, 0), score("3"));
     // `1` counts `0` and a dummy of its own three points, capped at a draw in each of the two
     // rounds
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("5")));
+    assert_eq!(buchholz_of(&phase, 1), score("5"));
 
     let second_match = match_id(&phase, 2, &[0], &[2]);
     phase.report_match_result(second_match, MatchResult::Draw);
 
     // `0` has 4 points, `1` 3 and `2` 4
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("7")));
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("6")));
-    assert_eq!(buchholz_of(&phase, 2), Buchholz(score("6")));
+    assert_eq!(buchholz_of(&phase, 0), score("7"));
+    assert_eq!(buchholz_of(&phase, 1), score("6"));
+    assert_eq!(buchholz_of(&phase, 2), score("6"));
 }
 
 #[test]
@@ -263,15 +265,15 @@ fn a_phase_saved_before_counts_no_opponent_for_a_bye() {
 
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("3")));
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("3")));
+    assert_eq!(buchholz_of(&phase, 0), score("3"));
+    assert_eq!(buchholz_of(&phase, 1), score("3"));
 
     let second_match = match_id(&phase, 2, &[0], &[2]);
     phase.report_match_result(second_match, MatchResult::Draw);
 
-    assert_eq!(buchholz_of(&phase, 0), Buchholz(score("7")));
-    assert_eq!(buchholz_of(&phase, 1), Buchholz(score("4")));
-    assert_eq!(buchholz_of(&phase, 2), Buchholz(score("4")));
+    assert_eq!(buchholz_of(&phase, 0), score("7"));
+    assert_eq!(buchholz_of(&phase, 1), score("4"));
+    assert_eq!(buchholz_of(&phase, 2), score("4"));
 }
 
 #[test]
@@ -290,8 +292,12 @@ fn calculating_the_buchholz_without_the_points_metric_panics() {
 
 #[test]
 fn a_higher_buchholz_is_better() {
-    let compare =
-        |first, second| MoreBuchholz.compare(&Buchholz(score(first)), &Buchholz(score(second)));
+    let compare = |first, second| {
+        MoreBuchholz::default().compare(
+            &Buchholz::from(score(first)),
+            &Buchholz::from(score(second)),
+        )
+    };
     assert_eq!(compare("7", "3"), Comparison::Better);
     assert_eq!(compare("3", "7"), Comparison::Worse);
     assert_eq!(compare("0.5", "0"), Comparison::Better);
@@ -527,10 +533,7 @@ fn initialize_metrics_starts_every_sonneborn_berger_at_zero() {
     let phase = phase_with_sonneborn_berger(4, vec![], FULL_HALF);
 
     for ranking_index in 0..4 {
-        assert_eq!(
-            sonneborn_berger_of(&phase, ranking_index),
-            SonnebornBerger(score("0"))
-        );
+        assert_eq!(sonneborn_berger_of(&phase, ranking_index), score("0"));
     }
 }
 
@@ -539,35 +542,23 @@ fn beaten_opponents_count_fully_and_opponents_of_a_draw_count_half() {
     let phase = scenario_with_sonneborn_berger(FULL_HALF, 0..SCENARIO.len());
 
     // `0` beat `1` (3 points) and lost against `2`
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("3"));
     // `1` beat `3` (1 point) and lost against `0` and `2`
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("1")));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("1"));
     // `2` beat `0` (3) and `1` (3) and drew against `3` (1)
-    assert_eq!(
-        sonneborn_berger_of(&phase, 2),
-        SonnebornBerger(score("6.5"))
-    );
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("6.5"));
     // `3` drew against `2` (7) and lost against `1`
-    assert_eq!(
-        sonneborn_berger_of(&phase, 3),
-        SonnebornBerger(score("3.5"))
-    );
+    assert_eq!(sonneborn_berger_of(&phase, 3), score("3.5"));
 }
 
 #[test]
 fn the_order_in_which_results_are_reported_does_not_change_the_sonneborn_berger() {
     let phase = scenario_with_sonneborn_berger(FULL_HALF, (0..SCENARIO.len()).rev());
 
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("1")));
-    assert_eq!(
-        sonneborn_berger_of(&phase, 2),
-        SonnebornBerger(score("6.5"))
-    );
-    assert_eq!(
-        sonneborn_berger_of(&phase, 3),
-        SonnebornBerger(score("3.5"))
-    );
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("3"));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("1"));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("6.5"));
+    assert_eq!(sonneborn_berger_of(&phase, 3), score("3.5"));
 }
 
 #[test]
@@ -581,16 +572,16 @@ fn points_a_beaten_opponent_wins_later_are_added_retroactively() {
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
     // `1` has no points yet, so beating it is worth nothing so far
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("0")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("0"));
 
     let second_match = match_id(&phase, 2, &[1], &[2]);
     phase.report_match_result(second_match, MatchResult::AWins);
 
     // the three points `1` won in its second match count for `0` as well
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("3"));
     // `1` beat `2`, which is still without points
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("0")));
-    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("0")));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("0"));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("0"));
 }
 
 #[test]
@@ -604,22 +595,16 @@ fn points_an_opponent_of_a_draw_wins_later_are_added_retroactively_by_half() {
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::Draw);
     // the draw gave `1` a single point, half of which counts for `0`
-    assert_eq!(
-        sonneborn_berger_of(&phase, 0),
-        SonnebornBerger(score("0.5"))
-    );
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("0.5"));
 
     let second_match = match_id(&phase, 2, &[1], &[2]);
     phase.report_match_result(second_match, MatchResult::AWins);
 
     // `1` is now at four points, still counted half by `0`
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("2")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("2"));
     // `1` drew against `0` (1 point) and beat `2` (no points)
-    assert_eq!(
-        sonneborn_berger_of(&phase, 1),
-        SonnebornBerger(score("0.5"))
-    );
-    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("0")));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("0.5"));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("0"));
 }
 
 #[test]
@@ -641,9 +626,9 @@ fn the_points_of_an_opponent_that_won_are_never_counted() {
     }
 
     // `0` won twice against `1` (3 points), its loss adds nothing
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("6")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("6"));
     // `1` won once against `0` (6 points), its two losses add nothing
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("6")));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("6"));
 }
 
 #[test]
@@ -654,13 +639,13 @@ fn the_weights_scale_the_points_of_the_opponents() {
     );
 
     // `0` beat `1` (3 points)
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("6")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("6"));
     // `1` beat `3` (1)
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("2")));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("2"));
     // `2` beat `0` (3) and `1` (3) and drew against `3` (1)
-    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("13")));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("13"));
     // `3` drew against `2` (7)
-    assert_eq!(sonneborn_berger_of(&phase, 3), SonnebornBerger(score("7")));
+    assert_eq!(sonneborn_berger_of(&phase, 3), score("7"));
 }
 
 #[test]
@@ -670,12 +655,12 @@ fn a_draw_weight_of_zero_counts_beaten_opponents_only() {
         0..SCENARIO.len(),
     );
 
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("1")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("3"));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("1"));
     // the draw of `2` against `3` no longer contributes
-    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("6")));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("6"));
     // `3` only ever drew, so it stays at zero
-    assert_eq!(sonneborn_berger_of(&phase, 3), SonnebornBerger(score("0")));
+    assert_eq!(sonneborn_berger_of(&phase, 3), score("0"));
 }
 
 #[test]
@@ -694,13 +679,13 @@ fn only_opponents_of_reported_matches_count_for_the_sonneborn_berger() {
     }
 
     // `0` beat `1`, which is at three points by now
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("3"));
     // `1` beat `3`, which is without points
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("0")));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("0"));
     // the scheduled but unreported match of `0` against `2` contributes nothing, even though
     // `2` won its first match and `0` has three points
-    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("0")));
-    assert_eq!(sonneborn_berger_of(&phase, 3), SonnebornBerger(score("0")));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("0"));
+    assert_eq!(sonneborn_berger_of(&phase, 3), score("0"));
 }
 
 #[test]
@@ -716,17 +701,11 @@ fn every_ranking_of_a_team_counts_the_weighted_points_of_every_opponent_ranking(
     // `2` and `3` end up with one point each, counted fully for the won match and half for the
     // drawn one
     for ranking_index in [0, 1] {
-        assert_eq!(
-            sonneborn_berger_of(&phase, ranking_index),
-            SonnebornBerger(score("3"))
-        );
+        assert_eq!(sonneborn_berger_of(&phase, ranking_index), score("3"));
     }
     // `0` and `1` end up with four points each, of which only the drawn match counts, by half
     for ranking_index in [2, 3] {
-        assert_eq!(
-            sonneborn_berger_of(&phase, ranking_index),
-            SonnebornBerger(score("4"))
-        );
+        assert_eq!(sonneborn_berger_of(&phase, ranking_index), score("4"));
     }
 }
 
@@ -812,7 +791,7 @@ fn the_neustadtl_scores_of_a_published_cross_table_are_reproduced() {
         );
         assert_eq!(
             sonneborn_berger_of(&phase, index),
-            SonnebornBerger(score(neustadtl)),
+            score(neustadtl),
             "player {index} ended up with the wrong Neustadtl score"
         );
     }
@@ -840,18 +819,18 @@ fn a_bye_counts_a_dummy_weighted_by_the_result_its_points_correspond_to() {
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
     // the bye `1` got after its loss gave it three points, which count for `0` already
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("3"));
 
     let second_match = match_id(&phase, 2, &[0], &[2]);
     phase.report_match_result(second_match, MatchResult::Draw);
 
     // `0` beat `1` (3 points) and drew against `2` (4 points)
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("5")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("5"));
     // `1` lost its match and won against a dummy of its own three points, capped at a draw in
     // each of the two rounds
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("2")));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("2"));
     // `2` won against a dummy capped at two points and drew against `0` (4 points)
-    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("4")));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("4"));
 }
 
 #[test]
@@ -860,14 +839,14 @@ fn a_phase_saved_before_counts_no_opponent_for_a_bye_in_the_sonneborn_berger() {
 
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("3")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("3"));
 
     let second_match = match_id(&phase, 2, &[0], &[2]);
     phase.report_match_result(second_match, MatchResult::Draw);
 
-    assert_eq!(sonneborn_berger_of(&phase, 0), SonnebornBerger(score("5")));
-    assert_eq!(sonneborn_berger_of(&phase, 1), SonnebornBerger(score("0")));
-    assert_eq!(sonneborn_berger_of(&phase, 2), SonnebornBerger(score("2")));
+    assert_eq!(sonneborn_berger_of(&phase, 0), score("5"));
+    assert_eq!(sonneborn_berger_of(&phase, 1), score("0"));
+    assert_eq!(sonneborn_berger_of(&phase, 2), score("2"));
 }
 
 #[test]
@@ -885,9 +864,9 @@ fn calculating_the_sonneborn_berger_without_the_points_metric_panics() {
 #[test]
 fn a_higher_sonneborn_berger_is_better() {
     let compare = |first, second| {
-        MoreSonnebornBerger.compare(
-            &SonnebornBerger(score(first)),
-            &SonnebornBerger(score(second)),
+        MoreSonnebornBerger::default().compare(
+            &SonnebornBerger::from(score(first)),
+            &SonnebornBerger::from(score(second)),
         )
     };
     assert_eq!(compare("7", "3"), Comparison::Better);

@@ -44,8 +44,10 @@ spielen kann), wird keine weitere Runde gepaart und die Phase endet früher.
 
 ## Die Tabelle
 
-Vorgeschlagen: **mehr Punkte**, dann **mehr Buchholz** und **mehr
-Sonneborn-Berger**, mit den Siegen, Unentschieden und Niederlagen.
+Vorgeschlagen: **mehr Punkte**, dann **mehr Buchholz** ohne die niedrigste
+Runde (Buchholz mit Streichwertung 1), die ganze **mehr Buchholz** und **mehr
+Sonneborn-Berger**, wie Schachturniere meist reihen, mit den Siegen,
+Unentschieden und Niederlagen.
 
 ## Einstellungen
 

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Cell, Metric, MetricColumn, MetricsCalculator, OldMetrics, ToCell,
-    unplayed_rounds::{FideRounds, Opponent, UnplayedRounds},
+    unplayed_rounds::{Added, FideRounds, Opponent, UnplayedRounds, cut, in_order},
 };
 use crate::{
     entities::{Bye, DivisionData, Match, MatchResult, RankingId, ResultOfTeam, Team},
@@ -17,8 +17,34 @@ use crate::{
     type_map::TypeMapValue,
 };
 
-#[derive(Default, Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
-pub struct Buchholz(pub Score);
+/// The points of all opponents, as [`BuchholzCalculator`] counts them, with what each round
+/// added, for a criterion leaving some rounds out.
+#[derive(Default, Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
+pub struct Buchholz {
+    total: Score,
+    /// What each round added; none where a phase saved before FIDE's rules were followed counts.
+    #[serde(default)]
+    added: Vec<Added>,
+}
+
+impl Buchholz {
+    /// The sum of what every round added.
+    pub fn total(&self) -> Score {
+        self.total
+    }
+
+    /// The sum leaving out the rounds against the `lowest` opponents of the fewest points and then
+    /// the `highest` of the most, as FIDE's modifiers do (cut 1: one lowest, median 1: one of
+    /// each); where the ranking has rounds it was not available to play, a cut of the lowest leaves
+    /// out the one of them that added the least instead, unless it added less (C.07, Article 16.5).
+    pub fn cut(&self, lowest: u32, highest: u32) -> Score {
+        if lowest == 0 && highest == 0 {
+            self.total
+        } else {
+            cut(&self.added, lowest, highest)
+        }
+    }
+}
 
 impl Metric for Buchholz {
     const LABEL: &'static str = "Buchholz";
@@ -33,37 +59,78 @@ crate::metric!(Buchholz, id = "tournament_engine::buchholz");
 
 impl ToCell for Buchholz {
     fn to_cell(&self) -> Cell {
-        Cell::Number(self.0)
+        Cell::Number(self.total)
     }
 }
 
 impl AsRef<Score> for Buchholz {
     fn as_ref(&self) -> &Score {
-        &self.0
+        &self.total
     }
 }
 
+/// The total of a phase saved before FIDE's rules were followed, which knows nothing of the rounds.
 impl From<Score> for Buchholz {
-    fn from(value: Score) -> Self {
-        Self(value)
+    fn from(total: Score) -> Self {
+        Self {
+            total,
+            added: Vec::new(),
+        }
     }
 }
 
-/// Ranks by the [`Buchholz`], where more is better.
-#[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
+/// Ranks by the [`Buchholz`], where more is better, leaving out as many rounds as it says.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::more_buchholz",
     label = "more Buchholz",
     description = "a tie break favouring those who met stronger opponents",
     declare_static = requires_metric::<Self>
 )]
-pub struct MoreBuchholz;
+pub struct MoreBuchholz {
+    #[plugin(
+        label = "lowest left out",
+        description = "how many rounds against the opponents with the fewest points are left \
+                       out, 1 for FIDE's cut 1 and its median 1, a round not played by choice \
+                       first",
+        min = 0,
+        max = 2,
+        default = 0,
+        level = expert
+    )]
+    lowest: u32,
+    #[plugin(
+        label = "highest left out",
+        description = "how many rounds against the opponents with the most points are left out, 1 \
+                       for FIDE's median 1",
+        min = 0,
+        max = 2,
+        default = 0,
+        level = expert
+    )]
+    highest: u32,
+}
+
+impl MoreBuchholz {
+    /// Ranks by the Buchholz leaving out the rounds against the `lowest` opponents of the fewest
+    /// points and the `highest` of the most, see [`Buchholz::cut`].
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn cut(lowest: u32, highest: u32) -> Self {
+        Self { lowest, highest }
+    }
+}
 
 impl RankingCriterion for MoreBuchholz {
     type Metric = Buchholz;
 
     fn compare(&self, first: &Buchholz, second: &Buchholz) -> Comparison {
-        Comparison::greater_is_better(first.0.cmp(&second.0))
+        Comparison::greater_is_better(
+            first
+                .cut(self.lowest, self.highest)
+                .cmp(&second.cut(self.lowest, self.highest)),
+        )
     }
 }
 
@@ -173,7 +240,15 @@ crate::register_calculator!(BuchholzCalculator);
 
 /// The Buchholz of a ranking whose rounds count as `opponents`.
 fn buchholz(opponents: &[Opponent]) -> Buchholz {
-    Buchholz(opponents.iter().map(|opponent| opponent.score()).sum())
+    Buchholz {
+        total: opponents.iter().map(|opponent| opponent.score()).sum(),
+        added: in_order(
+            opponents
+                .iter()
+                .map(|opponent| opponent.added(opponent.score()))
+                .collect(),
+        ),
+    }
 }
 
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
@@ -283,8 +358,34 @@ impl Calculator for BuchholzOfBuchholzCalculator {
 
 crate::register_calculator!(BuchholzOfBuchholzCalculator);
 
-#[derive(Default, Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
-pub struct SonnebornBerger(pub Score);
+/// The weighted points of the opponents, as [`SonnebornBergerCalculator`] counts them, with what
+/// each round added, for a criterion leaving some rounds out.
+#[derive(Default, Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
+pub struct SonnebornBerger {
+    total: Score,
+    /// What each round added; none where a phase saved before FIDE's rules were followed counts.
+    #[serde(default)]
+    added: Vec<Added>,
+}
+
+impl SonnebornBerger {
+    /// The sum of what every round added.
+    pub fn total(&self) -> Score {
+        self.total
+    }
+
+    /// The sum leaving out the rounds against the `lowest` opponents of the fewest points and then
+    /// the `highest` of the most, as FIDE's modifiers do (cut 1: one lowest, median 1: one of
+    /// each); where the ranking has rounds it was not available to play, a cut of the lowest leaves
+    /// out the one of them that added the least instead, unless it added less (C.07, Article 16.5).
+    pub fn cut(&self, lowest: u32, highest: u32) -> Score {
+        if lowest == 0 && highest == 0 {
+            self.total
+        } else {
+            cut(&self.added, lowest, highest)
+        }
+    }
+}
 
 impl Metric for SonnebornBerger {
     const LABEL: &'static str = "Sonneborn-Berger";
@@ -300,37 +401,78 @@ crate::metric!(SonnebornBerger, id = "tournament_engine::sonneborn_berger");
 
 impl ToCell for SonnebornBerger {
     fn to_cell(&self) -> Cell {
-        Cell::Number(self.0)
+        Cell::Number(self.total)
     }
 }
 
 impl AsRef<Score> for SonnebornBerger {
     fn as_ref(&self) -> &Score {
-        &self.0
+        &self.total
     }
 }
 
+/// The total of a phase saved before FIDE's rules were followed, which knows nothing of the rounds.
 impl From<Score> for SonnebornBerger {
-    fn from(value: Score) -> Self {
-        Self(value)
+    fn from(total: Score) -> Self {
+        Self {
+            total,
+            added: Vec::new(),
+        }
     }
 }
 
-/// Ranks by the [`SonnebornBerger`], where more is better.
-#[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
+/// Ranks by the [`SonnebornBerger`], where more is better, leaving out as many rounds as it says.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::more_sonneborn_berger",
     label = "more Sonneborn-Berger",
     description = "a tie break favouring those who beat or drew stronger opponents",
     declare_static = requires_metric::<Self>
 )]
-pub struct MoreSonnebornBerger;
+pub struct MoreSonnebornBerger {
+    #[plugin(
+        label = "lowest left out",
+        description = "how many rounds against the opponents with the fewest points are left \
+                       out, 1 for FIDE's cut 1 and its median 1, a round not played by choice \
+                       first",
+        min = 0,
+        max = 2,
+        default = 0,
+        level = expert
+    )]
+    lowest: u32,
+    #[plugin(
+        label = "highest left out",
+        description = "how many rounds against the opponents with the most points are left out, 1 \
+                       for FIDE's median 1",
+        min = 0,
+        max = 2,
+        default = 0,
+        level = expert
+    )]
+    highest: u32,
+}
+
+impl MoreSonnebornBerger {
+    /// Ranks by the Sonneborn-Berger leaving out the rounds against the `lowest` opponents of the
+    /// fewest points and the `highest` of the most, see [`SonnebornBerger::cut`].
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn cut(lowest: u32, highest: u32) -> Self {
+        Self { lowest, highest }
+    }
+}
 
 impl RankingCriterion for MoreSonnebornBerger {
     type Metric = SonnebornBerger;
 
     fn compare(&self, first: &SonnebornBerger, second: &SonnebornBerger) -> Comparison {
-        Comparison::greater_is_better(first.0.cmp(&second.0))
+        Comparison::greater_is_better(
+            first
+                .cut(self.lowest, self.highest)
+                .cmp(&second.cut(self.lowest, self.highest)),
+        )
     }
 }
 
@@ -409,12 +551,16 @@ impl SonnebornBergerCalculator {
 
     /// The Sonneborn-Berger of a ranking whose rounds count as `opponents`.
     fn sonneborn_berger(&self, opponents: &[Opponent]) -> SonnebornBerger {
-        SonnebornBerger(
+        let added = in_order(
             opponents
                 .iter()
-                .map(|opponent| self.weight(opponent.result()) * opponent.score())
-                .sum(),
-        )
+                .map(|opponent| opponent.added(self.weight(opponent.result()) * opponent.score()))
+                .collect(),
+        );
+        SonnebornBerger {
+            total: added.iter().map(Added::value).sum(),
+            added,
+        }
     }
 
     fn weight(&self, result: ResultOfTeam) -> Score {

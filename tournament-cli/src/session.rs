@@ -1596,7 +1596,8 @@ mod tests {
         let presets = [
             (
                 "round-robin",
-                "round robin, ranked by more points, then more Sonneborn-Berger",
+                "round robin, ranked by more points, then more Sonneborn-Berger (lowest left out: \
+                 0, highest left out: 0)",
             ),
             (
                 "single-elimination",
@@ -1614,8 +1615,9 @@ mod tests {
             ),
             (
                 "random-rounds rounds=3",
-                "random rounds (rounds: 3), ranked by more points, then more Buchholz, then more \
-                 Sonneborn-Berger, then more Buchholz of Buchholz",
+                "random rounds (rounds: 3), ranked by more points, then more Buchholz (lowest left \
+                 out: 0, highest left out: 0), then more Sonneborn-Berger (lowest left out: 0, \
+                 highest left out: 0), then more Buchholz of Buchholz",
             ),
             (
                 "monster-dyp",

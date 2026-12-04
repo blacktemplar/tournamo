@@ -1083,7 +1083,7 @@ order of the new list: `PhasePlugins::teams`).
 
 - **Sources are typed data of `AddPhase`**, next to an optional name, not
   fields of the schema: the schema has no kind for a reference to a phase, and
-  a list field refuses the same plugin twice. A `Source` is a `SourceOf`
+  a set refuses the same plugin twice (an ordered list the same answer twice). A `Source` is a `SourceOf`
   (`Registration` or `Phase(PhaseId)`) and the places `from..=to`, to the last
   place where `to` is `None`. Should sources become a plugin axis, they move
   into the schema then.
@@ -1514,6 +1514,25 @@ standings only.
   up. A new version was not needed, since a converter keeps the old behaviour
   (see *Versions of a plugin*); a setting shown to the operator was rejected,
   since the old behaviour has no use but replaying.
+- **Modifiers are settings of the criterion** (FIDE's cut and median,
+  Article 14): how many of the lowest and of the highest rounds the criterion
+  leaves out, so that a list ranks by Buchholz cut 1 and then Buchholz with one
+  metric and one calculator. The metric holds what each round added (in an
+  order of their own, so that it does not depend on the order results came
+  in), with the opponent's score and whether the round was not played by
+  choice, and the criterion cuts when it compares; a cut of the lowest leaves
+  out such a round first (Article 16.5). Two whole numbers, not a choice of
+  FIDE's four names, since plugins have no field of named choices and the
+  numbers cover the four. A metric per modifier was rejected: a calculator and
+  a column per variant. **An ordered list takes a plugin again configured
+  otherwise** (`plugin-factory`: a set, the metrics, still refuses a plugin
+  twice, an ordered list only the same answer twice, and offers a plugin with
+  fields again), so that the ranking holds more Buchholz cut 1 and more
+  Buchholz. The settings are at the expert level: where a phase is described,
+  a setting hidden by the level shows where it differs from what it offers, so
+  the summary tells the two apart ("lowest left out: 1") without listing the
+  settings of every criterion. The column shows the whole value; a column of a
+  criterion's own, showing what it ranks by, is left for later.
 - **The points of a draw come from the points calculator**, which a calculator
   reads through `Calculator::prepare`: every calculator is handed all the
   calculators of its division before anything is counted (when the division
@@ -2422,8 +2441,8 @@ bbpPairings and record the difference once one is found.
   rematch), it schedules nothing, so the phase ends early: FIDE's rules leave
   that case to the arbiter, and a pairing breaking an absolute criterion is
   what bbpPairings refuses too.
-- **In the catalog**, it suggests more points, then Buchholz and
-  Sonneborn-Berger (the points of each round it pairs by among the metrics),
+- **In the catalog**, it suggests more points, then Buchholz cut 1, Buchholz
+  and Sonneborn-Berger, as chess commonly ranks (the points of each round it pairs by among the metrics),
   takes late entrants (paired from the next round paired, as every round is
   paired among the rankings there are) and double forfeits, and accepts any
   correction, keeping the later pairings as FIDE's rules keep them; undoing a

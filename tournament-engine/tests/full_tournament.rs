@@ -68,7 +68,10 @@ fn assert_metrics(
     );
     assert_eq!(ranking.metric::<Points>().map(Points::total), Some(points));
     assert_eq!(ranking.played_matches(), matches);
-    assert_eq!(ranking.metric::<Buchholz>(), Some(&Buchholz(buchholz)));
+    assert_eq!(
+        ranking.metric::<Buchholz>().map(Buchholz::total),
+        Some(buchholz)
+    );
     assert_eq!(
         ranking.metric::<BuchholzOfBuchholz>(),
         Some(&BuchholzOfBuchholz(buchholz_of_buchholz))

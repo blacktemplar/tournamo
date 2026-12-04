@@ -96,8 +96,14 @@ pub(crate) enum Opponent {
     Played { score: Score, result: ResultOfTeam },
     /// A round not played, as if played against a dummy of the score `score` with the result
     /// `result`, the one the points the ranking got for it correspond to (Article 16.4): a match
-    /// decided by a forfeit, against a dummy for each scheduled opponent, or a bye, against one.
-    Dummy { score: Score, result: ResultOfTeam },
+    /// decided by a forfeit, against a dummy for each scheduled opponent, or a bye, against one;
+    /// `voluntary` if the ranking was not available to play (Article 16.1.2): a bye it asked for
+    /// or a forfeit it lost.
+    Dummy {
+        score: Score,
+        result: ResultOfTeam,
+        voluntary: bool,
+    },
 }
 
 impl Opponent {
@@ -114,6 +120,76 @@ impl Opponent {
             Opponent::Played { result, .. } | Opponent::Dummy { result, .. } => result,
         }
     }
+
+    /// What it added to a tie-break, `value`, for a criterion leaving some out.
+    pub(crate) fn added(self, value: Score) -> Added {
+        Added {
+            value,
+            opponent: self.score(),
+            voluntary: matches!(
+                self,
+                Opponent::Dummy {
+                    voluntary: true,
+                    ..
+                }
+            ),
+        }
+    }
+}
+
+/// What a round added to a tie-break based on the opponents' scores, for a criterion leaving some
+/// rounds out, as FIDE's modifiers do (C.07, Articles 14 and 16.5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub(crate) struct Added {
+    value: Score,
+    /// The score of the opponent, by which the least and the most significant are found.
+    opponent: Score,
+    /// Whether the ranking was not available to play in the round.
+    voluntary: bool,
+}
+
+impl Added {
+    /// What the round added.
+    pub(crate) fn value(&self) -> Score {
+        self.value
+    }
+}
+
+/// `added` in an order that does not depend on the order the rounds were counted in, so that a
+/// metric holding it does not either.
+pub(crate) fn in_order(mut added: Vec<Added>) -> Vec<Added> {
+    added.sort_unstable();
+    added
+}
+
+/// The sum of the values of `added`, leaving out the `lowest` least significant first, then the
+/// `highest` most significant: those against the opponent of the fewest (most) points, of several
+/// the lowest (highest) value. Where the ranking has rounds it was not available to play, each cut
+/// of the least significant leaves out the round of them that added the least instead, unless it
+/// added less (Article 16.5).
+pub(crate) fn cut(added: &[Added], lowest: u32, highest: u32) -> Score {
+    let mut left = added.to_vec();
+    let by_significance = |added: &Added| (added.opponent, added.value);
+    for _ in 0..lowest {
+        let Some(least) = (0..left.len()).min_by_key(|&index| by_significance(&left[index])) else {
+            break;
+        };
+        let voluntary = (0..left.len())
+            .filter(|&index| left[index].voluntary)
+            .min_by_key(|&index| left[index].value);
+        let index = match voluntary {
+            Some(voluntary) if left[voluntary].value >= left[least].value => voluntary,
+            _ => least,
+        };
+        left.swap_remove(index);
+    }
+    for _ in 0..highest {
+        let Some(most) = (0..left.len()).max_by_key(|&index| by_significance(&left[index])) else {
+            break;
+        };
+        left.swap_remove(most);
+    }
+    left.iter().map(|added| added.value).sum()
 }
 
 /// A round a ranking played or did not play, as counted: a reported match or a reached bye.
@@ -311,6 +387,7 @@ impl<'a> Rounds<'a> {
                     Opponent::Dummy {
                         score: own.min(score),
                         result,
+                        voluntary: result != ResultOfTeam::Win,
                     }
                 });
             }
@@ -319,6 +396,7 @@ impl<'a> Rounds<'a> {
             counted.push(Opponent::Dummy {
                 score: self.most_for_a_bye.map_or(own, |most| own.min(most)),
                 result: self.result_of_bye(kind),
+                voluntary: is_requested(kind),
             });
         }
         counted

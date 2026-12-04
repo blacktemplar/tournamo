@@ -40,8 +40,9 @@ round is paired and the phase ends early.
 
 ## The standings
 
-Suggested: **more points**, then **more Buchholz** and **more
-Sonneborn-Berger**, showing the wins, draws and losses.
+Suggested: **more points**, then **more Buchholz** without the lowest round
+(Buchholz cut 1), the whole **more Buchholz** and **more Sonneborn-Berger**, as
+chess tournaments commonly rank, showing the wins, draws and losses.
 
 ## Settings
 

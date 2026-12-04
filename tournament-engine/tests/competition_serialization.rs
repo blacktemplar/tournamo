@@ -81,7 +81,7 @@ fn competition_with_a_phase() -> CompetitionStateMachine {
         .add_metric(RoundOfFirstLossCalculator)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(THREE_ONE)
-        .add_metric(BuchholzCalculator)
+        .add_metric(BuchholzCalculator::new())
         .add_metric(SONNEBORN_BERGER)
         .add_metric(BuchholzOfBuchholzCalculator)
         .build()

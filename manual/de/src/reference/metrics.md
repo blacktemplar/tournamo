@@ -60,6 +60,14 @@ Die gewonnenen Sätze minus die verlorenen.
 
 Die Punkte aller Gegner, wie im Schach gezählt: Wer auf stärkere Gegner traf, hat mehr.
 
+Nicht gespielte Runden zählen so, wie die Feinwertungsregeln der FIDE (gültig seit 1. März 2026) sie zählen:
+
+- Ein **Freilos** zählt als Partie gegen einen Gegner mit den eigenen Punkten, aber höchstens den Punkten eines Remis in jeder Runde.
+- Eine **kampflose Partie**, gewonnen oder verloren, zählt als Partie gegen einen Gegner mit den eigenen Punkten, aber höchstens denen des zugelosten Gegners.
+- Für die Buchholz der Gegner zählt ein **beantragtes Freilos**, nach dem der Spieler nicht mehr gespielt hat (oder in der letzten Runde), als Remis, gleich was es ihm eingebracht hat.
+
+Eine Phase eines Wettbewerbs, der mit einer früheren Version gespeichert wurde, zählt wie damals, ein Freilos als kein Gegner und eine kampflose Partie als gespielte, bis die Phase bearbeitet wird.
+
 {{#include ../generated/settings/tournament_engine-buchholz.md}}
 
 ## Fein-Buchholz

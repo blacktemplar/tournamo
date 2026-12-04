@@ -133,7 +133,7 @@ fn full_tournament() {
         .add_metric(RoundOfFirstLossCalculator)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(THREE_ONE)
-        .add_metric(BuchholzCalculator)
+        .add_metric(BuchholzCalculator::new())
         .add_metric(BuchholzOfBuchholzCalculator)
         .build()
         .unwrap();

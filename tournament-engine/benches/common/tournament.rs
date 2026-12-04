@@ -91,7 +91,7 @@ pub fn run_tournament(entrants: usize) -> CompetitionStateMachine {
         .add_metric(RoundOfFirstLossCalculator)
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(THREE_ONE)
-        .add_metric(BuchholzCalculator)
+        .add_metric(BuchholzCalculator::new())
         .add_metric(SONNEBORN_BERGER)
         .add_metric(BuchholzOfBuchholzCalculator)
         .build()
@@ -147,7 +147,7 @@ pub fn run_swiss(entrants: usize) -> CompetitionStateMachine {
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
         .add_metric(PointsByRoundCalculator)
-        .add_metric(BuchholzCalculator)
+        .add_metric(BuchholzCalculator::new())
         .add_metric(SONNEBORN_BERGER)
         .build()
         .unwrap();

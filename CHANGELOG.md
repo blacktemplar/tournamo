@@ -11,6 +11,15 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Changed
 
+- **Buchholz counts rounds not played as FIDE does.** Following FIDE's
+  tie-break regulations in force since 1 March 2026 (C.07, Article 16), a bye
+  counts as a game against an opponent of one's own points, at most those of a
+  draw in every round, and a forfeit as one against an opponent of one's own
+  points, at most the scheduled opponent's; for the Buchholz of their
+  opponents, a player who asked for a bye and played no more after it counts
+  that bye as a draw. Before, a bye counted no opponent and a forfeit counted
+  as a game played. Phases of saved competitions keep counting as before until
+  they are edited.
 - **Templates instead of presets.** A competition without phases is set up by
   a template: groups and knockout, rounds and knockout, single elimination,
   double elimination, Monster DYP, round robin or random rounds. A template

@@ -1,7 +1,10 @@
-use plugin_factory::{Phrase, Plugin, compatibility::Declaration};
+use plugin_factory::{Phrase, Plugin, compatibility::Declaration, schema::DependencyOrderedSet};
 use serde::{Deserialize, Serialize};
 
-use super::{Cell, Metric, MetricColumn, OldMetrics, ToCell};
+use super::{
+    Cell, Metric, MetricColumn, MetricsCalculator, OldMetrics, ToCell,
+    unplayed_rounds::{FideRounds, Opponent, UnplayedRounds},
+};
 use crate::{
     entities::{Bye, DivisionData, Match, MatchResult, RankingId, ResultOfTeam, Team},
     map::Map,
@@ -66,16 +69,49 @@ impl RankingCriterion for MoreBuchholz {
 
 crate::register_criterion!(MoreBuchholz);
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, Plugin)]
+/// Counts the rounds a ranking did not play as FIDE's tie-break regulations do (C.07 of 2026,
+/// Article 16): the score of an opponent who asked for a bye at the end counts that bye as a draw,
+/// and a round not played counts a dummy opponent of the ranking's own score, which a forfeit
+/// caps at the scheduled opponent's score, and a bye at the points of a draw in every round. A
+/// phase of a competition saved before counts a forfeit as a match played and a bye as no
+/// opponent, as it did then.
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::buchholz",
     label = "Buchholz",
     description = "the points of all opponents",
     declare_static = Self::declare_static
 )]
-pub struct BuchholzCalculator;
+pub struct BuchholzCalculator {
+    /// FIDE's rules for a phase configured now; the converter of the file format gives a phase
+    /// saved before the old way.
+    #[serde(default)]
+    #[plugin(skip)]
+    unplayed_rounds: UnplayedRounds,
+    #[serde(default)]
+    #[plugin(skip)]
+    fide_rounds: FideRounds,
+}
 
 impl BuchholzCalculator {
+    /// Counts the rounds not played as FIDE's tie-break regulations do.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Counts the rounds not played as a phase of a competition saved before FIDE's rules were
+    /// followed does.
+    #[cfg(test)]
+    pub(crate) fn as_before() -> Self {
+        Self {
+            unplayed_rounds: UnplayedRounds::AsBefore,
+            ..Self::default()
+        }
+    }
+
     fn declare_static(declaration: &mut Declaration) {
         provides_metric::<Self>(declaration);
         declaration.require::<CalculatesMetric<Points>>(Phrase::new("points", "the points"));
@@ -91,29 +127,54 @@ impl Calculator for BuchholzCalculator {
         r#match: &Match,
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, Buchholz)> {
-        weighted_opponent_sum_changes::<Points, Buchholz>(
-            phase_data,
-            Some(r#match),
-            old_metrics,
-            |_| Score::ONE,
-        )
+        match self.unplayed_rounds {
+            UnplayedRounds::Fide => {
+                let changed: Vec<_> = r#match.rankings().copied().collect();
+                self.fide_rounds
+                    .changes(phase_data, r#match.round().get(), &changed, buchholz)
+            }
+            UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, Buchholz>(
+                phase_data,
+                Some(r#match),
+                old_metrics,
+                |_| Score::ONE,
+            ),
+        }
     }
 
-    /// A bye has no opponent to count, but the points it is worth count for the opponents of its
-    /// ranking.
+    /// A bye counts a dummy opponent, see [`BuchholzCalculator`], and the points it is worth count
+    /// for the opponents of its ranking.
     fn after_bye(
         &mut self,
         phase_data: &DivisionData,
-        _: &Bye,
+        bye: &Bye,
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, Buchholz)> {
-        weighted_opponent_sum_changes::<Points, Buchholz>(phase_data, None, old_metrics, |_| {
-            Score::ONE
-        })
+        match self.unplayed_rounds {
+            UnplayedRounds::Fide => {
+                self.fide_rounds
+                    .changes(phase_data, bye.round().get(), &[bye.ranking()], buchholz)
+            }
+            UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, Buchholz>(
+                phase_data,
+                None,
+                old_metrics,
+                |_| Score::ONE,
+            ),
+        }
+    }
+
+    fn prepare(&mut self, calculators: &DependencyOrderedSet<dyn MetricsCalculator>) {
+        self.fide_rounds.prepare(calculators);
     }
 }
 
 crate::register_calculator!(BuchholzCalculator);
+
+/// The Buchholz of a ranking whose rounds count as `opponents`.
+fn buchholz(opponents: &[Opponent]) -> Buchholz {
+    Buchholz(opponents.iter().map(|opponent| opponent.score()).sum())
+}
 
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
 pub struct BuchholzOfBuchholz(pub Score);

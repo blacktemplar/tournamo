@@ -46,7 +46,7 @@ fn calculating_all() -> PhasePluginsBuilder {
         .add_metric(WinsDrawsLossesCalculator)
         .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
         .add_metric(PointsPerMatchCalculator)
-        .add_metric(BuchholzCalculator)
+        .add_metric(BuchholzCalculator::new())
         .add_metric(BuchholzOfBuchholzCalculator)
 }
 

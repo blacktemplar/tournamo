@@ -11,6 +11,7 @@ use plugin_factory::{
     catalog::{AnyAxis, PluginEntry},
     compatibility::Declaration,
     draft::PluginNode,
+    schema::DependencyOrderedSet,
 };
 
 use crate::{
@@ -30,6 +31,7 @@ pub mod round_of_elimination;
 pub mod round_of_first_loss;
 #[cfg(test)]
 pub(crate) mod test_utils;
+mod unplayed_rounds;
 pub mod wins_draws_losses;
 
 pub use buchholz::{
@@ -135,6 +137,10 @@ pub trait MetricsCalculator: Plugin + DynClone {
 
     /// The metric this calculator calculates, the type of its [`Self::default_metric_value`].
     fn metric(&self) -> MetricEntry;
+
+    /// Reads what it needs of how the calculators of its division are configured, see
+    /// [`Calculator::prepare`].
+    fn prepare(&mut self, calculators: &DependencyOrderedSet<dyn MetricsCalculator>);
 }
 
 dyn_clone::clone_trait_object!(MetricsCalculator);
@@ -239,6 +245,14 @@ pub trait Calculator: Debug + Clone {
         bye: &Bye,
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, Self::Metric)>;
+
+    /// Reads what it needs of how the calculators of its division are configured, e.g. the points
+    /// of a draw, before anything is counted: when the division starts and whenever its metrics are
+    /// calculated anew. `calculators` are all of them, this one included, as configured. Does
+    /// nothing by default.
+    fn prepare(&mut self, calculators: &DependencyOrderedSet<dyn MetricsCalculator>) {
+        let _ = calculators;
+    }
 }
 
 /// Declares that the calculator `C` provides the [`CalculatesMetric`] of its metric. Given to the
@@ -319,6 +333,15 @@ macro_rules! register_calculator {
                 $crate::plugins::metrics_calculator::MetricEntry::of::<
                     <Self as $crate::plugins::metrics_calculator::Calculator>::Metric,
                 >()
+            }
+
+            fn prepare(
+                &mut self,
+                calculators: &::plugin_factory::schema::DependencyOrderedSet<
+                    dyn $crate::plugins::metrics_calculator::MetricsCalculator,
+                >,
+            ) {
+                $crate::plugins::metrics_calculator::Calculator::prepare(self, calculators);
             }
         }
     };

@@ -57,6 +57,7 @@ pub fn Competitions() -> Element {
         })
     });
     let tr = page.translator.read();
+    let loading = listings.read().is_none();
     let (listings, unreadable) = match &*listings.read() {
         Some(Ok(listings)) => (listings.clone(), None),
         Some(Err(why)) => (Vec::new(), Some(why.clone())),
@@ -64,7 +65,8 @@ pub fn Competitions() -> Element {
     };
     let taken = Listing::is_taken(&listings, &name.read(), None).then(|| name.read().clone());
     rsx! {
-        main { class: "narrow", tabindex: "-1",
+        // busy until the competitions are read, whose list moves what is below it
+        main { class: "narrow", tabindex: "-1", aria_busy: loading.then_some("true"),
             Notices {}
             section { class: "card", aria_labelledby: "new-competition",
                 h2 { id: "new-competition", {tr.get("new-competition")} }

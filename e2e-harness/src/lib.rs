@@ -4,6 +4,8 @@
 //!
 //! Chrome is driven by the chromedriver matching it, which is downloaded and cached in the user's
 //! cache directory, unless the environment variable `E2E_CHROMEDRIVER` names one to use instead.
+//! With `E2E_NO_SANDBOX` set to anything but `0`, Chrome runs without its sandbox, for a container
+//! that may not create the user namespaces the sandbox needs.
 //!
 //! A test fails if the page logs an error, or if it is not accessible at its end, as
 //! [`Page::check_accessibility`] finds out. A failing test saves a screenshot of the page and a
@@ -100,6 +102,9 @@ pub async fn run(site: Site, test: impl AsyncFnOnce(Page) -> WebDriverResult<()>
     capabilities.add_arg("--lang=en-US").unwrap();
     // the size of a laptop's screen, which a page laid out by its width shows everything on
     capabilities.add_arg("--window-size=1280,900").unwrap();
+    if flag("E2E_NO_SANDBOX") {
+        capabilities.add_arg("--no-sandbox").unwrap();
+    }
     // a profile removed with the test, where one chromedriver makes stays behind in the
     // temporary directory, until it fills up and the browser fails to store anything
     let profile = tempfile::tempdir().expect("a directory for the browser's profile");
@@ -273,7 +278,12 @@ fn save(artifacts: &FailureArtifacts, log: &WebDriverResult<Vec<BrowserLogEntry>
 
 /// Whether Chrome is to open a window, as the environment variable `E2E_HEADED` says.
 fn headed() -> bool {
-    std::env::var_os("E2E_HEADED").is_some_and(|headed| !headed.is_empty() && headed != "0")
+    flag("E2E_HEADED")
+}
+
+/// Whether the environment variable `name` is set to anything but `0`.
+fn flag(name: &str) -> bool {
+    std::env::var_os(name).is_some_and(|value| !value.is_empty() && value != "0")
 }
 
 /// How long the window stays open after a test, as the environment variable `E2E_LINGER` says.

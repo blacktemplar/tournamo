@@ -23,6 +23,7 @@ use crate::{
 };
 
 pub mod buchholz;
+pub mod direct_encounter;
 pub mod games_balance;
 pub mod points;
 pub mod points_balance;
@@ -38,6 +39,9 @@ pub mod wins_draws_losses;
 pub use buchholz::{
     Buchholz, BuchholzCalculator, BuchholzOfBuchholz, BuchholzOfBuchholzCalculator, MoreBuchholz,
     MoreBuchholzOfBuchholz, MoreSonnebornBerger, SonnebornBerger, SonnebornBergerCalculator,
+};
+pub use direct_encounter::{
+    MorePointsInDirectEncounters, PointsAgainstOpponents, PointsAgainstOpponentsCalculator,
 };
 pub use games_balance::{
     GamesBalance, GamesBalanceCalculator, GamesDifference, GamesDifferenceCalculator,

@@ -1572,6 +1572,18 @@ standings only.
   for the calculators after it). One plugin for every sport was
   kept rather than a fast one without FIDE's rules: a result costs some
   microseconds more natively.
+- **Direct encounter (Article 6)** ranks a slice as a whole, so it is a
+  slice ranker of its own, not a criterion of a metric: it reads the points
+  each ranking of the slice scored against each other one, a metric
+  (`PointsAgainstOpponents`) whose calculator takes what a match scored from
+  the change of the points, so it follows how the phase scores (3-1-0 too),
+  and keeps the points of a win, the most a match not played could give
+  (Article 6.3). If every ranking of the slice met every other, their points
+  rank them (6.2), else one ranks ahead only once no other can catch up, and
+  so on (6.3); a group still tied is ranked again by its matches alone, as
+  Gacrux does. Forfeits never count (6.1.1); FIDE counts them in round robins
+  (15.2), which a setting could follow. Rankings of parallel divisions stay
+  tied.
 - **Progressive scores (Article 7.5)** are a metric of their own, the points
   after each round from the first to the last round anything counted in of
   the division, calculated from the points by round (which the Swiss system

@@ -20,7 +20,8 @@ use tournament_engine::{
     CompetitionStateMachine, PhasePluginsBuilder, Score,
     plugins::{
         metrics_calculator::{
-            Buchholz, BuchholzCalculator, ProgressiveScores, ProgressiveScoresCalculator,
+            Buchholz, BuchholzCalculator, MorePointsInDirectEncounters,
+            PointsAgainstOpponentsCalculator, ProgressiveScores, ProgressiveScoresCalculator,
             SonnebornBerger, SonnebornBergerCalculator,
         },
         phase_format::Dutch,
@@ -238,6 +239,49 @@ fn the_progressive_scores_and_their_cut_are_those_of_gacrux() {
     }
 }
 
+/// Held's tournament of nine rounds of sixteen players, of his exercises in direct encounter.
+const HELD_SWISS_9: &str = include_str!("fixtures/held_swiss_9.trf");
+
+/// The ranks Gacrux gives the players of each tournament ranked by points and then by direct
+/// encounter, in a table as [`MANY_UNPLAYED_VALUES`] is.
+const DIRECT_ENCOUNTERS: [(&str, &str); 3] = [
+    (
+        HELD_SWISS_5,
+        include_str!("fixtures/held_swiss_5.pts-de.2026-03-01.txt"),
+    ),
+    (
+        HELD_SWISS_9,
+        include_str!("fixtures/held_swiss_9.pts-de.2026-03-01.txt"),
+    ),
+    (
+        MANY_UNPLAYED,
+        include_str!("fixtures/swiss_with_many_unplayed_rounds.pts-de.2026-03-01.txt"),
+    ),
+];
+
+#[test]
+fn the_ranks_by_direct_encounter_are_those_of_gacrux() {
+    for (trf, values) in DIRECT_ENCOUNTERS {
+        let machine = competition(trf, |plugins| {
+            plugins
+                .add_ranking(MorePointsInDirectEncounters)
+                .add_metric(PointsAgainstOpponentsCalculator::default())
+        });
+        let standings = division(machine.current()).standings();
+        for (number, expected) in column(values, "Rank") {
+            let standing = standings
+                .iter()
+                .find(|standing| standing.ranking().entrants()[0] == entrant_id(number))
+                .expect("a ranking of every player");
+            assert_eq!(
+                Score::from(standing.rank().get()),
+                expected,
+                "the rank of player {number}"
+            );
+        }
+    }
+}
+
 /// The tournaments of the corpus of Gacrux, ranked by their tie-breaks.
 #[cfg(not(target_arch = "wasm32"))]
 mod with_corpus {
@@ -267,6 +311,11 @@ mod with_corpus {
                 plugins
                     .add_ranking(MoreSonnebornBerger::cut(lowest, highest))
                     .add_metric(sonneborn_berger()),
+            ),
+            "DE" if suffix.is_empty() => Some(
+                plugins
+                    .add_ranking(MorePointsInDirectEncounters)
+                    .add_metric(PointsAgainstOpponentsCalculator::default()),
             ),
             "PS" if highest == 0 => Some(
                 plugins

@@ -22,5 +22,12 @@ Gacrux gives them:
   not played; `swiss_with_many_unplayed_rounds.2026-03-01.all.txt` is Gacrux's own table of its
   values under the rules of 2026.
 
+- `held_swiss_9.trf`: the Swiss tournament of nine rounds of the same exercises, of its exercise
+  in direct encounter.
+
+Each tournament also has a table `<tournament>.pts-de.2026-03-01.txt`, its players ranked by the
+points and then by direct encounter, written by `tiebreakchecker.py` as above with
+`-t PTS DE`: its column `Rank` is what is compared.
+
 Each table has a row per player, by starting number, and a column per tie-break, by FIDE's acronym,
-separated by tabs. The files of TRF end their lines in CR LF, as Gacrux has them.
+separated by tabs. The files of TRF end their lines as Gacrux has them: CR LF, but LF in `held_swiss_9.trf`.

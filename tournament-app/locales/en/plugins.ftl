@@ -48,3 +48,5 @@ plugin-tournament_engine-more_koya_points =
         [50] KS
        *[other] KS L{ $limit }
     }
+plugin-tournament_engine-higher_average_buchholz_of_opponents =
+    .column-average = AOB

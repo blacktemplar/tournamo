@@ -22,6 +22,7 @@ use crate::{
     type_map::{TypeMapValue, downcast_unchecked_ref},
 };
 
+pub mod average_buchholz;
 pub mod buchholz;
 pub mod direct_encounter;
 pub mod games_balance;
@@ -39,6 +40,7 @@ pub(crate) mod test_utils;
 mod unplayed_rounds;
 pub mod wins_draws_losses;
 
+pub use average_buchholz::HigherAverageBuchholzOfOpponents;
 pub use buchholz::{
     Buchholz, BuchholzCalculator, BuchholzOfBuchholz, BuchholzOfBuchholzCalculator, MoreBuchholz,
     MoreBuchholzOfBuchholz, MoreSonnebornBerger, SonnebornBerger, SonnebornBergerCalculator,

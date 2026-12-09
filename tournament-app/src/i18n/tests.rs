@@ -15,10 +15,10 @@ use tournament_engine::{
         facts::{EntrantsPerQualifier, EntrantsPerRanking},
         match_format::MatchFormat,
         metrics_calculator::{
-            Cell, GamesBalance, MetricEntry, MetricId as _, MetricsCalculator, MoreBuchholz,
-            MoreKoyaPoints, MoreProgressiveScores, MoreRoundsWon, MoreSonnebornBerger,
-            MoreWinsAsSideB, Points, PointsBalance, RoundOfElimination, RoundOfFirstLoss,
-            ToCell as _, WinsDrawsLosses,
+            Cell, GamesBalance, HigherAverageBuchholzOfOpponents, MetricEntry, MetricId as _,
+            MetricsCalculator, MoreBuchholz, MoreKoyaPoints, MoreProgressiveScores, MoreRoundsWon,
+            MoreSonnebornBerger, MoreWinsAsSideB, Points, PointsBalance, RoundOfElimination,
+            RoundOfFirstLoss, ToCell as _, WinsDrawsLosses,
         },
         phase_format::{
             DoubleElimination, DoubleEliminationRound, KnockoutRound, PhaseFormat, RoundRobin,
@@ -488,7 +488,10 @@ fn criterion_columns(entry: &PluginEntry) -> Vec<CriterionColumn> {
             vec![config().with("first", 1)]
         } else if entry.id() == MoreRoundsWon::ID {
             vec![config().with("only_played", true)]
-        } else if entry.id() == MoreWinsAsSideB::ID || entry.id() == MoreKoyaPoints::ID {
+        } else if entry.id() == MoreWinsAsSideB::ID
+            || entry.id() == MoreKoyaPoints::ID
+            || entry.id() == HigherAverageBuchholzOfOpponents::ID
+        {
             vec![config()]
         } else {
             Vec::new()

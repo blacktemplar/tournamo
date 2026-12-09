@@ -1585,6 +1585,12 @@ standings only.
   with a criterion for each: labelled by the side, as the engine names it,
   not by a colour, so that it reads for any sport with roles (away
   matches), and offered whatever the roles, as nothing else checks them.
+- **Average of opponents' Buchholz (Article 8.2)** is calculated when the
+  standings are read too, from the Buchholz of the opponents played (forfeits
+  left out), as Koya is; unrounded, where Gacrux rounds to the decimals that
+  usually suffice (two below nine rounds), which changed no rank of the
+  corpus. Fore Buchholz (8.3), which AOB may use instead, needs to know the
+  last round and no list of the corpus uses it, so it is left out.
 - **Koya (Article 9.2)** depends on every opponent's points, which every
   result changes, so the criterion calculates it when the standings are read
   (a slice ranker of its own, from the points against each opponent, which

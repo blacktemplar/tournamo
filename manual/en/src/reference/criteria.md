@@ -72,6 +72,12 @@ It can leave out the rounds against the weakest and the strongest opponents, as 
 
 {{#include ../generated/settings/tournament_engine-more_buchholz.md}}
 
+## Higher average Buchholz of opponents
+
+A tie break favouring those whose opponents met stronger opponents: the average Buchholz of the opponents played, forfeits left out, as FIDE's average of opponents' Buchholz (AOB), shown in a column of its own. An entrant who played nobody ranks last. Rankings compared across groups stay tied.
+
+{{#include ../generated/settings/tournament_engine-higher_average_buchholz_of_opponents.md}}
+
 ## More Buchholz of Buchholz
 
 A tie break for when the Buchholz is level too, by the opponents’ opponents.

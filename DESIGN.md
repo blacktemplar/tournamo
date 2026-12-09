@@ -1553,7 +1553,11 @@ standings only.
   Sonneborn-Berger themselves cost (a list of rounds kept for the modifiers,
   the rankings of each result in full), while the Buchholz of Buchholz, which
   dominates that benchmark, is unchanged; a Swiss tournament of 200 players,
-  where the pairing dominates, takes 6% more. One plugin for every sport was
+  where the pairing dominates, takes 6% more. In time the gap is larger: 118
+  instead of 81 ms (229 ms calculating the opponents anew), part of it
+  allocating the lists of rounds; updating them in place would change what a
+  calculator may do (it returns new values, the division keeps the old ones
+  for the calculators after it). One plugin for every sport was
   kept rather than a fast one without FIDE's rules: a result costs some
   microseconds more natively.
 

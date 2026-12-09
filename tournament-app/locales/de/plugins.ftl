@@ -222,6 +222,10 @@ metric-tournament_engine-sonneborn_berger =
     .label = Sonneborn-Berger
     .description = die Punkte der besiegten Gegner und derer, gegen die unentschieden gespielt wurde
     .column = SB
+metric-tournament_engine-progressive_scores =
+    .label = Fortschrittswertung
+    .description = die Punkte nach jeder Runde, zusammengezählt
+    .column = FW
 metric-tournament_engine-round_of_first_loss =
     .label = Runde der ersten Niederlage
     .description = die Runde, in der ein Teilnehmer zum ersten Mal verloren hat
@@ -260,6 +264,9 @@ plugin-tournament_engine-points_per_match =
 plugin-tournament_engine-points_by_round =
     .label = Punkte je Runde
     .description = die in jeder Runde erzielten Punkte
+plugin-tournament_engine-progressive_scores =
+    .label = Fortschrittswertung
+    .description = die Punkte nach jeder Runde, zusammengezählt
 plugin-tournament_engine-wins_draws_losses =
     .label = Bilanz aus Siegen, Unentschieden und Niederlagen
     .description = wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden
@@ -369,6 +376,16 @@ plugin-tournament_engine-more_sonneborn_berger =
     }
     .column-left-out = SB −{ $lowest }/−{ $highest }
     .column-left-out-label = Sonneborn-Berger-Wertung, die { $lowest } niedrigsten und die { $highest } höchsten Runden ausgelassen
+plugin-tournament_engine-more_progressive_scores =
+    .label = höhere Fortschrittswertung
+    .description = eine Feinwertung zugunsten derer, die früh punkteten
+    .field-first = erste Runden ausgelassen
+    .field-first-description = wie viele der ersten Runden ausgelassen werden, 1 für die Streichwertung 1 der FIDE
+    .column-cut = FW S{ $first }
+    .column-cut-label = Fortschrittswertung mit Streichung { $first }, { $first ->
+        [one] die erste Runde ausgelassen
+       *[other] die ersten { $first } Runden ausgelassen
+    }
 plugin-tournament_engine-later_first_loss =
     .label = spätere erste Niederlage
     .description = nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten

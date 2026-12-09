@@ -16,8 +16,8 @@ use tournament_engine::{
         match_format::MatchFormat,
         metrics_calculator::{
             Cell, GamesBalance, MetricEntry, MetricId as _, MetricsCalculator, MoreBuchholz,
-            MoreSonnebornBerger, Points, PointsBalance, RoundOfElimination, RoundOfFirstLoss,
-            ToCell as _, WinsDrawsLosses,
+            MoreProgressiveScores, MoreSonnebornBerger, Points, PointsBalance, RoundOfElimination,
+            RoundOfFirstLoss, ToCell as _, WinsDrawsLosses,
         },
         phase_format::{
             DoubleElimination, DoubleEliminationRound, KnockoutRound, PhaseFormat, RoundRobin,
@@ -477,16 +477,24 @@ fn phrases_in_cells(id: &str) -> Vec<Phrase> {
 /// criterion. They cannot be found from the plugin, so the criteria showing them are listed here,
 /// each with how many lowest and highest rounds it leaves out in each.
 fn criterion_columns(entry: &PluginEntry) -> Vec<CriterionColumn> {
-    if entry.id() != MoreBuchholz::ID && entry.id() != MoreSonnebornBerger::ID {
-        return Vec::new();
-    }
-    [(1, 0), (1, 1), (0, 1)]
+    let configs: Vec<Vec<(&str, u32)>> =
+        if entry.id() == MoreBuchholz::ID || entry.id() == MoreSonnebornBerger::ID {
+            [(1, 0), (1, 1), (0, 1)]
+                .map(|(lowest, highest)| vec![("lowest", lowest), ("highest", highest)])
+                .into()
+        } else if entry.id() == MoreProgressiveScores::ID {
+            vec![vec![("first", 1)]]
+        } else {
+            Vec::new()
+        };
+    configs
         .into_iter()
-        .filter_map(|(lowest, highest)| {
-            entry
-                .default_config()
-                .with("lowest", lowest)
-                .with("highest", highest)
+        .filter_map(|answers| {
+            answers
+                .into_iter()
+                .fold(entry.default_config(), |config, (field, answer)| {
+                    config.with(field, answer)
+                })
                 .build::<dyn SliceRanker>()
                 .unwrap()
                 .column()

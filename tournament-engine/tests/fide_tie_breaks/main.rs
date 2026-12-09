@@ -20,7 +20,8 @@ use tournament_engine::{
     CompetitionStateMachine, PhasePluginsBuilder, Score,
     plugins::{
         metrics_calculator::{
-            Buchholz, BuchholzCalculator, SonnebornBerger, SonnebornBergerCalculator,
+            Buchholz, BuchholzCalculator, ProgressiveScores, ProgressiveScoresCalculator,
+            SonnebornBerger, SonnebornBergerCalculator,
         },
         phase_format::Dutch,
     },
@@ -215,11 +216,33 @@ fn the_sonneborn_berger_of_held_s_exercises_is_that_of_gacrux() {
     }
 }
 
+#[test]
+fn the_progressive_scores_and_their_cut_are_those_of_gacrux() {
+    for (trf, values) in [
+        (MANY_UNPLAYED, MANY_UNPLAYED_VALUES),
+        (HELD_SWISS_5, HELD_SWISS_5_VALUES),
+    ] {
+        let machine = competition(trf, |plugins| {
+            plugins.add_metric(ProgressiveScoresCalculator::default())
+        });
+        for (acronym, first) in [("PS", 0), ("PS/C1", 1)] {
+            for (number, expected) in column(values, acronym) {
+                assert_eq!(
+                    cut_of(&machine, number, |scores: &ProgressiveScores| scores
+                        .without_first(first)),
+                    expected,
+                    "{acronym} of player {number}"
+                );
+            }
+        }
+    }
+}
+
 /// The tournaments of the corpus of Gacrux, ranked by their tie-breaks.
 #[cfg(not(target_arch = "wasm32"))]
 mod with_corpus {
     use tournament_engine::{
-        plugins::metrics_calculator::{MoreBuchholz, MoreSonnebornBerger},
+        plugins::metrics_calculator::{MoreBuchholz, MoreProgressiveScores, MoreSonnebornBerger},
         trf::Line,
     };
 
@@ -244,6 +267,11 @@ mod with_corpus {
                 plugins
                     .add_ranking(MoreSonnebornBerger::cut(lowest, highest))
                     .add_metric(sonneborn_berger()),
+            ),
+            "PS" if highest == 0 => Some(
+                plugins
+                    .add_ranking(MoreProgressiveScores::cut(lowest))
+                    .add_metric(ProgressiveScoresCalculator::default()),
             ),
             _ => None,
         }

@@ -19,6 +19,8 @@ metric-tournament_engine-buchholz_of_buchholz =
     .column = BhBh
 metric-tournament_engine-sonneborn_berger =
     .column = SB
+metric-tournament_engine-progressive_scores =
+    .column = PS
 
 ## Criteria
 
@@ -31,3 +33,5 @@ plugin-tournament_engine-more_sonneborn_berger =
     .column-cut = SB C{ $lowest }
     .column-median = SB M{ $lowest }
     .column-left-out = SB −{ $lowest }/−{ $highest }
+plugin-tournament_engine-more_progressive_scores =
+    .column-cut = PS C{ $first }

@@ -72,6 +72,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   and Sonneborn-Berger, as chess tournaments commonly rank. The standings show
   a cut value in a column of its own, in the order of the criteria, headed as
   FIDE abbreviates it (Bh C1, SB M1), wherever they show the whole one.
+- **Progressive scores.** The points after each round, added up, as FIDE's
+  tie-break PS, and a criterion ranking by them, which can leave out the
+  first rounds (FIDE's PS-C1, expert setting).
 - **The Dutch system.** FIDE's Swiss system for chess as a format: every
   round, once the one before is finished, players of the same score meet,
   nobody twice against the same opponent, with colours alternating (side A

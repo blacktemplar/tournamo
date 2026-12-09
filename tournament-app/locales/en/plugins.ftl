@@ -19,3 +19,15 @@ metric-tournament_engine-buchholz_of_buchholz =
     .column = BhBh
 metric-tournament_engine-sonneborn_berger =
     .column = SB
+
+## Criteria
+
+# the headers of their columns of their own, abbreviated as those of their metrics are
+plugin-tournament_engine-more_buchholz =
+    .column-cut = Bh C{ $lowest }
+    .column-median = Bh M{ $lowest }
+    .column-left-out = Bh −{ $lowest }/−{ $highest }
+plugin-tournament_engine-more_sonneborn_berger =
+    .column-cut = SB C{ $lowest }
+    .column-median = SB M{ $lowest }
+    .column-left-out = SB −{ $lowest }/−{ $highest }

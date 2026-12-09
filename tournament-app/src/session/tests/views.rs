@@ -1,7 +1,11 @@
+use tournament_engine::plugins::metrics_calculator::{
+    Buchholz, MetricId as _, MoreBuchholz, MorePoints,
+};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
+use crate::i18n::{Language, Translator};
 
 #[test]
 fn the_matches_are_listed_by_round_with_the_names_of_their_entrants() {
@@ -268,6 +272,7 @@ fn the_standings_show_the_columns_of_the_metrics() {
                 label: "points",
                 description: Some("scored for every win, every draw and every bye"),
                 ranks: true,
+                criterion: None,
             },
             Column {
                 metric: "tournament_engine::sonneborn_berger",
@@ -278,6 +283,7 @@ fn the_standings_show_the_columns_of_the_metrics() {
                     "the points of the opponents that were beaten or played to a draw"
                 ),
                 ranks: true,
+                criterion: None,
             },
             Column {
                 metric: "tournament_engine::wins_draws_losses",
@@ -286,6 +292,7 @@ fn the_standings_show_the_columns_of_the_metrics() {
                 label: "win-draw-loss record",
                 description: Some("how many matches were won, drawn and lost"),
                 ranks: false,
+                criterion: None,
             },
         ]
     );
@@ -589,4 +596,50 @@ fn the_winner_is_the_team_ranked_first_once_every_match_is_played() {
     );
     session.undo().unwrap();
     assert_eq!(session.winners(session.only()), None);
+}
+
+/// A criterion leaving rounds out shows what it ranks by in a column of its own, named in the
+/// language of the standings.
+#[test]
+fn a_criterion_leaving_rounds_out_shows_a_column_of_its_own() {
+    let session = Given::new()
+        .ranking(vec![
+            PluginConfig::of::<MorePoints>(),
+            PluginConfig::of::<MoreBuchholz>()
+                .with("lowest", 1)
+                .with("highest", 0),
+            PluginConfig::of::<MoreBuchholz>()
+                .with("lowest", 0)
+                .with("highest", 0),
+        ])
+        .started();
+
+    let standings = session.standings(session.only()).unwrap();
+
+    let english = Translator::new(Language::English, &[]);
+    let german = Translator::new(Language::German, &[]);
+    let headers = |translator: &Translator| -> Vec<String> {
+        standings
+            .columns
+            .iter()
+            .map(|column| translator.column_header(column))
+            .collect()
+    };
+    assert_eq!(
+        headers(&english),
+        ["points", "Bh C\u{2068}1\u{2069}", "Bh", "W-D-L"]
+    );
+    assert_eq!(headers(&german)[1..3], ["Bh S\u{2068}1\u{2069}", "Bh"]);
+    let cut = &standings.columns[1];
+    assert!(cut.ranks);
+    assert_eq!(cut.metric, Buchholz::ID);
+    assert_eq!(
+        english.column_label(cut),
+        "Buchholz cut 1, the lowest round left out"
+    );
+    assert_eq!(
+        german.column_label(cut),
+        "Buchholz-Wertung mit Streichung \u{2068}1\u{2069}, \u{2068}die niedrigste Runde \
+         ausgelassen\u{2069}"
+    );
 }

@@ -856,9 +856,10 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
     let headers: Vec<_> = standings
         .columns
         .iter()
-        .map(|column| {
-            let header = capitalized(&tr.metric(column.metric, MetricText::Column, column.header));
-            let label = capitalized(&tr.metric(column.metric, MetricText::Label, column.label));
+        .enumerate()
+        .map(|(index, column)| {
+            let header = capitalized(&tr.column_header(column));
+            let label = capitalized(&tr.column_label(column));
             let description = column
                 .description
                 .map(|english| tr.metric(column.metric, MetricText::Description, english));
@@ -880,9 +881,9 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                 Some(about) => Some(format!("{about} ({})", settings.join(", "))),
                 None => Some(settings.join(", ")),
             };
-            // ids of metrics are namespaced by `::`
+            // ids of metrics are namespaced by `::`; a metric may show in several columns
             let id = format!(
-                "standings-about-{}{suffix}",
+                "standings-about-{}-{index}{suffix}",
                 column.metric.replace("::", "-")
             );
             (header, about, id)
@@ -1020,7 +1021,7 @@ fn ComparedStandings(compared: Compared) -> Element {
     let headers: Vec<_> = compared
         .columns
         .iter()
-        .map(|column| capitalized(&tr.metric(column.metric, MetricText::Column, column.header)))
+        .map(|column| capitalized(&tr.column_header(column)))
         .collect();
     rsx! {
         section { class: "card compared", aria_labelledby: "{id}",

@@ -6,7 +6,10 @@ use plugin_factory::{Phrase, Plugin, axis, compatibility::Declaration};
 
 use crate::{
     entities::{DivisionData, Ranking},
-    plugins::facts::CalculatesMetric,
+    plugins::{
+        facts::CalculatesMetric,
+        metrics_calculator::{Cell, Metric, MetricEntry},
+    },
     type_map::TypeMapValue,
 };
 
@@ -99,6 +102,13 @@ pub trait SliceRanker: Plugin + DynClone {
     /// is, the first ranking must have rank `r` and every following one either the rank of its
     /// predecessor or rank `r + index`.
     fn rank(&self, scope: RankingScope<'_>, slice: &mut [(&Ranking, NonZeroU32)]);
+
+    /// The column of its own the tables of standings show for it, where what it ranks by is not
+    /// what the column of its metric shows, e.g. a Buchholz leaving out the lowest value; `None`
+    /// by default.
+    fn column(&self) -> Option<CriterionColumn> {
+        None
+    }
 }
 
 dyn_clone::clone_trait_object!(SliceRanker);
@@ -148,6 +158,68 @@ pub trait RankingCriterion: Debug + Clone {
 
     /// How a ranking whose metric is `first` compares to one whose metric is `second`.
     fn compare(&self, first: &Self::Metric, second: &Self::Metric) -> Comparison;
+
+    /// See [`SliceRanker::column`].
+    fn column(&self) -> Option<CriterionColumn> {
+        None
+    }
+}
+
+/// The column of a criterion of its own, see [`SliceRanker::column`]: the value it ranks by,
+/// derived from its metric's, with a header and a label, phrases its plugin's texts translate.
+pub struct CriterionColumn {
+    metric: MetricEntry,
+    header: Phrase,
+    label: Phrase,
+    cell: Box<CellOf>,
+}
+
+/// What makes the cell of a ranking of a [`CriterionColumn`].
+type CellOf = dyn Fn(&Ranking) -> Option<Cell>;
+
+impl CriterionColumn {
+    /// The column headed `header`, named `label` in full, showing what `cell` makes of a
+    /// ranking's metric `M`.
+    pub fn new<M: Metric>(
+        header: Phrase,
+        label: Phrase,
+        cell: impl Fn(&M) -> Cell + 'static,
+    ) -> Self {
+        Self {
+            metric: MetricEntry::of::<M>(),
+            header,
+            label,
+            cell: Box::new(move |ranking| ranking.metric::<M>().map(&cell)),
+        }
+    }
+
+    /// The metric the criterion ranks by.
+    pub fn metric(&self) -> MetricEntry {
+        self.metric
+    }
+
+    pub fn header(&self) -> &Phrase {
+        &self.header
+    }
+
+    pub fn label(&self) -> &Phrase {
+        &self.label
+    }
+
+    /// The cell of `ranking`, or `None` if `ranking` has no such metric.
+    pub fn cell(&self, ranking: &Ranking) -> Option<Cell> {
+        (self.cell)(ranking)
+    }
+}
+
+impl Debug for CriterionColumn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CriterionColumn")
+            .field("metric", &self.metric)
+            .field("header", &self.header)
+            .field("label", &self.label)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Registers the [`RankingCriterion`] `$criterion` as a [`SliceRanker`] that ranks with
@@ -164,6 +236,10 @@ macro_rules! register_criterion {
                 slice: &mut [(&$crate::Ranking, ::std::num::NonZeroU32)],
             ) {
                 $crate::plugins::ranker::rank_by(self, slice);
+            }
+
+            fn column(&self) -> Option<$crate::plugins::ranker::CriterionColumn> {
+                $crate::plugins::ranker::RankingCriterion::column(self)
             }
         }
     };

@@ -13,14 +13,14 @@ use crate::{
     Source, Standing, Standings,
     entities::{
         Entropy,
-        columns::{self, Rule, Table},
+        columns::{self, Rule, ShownColumn, Table},
     },
     map::{IdAble, IdMap, Map},
     plugins::{
         PhasePlugins,
         draw::{DivisionOrder, DrawView, LateDrawView},
         metrics_calculator::MetricEntry,
-        ranker::RankingScope,
+        ranker::{RankingScope, SliceRanker},
         seeding::{LateSeedingView, SeedingView},
         template::TemplateOrigin,
     },
@@ -131,34 +131,46 @@ impl Phase {
         self.template.as_ref()
     }
 
+    /// The criteria `table` is ranked by.
+    fn criteria(&self, table: Table) -> &[Box<dyn SliceRanker>] {
+        match table {
+            Table::Division => self.plugins.ranking(),
+            Table::Across => self.plugins.across(),
+        }
+    }
+
     /// The metrics of this phase that `table` shows by rule, by id, with why, see
     /// [`columns::by_rule`].
     pub fn rule(&self, table: Table) -> Vec<(&'static str, Rule)> {
-        let criteria = match table {
-            Table::Division => self.plugins.ranking(),
-            Table::Across => self.plugins.across(),
-        };
-        let criteria: Vec<&str> = criteria
+        let criteria: Vec<&str> = self
+            .criteria(table)
             .iter()
             .map(|criterion| plugin_factory::id_of(&**criterion))
             .collect();
-        let calculators: Vec<&str> = self
-            .plugins
+        columns::by_rule(&criteria, &self.calculator_ids())
+    }
+
+    /// The ids of the calculators of this phase, in running order.
+    fn calculator_ids(&self) -> Vec<&'static str> {
+        self.plugins
             .metrics()
             .iter()
             .map(|calculator| plugin_factory::id_of(&**calculator))
-            .collect();
-        columns::by_rule(&criteria, &calculators)
+            .collect()
     }
 
-    /// The metrics whose column `table` shows, in the order of the columns: those the
-    /// [rule](Self::rule) shows and the operator did not hide, and those the operator showed
-    /// ([`Self::columns`]), if they offer a column ([`MetricEntry::column`]). Those a criterion of
-    /// the table ranks by come first, in the order of the criteria, then the others in the
-    /// running order of their calculators.
-    pub fn shown(&self, table: Table) -> Vec<MetricEntry> {
+    /// The columns `table` shows, in order. A metric's column shows where the [rule](Self::rule)
+    /// shows it and the operator did not hide it, or the operator showed it ([`Self::columns`]),
+    /// if it offers a column ([`MetricEntry::column`]); a criterion of the table offering a column
+    /// of its own ([`SliceRanker::column`]) shows it where its metric shows. First come those of
+    /// the criteria, in their order: a criterion's own column, or else the metric it ranks by;
+    /// then the other metrics, those a criterion ranks by first, then in the running order of
+    /// their calculators.
+    ///
+    /// [`SliceRanker::column`]: crate::plugins::ranker::SliceRanker::column
+    pub fn shown(&self, table: Table) -> Vec<ShownColumn> {
         let rule = self.rule(table);
-        let mut shown: Vec<MetricEntry> = self
+        let mut metrics: Vec<MetricEntry> = self
             .plugins
             .metrics()
             .iter()
@@ -173,11 +185,35 @@ impl Phase {
             .collect();
         // stable, so that the others stay in running order; the rule lists those ranked by
         // first, in the order of the criteria
-        shown.sort_by_key(|metric| {
+        metrics.sort_by_key(|metric| {
             rule.iter()
                 .position(|&(ruled, why)| ruled == metric.id() && matches!(why, Rule::RankedBy(_)))
                 .unwrap_or(usize::MAX)
         });
+        let showing = metrics.clone();
+        let mut shown = Vec::new();
+        for criterion in self.criteria(table) {
+            let id = plugin_factory::id_of(&**criterion);
+            match criterion.column() {
+                Some(column) if showing.contains(&column.metric()) => {
+                    shown.push(ShownColumn::Criterion(id, column));
+                }
+                Some(_) => {}
+                None => {
+                    // what it ranks by, read from its static declaration as the rule does
+                    let ranked = columns::by_rule(&[id], &self.calculator_ids());
+                    for (ranked, _) in ranked
+                        .into_iter()
+                        .filter(|(_, why)| *why == Rule::RankedBy(id))
+                    {
+                        if let Some(at) = metrics.iter().position(|metric| metric.id() == ranked) {
+                            shown.push(ShownColumn::Metric(metrics.remove(at)));
+                        }
+                    }
+                }
+            }
+        }
+        shown.extend(metrics.into_iter().map(ShownColumn::Metric));
         shown
     }
 

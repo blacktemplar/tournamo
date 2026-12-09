@@ -69,7 +69,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   round not played by choice first (expert settings). A ranking may list a
   criterion again with other settings, to rank by the cut value and then the
   whole one; the Dutch system suggests more points, Buchholz cut 1, Buchholz
-  and Sonneborn-Berger, as chess tournaments commonly rank.
+  and Sonneborn-Berger, as chess tournaments commonly rank. The standings show
+  a cut value in a column of its own, in the order of the criteria, headed as
+  FIDE abbreviates it (Bh C1, SB M1), wherever they show the whole one.
 - **The Dutch system.** FIDE's Swiss system for chess as a format: every
   round, once the one before is finished, players of the same score meet,
   nobody twice against the same opponent, with colours alternating (side A

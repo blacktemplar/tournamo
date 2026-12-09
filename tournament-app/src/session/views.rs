@@ -8,7 +8,7 @@ use std::{
 use tournament_engine::{
     Annotated as _, Bye, ByeKind, Decision, Division, DivisionData, EntrantId, Match, PhaseId,
     Ranking, RankingId, Standing, Table, TypeMap,
-    entities::columns::Rule,
+    entities::columns::{Rule, ShownColumn},
     plugins::{
         match_format::Parts,
         metrics_calculator::Cell,
@@ -20,9 +20,9 @@ use super::{Session, phases::side_by_side};
 use crate::{
     storage::Progress,
     view::{
-        self, ByeRow, Column, Cut, DivisionRef, Entered, EntrantRow, ListedMatch, MatchRow,
-        MatchesOf, Medal, Round, RoundSummary, RoundsView, Shown, StageName, StandingCell,
-        StandingRow, Standings, TypedEntry,
+        self, ByeRow, Column, CriterionTexts, Cut, DivisionRef, Entered, EntrantRow, ListedMatch,
+        MatchRow, MatchesOf, Medal, Round, RoundSummary, RoundsView, Shown, StageName,
+        StandingCell, StandingRow, Standings, TypedEntry,
     },
 };
 
@@ -470,11 +470,7 @@ impl Session {
             .filter(|(_, why)| matches!(why, Rule::RankedBy(_)))
             .map(|(metric, _)| metric)
             .collect();
-        let columns: Vec<_> = of
-            .shown(table)
-            .into_iter()
-            .filter_map(|metric| Some((metric, metric.column()?)))
-            .collect();
+        let columns = of.shown(table);
         let finished = of.is_finished();
         let places: Vec<NonZeroU32> = rows
             .iter()
@@ -483,20 +479,34 @@ impl Session {
         let mut standings = Standings {
             columns: columns
                 .iter()
-                .map(|(metric, column)| Column {
-                    metric: metric.id(),
-                    calculator: of
-                        .plugins()
-                        .metrics()
-                        .iter()
-                        .find(|calculator| calculator.metric() == *metric)
-                        .map_or(metric.id(), |calculator| {
-                            plugin_factory::id_of(&**calculator)
-                        }),
-                    header: column.header(),
-                    label: metric.label(),
-                    description: metric.description(),
-                    ranks: ranked_by.contains(&metric.id()),
+                .map(|column| {
+                    let metric = column.metric();
+                    Column {
+                        metric: metric.id(),
+                        calculator: of
+                            .plugins()
+                            .metrics()
+                            .iter()
+                            .find(|calculator| calculator.metric() == metric)
+                            .map_or(metric.id(), |calculator| {
+                                plugin_factory::id_of(&**calculator)
+                            }),
+                        header: metric
+                            .column()
+                            .map_or(metric.label(), |column| column.header()),
+                        label: metric.label(),
+                        description: metric.description(),
+                        ranks: matches!(column, ShownColumn::Criterion(..))
+                            || ranked_by.contains(&metric.id()),
+                        criterion: match column {
+                            ShownColumn::Criterion(id, column) => Some(CriterionTexts {
+                                id,
+                                header: column.header().clone(),
+                                label: column.label().clone(),
+                            }),
+                            ShownColumn::Metric(_) => None,
+                        },
+                    }
                 })
                 .collect(),
             rows: rows
@@ -513,7 +523,7 @@ impl Session {
                         played: ranking.played_matches().len(),
                         cells: columns
                             .iter()
-                            .map(|(_, column)| {
+                            .map(|column| {
                                 Some(standing_cell(division, ranking, column.cell(ranking)?))
                             })
                             .collect(),

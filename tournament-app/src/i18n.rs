@@ -30,7 +30,7 @@ use tournament_engine::{
 
 use crate::{
     form::{FormField, Input},
-    view::{PhaseName, Plugin, StageName},
+    view::{Column, PhaseName, Plugin, StageName},
 };
 
 /// A language the app speaks.
@@ -286,6 +286,10 @@ pub enum PluginText<'a> {
     EnteredValue(&'a str),
     /// A reason of this key a match format gives for a decision, e.g. a walkover, `.reason-<key>`.
     Reason(&'a str),
+    /// A phrase of this key a criterion's column of its own says, its header or its label,
+    /// `.column-<key>`, with the phrase's numbers as its variables, see
+    /// [`CriterionTexts`](crate::view::CriterionTexts).
+    Column(&'a str),
     /// The name of a template's phase of this key, `.phase-<key>`, see
     /// [`Translator::template_phase`].
     Phase(&'a str),
@@ -312,6 +316,7 @@ impl PluginText<'_> {
             Self::Level(key) => format!("level-{key}"),
             Self::EnteredValue(key) => format!("value-{key}"),
             Self::Reason(key) => format!("reason-{key}"),
+            Self::Column(key) => format!("column-{key}"),
             Self::Phase(key) => format!("phase-{key}"),
         }
     }
@@ -566,6 +571,31 @@ impl Translator {
     pub fn metric(&self, id: &str, text: MetricText<'_>, english: &str) -> String {
         self.format(&MetricText::key(id), Some(&text.attribute()), None)
             .unwrap_or_else(|| english.to_owned())
+    }
+
+    /// The header of `column` in the language: its criterion's, or else its metric's.
+    pub fn column_header(&self, column: &Column) -> String {
+        match &column.criterion {
+            Some(criterion) => self.plugin_phrase(
+                criterion.id,
+                PluginText::Column(criterion.header.key()),
+                &criterion.header,
+            ),
+            None => self.metric(column.metric, MetricText::Column, column.header),
+        }
+    }
+
+    /// The whole name of what `column` shows in the language: its criterion's label, or else its
+    /// metric's.
+    pub fn column_label(&self, column: &Column) -> String {
+        match &column.criterion {
+            Some(criterion) => self.plugin_phrase(
+                criterion.id,
+                PluginText::Column(criterion.label.key()),
+                &criterion.label,
+            ),
+            None => self.metric(column.metric, MetricText::Label, column.label),
+        }
     }
 
     /// What `cell` of the column of the metric `metric` shows in the language: a number as the

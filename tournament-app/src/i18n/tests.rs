@@ -15,14 +15,15 @@ use tournament_engine::{
         facts::{EntrantsPerQualifier, EntrantsPerRanking},
         match_format::MatchFormat,
         metrics_calculator::{
-            Cell, GamesBalance, MetricEntry, MetricId as _, MetricsCalculator, Points,
-            PointsBalance, RoundOfElimination, RoundOfFirstLoss, ToCell as _, WinsDrawsLosses,
+            Cell, GamesBalance, MetricEntry, MetricId as _, MetricsCalculator, MoreBuchholz,
+            MoreSonnebornBerger, Points, PointsBalance, RoundOfElimination, RoundOfFirstLoss,
+            ToCell as _, WinsDrawsLosses,
         },
         phase_format::{
             DoubleElimination, DoubleEliminationRound, KnockoutRound, PhaseFormat, RoundRobin,
             SingleElimination, Stage,
         },
-        ranker::SliceRanker,
+        ranker::{CriterionColumn, SliceRanker},
         seeding::Seeding,
         teams::Teams,
         template::Template,
@@ -360,6 +361,10 @@ fn translatable(entry: &PluginEntry) -> BTreeSet<String> {
                 .map(|name| PluginText::Phase(name.key()).attribute()),
         );
     }
+    for column in criterion_columns(entry) {
+        attributes.insert(PluginText::Column(column.header().key()).attribute());
+        attributes.insert(PluginText::Column(column.label().key()).attribute());
+    }
     if AnyAxis::of::<dyn MatchFormat>()
         .entries()
         .any(|format| format.id() == entry.id())
@@ -464,6 +469,27 @@ fn phrases_in_cells(id: &str) -> Vec<Phrase> {
         .filter_map(|cell| match cell {
             Cell::Text(phrase) => Some(phrase),
             Cell::Number(_) | Cell::Signed(_) | Cell::Round(_) => None,
+        })
+        .collect()
+}
+
+/// A column of every key of the criterion `entry` of its own, none for a plugin that is no such
+/// criterion. They cannot be found from the plugin, so the criteria showing them are listed here,
+/// each with how many lowest and highest rounds it leaves out in each.
+fn criterion_columns(entry: &PluginEntry) -> Vec<CriterionColumn> {
+    if entry.id() != MoreBuchholz::ID && entry.id() != MoreSonnebornBerger::ID {
+        return Vec::new();
+    }
+    [(1, 0), (1, 1), (0, 1)]
+        .into_iter()
+        .filter_map(|(lowest, highest)| {
+            entry
+                .default_config()
+                .with("lowest", lowest)
+                .with("highest", highest)
+                .build::<dyn SliceRanker>()
+                .unwrap()
+                .column()
         })
         .collect()
 }

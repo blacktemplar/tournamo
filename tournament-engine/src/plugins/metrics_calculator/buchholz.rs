@@ -11,7 +11,7 @@ use crate::{
     plugins::{
         facts::{CalculatesMetric, NoDraws},
         metrics_calculator::{Calculator, points::Points, provides_metric},
-        ranker::{Comparison, RankingCriterion, requires_metric},
+        ranker::{Comparison, CriterionColumn, RankingCriterion, requires_metric},
     },
     score::Score,
     type_map::TypeMapValue,
@@ -132,9 +132,71 @@ impl RankingCriterion for MoreBuchholz {
                 .cmp(&second.cut(self.lowest, self.highest)),
         )
     }
+
+    fn column(&self) -> Option<CriterionColumn> {
+        let (lowest, highest) = (self.lowest, self.highest);
+        let (header, label) = cut_phrases("Buchholz", lowest, highest)?;
+        Some(CriterionColumn::new(
+            header,
+            label,
+            move |metric: &Buchholz| Cell::Number(metric.cut(lowest, highest)),
+        ))
+    }
 }
 
 crate::register_criterion!(MoreBuchholz);
+
+/// The header and the label of the column of a criterion ranking by the metric `metric` leaving
+/// out the rounds against the `lowest` opponents of the fewest points and the `highest` of the
+/// most, named as FIDE names its modifiers where one fits (Article 14), or `None` if it leaves
+/// out none.
+fn cut_phrases(metric: &str, lowest: u32, highest: u32) -> Option<(Phrase, Phrase)> {
+    let rounds = |count: u32| if count == 1 { "round" } else { "rounds" };
+    let (key, header, label) = match (lowest, highest) {
+        (0, 0) => return None,
+        (_, 0) => (
+            "cut",
+            format!("{metric} C{lowest}"),
+            match lowest {
+                1 => format!("{metric} cut 1, the lowest round left out"),
+                _ => format!("{metric} cut {lowest}, the {lowest} lowest rounds left out"),
+            },
+        ),
+        _ if lowest == highest => (
+            "median",
+            format!("{metric} M{lowest}"),
+            match lowest {
+                1 => format!("{metric} median 1, the lowest and the highest round left out"),
+                _ => format!(
+                    "{metric} median {lowest}, the {lowest} lowest and the {lowest} highest rounds \
+                     left out"
+                ),
+            },
+        ),
+        _ => (
+            "left-out",
+            format!("{metric} \u{2212}{lowest}/\u{2212}{highest}"),
+            format!(
+                "{metric}, the {lowest} lowest {} and the {highest} highest {} left out",
+                rounds(lowest),
+                rounds(highest)
+            ),
+        ),
+    };
+    let label_key = match key {
+        "cut" => "cut-label",
+        "median" => "median-label",
+        _ => "left-out-label",
+    };
+    Some((
+        Phrase::new(key, header)
+            .with("lowest", lowest)
+            .with("highest", highest),
+        Phrase::new(label_key, label)
+            .with("lowest", lowest)
+            .with("highest", highest),
+    ))
+}
 
 /// Counts the rounds a ranking did not play as FIDE's tie-break regulations do (C.07 of 2026,
 /// Article 16): the score of an opponent who asked for a bye at the end counts that bye as a draw,
@@ -463,6 +525,16 @@ impl RankingCriterion for MoreSonnebornBerger {
                 .cut(self.lowest, self.highest)
                 .cmp(&second.cut(self.lowest, self.highest)),
         )
+    }
+
+    fn column(&self) -> Option<CriterionColumn> {
+        let (lowest, highest) = (self.lowest, self.highest);
+        let (header, label) = cut_phrases("Sonneborn-Berger", lowest, highest)?;
+        Some(CriterionColumn::new(
+            header,
+            label,
+            move |metric: &SonnebornBerger| Cell::Number(metric.cut(lowest, highest)),
+        ))
     }
 }
 

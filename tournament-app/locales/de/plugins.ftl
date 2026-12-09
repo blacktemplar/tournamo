@@ -335,6 +335,18 @@ plugin-tournament_engine-more_buchholz =
     .field-lowest-description = wie viele Runden gegen die Gegner mit den wenigsten Punkten ausgelassen werden, 1 für die Streichwertung 1 der FIDE und ihre Median-Wertung 1, zuerst eine Runde, in der der Spieler nicht spielen wollte
     .field-highest = höchste ausgelassen
     .field-highest-description = wie viele Runden gegen die Gegner mit den meisten Punkten ausgelassen werden, 1 für die Median-Wertung 1 der FIDE
+    .column-cut = Bh S{ $lowest }
+    .column-cut-label = Buchholz-Wertung mit Streichung { $lowest }, { $lowest ->
+        [one] die niedrigste Runde ausgelassen
+       *[other] die { $lowest } niedrigsten Runden ausgelassen
+    }
+    .column-median = Bh M{ $lowest }
+    .column-median-label = Buchholz-Wertung Median { $lowest }, { $lowest ->
+        [one] die niedrigste und die höchste Runde ausgelassen
+       *[other] die { $lowest } niedrigsten und die { $lowest } höchsten Runden ausgelassen
+    }
+    .column-left-out = Bh −{ $lowest }/−{ $highest }
+    .column-left-out-label = Buchholz-Wertung, die { $lowest } niedrigsten und die { $highest } höchsten Runden ausgelassen
 plugin-tournament_engine-more_buchholz_of_buchholz =
     .label = höhere Fein-Buchholz-Wertung
     .description = eine Feinwertung, falls auch die Buchholz-Wertung gleich ist, nach den Gegnern der Gegner
@@ -345,6 +357,18 @@ plugin-tournament_engine-more_sonneborn_berger =
     .field-lowest-description = wie viele Runden gegen die Gegner mit den wenigsten Punkten ausgelassen werden, 1 für die Streichwertung 1 der FIDE und ihre Median-Wertung 1, zuerst eine Runde, in der der Spieler nicht spielen wollte
     .field-highest = höchste ausgelassen
     .field-highest-description = wie viele Runden gegen die Gegner mit den meisten Punkten ausgelassen werden, 1 für die Median-Wertung 1 der FIDE
+    .column-cut = SB S{ $lowest }
+    .column-cut-label = Sonneborn-Berger-Wertung mit Streichung { $lowest }, { $lowest ->
+        [one] die niedrigste Runde ausgelassen
+       *[other] die { $lowest } niedrigsten Runden ausgelassen
+    }
+    .column-median = SB M{ $lowest }
+    .column-median-label = Sonneborn-Berger-Wertung Median { $lowest }, { $lowest ->
+        [one] die niedrigste und die höchste Runde ausgelassen
+       *[other] die { $lowest } niedrigsten und die { $lowest } höchsten Runden ausgelassen
+    }
+    .column-left-out = SB −{ $lowest }/−{ $highest }
+    .column-left-out-label = Sonneborn-Berger-Wertung, die { $lowest } niedrigsten und die { $highest } höchsten Runden ausgelassen
 plugin-tournament_engine-later_first_loss =
     .label = spätere erste Niederlage
     .description = nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten

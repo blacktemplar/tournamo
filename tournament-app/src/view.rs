@@ -7,6 +7,7 @@ use tournament_engine::{
     Absence, AbsenceKind, Decision, Division, EnteredValue, EntrantId, Match, MatchId, MatchResult,
     Part, PhaseId, Score, Sides, Source, SourceOf,
     plugins::{
+        Phrase,
         draw::DivisionOrder,
         match_format::{Level, Parts},
         metrics_calculator::Cell,
@@ -502,8 +503,8 @@ pub struct Standings {
     pub rows: Vec<StandingRow>,
 }
 
-/// A metric column of the standings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A column of the standings: of a metric, or of a criterion of its own.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Column {
     /// The id of the metric the column shows, which its texts are translated by, see
     /// [`MetricText`](crate::i18n::MetricText).
@@ -516,8 +517,24 @@ pub struct Column {
     pub label: &'static str,
     /// What the metric counts, in English.
     pub description: Option<&'static str>,
-    /// Whether a criterion of the phase ranks by its metric.
+    /// Whether a criterion of the phase ranks by its metric, or by what the column shows.
     pub ranks: bool,
+    /// What the column says instead of its metric's header and label where it is a criterion's
+    /// own, see [`ShownColumn::Criterion`].
+    ///
+    /// [`ShownColumn::Criterion`]: tournament_engine::entities::columns::ShownColumn::Criterion
+    pub criterion: Option<CriterionTexts>,
+}
+
+/// The texts of the column of a criterion of its own, phrases translated as the
+/// [`PluginText::Column`](crate::i18n::PluginText::Column) of the criterion.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CriterionTexts {
+    /// The id of the criterion's plugin.
+    pub id: &'static str,
+    pub header: Phrase,
+    /// Its whole name where the header abbreviates it.
+    pub label: Phrase,
 }
 
 /// One line of the standings.

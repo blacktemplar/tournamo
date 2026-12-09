@@ -68,7 +68,7 @@ A tie break counting the games won, not those lost. Needs a match format with ga
 
 A tie break favouring those who met stronger opponents: the points of all opponents.
 
-It can leave out the rounds against the weakest and the strongest opponents, as FIDE's modifiers do: Buchholz cut 1 leaves out the lowest, cut 2 the two lowest, median 1 the lowest and the highest, median 2 the two of each. A round the player chose not to play (a bye asked for, a forfeit lost) is left out first. List the criterion twice to rank by the cut Buchholz and then the whole one; the table of standings shows the whole one.
+It can leave out the rounds against the weakest and the strongest opponents, as FIDE's modifiers do: Buchholz cut 1 leaves out the lowest, cut 2 the two lowest, median 1 the lowest and the highest, median 2 the two of each. A round the player chose not to play (a bye asked for, a forfeit lost) is left out first. List the criterion twice to rank by the cut Buchholz and then the whole one. A cut Buchholz shows in a column of its own, in the place of the criterion, headed as FIDE abbreviates it (Bh C1 for cut 1, Bh M1 for median 1); it shows wherever the Buchholz shows.
 
 {{#include ../generated/settings/tournament_engine-more_buchholz.md}}
 
@@ -82,7 +82,7 @@ A tie break for when the Buchholz is level too, by the opponents’ opponents.
 
 A tie break favouring those who beat or drew stronger opponents.
 
-Like more Buchholz, it can leave out the rounds against the weakest and the strongest opponents (FIDE's cut and median); of several opponents of the fewest points, the round that added the least is left out.
+Like more Buchholz, it can leave out the rounds against the weakest and the strongest opponents (FIDE's cut and median); of several opponents of the fewest points, the round that added the least is left out. A cut Sonneborn-Berger shows in a column of its own too (SB C1, SB M1).
 
 {{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
 

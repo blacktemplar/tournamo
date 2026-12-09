@@ -106,6 +106,18 @@ Eine Feinwertung nach den gewonnenen Runden, wie die Zahl der Siege der FIDE (WI
 
 {{#include ../generated/settings/tournament_engine-more_rounds_won.md}}
 
+## Mehr Spiele als Seite B
+
+Eine Feinwertung zugunsten derer, die öfter Schwarz hatten, wie die mit Schwarz gespielten Partien der FIDE (BPG), wo die Seiten Rollen haben.
+
+{{#include ../generated/settings/tournament_engine-more_matches_as_side_b.md}}
+
+## Mehr Siege als Seite B
+
+Eine Feinwertung zugunsten derer, die öfter mit Schwarz gewannen, wie die mit Schwarz gewonnenen Partien der FIDE (BWG), wo die Seiten Rollen haben; in einer eigenen Spalte.
+
+{{#include ../generated/settings/tournament_engine-more_wins_as_side_b.md}}
+
 ## Spätere erste Niederlage
 
 Nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten. Für ein K.-o.-System.

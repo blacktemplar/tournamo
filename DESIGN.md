@@ -1579,6 +1579,11 @@ standings only.
   of "more wins": its metric, the wins, draws and losses, knows neither which
   byes are worth a win nor which wins were forfeits, and changing it and its
   criterion, saved as a unit, would have needed a converter.
+- **Games with black (Articles 7.3 and 7.4)** are the matches played and won
+  as side B (`MatchesAsSideB`), which plays black where the sides have roles,
+  with a criterion for each: labelled by the side, as the engine names it,
+  not by a colour, so that it reads for any sport with roles (away
+  matches), and offered whatever the roles, as nothing else checks them.
 - **Direct encounter (Article 6)** ranks a slice as a whole, so it is a
   slice ranker of its own, not a criterion of a metric: it reads the points
   each ranking of the slice scored against each other one, a metric

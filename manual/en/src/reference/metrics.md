@@ -101,6 +101,12 @@ The rounds in which an entrant scored as many points as a win gives, by a match,
 
 {{#include ../generated/settings/tournament_engine-rounds_won.md}}
 
+## Matches as side B
+
+The matches an entrant played as side B, which plays black in chess or away, and how many of them it won, as FIDE's games played and won with black (BPG, BWG); a forfeit is no match played. It means something only where the sides have roles.
+
+{{#include ../generated/settings/tournament_engine-matches_as_side_b.md}}
+
 ## Round of the first loss
 
 The round in which an entrant lost for the first time.

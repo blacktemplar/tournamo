@@ -102,6 +102,12 @@ Die Runden, in denen ein Teilnehmer so viele Punkte erzielte, wie ein Sieg bring
 
 {{#include ../generated/settings/tournament_engine-rounds_won.md}}
 
+## Spiele als Seite B
+
+Die Spiele, die ein Teilnehmer als Seite B spielte, die im Schach Schwarz hat oder auswärts spielt, und wie viele davon er gewann, wie die mit Schwarz gespielten und gewonnenen Partien der FIDE (BPG, BWG); eine kampflose Partie ist kein gespieltes Spiel. Sie bedeuten nur etwas, wo die Seiten Rollen haben.
+
+{{#include ../generated/settings/tournament_engine-matches_as_side_b.md}}
+
 ## Runde der ersten Niederlage
 
 Die Runde, in der ein Teilnehmer zum ersten Mal verlor.

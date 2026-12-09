@@ -72,6 +72,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   and Sonneborn-Berger, as chess tournaments commonly rank. The standings show
   a cut value in a column of its own, in the order of the criteria, headed as
   FIDE abbreviates it (Bh C1, SB M1), wherever they show the whole one.
+- **Rounds won.** The rounds that scored as many points as a win, by a
+  match, a forfeit or a bye, and a criterion ranking by them, as FIDE's
+  tie-break WIN, or only by the matches won as played, as its WON (expert
+  setting).
 - **Direct encounter.** A criterion ranking the tied entrants by the points
   they scored against each other, as FIDE's tie-break DE: averaged over
   repeated meetings, forfeits left out, in a Swiss tournament an entrant

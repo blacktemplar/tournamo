@@ -21,6 +21,8 @@ metric-tournament_engine-sonneborn_berger =
     .column = SB
 metric-tournament_engine-progressive_scores =
     .column = PS
+metric-tournament_engine-rounds_won =
+    .column = WIN
 
 ## Criteria
 
@@ -35,3 +37,5 @@ plugin-tournament_engine-more_sonneborn_berger =
     .column-left-out = SB −{ $lowest }/−{ $highest }
 plugin-tournament_engine-more_progressive_scores =
     .column-cut = PS C{ $first }
+plugin-tournament_engine-more_rounds_won =
+    .column-played = WON

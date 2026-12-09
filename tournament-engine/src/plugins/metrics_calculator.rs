@@ -31,6 +31,7 @@ pub mod points_by_round;
 pub mod progressive_scores;
 pub mod round_of_elimination;
 pub mod round_of_first_loss;
+pub mod rounds_won;
 #[cfg(test)]
 pub(crate) mod test_utils;
 mod unplayed_rounds;
@@ -63,6 +64,7 @@ pub use round_of_elimination::{
     Eliminates, LaterElimination, RoundOfElimination, RoundOfEliminationCalculator,
 };
 pub use round_of_first_loss::{LaterFirstLoss, RoundOfFirstLoss, RoundOfFirstLossCalculator};
+pub use rounds_won::{MoreRoundsWon, RoundsWon, RoundsWonCalculator};
 pub use wins_draws_losses::{
     FewerLosses, FewerMatchesPlayed, MoreDraws, MoreWins, WinsDrawsLosses,
     WinsDrawsLossesCalculator,

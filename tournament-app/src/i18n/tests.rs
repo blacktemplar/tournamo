@@ -16,8 +16,8 @@ use tournament_engine::{
         match_format::MatchFormat,
         metrics_calculator::{
             Cell, GamesBalance, MetricEntry, MetricId as _, MetricsCalculator, MoreBuchholz,
-            MoreProgressiveScores, MoreSonnebornBerger, Points, PointsBalance, RoundOfElimination,
-            RoundOfFirstLoss, ToCell as _, WinsDrawsLosses,
+            MoreProgressiveScores, MoreRoundsWon, MoreSonnebornBerger, Points, PointsBalance,
+            RoundOfElimination, RoundOfFirstLoss, ToCell as _, WinsDrawsLosses,
         },
         phase_format::{
             DoubleElimination, DoubleEliminationRound, KnockoutRound, PhaseFormat, RoundRobin,
@@ -477,28 +477,22 @@ fn phrases_in_cells(id: &str) -> Vec<Phrase> {
 /// criterion. They cannot be found from the plugin, so the criteria showing them are listed here,
 /// each with how many lowest and highest rounds it leaves out in each.
 fn criterion_columns(entry: &PluginEntry) -> Vec<CriterionColumn> {
-    let configs: Vec<Vec<(&str, u32)>> =
+    let config = || entry.default_config();
+    let configs: Vec<PluginConfig> =
         if entry.id() == MoreBuchholz::ID || entry.id() == MoreSonnebornBerger::ID {
             [(1, 0), (1, 1), (0, 1)]
-                .map(|(lowest, highest)| vec![("lowest", lowest), ("highest", highest)])
+                .map(|(lowest, highest)| config().with("lowest", lowest).with("highest", highest))
                 .into()
         } else if entry.id() == MoreProgressiveScores::ID {
-            vec![vec![("first", 1)]]
+            vec![config().with("first", 1)]
+        } else if entry.id() == MoreRoundsWon::ID {
+            vec![config().with("only_played", true)]
         } else {
             Vec::new()
         };
     configs
-        .into_iter()
-        .filter_map(|answers| {
-            answers
-                .into_iter()
-                .fold(entry.default_config(), |config, (field, answer)| {
-                    config.with(field, answer)
-                })
-                .build::<dyn SliceRanker>()
-                .unwrap()
-                .column()
-        })
+        .iter()
+        .filter_map(|config| config.build::<dyn SliceRanker>().unwrap().column())
         .collect()
 }
 

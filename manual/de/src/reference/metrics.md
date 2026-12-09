@@ -96,6 +96,12 @@ Die Punkte, die ein Teilnehmer nach jeder Runde hatte, zusammengezählt, wie die
 
 {{#include ../generated/settings/tournament_engine-progressive_scores.md}}
 
+## Gewonnene Runden
+
+Die Runden, in denen ein Teilnehmer so viele Punkte erzielte, wie ein Sieg bringt, durch ein Spiel, kampflos oder durch ein Freilos, wie die Zahl der Siege der FIDE (WIN); auch die gespielten gewonnenen Spiele, wie ihre gewonnenen Partien (WON).
+
+{{#include ../generated/settings/tournament_engine-rounds_won.md}}
+
 ## Runde der ersten Niederlage
 
 Die Runde, in der ein Teilnehmer zum ersten Mal verlor.

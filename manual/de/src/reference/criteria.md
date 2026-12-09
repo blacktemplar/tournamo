@@ -100,6 +100,12 @@ Sie kann die ersten Runden auslassen, wie die Streichwertung 1 der FIDE die erst
 
 {{#include ../generated/settings/tournament_engine-more_progressive_scores.md}}
 
+## Mehr gewonnene Runden
+
+Eine Feinwertung nach den gewonnenen Runden, wie die Zahl der Siege der FIDE (WIN): Ein kampfloser Sieg oder ein Freilos zählt, wo es so viele Punkte wie ein Sieg brachte. Anders als „mehr Siege“ zählt sie solche Freilose. Mit *nur gespielte Spiele* zählt sie nur die gespielten gewonnenen Spiele, wie die gewonnenen Partien der FIDE (WON), in einer eigenen Spalte.
+
+{{#include ../generated/settings/tournament_engine-more_rounds_won.md}}
+
 ## Spätere erste Niederlage
 
 Nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten. Für ein K.-o.-System.

@@ -1572,6 +1572,13 @@ standings only.
   for the calculators after it). One plugin for every sport was
   kept rather than a fast one without FIDE's rules: a result costs some
   microseconds more natively.
+- **Wins (Articles 7.1 and 7.2)**: FIDE's WIN counts the rounds that scored
+  a win's points, byes included, WON the games won over the board. A metric
+  of its own (`RoundsWon`, from the points by round and the points of a win)
+  holds both, and its criterion picks one (a setting), rather than settings
+  of "more wins": its metric, the wins, draws and losses, knows neither which
+  byes are worth a win nor which wins were forfeits, and changing it and its
+  criterion, saved as a unit, would have needed a converter.
 - **Direct encounter (Article 6)** ranks a slice as a whole, so it is a
   slice ranker of its own, not a criterion of a metric: it reads the points
   each ranking of the slice scored against each other one, a metric

@@ -100,6 +100,12 @@ It can leave out the first rounds, as FIDE's cut 1 leaves out the first; such a 
 
 {{#include ../generated/settings/tournament_engine-more_progressive_scores.md}}
 
+## More rounds won
+
+A tie break by the rounds won, as FIDE's number of wins (WIN): a forfeit or a bye counts where it scored as many points as a win. Unlike more wins, it counts such byes. With *only matches played*, it counts only the matches won as played, as FIDE's games won (WON), shown in a column of its own.
+
+{{#include ../generated/settings/tournament_engine-more_rounds_won.md}}
+
 ## Later first loss
 
 By the round of the first loss; never having lost is best. For a single elimination.

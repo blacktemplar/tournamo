@@ -95,6 +95,12 @@ The points an entrant had after each round, added up, as FIDE's sum of progressi
 
 {{#include ../generated/settings/tournament_engine-progressive_scores.md}}
 
+## Rounds won
+
+The rounds in which an entrant scored as many points as a win gives, by a match, a forfeit or a bye, as FIDE's number of wins (WIN); also the matches won as played, as its games won (WON).
+
+{{#include ../generated/settings/tournament_engine-rounds_won.md}}
+
 ## Round of the first loss
 
 The round in which an entrant lost for the first time.

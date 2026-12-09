@@ -56,6 +56,9 @@ pub async fn run_in_competition_to_set_up(test: impl AsyncFnOnce(Gui) -> WebDriv
 /// How [`Gui::choose_how_played`] chooses phases set up one by one rather than a template.
 pub const OWN_PHASES: &str = "Own phases, one by one (advanced)";
 
+/// The screen once it is loaded, see `aria-busy` in the GUI.
+const NOT_BUSY: &str = "main:not([aria-busy])";
+
 /// Runs `test` on the page freshly opened, which lists the competitions stored, none yet, see
 /// [`e2e_harness::run`].
 ///
@@ -68,8 +71,9 @@ pub async fn run(test: impl AsyncFnOnce(Gui) -> WebDriverResult<()>) {
             .join("../target/e2e/dx/tournament-gui/debug/web/public"),
         build: "CARGO_TARGET_DIR=\"$PWD/target/e2e\" dx build -p tournament-gui --profile wasm-e2e \
                 --debug-symbols false",
-        // rendered by the WebAssembly
-        ready: By::Css("h1"),
+        // rendered by the WebAssembly, once what the screen shows is loaded: what it adds later
+        // moves what is below it, e.g. the footer, under a click
+        ready: By::Css(NOT_BUSY),
     };
     e2e_harness::run(site, async |page| {
         test(Gui {
@@ -236,6 +240,7 @@ impl Gui {
             .query(By::Css("#entrants, #matches"))
             .first()
             .await?;
+        self.driver.query(By::Css(NOT_BUSY)).first().await?;
         Ok(())
     }
 

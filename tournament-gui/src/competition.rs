@@ -255,6 +255,8 @@ pub fn Competition(competition: CompetitionKey) -> Element {
         },
         opening => rsx! {
             main { tabindex: "-1",
+                aria_busy: (opening == Opening::Loading || page.persisted.read().is_none())
+                    .then_some("true"),
                 Notices {}
                 if opening == Opening::Loading {
                     p { {tr.get("opening")} }
@@ -405,7 +407,9 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 span { class: "bar-label", {tr.get("export")} }
             }
         }
-        main { tabindex: "-1",
+        // busy until the browser says whether it keeps what is stored, which the warning above
+        // everything else may say
+        main { tabindex: "-1", aria_busy: page.persisted.read().is_none().then_some("true"),
             Notices { export: move |()| export() }
             if !changes {
                 p { class: "notice", role: "status", {tr.get(READ_ONLY)} }

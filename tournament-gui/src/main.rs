@@ -295,7 +295,10 @@ fn App() -> Element {
         if *page.screen.read() == Screen::Help {
             Help {}
         } else if !stored {
-            main { tabindex: "-1", Notices {} }
+            // busy until the database opens, or fails to
+            main { tabindex: "-1", aria_busy: page.error.read().is_none().then_some("true"),
+                Notices {}
+            }
         } else if let Screen::Competition(key, _) = *page.screen.read() {
             // made anew for another competition
             Competition { competition: key, key: "{key}" }

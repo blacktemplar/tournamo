@@ -96,8 +96,8 @@ volumes:
   target:
   # shared by every checkout: the sign-in of Claude Code, the crates, the downloads of the tools
   claude:
-    name: tournamo-claude
+    name: ${PROJECT}-claude
   cargo:
-    name: tournamo-cargo
+    name: ${PROJECT}-cargo
   cache:
-    name: tournamo-cache
+    name: ${PROJECT}-cache

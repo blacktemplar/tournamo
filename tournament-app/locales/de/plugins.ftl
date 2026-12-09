@@ -416,6 +416,16 @@ plugin-tournament_engine-more_rounds_won =
     .field-only_played-description = ob nur die gespielten gewonnenen Spiele zählen, wie bei den gewonnenen Partien der FIDE, nicht kampflose Siege und Freilose, die so viel wie ein Sieg wert sind, wie bei ihrer Zahl der Siege
     .column-played = gesp. Siege
     .column-played-label = gespielte gewonnene Spiele
+plugin-tournament_engine-more_koya_points =
+    .label = mehr Koya-Punkte
+    .description = eine Feinwertung für Rundenturniere nach den Punkten gegen die, die mindestens die Hälfte der möglichen Punkte erzielten
+    .field-limit = Grenze in Prozent
+    .field-limit-description = wie viel der meisten möglichen Punkte ein Gegner braucht, um zu zählen, 50 nach den Regeln der FIDE
+    .column-koya = { $limit ->
+        [50] Koya
+       *[other] Koya { $limit } %
+    }
+    .column-koya-label = Koya-Punkte, gegen die Gegner mit mindestens { $limit } % der meisten möglichen Punkte
 plugin-tournament_engine-more_matches_as_side_b =
     .label = mehr Spiele als Seite B
     .description = eine Feinwertung zugunsten derer, die öfter Schwarz hatten, wie die mit Schwarz gespielten Partien der FIDE

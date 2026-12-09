@@ -11,7 +11,7 @@ use plugin_factory::catalog::{AnyAxis, PluginEntry};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Ranking,
+    DivisionData, Ranking,
     plugins::{
         metrics_calculator::{Cell, MetricEntry, MetricsCalculator},
         ranker::{CriterionColumn, SliceRanker},
@@ -158,12 +158,12 @@ impl ShownColumn {
         }
     }
 
-    /// The cell of `ranking`, or `None` if `ranking` has no such metric or the metric offers no
-    /// column.
-    pub fn cell(&self, ranking: &Ranking) -> Option<Cell> {
+    /// The cell of `ranking`, a ranking of `data`, or `None` if `ranking` has no such metric or
+    /// the metric offers no column.
+    pub fn cell(&self, ranking: &Ranking, data: &DivisionData) -> Option<Cell> {
         match self {
             Self::Metric(metric) => metric.column()?.cell(ranking),
-            Self::Criterion(_, column) => column.cell(ranking),
+            Self::Criterion(_, column) => column.cell(ranking, data),
         }
     }
 }

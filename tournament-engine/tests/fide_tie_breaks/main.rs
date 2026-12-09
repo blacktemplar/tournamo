@@ -20,12 +20,13 @@ use tournament_engine::{
     CompetitionStateMachine, PhasePluginsBuilder, Score,
     plugins::{
         metrics_calculator::{
-            Buchholz, BuchholzCalculator, MatchesAsSideB, MatchesAsSideBCalculator,
-            MorePointsInDirectEncounters, PointsAgainstOpponentsCalculator, ProgressiveScores,
-            ProgressiveScoresCalculator, RoundsWon, RoundsWonCalculator, SonnebornBerger,
-            SonnebornBergerCalculator,
+            Buchholz, BuchholzCalculator, Cell, MatchesAsSideB, MatchesAsSideBCalculator,
+            MoreKoyaPoints, MorePointsInDirectEncounters, PointsAgainstOpponentsCalculator,
+            ProgressiveScores, ProgressiveScoresCalculator, RoundsWon, RoundsWonCalculator,
+            SonnebornBerger, SonnebornBergerCalculator,
         },
         phase_format::Dutch,
+        ranker::SliceRanker as _,
     },
     trf::{History, TrfFile, entrant_id},
 };
@@ -291,6 +292,34 @@ fn the_games_played_and_won_with_black_are_those_of_gacrux() {
     }
 }
 
+#[test]
+fn the_koya_points_are_those_of_gacrux() {
+    for (trf, values) in [
+        (MANY_UNPLAYED, MANY_UNPLAYED_VALUES),
+        (HELD_SWISS_5, HELD_SWISS_5_VALUES),
+    ] {
+        let machine = competition(trf, |plugins| {
+            plugins.add_metric(PointsAgainstOpponentsCalculator::default())
+        });
+        let koya = MoreKoyaPoints::default()
+            .column()
+            .expect("a column of Koya points");
+        let data = division(machine.current()).data();
+        for (number, expected) in column(values, "KS") {
+            let ranking = data
+                .rankings()
+                .values()
+                .find(|ranking| ranking.entrants()[0] == entrant_id(number))
+                .expect("a ranking of every player");
+            assert_eq!(
+                koya.cell(ranking, data),
+                Some(Cell::Number(expected)),
+                "KS of player {number}"
+            );
+        }
+    }
+}
+
 /// Held's tournament of nine rounds of sixteen players, of his exercises in direct encounter.
 const HELD_SWISS_9: &str = include_str!("fixtures/held_swiss_9.trf");
 
@@ -355,6 +384,19 @@ mod with_corpus {
         let (tie_break, suffix) = acronym
             .find('/')
             .map_or((acronym, ""), |slash| acronym.split_at(slash));
+        if tie_break == "KS" {
+            // the limit in percent, FIDE's modifier L
+            let limit = match suffix.strip_prefix("/L") {
+                Some(limit) => limit.parse().ok()?,
+                None if suffix.is_empty() => 50,
+                None => return None,
+            };
+            return Some(
+                plugins
+                    .add_ranking(MoreKoyaPoints::new(limit))
+                    .add_metric(PointsAgainstOpponentsCalculator::default()),
+            );
+        }
         let &(_, lowest, highest) = MODIFIERS.iter().find(|(of, ..)| *of == suffix)?;
         match tie_break {
             "BH" => Some(

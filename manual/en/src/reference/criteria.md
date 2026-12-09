@@ -92,6 +92,12 @@ A tie break by the results of the tied entrants against each other, as FIDE's di
 
 {{#include ../generated/settings/tournament_engine-more_points_in_direct_encounters.md}}
 
+## More Koya points
+
+A tie break for round robins by the points scored against the opponents who scored at least half the points possible, as FIDE's Koya system (KS); forfeits count. The most points possible are those of a win in every match of the entrant that played the most so far. The limit can be raised or lowered (FIDE's modifier, e.g. KS-L40 for 40 percent). The Koya points show in a column of their own. Rankings compared across groups stay tied.
+
+{{#include ../generated/settings/tournament_engine-more_koya_points.md}}
+
 ## More progressive scores
 
 A tie break favouring those who scored early, by the points after each round added up.

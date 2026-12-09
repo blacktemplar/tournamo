@@ -27,7 +27,8 @@ RUN apt-get update \
 
 # without the user namespaces the container may not create, Chromium cannot start its sandbox; it
 # only opens the pages built here, which are served locally, so it ignores the proxy and stays
-# offline (rather than trying Google's services in the background)
+# offline (rather than trying Google's services in the background). chromedriver starts the browser
+# without this launcher, so the e2e tests leave the sandbox out themselves (E2E_NO_SANDBOX below).
 RUN echo 'export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --no-sandbox --no-proxy-server"' \
     > /etc/chromium.d/no-sandbox
 
@@ -89,7 +90,8 @@ RUN mkdir -p /home/dev/.local/share/.dx \
 
 ENV CARGO_HOME=/home/dev/.cargo \
     CHROMEDRIVER=/usr/bin/chromedriver \
-    E2E_CHROMEDRIVER=/usr/bin/chromedriver
+    E2E_CHROMEDRIVER=/usr/bin/chromedriver \
+    E2E_NO_SANDBOX=1
 
 USER dev
 WORKDIR /home/dev

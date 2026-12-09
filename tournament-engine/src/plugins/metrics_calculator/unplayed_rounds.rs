@@ -6,10 +6,10 @@ use plugin_factory::{downcast_ref, schema::DependencyOrderedSet};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    entities::{AbsenceKind, ByeKind, DivisionData, RankingId, ResultOfTeam},
+    entities::{AbsenceKind, Bye, ByeKind, DivisionData, Match, RankingId, ResultOfTeam},
     map::Map,
     plugins::metrics_calculator::{
-        MetricsCalculator,
+        MetricsCalculator, OldMetrics,
         points::{Points, PointsCalculator},
     },
     score::Score,
@@ -56,35 +56,190 @@ impl FideRounds {
         self.rounds = 0;
     }
 
-    /// The metric `M` that `value` makes of what the rounds of a ranking count as, of every ranking
-    /// of `data` whose metric the round `round` of `changed` just counted changed: theirs, their
-    /// opponents', and, if it is a new last round, every ranking's with a bye.
-    pub(crate) fn changes<M: TypeMapValue + PartialEq>(
+    /// The metric `M`, of the rounds of a ranking each adding what `value` makes of it, of every
+    /// ranking of `data` whose metric `counted`, a result or a bye just counted, changed.
+    ///
+    /// Its rankings are calculated anew from all their rounds, and, if it is in a new last round,
+    /// every ranking with a bye, whose dummy that caps. Every other ranking that played one of its
+    /// rankings only counts that ranking's adjusted score otherwise, so only that round of it is
+    /// replaced, unless it was a forfeit, whose dummy that caps.
+    pub(crate) fn changes<M: OfTally>(
         &mut self,
         data: &DivisionData,
-        round: u32,
-        changed: &[RankingId],
-        value: impl Fn(&[Opponent]) -> M,
+        old_metrics: &OldMetrics,
+        counted: Counted<'_>,
+        value: impl Fn(Opponent) -> Score,
     ) -> Vec<(RankingId, M)> {
+        let changed: Vec<RankingId> = match counted {
+            Counted::Match(r#match) => r#match.rankings().copied().collect(),
+            Counted::Bye(bye) => vec![bye.ranking()],
+        };
+        let round = counted.round();
         let new_last = round > self.rounds;
         self.rounds = self.rounds.max(round);
-        let mut rounds = Rounds::new(data, self.points, self.rounds);
-        let mut affected = rounds.depending_on(changed);
+        let rounds = Rounds::new(data, self.points, self.rounds);
+        let mut anew = changed.clone();
         if new_last {
             let with_byes: Vec<_> = rounds
                 .with_byes()
-                .filter(|ranking| !affected.contains(ranking))
+                .filter(|ranking| !anew.contains(ranking))
                 .collect();
-            affected.extend(with_byes);
+            anew.extend(with_byes);
         }
-        affected
-            .into_iter()
-            .map(|ranking_id| &data.rankings()[&ranking_id])
+        let added = |opponent: Opponent| opponent.added(value(opponent));
+        // the rounds against the rankings counted, replaced in the tallies of their opponents
+        let mut replaced: Map<RankingId, Tally> = Map::default();
+        for ranking in &changed {
+            let points = old_metrics
+                .of::<Points>()
+                .find(|(of, _)| of == ranking)
+                .map(|(_, points)| points.total());
+            let before = rounds.adjusted_before(*ranking, points, counted);
+            let after = rounds.adjusted(*ranking);
+            if before == after {
+                continue;
+            }
+            for match_id in data.rankings()[ranking].played_matches() {
+                let r#match = &data.matches()[match_id];
+                let (Some(team), Some(result)) = (r#match.team_of(ranking), r#match.result())
+                else {
+                    continue;
+                };
+                if counted.is(r#match) {
+                    continue;
+                }
+                for opponent in r#match.rankings_of(team.opponent()) {
+                    if anew.contains(opponent) {
+                        continue;
+                    }
+                    if !r#match.was_played() {
+                        anew.push(*opponent);
+                        continue;
+                    }
+                    let result = result.for_team(team.opponent());
+                    let tally = replaced.entry(*opponent).or_insert_with(|| {
+                        data.rankings()[opponent]
+                            .metric::<M>()
+                            .expect("the phase calculates the metric")
+                            .tally()
+                            .clone()
+                    });
+                    let was = Opponent::Played {
+                        score: before,
+                        result,
+                    };
+                    let is = Opponent::Played {
+                        score: after,
+                        result,
+                    };
+                    if !tally.replace(added(was), added(is)) {
+                        debug_assert!(false, "a round against a ranking counted is in the tally");
+                        anew.push(*opponent);
+                    }
+                }
+            }
+        }
+        // a round replaced changes what it added, so only those calculated anew may not change
+        let mut changes: Vec<(RankingId, M)> = anew
+            .iter()
             .filter_map(|ranking| {
-                let metric = value(&rounds.of(ranking.id()));
-                (ranking.metric::<M>() != Some(&metric)).then_some((ranking.id(), metric))
+                let tally = Tally::of(rounds.of(*ranking).into_iter().map(added).collect());
+                let metric = M::from(tally);
+                (data.rankings()[ranking].metric::<M>() != Some(&metric))
+                    .then_some((*ranking, metric))
             })
-            .collect()
+            .collect();
+        changes.extend(
+            replaced
+                .into_iter()
+                .filter(|(ranking, _)| !anew.contains(ranking))
+                .map(|(ranking, tally)| (ranking, M::from(tally))),
+        );
+        changes
+    }
+}
+
+/// A result or a bye a calculator counts.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Counted<'a> {
+    Match(&'a Match),
+    Bye(&'a Bye),
+}
+
+impl Counted<'_> {
+    fn round(self) -> u32 {
+        match self {
+            Counted::Match(r#match) => r#match.round().get(),
+            Counted::Bye(bye) => bye.round().get(),
+        }
+    }
+
+    fn is(self, r#match: &Match) -> bool {
+        matches!(self, Counted::Match(counted) if counted.id() == r#match.id())
+    }
+}
+
+/// A metric of the rounds of a ranking against its opponents, held as a [`Tally`].
+pub(crate) trait OfTally: TypeMapValue + Clone + PartialEq + From<Tally> {
+    fn tally(&self) -> &Tally;
+}
+
+/// What each round of a ranking added to a tie-break based on the opponents' scores, in an order
+/// that does not depend on the order the rounds were counted in, and their sum.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Tally {
+    total: Score,
+    /// None where a phase saved before FIDE's rules were followed counts.
+    #[serde(default)]
+    added: Vec<Added>,
+}
+
+impl Tally {
+    /// The tally of the rounds that added `added`.
+    pub(crate) fn of(mut added: Vec<Added>) -> Self {
+        added.sort_unstable();
+        Self {
+            total: added.iter().map(|added| added.value).sum(),
+            added,
+        }
+    }
+
+    /// A tally of the sum `total` alone, as a phase saved before FIDE's rules were followed counts.
+    pub(crate) fn of_total(total: Score) -> Self {
+        Self {
+            total,
+            added: Vec::new(),
+        }
+    }
+
+    pub(crate) fn total(&self) -> Score {
+        self.total
+    }
+
+    pub(crate) fn total_ref(&self) -> &Score {
+        &self.total
+    }
+
+    /// The sum leaving out rounds, see [`cut`].
+    pub(crate) fn cut(&self, lowest: u32, highest: u32) -> Score {
+        if lowest == 0 && highest == 0 {
+            self.total
+        } else {
+            cut(&self.added, lowest, highest)
+        }
+    }
+
+    /// Replaces a round that added `old` by one that added `new`, summing anew as [`Self::of`]
+    /// does, or returns `false` if no round added `old`.
+    fn replace(&mut self, old: Added, new: Added) -> bool {
+        let Ok(at) = self.added.binary_search(&old) else {
+            return false;
+        };
+        self.added.remove(at);
+        let to = self.added.binary_search(&new).unwrap_or_else(|to| to);
+        self.added.insert(to, new);
+        self.total = self.added.iter().map(|added| added.value).sum();
+        true
     }
 }
 
@@ -148,26 +303,12 @@ pub(crate) struct Added {
     voluntary: bool,
 }
 
-impl Added {
-    /// What the round added.
-    pub(crate) fn value(&self) -> Score {
-        self.value
-    }
-}
-
-/// `added` in an order that does not depend on the order the rounds were counted in, so that a
-/// metric holding it does not either.
-pub(crate) fn in_order(mut added: Vec<Added>) -> Vec<Added> {
-    added.sort_unstable();
-    added
-}
-
 /// The sum of the values of `added`, leaving out the `lowest` least significant first, then the
 /// `highest` most significant: those against the opponent of the fewest (most) points, of several
 /// the lowest (highest) value. Where the ranking has rounds it was not available to play, each cut
 /// of the least significant leaves out the round of them that added the least instead, unless it
 /// added less (Article 16.5).
-pub(crate) fn cut(added: &[Added], lowest: u32, highest: u32) -> Score {
+fn cut(added: &[Added], lowest: u32, highest: u32) -> Score {
     let mut left = added.to_vec();
     let by_significance = |added: &Added| (added.opponent, added.value);
     for _ in 0..lowest {
@@ -245,8 +386,6 @@ pub(crate) struct Rounds<'a> {
     data: &'a DivisionData,
     /// The reached byes of each ranking that has any, by round and kind.
     byes: Map<RankingId, Vec<(u32, ByeKind)>>,
-    /// The adjusted scores worked out so far, see [`Self::adjusted`].
-    adjusted: Map<RankingId, Score>,
     /// The points of a draw times the number of rounds, which a dummy's score of a bye does not
     /// exceed (Article 16.4.2), if the points are known.
     most_for_a_bye: Option<Score>,
@@ -271,7 +410,6 @@ impl<'a> Rounds<'a> {
         Self {
             data,
             byes,
-            adjusted: Map::default(),
             most_for_a_bye: points
                 .map(|points| points.points_for_draw() * Score::new(f64::from(rounds))),
             points,
@@ -283,23 +421,6 @@ impl<'a> Rounds<'a> {
         self.byes.keys().copied()
     }
 
-    /// The rankings whose tie-break a change of the score or of the rounds of one of `changed`
-    /// changes: these and everyone they played or were scheduled against, once each, in the order
-    /// met.
-    pub(crate) fn depending_on(&self, changed: &[RankingId]) -> Vec<RankingId> {
-        let mut depending = changed.to_vec();
-        for ranking in changed {
-            for match_id in self.data.rankings()[ranking].played_matches() {
-                for other in self.data.matches()[match_id].rankings() {
-                    if !depending.contains(other) {
-                        depending.push(*other);
-                    }
-                }
-            }
-        }
-        depending
-    }
-
     /// The points of `ranking`.
     fn score(&self, ranking: RankingId) -> Score {
         self.data.rankings()[&ranking]
@@ -308,14 +429,17 @@ impl<'a> Rounds<'a> {
             .total()
     }
 
-    /// The rounds `ranking` played or did not play, in order.
-    fn rounds_of(&self, ranking: RankingId) -> Vec<Round> {
+    /// The rounds `ranking` played or did not play, in order, but `without`.
+    fn rounds_of(&self, ranking: RankingId, without: Option<Counted<'_>>) -> Vec<Round> {
         let data = self.data;
         let mut rounds: Vec<Round> = data.rankings()[&ranking]
             .played_matches()
             .iter()
             .filter_map(|match_id| {
                 let r#match = &data.matches()[match_id];
+                if without.is_some_and(|counted| counted.is(r#match)) {
+                    return None;
+                }
                 let team = r#match.team_of(&ranking)?;
                 Some(Round::Match {
                     round: r#match.round().get(),
@@ -328,6 +452,10 @@ impl<'a> Rounds<'a> {
                     .get(&ranking)
                     .into_iter()
                     .flatten()
+                    .filter(|&&(round, _)| {
+                        !matches!(without, Some(Counted::Bye(bye))
+                            if bye.ranking() == ranking && bye.round().get() == round)
+                    })
                     .map(|&(round, kind)| Round::Bye { round, kind }),
             )
             .collect();
@@ -338,11 +466,25 @@ impl<'a> Rounds<'a> {
     /// The score of `ranking` as it counts for the tie-breaks of its opponents (Article 16.3): its
     /// points, but a bye it asked for that only rounds it was not available to play follow, or that
     /// is in the last round, as a draw.
-    pub(crate) fn adjusted(&mut self, ranking: RankingId) -> Score {
-        if let Some(adjusted) = self.adjusted.get(&ranking) {
-            return *adjusted;
-        }
-        let mut adjusted = self.score(ranking);
+    pub(crate) fn adjusted(&self, ranking: RankingId) -> Score {
+        self.adjust(ranking, self.score(ranking), None)
+    }
+
+    /// The [adjusted score](Self::adjusted) `ranking` had before `counted` was counted: of its
+    /// points then, `points` if they changed, and its rounds without it.
+    fn adjusted_before(
+        &self,
+        ranking: RankingId,
+        points: Option<Score>,
+        counted: Counted<'_>,
+    ) -> Score {
+        let points = points.unwrap_or_else(|| self.score(ranking));
+        self.adjust(ranking, points, Some(counted))
+    }
+
+    /// The adjusted score of `ranking` of the points `score` and its rounds but `without`.
+    fn adjust(&self, ranking: RankingId, score: Score, without: Option<Counted<'_>>) -> Score {
+        let mut adjusted = score;
         let asked_for_a_bye = self
             .byes
             .get(&ranking)
@@ -352,7 +494,7 @@ impl<'a> Rounds<'a> {
         {
             // whether a later round was one the ranking was available to play in
             let mut followed_by_play = false;
-            for round in self.rounds_of(ranking).iter().rev() {
+            for round in self.rounds_of(ranking, without).iter().rev() {
                 if let Round::Bye { kind, .. } = *round
                     && is_requested(kind)
                     && !followed_by_play
@@ -362,12 +504,11 @@ impl<'a> Rounds<'a> {
                 followed_by_play |= !round.is_voluntarily_unplayed();
             }
         }
-        self.adjusted.insert(ranking, adjusted);
         adjusted
     }
 
     /// What every round `ranking` played or did not play counts as in its own tie-break.
-    pub(crate) fn of(&mut self, ranking: RankingId) -> Vec<Opponent> {
+    pub(crate) fn of(&self, ranking: RankingId) -> Vec<Opponent> {
         let data = self.data;
         let own = self.score(ranking);
         let mut counted = Vec::new();

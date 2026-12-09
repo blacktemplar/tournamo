@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Cell, Metric, MetricColumn, MetricsCalculator, OldMetrics, ToCell,
-    unplayed_rounds::{Added, FideRounds, Opponent, UnplayedRounds, cut, in_order},
+    unplayed_rounds::{Counted, FideRounds, OfTally, Opponent, Tally, UnplayedRounds},
 };
 use crate::{
     entities::{Bye, DivisionData, Match, MatchResult, RankingId, ResultOfTeam, Team},
@@ -20,17 +20,12 @@ use crate::{
 /// The points of all opponents, as [`BuchholzCalculator`] counts them, with what each round
 /// added, for a criterion leaving some rounds out.
 #[derive(Default, Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
-pub struct Buchholz {
-    total: Score,
-    /// What each round added; none where a phase saved before FIDE's rules were followed counts.
-    #[serde(default)]
-    added: Vec<Added>,
-}
+pub struct Buchholz(Tally);
 
 impl Buchholz {
     /// The sum of what every round added.
     pub fn total(&self) -> Score {
-        self.total
+        self.0.total()
     }
 
     /// The sum leaving out the rounds against the `lowest` opponents of the fewest points and then
@@ -38,11 +33,19 @@ impl Buchholz {
     /// each); where the ranking has rounds it was not available to play, a cut of the lowest leaves
     /// out the one of them that added the least instead, unless it added less (C.07, Article 16.5).
     pub fn cut(&self, lowest: u32, highest: u32) -> Score {
-        if lowest == 0 && highest == 0 {
-            self.total
-        } else {
-            cut(&self.added, lowest, highest)
-        }
+        self.0.cut(lowest, highest)
+    }
+}
+
+impl OfTally for Buchholz {
+    fn tally(&self) -> &Tally {
+        &self.0
+    }
+}
+
+impl From<Tally> for Buchholz {
+    fn from(tally: Tally) -> Self {
+        Self(tally)
     }
 }
 
@@ -59,23 +62,20 @@ crate::metric!(Buchholz, id = "tournament_engine::buchholz");
 
 impl ToCell for Buchholz {
     fn to_cell(&self) -> Cell {
-        Cell::Number(self.total)
+        Cell::Number(self.total())
     }
 }
 
 impl AsRef<Score> for Buchholz {
     fn as_ref(&self) -> &Score {
-        &self.total
+        self.0.total_ref()
     }
 }
 
 /// The total of a phase saved before FIDE's rules were followed, which knows nothing of the rounds.
 impl From<Score> for Buchholz {
     fn from(total: Score) -> Self {
-        Self {
-            total,
-            added: Vec::new(),
-        }
+        Self(Tally::of_total(total))
     }
 }
 
@@ -195,11 +195,12 @@ impl Calculator for BuchholzCalculator {
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, Buchholz)> {
         match self.unplayed_rounds {
-            UnplayedRounds::Fide => {
-                let changed: Vec<_> = r#match.rankings().copied().collect();
-                self.fide_rounds
-                    .changes(phase_data, r#match.round().get(), &changed, buchholz)
-            }
+            UnplayedRounds::Fide => self.fide_rounds.changes(
+                phase_data,
+                old_metrics,
+                Counted::Match(r#match),
+                Opponent::score,
+            ),
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, Buchholz>(
                 phase_data,
                 Some(r#match),
@@ -218,10 +219,12 @@ impl Calculator for BuchholzCalculator {
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, Buchholz)> {
         match self.unplayed_rounds {
-            UnplayedRounds::Fide => {
-                self.fide_rounds
-                    .changes(phase_data, bye.round().get(), &[bye.ranking()], buchholz)
-            }
+            UnplayedRounds::Fide => self.fide_rounds.changes(
+                phase_data,
+                old_metrics,
+                Counted::Bye(bye),
+                Opponent::score,
+            ),
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, Buchholz>(
                 phase_data,
                 None,
@@ -237,19 +240,6 @@ impl Calculator for BuchholzCalculator {
 }
 
 crate::register_calculator!(BuchholzCalculator);
-
-/// The Buchholz of a ranking whose rounds count as `opponents`.
-fn buchholz(opponents: &[Opponent]) -> Buchholz {
-    Buchholz {
-        total: opponents.iter().map(|opponent| opponent.score()).sum(),
-        added: in_order(
-            opponents
-                .iter()
-                .map(|opponent| opponent.added(opponent.score()))
-                .collect(),
-        ),
-    }
-}
 
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
 pub struct BuchholzOfBuchholz(pub Score);
@@ -361,17 +351,12 @@ crate::register_calculator!(BuchholzOfBuchholzCalculator);
 /// The weighted points of the opponents, as [`SonnebornBergerCalculator`] counts them, with what
 /// each round added, for a criterion leaving some rounds out.
 #[derive(Default, Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
-pub struct SonnebornBerger {
-    total: Score,
-    /// What each round added; none where a phase saved before FIDE's rules were followed counts.
-    #[serde(default)]
-    added: Vec<Added>,
-}
+pub struct SonnebornBerger(Tally);
 
 impl SonnebornBerger {
     /// The sum of what every round added.
     pub fn total(&self) -> Score {
-        self.total
+        self.0.total()
     }
 
     /// The sum leaving out the rounds against the `lowest` opponents of the fewest points and then
@@ -379,11 +364,19 @@ impl SonnebornBerger {
     /// each); where the ranking has rounds it was not available to play, a cut of the lowest leaves
     /// out the one of them that added the least instead, unless it added less (C.07, Article 16.5).
     pub fn cut(&self, lowest: u32, highest: u32) -> Score {
-        if lowest == 0 && highest == 0 {
-            self.total
-        } else {
-            cut(&self.added, lowest, highest)
-        }
+        self.0.cut(lowest, highest)
+    }
+}
+
+impl OfTally for SonnebornBerger {
+    fn tally(&self) -> &Tally {
+        &self.0
+    }
+}
+
+impl From<Tally> for SonnebornBerger {
+    fn from(tally: Tally) -> Self {
+        Self(tally)
     }
 }
 
@@ -401,23 +394,20 @@ crate::metric!(SonnebornBerger, id = "tournament_engine::sonneborn_berger");
 
 impl ToCell for SonnebornBerger {
     fn to_cell(&self) -> Cell {
-        Cell::Number(self.total)
+        Cell::Number(self.total())
     }
 }
 
 impl AsRef<Score> for SonnebornBerger {
     fn as_ref(&self) -> &Score {
-        &self.total
+        self.0.total_ref()
     }
 }
 
 /// The total of a phase saved before FIDE's rules were followed, which knows nothing of the rounds.
 impl From<Score> for SonnebornBerger {
     fn from(total: Score) -> Self {
-        Self {
-            total,
-            added: Vec::new(),
-        }
+        Self(Tally::of_total(total))
     }
 }
 
@@ -549,18 +539,9 @@ impl SonnebornBergerCalculator {
         declaration.require::<CalculatesMetric<Points>>(Phrase::new("points", "the points"));
     }
 
-    /// The Sonneborn-Berger of a ranking whose rounds count as `opponents`.
-    fn sonneborn_berger(&self, opponents: &[Opponent]) -> SonnebornBerger {
-        let added = in_order(
-            opponents
-                .iter()
-                .map(|opponent| opponent.added(self.weight(opponent.result()) * opponent.score()))
-                .collect(),
-        );
-        SonnebornBerger {
-            total: added.iter().map(Added::value).sum(),
-            added,
-        }
+    /// What a round against `opponent` adds: its score, weighted by the result against it.
+    fn value(&self, opponent: Opponent) -> Score {
+        self.weight(opponent.result()) * opponent.score()
     }
 
     fn weight(&self, result: ResultOfTeam) -> Score {
@@ -583,12 +564,13 @@ impl Calculator for SonnebornBergerCalculator {
     ) -> Vec<(RankingId, SonnebornBerger)> {
         match self.unplayed_rounds {
             UnplayedRounds::Fide => {
-                let changed: Vec<_> = r#match.rankings().copied().collect();
                 let weights = *self;
-                self.fide_rounds
-                    .changes(phase_data, r#match.round().get(), &changed, |opponents| {
-                        weights.sonneborn_berger(opponents)
-                    })
+                self.fide_rounds.changes(
+                    phase_data,
+                    old_metrics,
+                    Counted::Match(r#match),
+                    |opponent| weights.value(opponent),
+                )
             }
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, SonnebornBerger>(
                 phase_data,
@@ -611,12 +593,10 @@ impl Calculator for SonnebornBergerCalculator {
         match self.unplayed_rounds {
             UnplayedRounds::Fide => {
                 let weights = *self;
-                self.fide_rounds.changes(
-                    phase_data,
-                    bye.round().get(),
-                    &[bye.ranking()],
-                    |opponents| weights.sonneborn_berger(opponents),
-                )
+                self.fide_rounds
+                    .changes(phase_data, old_metrics, Counted::Bye(bye), |opponent| {
+                        weights.value(opponent)
+                    })
             }
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, SonnebornBerger>(
                 phase_data,

@@ -1540,11 +1540,26 @@ standings only.
   as state (`#[plugin(skip)]`). Handing every update the other calculators would
   have changed every calculator for one need.
 - **Incremental on the hot path.** A result or a bye changes the score and the
-  rounds of its rankings, so it changes the Buchholz of these and of their
-  opponents; a new last round changes the cap of every bye. Only those are
-  recalculated, each from its own rounds, so a result costs what the rounds of
-  some twenty rankings cost, whatever the size of the division (recalculating
-  every ranking made a phase of 1000 entrants three times slower to play).
+  rounds of its rankings, so they are calculated anew from their rounds. Their
+  opponents count them only by their adjusted score, so each opponent's round
+  against them is replaced in its `Tally` (the rounds in a fixed order, summed
+  anew, so that the value is the one a calculation anew gives), but where it
+  was a forfeit, whose dummy that score caps; a new last round changes the cap
+  of every bye, so those rankings are calculated anew. Buchholz and
+  Sonneborn-Berger hold a `Tally` each and share this code. Measured in
+  instructions: recalculating every ranking made a phase of 1000 entrants
+  three times slower to play; calculating the opponents anew too, 2.3 times;
+  replacing their round, 1.3 times, about 2.5 times what the old Buchholz and
+  Sonneborn-Berger themselves cost (a list of rounds kept for the modifiers,
+  the rankings of each result in full), while the Buchholz of Buchholz, which
+  dominates that benchmark, is unchanged; a Swiss tournament of 200 players,
+  where the pairing dominates, takes 6% more. In time the gap is larger: 118
+  instead of 81 ms (229 ms calculating the opponents anew), part of it
+  allocating the lists of rounds; updating them in place would change what a
+  calculator may do (it returns new values, the division keeps the old ones
+  for the calculators after it). One plugin for every sport was
+  kept rather than a fast one without FIDE's rules: a result costs some
+  microseconds more natively.
 
 ### Templates
 

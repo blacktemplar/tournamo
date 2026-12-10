@@ -1,10 +1,7 @@
 //! The page as an app: offline, installed, and what it says while the browser may not keep what is
 //! stored, which headless Chrome refuses to.
 
-use tournament_gui_e2e::{
-    COMPETITION, run_in_new_competition,
-    thirtyfour::{By, extensions::query::ElementQueryable as _},
-};
+use tournament_gui_e2e::{COMPETITION, run_in_new_competition, thirtyfour::By};
 
 /// The warning, in English, while the browser offers to install the page, as headless Chrome does.
 const NOT_PERSISTED: [&str; 3] = [
@@ -79,7 +76,6 @@ async fn the_warning_that_the_browser_may_not_keep_competitions_takes_one_line()
     run_in_new_competition(async |gui| {
         let first_line = || async {
             gui.page
-                .driver
                 .query(By::Css(".warning summary"))
                 .first()
                 .await?

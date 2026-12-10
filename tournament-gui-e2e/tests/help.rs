@@ -1,9 +1,6 @@
 //! The help, which the footer of every screen links to beside the source code.
 
-use tournament_gui_e2e::{
-    run, run_in_new_competition,
-    thirtyfour::{By, extensions::query::ElementQueryable as _},
-};
+use tournament_gui_e2e::{run, run_in_new_competition, thirtyfour::By};
 
 const REPOSITORY: &str = "https://github.com/blacktemplar/tournamo";
 
@@ -41,7 +38,7 @@ async fn the_help_says_where_the_competitions_are_kept() {
             )
             .await?;
         let source = gui
-            .driver
+            .page
             .query(By::Css("main section:last-child a"))
             .first()
             .await?;
@@ -99,7 +96,7 @@ async fn the_help_explains_how_a_competition_is_run() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_help_links_to_the_manual() {
     run(async |gui| {
-        let manual = gui.driver.query(By::LinkText("Manual")).first().await?;
+        let manual = gui.page.query(By::LinkText("Manual")).first().await?;
         assert_eq!(
             manual.attr("href").await?.as_deref(),
             Some("manual/en/index.html")
@@ -107,7 +104,7 @@ async fn the_help_links_to_the_manual() {
         gui.follow("Help").await?;
 
         let linked = async |xpath: &str| {
-            let link = gui.driver.query(By::XPath(xpath)).first().await?;
+            let link = gui.page.query(By::XPath(xpath)).first().await?;
             link.attr("href").await
         };
         assert_eq!(
@@ -138,11 +135,7 @@ async fn the_help_links_to_the_manual() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_footer_links_to_the_source_code() {
     run(async |gui| {
-        let source = gui
-            .driver
-            .query(By::LinkText("Source code"))
-            .first()
-            .await?;
+        let source = gui.page.query(By::LinkText("Source code")).first().await?;
         assert_eq!(source.attr("href").await?.as_deref(), Some(REPOSITORY));
         Ok(())
     })

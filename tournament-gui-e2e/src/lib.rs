@@ -14,7 +14,7 @@ use e2e_harness::{
     ISOLATION_MARKS, Page, Site,
     thirtyfour::{
         By, WebDriver, WebElement, components::SelectElement, error::WebDriverResult,
-        extensions::query::ElementQueryable, stringmatch::StringMatch,
+        stringmatch::StringMatch,
     },
 };
 pub use e2e_harness::{failures, thirtyfour, thirtyfour::Key};
@@ -100,11 +100,7 @@ impl Gui {
     pub async fn new_competition(&self, name: &str) -> WebDriverResult<()> {
         // by its id: right after leaving a competition, its screen and the inputs of its forms may
         // still show
-        let input = self
-            .driver
-            .query(By::Id("competition-name"))
-            .first()
-            .await?;
+        let input = self.page.query(By::Id("competition-name")).first().await?;
         input.send_keys(name).await?;
         Page::pause().await;
         self.click("Create").await?;
@@ -119,7 +115,7 @@ impl Gui {
 
     /// Imports the competition of the file at `path` from the list of competitions, which opens it.
     pub async fn import(&self, path: &Path) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id("import")).first().await?;
+        let input = self.page.query(By::Id("import")).first().await?;
         input
             .send_keys(path.to_str().expect("the path is a text"))
             .await?;
@@ -129,7 +125,7 @@ impl Gui {
 
     /// Follows the link whose text is `text`, e.g. `"All competitions"`.
     pub async fn follow(&self, text: &str) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::LinkText(text))
             .first()
             .await?
@@ -170,7 +166,7 @@ impl Gui {
 
     /// Types `name` over the name in the dialog renaming a competition, without renaming it.
     pub async fn type_new_name(&self, name: &str) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id("new-name")).first().await?;
+        let input = self.page.query(By::Id("new-name")).first().await?;
         input.clear().await?;
         input.send_keys(name).await?;
         Page::pause().await;
@@ -179,11 +175,7 @@ impl Gui {
 
     /// Types `name` into the field of a new competition's name, without creating it.
     pub async fn type_competition_name(&self, name: &str) -> WebDriverResult<()> {
-        let input = self
-            .driver
-            .query(By::Id("competition-name"))
-            .first()
-            .await?;
+        let input = self.page.query(By::Id("competition-name")).first().await?;
         input.send_keys(name).await?;
         Page::pause().await;
         Ok(())
@@ -211,7 +203,7 @@ impl Gui {
 
     /// Types `name` into the field of a new entrant, without adding it.
     pub async fn type_entrant_name(&self, name: &str) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id("entrant-name")).first().await?;
+        let input = self.page.query(By::Id("entrant-name")).first().await?;
         input.send_keys(name).await?;
         Page::pause().await;
         Ok(())
@@ -236,11 +228,11 @@ impl Gui {
     pub async fn expect_open(&self, name: &str) -> WebDriverResult<()> {
         self.page.expect_texts(By::Css("h1"), &[name]).await?;
         // the screen of the competition, before or after the start, rather than that of opening it
-        self.driver
+        self.page
             .query(By::Css("#entrants, #matches"))
             .first()
             .await?;
-        self.driver.query(By::Css(NOT_BUSY)).first().await?;
+        self.page.query(By::Css(NOT_BUSY)).first().await?;
         Ok(())
     }
 
@@ -263,7 +255,7 @@ impl Gui {
 
     /// Pastes `text` into the field of a new entrant's name, as from the clipboard.
     pub async fn paste_entrant_names(&self, text: &str) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id("entrant-name")).first().await?;
+        let input = self.page.query(By::Id("entrant-name")).first().await?;
         // headless Chrome has no clipboard to paste from
         self.driver
             .execute(
@@ -290,7 +282,7 @@ impl Gui {
     ) -> WebDriverResult<()> {
         self.click_labelled(&format!("Rename {name}")).await?;
         let input = self
-            .driver
+            .page
             .query(By::Css("#entrant-list input"))
             .first()
             .await?;
@@ -304,7 +296,7 @@ impl Gui {
 
     /// Adds the entrant `name`, and waits until it is listed.
     pub async fn add_entrant(&self, name: &str) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id("entrant-name")).first().await?;
+        let input = self.page.query(By::Id("entrant-name")).first().await?;
         input.send_keys(name).await?;
         Page::pause().await;
         input.send_keys(Key::Enter).await?;
@@ -342,7 +334,7 @@ impl Gui {
         // the list leaves the page only after it faded out, and the page, which it may have made
         // longer, gets shorter then: at its bottom, what is in sight moves down, away from under a
         // click aimed at it before
-        self.driver
+        self.page
             .query(By::Css("[role='listbox']"))
             .wait_until_gone()
             .await?;
@@ -362,14 +354,14 @@ impl Gui {
             Ok(add) => add,
             Err(_) => match self.driver.find(By::Id(format!("{id}-add-metric"))).await {
                 Ok(add) => add,
-                Err(_) => self.driver.query(By::Id(id)).first().await?,
+                Err(_) => self.page.query(By::Id(id)).first().await?,
             },
         };
         // in sight, as below a long list of entrants it may be under the bar
         self.click_in_sight(&trigger).await?;
         // the list takes the focus a frame after it opens, which scrolls it into sight: until
         // then an option may still move away from under the pointer
-        self.driver
+        self.page
             .query(By::Css("[role='listbox'][data-state='open']:focus"))
             .first()
             .await?;
@@ -434,7 +426,7 @@ impl Gui {
     /// Enters `text` into the number field at `path` of the form of the phase, e.g.
     /// `"format.rounds"`, and leaves the field, which takes it.
     pub async fn enter(&self, path: &str, text: &str) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id(field_id(path))).first().await?;
+        let input = self.page.query(By::Id(field_id(path))).first().await?;
         input.clear().await?;
         input.send_keys(text).await?;
         Page::pause().await;
@@ -446,14 +438,14 @@ impl Gui {
     /// Scrolls the field at `path` of the form of the phase into the middle of the window, as an
     /// operator looks at the field they type into.
     pub async fn scroll_to_field(&self, path: &str) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id(field_id(path))).first().await?;
+        let input = self.page.query(By::Id(field_id(path))).first().await?;
         self.scroll_to_middle(&input).await
     }
 
     /// Types `text` into the field at `path` of the form of the phase in place of what it shows,
     /// and stays there, e.g. to press Enter next.
     pub async fn type_into(&self, path: &str, text: &str) -> WebDriverResult<()> {
-        let input = self.driver.query(By::Id(field_id(path))).first().await?;
+        let input = self.page.query(By::Id(field_id(path))).first().await?;
         input.clear().await?;
         input.send_keys(text).await?;
         Page::pause().await;
@@ -463,7 +455,7 @@ impl Gui {
     /// Checks or unchecks the checkbox labelled `label`, e.g. a plugin of the metrics.
     pub async fn toggle(&self, label: &str) -> WebDriverResult<()> {
         let checkbox = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//label[{}='{label}']/input[@type='checkbox']",
                 without_isolation_marks("normalize-space()")
@@ -625,7 +617,7 @@ impl Gui {
     /// metric in a column of the table of metrics: `"Show points in the comparison"`.
     pub async fn toggle_named(&self, name: &str) -> WebDriverResult<()> {
         let checkbox = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//input[@type='checkbox'][{}='{name}']",
                 without_isolation_marks("@aria-label")
@@ -740,7 +732,7 @@ impl Gui {
     /// Panics if it is not in time.
     pub async fn expect_focus_on_choice(&self, path: &str) -> WebDriverResult<()> {
         let id = field_id(path);
-        self.driver
+        self.page
             .query(By::Css(format!("#{id}:focus, #{id}-add:focus")))
             .first()
             .await?;
@@ -784,7 +776,7 @@ impl Gui {
     /// Clicks beside the dialog open, on what dims the page behind it, near the window's top
     /// left corner.
     pub async fn click_beside_dialog(&self) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::Css("[role=dialog]"))
             .and_displayed()
             .first()
@@ -802,7 +794,7 @@ impl Gui {
     /// Clicks the title of the dialog open, inside the dialog but on nothing it lets one do.
     pub async fn click_dialog_title(&self) -> WebDriverResult<()> {
         let title = self
-            .driver
+            .page
             .query(By::Css("[role=dialog] h2"))
             .and_displayed()
             .first()
@@ -906,7 +898,7 @@ impl Gui {
     /// the page behind it says the same, e.g. `"Undo the start"`.
     pub async fn click_in_dialog(&self, text: &str) -> WebDriverResult<()> {
         let button = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//*[@role='dialog' or @role='alertdialog']//button[{}='{text}']",
                 without_isolation_marks("normalize-space()")
@@ -995,7 +987,7 @@ impl Gui {
     /// Panics if `order` names neither side of a match.
     pub async fn win_playable_in_order(&self, order: &[&str]) -> WebDriverResult<()> {
         let playable = self
-            .driver
+            .page
             .query(By::XPath(
                 "//*[@aria-label='Matches shown']/button[starts-with(normalize-space(), 'Playable \
                  now')]",
@@ -1021,7 +1013,7 @@ impl Gui {
                 )))
                 .await?;
             self.click_in_sight(&button).await?;
-            self.driver
+            self.page
                 .query(By::XPath(format!(
                     "//*[@id='match-list']/li[contains(@class, 'match') and not(contains(@class, \
                      'finished'))][.//*[@class='number']='{number}']"
@@ -1099,7 +1091,7 @@ impl Gui {
     /// button opening the match's details, which covers the match.
     pub async fn tap_scores_of(&self, number: usize) -> WebDriverResult<()> {
         let scores = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//ol[@id = 'match-list']/li[span/span[@class = 'number'] = '{number}']\
                  //span[contains(concat(' ', @class, ' '), ' scores ')]"
@@ -1134,7 +1126,7 @@ impl Gui {
     /// Moves the pointer onto the choice of the field at `path` of the form of the phase, with the
     /// list closed.
     pub async fn hover_choice(&self, path: &str) -> WebDriverResult<()> {
-        let trigger = self.driver.query(By::Id(field_id(path))).first().await?;
+        let trigger = self.page.query(By::Id(field_id(path))).first().await?;
         self.scroll_to_middle(&trigger).await?;
         self.driver
             .action_chain()
@@ -1248,7 +1240,7 @@ impl Gui {
                     .await
             }
             None => {
-                let gone = self.driver.query(shown).and_displayed();
+                let gone = self.page.query(shown).and_displayed();
                 assert!(
                     gone.wait_until_gone().await.is_ok(),
                     "a toggletip must not be shown"
@@ -1313,7 +1305,7 @@ impl Gui {
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_disabled(&self, text: &str) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::XPath(format!(
                 "//button[{}='{text}'][@disabled or @aria-disabled='true']",
                 without_isolation_marks("normalize-space()")
@@ -1348,7 +1340,7 @@ impl Gui {
                 &[text],
             )
             .await?;
-        self.driver
+        self.page
             .query(By::Css(format!(
                 "#{field}[aria-describedby~={field}-error]"
             )))
@@ -1394,7 +1386,7 @@ impl Gui {
     /// # Panics
     /// Panics if it does not in time, with what it shows instead.
     pub async fn expect_error_detail(&self, part: &str) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::Css(".error-detail summary"))
             .first()
             .await?
@@ -1445,7 +1437,7 @@ impl Gui {
     /// [`OWN_PHASES`].
     pub async fn choose_how_played(&self, label: &str) -> WebDriverResult<()> {
         let radio = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//fieldset[contains(@class, 'how-played')]//label[{}='{label}']\
                  /input[@type='radio']",
@@ -1476,7 +1468,7 @@ impl Gui {
     /// phase from now on, by the choice of the first form shown.
     pub async fn choose_level(&self, label: &str) -> WebDriverResult<()> {
         let radio = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//fieldset[contains(@class, 'levels')]//label[normalize-space()='{label}']\
                  /input[@type='radio']"
@@ -1538,7 +1530,7 @@ impl Gui {
     /// The input of the basic view of the phase named `phase`, added or of a template, whose id
     /// ends in `id`.
     async fn basic_input(&self, phase: &str, id: &str) -> WebDriverResult<WebElement> {
-        self.driver
+        self.page
             .query(By::XPath(format!(
                 "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
                  //input[substring(@id, \
@@ -1574,7 +1566,7 @@ impl Gui {
     ) -> WebDriverResult<()> {
         let id = format!("-{}", field_id(path));
         let trigger = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
                  //*[substring(@id, string-length(@id) - string-length('{id}') + 1) = '{id}']",
@@ -1583,7 +1575,7 @@ impl Gui {
             .first()
             .await?;
         self.click_in_sight(&trigger).await?;
-        self.driver
+        self.page
             .query(By::Css("[role='listbox'][data-state='open']:focus"))
             .first()
             .await?;
@@ -1603,7 +1595,7 @@ impl Gui {
     /// basic view, e.g. the best 6.
     pub async fn enter_last_place_in_phase(&self, phase: &str, text: &str) -> WebDriverResult<()> {
         let input = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
                  //p[contains(@class, 'basic-source')]//input",
@@ -1623,7 +1615,7 @@ impl Gui {
     /// Names the phase named `phase`, one of several forms shown at once, `name` instead.
     pub async fn rename_in_phase(&self, phase: &str, name: &str) -> WebDriverResult<()> {
         let input = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//ol/li[*[self::h3 or self::h4][{}='{phase}']]\
                  //input[substring(@id, string-length(@id) - string-length('-field-name') + 1) \
@@ -1723,7 +1715,7 @@ impl Gui {
     /// the phase `name`; it starts out at every place of the phase before.
     pub async fn open_new_phase(&self, name: &str) -> WebDriverResult<()> {
         let button = self
-            .driver
+            .page
             .query(By::Css("#add-phase, button.add-phase"))
             .and_displayed()
             .first()
@@ -1735,7 +1727,7 @@ impl Gui {
     /// Types `name` as the name of the phase of the form shown.
     pub async fn type_phase_name(&self, name: &str) -> WebDriverResult<()> {
         let input = self
-            .driver
+            .page
             .query(By::Id("field-name"))
             .and_displayed()
             .first()
@@ -1749,7 +1741,7 @@ impl Gui {
     /// of the phase shown, and leaves the field, which takes it.
     pub async fn enter_place(&self, index: usize, end: &str, text: &str) -> WebDriverResult<()> {
         let input = self
-            .driver
+            .page
             .query(By::Id(format!("source-{index}-{end}")))
             .and_displayed()
             .first()
@@ -1798,7 +1790,7 @@ impl Gui {
         // the link found stale before the click
         let mut attempts = 3;
         loop {
-            let link = self.driver.query(by.clone()).first().await?;
+            let link = self.page.query(by.clone()).first().await?;
             match self.click_in_sight(&link).await {
                 Err(error) if attempts > 1 && error.to_string().contains("stale") => attempts -= 1,
                 clicked => return clicked,
@@ -2004,7 +1996,7 @@ impl Gui {
     /// and leaving it, as the field takes the rating.
     pub async fn rate_entrant(&self, name: &str, rating: &str) -> WebDriverResult<()> {
         let input = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//input[{}='Rating of {name}']",
                 without_isolation_marks("@aria-label")
@@ -2167,7 +2159,7 @@ impl Gui {
     /// Shows the matches of the round whose option reads `text`, e.g. `"Round 2 (2 open)"`, while
     /// the matches are shown by round.
     pub async fn choose_round(&self, text: &str) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::XPath(format!(
                 "//select[@id='round']/option[{}='{text}']",
                 without_isolation_marks("normalize-space()")
@@ -2203,7 +2195,7 @@ impl Gui {
         cells: &[&str],
     ) -> WebDriverResult<()> {
         let headers = self
-            .driver
+            .page
             .query(By::Css("#standing-list thead th"))
             .all_from_selector_required()
             .await?;
@@ -2611,7 +2603,7 @@ impl Gui {
         // the number's own text, after the hidden word "Match"
         let number = format!("span[@class = 'number'][normalize-space(text()) = '{number}']");
         let pairing = format!("//div[contains(@class, 'pairing')][{number}]");
-        self.driver
+        self.page
             .query(By::XPath(format!("({pairing}//button)[1]")))
             .and_displayed()
             .first()
@@ -2641,7 +2633,7 @@ impl Gui {
     /// typed before, and pressing Enter; opens the entry of results first if it is closed.
     pub async fn enter_result(&self, entry: &str) -> WebDriverResult<()> {
         self.type_result(entry).await?;
-        self.driver
+        self.page
             .query(By::Id("result-entry"))
             .first()
             .await?
@@ -2658,7 +2650,7 @@ impl Gui {
         if self.driver.find(open).await.is_err() {
             self.toggle_result_entry().await?;
         }
-        let input = self.driver.query(By::Id("result-entry")).first().await?;
+        let input = self.page.query(By::Id("result-entry")).first().await?;
         // selected, so that typing replaces it, as an operator would
         input.send_keys(Key::Control + "a").await?;
         input.send_keys(entry).await?;
@@ -2715,7 +2707,7 @@ impl Gui {
 
     /// Opens the entry of results typed in if it is closed, or else closes it.
     pub async fn toggle_result_entry(&self) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::Id("result-entry-toggle"))
             .first()
             .await?
@@ -2749,7 +2741,7 @@ impl Gui {
                 )
                 .await;
         }
-        let shown = self.driver.query(input).and_displayed();
+        let shown = self.page.query(input).and_displayed();
         assert!(
             shown.wait_until_gone().await.is_ok(),
             "the entry of results must be closed"
@@ -2781,7 +2773,7 @@ impl Gui {
     /// Panics if it is not in time.
     pub async fn expect_no_result_entry(&self) -> WebDriverResult<()> {
         let entry = self
-            .driver
+            .page
             .query(By::Css("#result-entry, #result-entry-toggle"));
         assert!(
             entry.wait_until_gone().await.is_ok(),
@@ -2809,7 +2801,7 @@ impl Gui {
                 .expect(field, |query| query.and_displayed(), "the field shown")
                 .await;
         }
-        let gone = self.driver.query(field).and_displayed();
+        let gone = self.page.query(field).and_displayed();
         assert!(
             gone.wait_until_gone().await.is_ok(),
             "the field {label:?} must not be shown"
@@ -2969,7 +2961,7 @@ impl Gui {
     /// Unfolds the warning that the browser may not keep the competitions, which is folded to its
     /// first line until the operator unfolds it.
     pub async fn unfold_storage_warning(&self) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::Css(".warning details:not([open]) summary"))
             .first()
             .await?
@@ -3092,7 +3084,7 @@ impl Gui {
     /// # Panics
     /// Panics if none is in time.
     pub async fn expect_titled(&self, label: &str) -> WebDriverResult<()> {
-        self.driver
+        self.page
             .query(By::XPath(format!(
                 "//button[{}='{label}']",
                 without_isolation_marks("@title")
@@ -3180,7 +3172,7 @@ impl Gui {
 
     /// Chooses the option with the text `text` of the select whose id is `id`.
     async fn choose(&self, id: &str, text: &str) -> WebDriverResult<()> {
-        let select = self.driver.query(By::Id(id)).first().await?;
+        let select = self.page.query(By::Id(id)).first().await?;
         SelectElement::new(&select)
             .await?
             .select_by_visible_text(text)
@@ -3190,7 +3182,7 @@ impl Gui {
     }
 
     fn button(&self, text: &str) -> e2e_harness::thirtyfour::extensions::query::ElementQuery {
-        self.driver.query(By::XPath(format!(
+        self.page.query(By::XPath(format!(
             "//button[{}='{text}']",
             without_isolation_marks("normalize-space()")
         )))
@@ -3198,7 +3190,7 @@ impl Gui {
 
     /// The option labelled `label` of the list of plugins open.
     fn option(&self, label: &str) -> e2e_harness::thirtyfour::extensions::query::ElementQuery {
-        self.driver
+        self.page
             .query(By::XPath(format!(
                 "//*[@role='option'][.//*[@class='option-label'][normalize-space()='{label}']]"
             )))
@@ -3210,7 +3202,7 @@ impl Gui {
     /// `"Score of Alice"`, in place of what it shows.
     pub async fn enter_value(&self, label: &str, text: &str) -> WebDriverResult<()> {
         let input = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//*[@role='dialog']//input[{}='{label}']",
                 without_isolation_marks("@aria-label")
@@ -3255,7 +3247,7 @@ impl Gui {
     /// Clicks the enabled button of the dialog open whose text is `text`.
     async fn click_in_dialog_button(&self, text: &str) -> WebDriverResult<()> {
         let button = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//*[@role='dialog']//button[{}='{text}']",
                 without_isolation_marks("normalize-space()")
@@ -3310,7 +3302,7 @@ impl Gui {
     /// of, in place of what it shows, and stays there, e.g. to press Tab next.
     pub async fn enter_first_value(&self, text: &str) -> WebDriverResult<()> {
         let input = self
-            .driver
+            .page
             .query(By::Css("[role=dialog] input[type=number]"))
             .first()
             .await?;
@@ -3494,7 +3486,7 @@ impl Gui {
         &self,
         label: &str,
     ) -> e2e_harness::thirtyfour::extensions::query::ElementQuery {
-        self.driver.query(By::XPath(format!(
+        self.page.query(By::XPath(format!(
             "//*[contains(@class, 'quick-result')]//input[{}='{label}']",
             without_isolation_marks("@aria-label")
         )))
@@ -3517,7 +3509,7 @@ impl Gui {
         // XPath 1.0 has no ends-with
         let label = without_isolation_marks("@aria-label");
         let length = suffix.chars().count();
-        self.driver.query(By::XPath(format!(
+        self.page.query(By::XPath(format!(
             "//*[contains(@class, 'quick-result')]//input[substring({label}, \
              string-length({label}) - {length} + 1) = '{suffix}']"
         )))
@@ -3527,7 +3519,7 @@ impl Gui {
     /// `"Alice wins"` for `"Result: Match"`.
     pub async fn choose_result(&self, label: &str, option: &str) -> WebDriverResult<()> {
         let select = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//*[@role='dialog']//div[@class='result-choice'][label[{}='{label}']]/select",
                 without_isolation_marks("normalize-space()")
@@ -3556,7 +3548,7 @@ impl Gui {
         kind: &str,
     ) -> WebDriverResult<()> {
         let open = self
-            .driver
+            .page
             .query(By::Id("absence-form"))
             .and_displayed()
             .nowait()
@@ -3566,7 +3558,7 @@ impl Gui {
             self.click("Absences").await?;
         }
         for (select, option) in [("absent-team", name), ("absent-kind", kind)] {
-            self.driver
+            self.page
                 .query(By::XPath(format!(
                     "//*[@role='dialog']//select[@id='{select}']/option[{}='{option}']",
                     without_isolation_marks("normalize-space()")
@@ -3577,7 +3569,7 @@ impl Gui {
                 .await?;
         }
         for (field, text) in [("absent-from", from), ("absent-until", until.unwrap_or(""))] {
-            let input = self.driver.query(By::Id(field)).first().await?;
+            let input = self.page.query(By::Id(field)).first().await?;
             input.clear().await?;
             input.send_keys(text).await?;
         }
@@ -3607,7 +3599,7 @@ impl Gui {
         missed: Option<&str>,
     ) -> WebDriverResult<()> {
         let open = self
-            .driver
+            .page
             .query(By::Id("late-entrant-form"))
             .and_displayed()
             .nowait()
@@ -3617,7 +3609,7 @@ impl Gui {
             self.click("Late entrant").await?;
         }
         if let Some(missed) = missed {
-            self.driver
+            self.page
                 .query(By::XPath(format!(
                     "//*[@role='dialog']//select[@id='late-missed']/option[{}='{missed}']",
                     without_isolation_marks("normalize-space()")
@@ -3628,7 +3620,7 @@ impl Gui {
                 .await?;
         }
         for (field, text) in [("late-name", name), ("late-rating", rating)] {
-            let input = self.driver.query(By::Id(field)).first().await?;
+            let input = self.page.query(By::Id(field)).first().await?;
             input.clear().await?;
             input.send_keys(text).await?;
         }
@@ -3663,7 +3655,7 @@ impl Gui {
     /// the match, e.g. `"Alice did not turn up"`.
     pub async fn choose_forfeit(&self, option: &str) -> WebDriverResult<()> {
         let option = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//*[@role='dialog']//select[@id='result-forfeit']/option[{}='{option}']",
                 without_isolation_marks("normalize-space()")
@@ -3680,7 +3672,7 @@ impl Gui {
     /// test need not know which side an entrant was drawn on.
     pub async fn choose_result_of_side(&self, label: &str, value: &str) -> WebDriverResult<()> {
         let option = self
-            .driver
+            .page
             .query(By::XPath(format!(
                 "//*[@role='dialog']//div[@class='result-choice'][label[{}='{label}']]/select/\
                  option[@value='{value}']",
@@ -3785,7 +3777,7 @@ impl Gui {
     }
 
     fn labelled(&self, label: &str) -> e2e_harness::thirtyfour::extensions::query::ElementQuery {
-        self.driver.query(By::XPath(format!(
+        self.page.query(By::XPath(format!(
             "//button[{}='{label}']",
             without_isolation_marks("@aria-label")
         )))

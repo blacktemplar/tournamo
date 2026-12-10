@@ -1591,6 +1591,11 @@ standings only.
   usually suffice (two below nine rounds), which changed no rank of the
   corpus. Fore Buchholz (8.3), which AOB may use instead, needs to know the
   last round and no list of the corpus uses it, so it is left out.
+- **Rounds elected to play (Article 7.6)** are a criterion of the wins,
+  draws and losses, which count every kind of bye and the forfeits lost: the
+  matches played minus the forfeits lost, plus the byes the format allocated
+  and the full-point byes; the rounds a ranking has nothing in yet do not
+  count, so no number of rounds is needed.
 - **Koya (Article 9.2)** depends on every opponent's points, which every
   result changes, so the criterion calculates it when the standings are read
   (a slice ranker of its own, from the points against each opponent, which

@@ -29,5 +29,8 @@ Each tournament also has a table `<tournament>.pts-de.2026-03-01.txt`, its playe
 points and then by direct encounter, written by `tiebreakchecker.py` as above with
 `-t PTS DE`: its column `Rank` is what is compared.
 
+`held_swiss_5.rep.2026-03-01.txt` and `swiss_with_many_unplayed_rounds.rep.2026-03-01.txt` are
+written the same way with `-t PTS REP`, for the rounds elected to play.
+
 Each table has a row per player, by starting number, and a column per tie-break, by FIDE's acronym,
 separated by tabs. The files of TRF end their lines as Gacrux has them: CR LF, but LF in `held_swiss_9.trf`.

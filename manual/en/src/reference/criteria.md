@@ -22,6 +22,12 @@ A tie break that ranks winning above drawing: of equal points, more wins rank hi
 
 {{#include ../generated/settings/tournament_engine-more_wins.md}}
 
+## More rounds elected to play
+
+A tie break against rounds an entrant chose not to play: the half-point and zero-point byes it asked for, the rounds it was absent from and the matches it lost by forfeit count against it, as FIDE's rounds one elected to play (REP). Byes the format allocated and full-point byes count as rounds played. Shown in a column of its own.
+
+{{#include ../generated/settings/tournament_engine-more_rounds_elected_to_play.md}}
+
 ## More draws
 
 A tie break that ranks drawing above both winning and losing.

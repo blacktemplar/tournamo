@@ -103,6 +103,19 @@ impl DivisionData {
             .find(|absence| absence.ranking() == ranking && absence.covers(round))
     }
 
+    /// The byes of the rankings absent from `round`, each of its absence's kind: what a format
+    /// pairing round by round schedules for a round nobody is present in, which has no match or
+    /// bye of its own to give the division the round.
+    pub fn absence_byes(&self, round: NonZeroU32) -> Vec<Bye> {
+        self.rankings
+            .keys()
+            .filter_map(|ranking| {
+                let absence = self.absence_of(*ranking, round)?;
+                Some(Bye::of_absence(*ranking, round, absence.kind()))
+            })
+            .collect()
+    }
+
     /// The withdrawals, the rounds missed and the absences, in this order.
     pub(crate) fn all_absences(&self) -> impl Iterator<Item = &Absence> {
         self.withdrawals
@@ -563,13 +576,16 @@ impl Division {
                 );
             }
         }
-        let new_match_ids = matches.iter().map(Match::id).collect();
+        let new_match_ids: Vec<_> = matches.iter().map(Match::id).collect();
         let new_bye_ids: Vec<_> = byes.iter().map(Bye::id).collect();
         self.data.matches.extend(matches);
         self.data.byes.extend(byes);
-        // The format is not asked again afterwards, even though a bye reached may have changed the
-        // standings: only a reported result makes it schedule.
-        self.reach_byes(new_bye_ids);
+        let reached = self.reach_byes(new_bye_ids);
+        // A round of byes alone has no result to make the format schedule what follows, so it is
+        // asked again at once. Where the format scheduled a match too, its result will.
+        if new_match_ids.is_empty() && reached {
+            return self.schedule_once(highest);
+        }
         new_match_ids
     }
 
@@ -817,8 +833,9 @@ impl Division {
 
     /// Marks those of the byes `candidates` (in this order) whose ranking has no open match in an
     /// earlier round as reached, and updates the metrics for each, as if they were matches reported
-    /// as soon as they can be played.
-    fn reach_byes(&mut self, candidates: impl IntoIterator<Item = ByeId>) {
+    /// as soon as they can be played. Returns whether it reached any.
+    fn reach_byes(&mut self, candidates: impl IntoIterator<Item = ByeId>) -> bool {
+        let mut reached = false;
         for bye_id in candidates {
             let bye = &self.data.byes[&bye_id];
             if bye.reached {
@@ -837,7 +854,9 @@ impl Division {
             self.update_metrics(|metrics_calculator, data, old_metrics| {
                 metrics_calculator.update_after_bye(data, &data.byes[&bye_id], old_metrics)
             });
+            reached = true;
         }
+        reached
     }
 
     /// Reports `decision` alone for the match `match_id`, see [`Division::report`].

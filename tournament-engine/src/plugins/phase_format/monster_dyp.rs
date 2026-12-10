@@ -38,9 +38,10 @@ mod pairing;
 /// All rounds are scheduled at once, when the phase starts, unless it is played in the Swiss
 /// system: then every round is drawn once the one before it is finished, and the teams drawn play
 /// teams whose rankings have as many [`Points`] together, as far as avoiding opponents allows; of
-/// the rankings of equally many byes, those of the fewest points sit out. A Monster DYP in the
-/// Swiss system requires the points, and takes entrants joining late, from the next round it draws
-/// on (see [`AddLateEntrant`](crate::AddLateEntrant)).
+/// the rankings of equally many byes, those of the fewest points sit out; in a round with fewer
+/// than four rankings present, those present sit out. A Monster DYP in the Swiss system requires
+/// the points, and takes entrants joining late, from the next round it draws on (see
+/// [`AddLateEntrant`](crate::AddLateEntrant)).
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::monster_dyp",
@@ -309,8 +310,20 @@ impl MonsterDyp {
             .positions(|ranking| data.absence_of(*ranking, round).is_none())
             .collect_vec();
         if present.len() < 4 {
-            // nobody plays, so nothing would schedule the rounds after it
-            return Schedule::default();
+            // nobody plays: those present sit the round out, and a round nobody is present in is
+            // that of the absences
+            let byes = if present.is_empty() {
+                data.absence_byes(round)
+            } else {
+                present
+                    .into_iter()
+                    .map(|i| Bye::new(ranking_ids[i], round))
+                    .collect()
+            };
+            return Schedule {
+                matches: Vec::new(),
+                byes,
+            };
         }
         let history = History::of(data);
         let points = data

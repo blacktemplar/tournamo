@@ -37,6 +37,7 @@ out scores like a win by default, so the matches played need no tie break.
 
 Drawn by points, a round not drawn yet is drawn without the absent entrant,
 and they get the bye asked for: worth a win, a draw or nothing, or absent.
+With fewer than four present, everyone present sits the round out.
 Drawn at the start, they cannot be left out: their team loses the matches of
 those rounds by forfeit, which their partner loses with them.
 

@@ -23,6 +23,8 @@ einer Runde, bis zu einer Runde oder bis zum Ende, und *Als* was:
 - Eine noch nicht ausgeloste Runde wird ohne ihn ausgelost, wo das Format Runde
   für Runde auslost; er bekommt das beantragte Freilos oder ist darin als
   abwesend eingetragen.
+- Eine Runde, in der zu wenige für ein einziges Spiel da sind, wird nur aus
+  Freilosen ausgelost, und die nächste Runde gleich danach.
 
 ## Ändern oder zurücknehmen
 

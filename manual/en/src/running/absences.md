@@ -18,6 +18,8 @@ until a round or to the end, and *As* what:
 - A match already played stays as it is: a round played cannot be covered.
 - A round not drawn yet is drawn without them, where the format draws round by
   round; they get the bye asked for, or are marked absent in it.
+- A round with too few present for a single match is drawn as byes alone, and
+  the next round is drawn right after it.
 
 ## Changing or taking it back
 

@@ -5,17 +5,17 @@ use std::num::NonZeroU32;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use tournament_engine::{
-    Absence, AbsenceKind, AddEntrant, AddPhase, ByeKind, CompetitionStateMachine,
+    Absence, AbsenceKind, AddEntrant, AddPhase, Bye, ByeKind, CompetitionStateMachine,
     CompetitionStateMachineExt, CompetitionTransition, Decision, Division, DivisionView, Entrant,
     EntrantId, EntryMeta, MarkAbsent, Match, MatchId, MatchResult, NewMatch, PhaseId,
     PhasePluginsBuilder, RankingId, ReportMatchResult, ResultReason, Score, StartCompetition, Team,
     plugin_factory::{Plugin, register},
     plugins::{
         metrics_calculator::{
-            WinsDrawsLosses, WinsDrawsLossesCalculator,
+            PointsByRoundCalculator, WinsDrawsLosses, WinsDrawsLossesCalculator,
             points::{Points, PointsCalculator},
         },
-        phase_format::{MonsterDyp, PhaseFormat, Schedule, SingleElimination},
+        phase_format::{Dutch, MonsterDyp, PhaseFormat, Schedule, SingleElimination},
     },
     transitions::{ChangeAbsenceError, MarkAbsentError},
     undoable_state_machine::{SessionHistory, Transition},
@@ -385,6 +385,101 @@ fn a_format_pairing_round_by_round_leaves_out_who_asked_for_a_bye() {
 
     play_round(&mut machine);
     assert_eq!(matches_of(&machine, absent, 3).len(), 1);
+}
+
+/// The rounds of the matches of `machine`, and those of its byes, each once.
+fn rounds_scheduled(machine: &CompetitionStateMachine) -> (Vec<u32>, Vec<u32>) {
+    let data = division(machine).data();
+    (
+        data.matches()
+            .values()
+            .map(|m| m.round().get())
+            .unique()
+            .collect(),
+        data.byes()
+            .values()
+            .map(|b| b.round().get())
+            .unique()
+            .collect(),
+    )
+}
+
+#[test]
+fn a_round_of_byes_alone_leads_to_the_next() {
+    let mut machine = monster_dyp();
+    // three present, too few for a match
+    for index in 3..8 {
+        let absent = ranking(&machine, index);
+        mark(
+            &mut machine,
+            absence(absent, 2, Some(2), AbsenceKind::Absent),
+        );
+    }
+
+    play_round(&mut machine);
+
+    assert_eq!(rounds_scheduled(&machine), (vec![1, 3], vec![2]));
+    let byes = division(&machine).data().byes().values();
+    let (present, absent): (Vec<_>, Vec<_>) =
+        byes.partition(|bye| bye.kind() == ByeKind::Allocated);
+    assert_eq!((present.len(), absent.len()), (3, 5));
+    assert!(
+        division(&machine)
+            .data()
+            .byes()
+            .values()
+            .all(|bye| bye.is_reached())
+    );
+}
+
+#[test]
+fn a_round_of_one_player_present_leads_to_the_next() {
+    let mut machine = started(
+        4,
+        PhasePluginsBuilder::new()
+            .format(Dutch::new(3, None))
+            .add_metric(WinsDrawsLossesCalculator)
+            .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+            .add_metric(PointsByRoundCalculator),
+    );
+    for index in 1..4 {
+        let absent = ranking(&machine, index);
+        mark(
+            &mut machine,
+            absence(absent, 2, Some(2), AbsenceKind::Absent),
+        );
+    }
+
+    play_round(&mut machine);
+
+    assert_eq!(rounds_scheduled(&machine), (vec![1, 3], vec![2]));
+}
+
+#[test]
+fn a_round_nobody_is_present_in_leads_to_the_next() {
+    for plugins in [
+        PhasePluginsBuilder::new().format(MonsterDyp::new(3).swiss()),
+        PhasePluginsBuilder::new().format(Dutch::new(3, None)),
+    ] {
+        let plugins = plugins
+            .add_metric(WinsDrawsLossesCalculator)
+            .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+            .add_metric(PointsByRoundCalculator);
+        let mut machine = started(4, plugins);
+        for index in 0..4 {
+            let absent = ranking(&machine, index);
+            mark(
+                &mut machine,
+                absence(absent, 2, Some(2), AbsenceKind::Absent),
+            );
+        }
+
+        play_round(&mut machine);
+
+        assert_eq!(rounds_scheduled(&machine), (vec![1, 3], vec![2]));
+        let byes = division(&machine).data().byes().values();
+        assert!(byes.map(Bye::kind).all_equal_value() == Ok(ByeKind::Absence(AbsenceKind::Absent)));
+    }
 }
 
 #[test]

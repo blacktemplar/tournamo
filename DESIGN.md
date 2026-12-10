@@ -570,8 +570,11 @@ missing ranking has a bye, was knocked out or is not scheduled yet.
 - **`update_after_bye` has no default**: whether a bye counts differs per
   metric (points: configurable; rounds of loss: no; Buchholz: the bye's points
   count for opponents), and the compiler makes every calculator answer.
-- **Scheduling a bye does not schedule again**: the format knew of it when it
-  returned it.
+- **Scheduling byes alone schedules again once one is reached**: a round of
+  byes alone (too few present for a match) has no result to make the format
+  schedule what follows, so the division asks it again at once, until it
+  schedules a match or reaches no bye. A schedule with a match does not ask
+  again: the format knew of its byes, and the match's result will.
 - `WinsDrawsLosses` counts byes (not as matches played); `PointsCalculator`
   scores them with `points_for_bye`.
 

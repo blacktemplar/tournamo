@@ -22,6 +22,12 @@ Eine Feinwertung, die Siegen vor Unentschieden reiht: bei gleichen Punkten stehe
 
 {{#include ../generated/settings/tournament_engine-more_wins.md}}
 
+## Mehr selbst gewählte Runden
+
+Eine Feinwertung gegen Runden, die ein Teilnehmer nicht spielen wollte: Die beantragten Freilose mit halbem oder ohne Punkt, die Runden, in denen er abwesend war, und die kampflos verlorenen Partien zählen gegen ihn, wie die Runden, die einer spielen wollte, der FIDE (REP). Vom Format zugeteilte Freilose und Freilose mit vollem Punkt zählen als gespielte Runden. In einer eigenen Spalte.
+
+{{#include ../generated/settings/tournament_engine-more_rounds_elected_to_play.md}}
+
 ## Mehr Unentschieden
 
 Eine Feinwertung, die Unentschieden vor Siegen und Niederlagen reiht.

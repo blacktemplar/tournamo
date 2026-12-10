@@ -50,3 +50,5 @@ plugin-tournament_engine-more_koya_points =
     }
 plugin-tournament_engine-higher_average_buchholz_of_opponents =
     .column-average = AOB
+plugin-tournament_engine-more_rounds_elected_to_play =
+    .column-elected = REP

@@ -9,8 +9,9 @@ use crate::{
             Calculator, Cell, Metric, MetricColumn, OldMetrics, ToCell, provides_metric,
             updated_for_each_team,
         },
-        ranker::{Comparison, RankingCriterion, requires_metric},
+        ranker::{Comparison, CriterionColumn, RankingCriterion, requires_metric},
     },
+    score::Score,
 };
 
 /// How many of its matches a ranking won, drew and lost, how many of those losses were forfeits,
@@ -48,6 +49,14 @@ impl WinsDrawsLosses {
     /// The same count as the length of [`Ranking::played_matches`](crate::Ranking::played_matches).
     pub const fn matches_played(&self) -> u32 {
         self.wins + self.draws + self.losses
+    }
+
+    /// How many rounds the ranking elected to play, as FIDE counts them (C.07 of 2026, Article
+    /// 7.6): every round with a match or a bye but those it chose not to play, the half-point and
+    /// zero-point byes it asked for, the rounds it was absent from and the matches it lost by
+    /// forfeit.
+    pub const fn rounds_elected_to_play(&self) -> u32 {
+        self.matches_played() - self.forfeit_losses + self.byes + self.full_point_byes
     }
 }
 
@@ -95,6 +104,39 @@ impl RankingCriterion for MoreWins {
 }
 
 crate::register_criterion!(MoreWins);
+
+/// Ranks by the rounds a ranking elected to play, see [`WinsDrawsLosses::rounds_elected_to_play`],
+/// where more are better.
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, Plugin)]
+#[plugin(
+    id = "tournament_engine::more_rounds_elected_to_play",
+    label = "more rounds elected to play",
+    description = "a tie break against byes asked for, absences and forfeits lost",
+    declare_static = requires_metric::<Self>
+)]
+pub struct MoreRoundsElectedToPlay;
+
+impl RankingCriterion for MoreRoundsElectedToPlay {
+    type Metric = WinsDrawsLosses;
+
+    fn compare(&self, first: &WinsDrawsLosses, second: &WinsDrawsLosses) -> Comparison {
+        Comparison::greater_is_better(
+            first
+                .rounds_elected_to_play()
+                .cmp(&second.rounds_elected_to_play()),
+        )
+    }
+
+    fn column(&self) -> Option<CriterionColumn> {
+        Some(CriterionColumn::new(
+            Phrase::new("elected", "rounds elected"),
+            Phrase::new("elected-label", "rounds elected to play"),
+            |record: &WinsDrawsLosses| Cell::Number(Score::from(record.rounds_elected_to_play())),
+        ))
+    }
+}
+
+crate::register_criterion!(MoreRoundsElectedToPlay);
 
 /// Ranks by the draws of [`WinsDrawsLosses`], where more draws are better.
 ///

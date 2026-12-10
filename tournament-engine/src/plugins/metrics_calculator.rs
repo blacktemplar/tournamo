@@ -72,7 +72,7 @@ pub use round_of_first_loss::{LaterFirstLoss, RoundOfFirstLoss, RoundOfFirstLoss
 pub use rounds_won::{MoreRoundsWon, RoundsWon, RoundsWonCalculator};
 pub use side_b::{MatchesAsSideB, MatchesAsSideBCalculator, MoreMatchesAsSideB, MoreWinsAsSideB};
 pub use wins_draws_losses::{
-    FewerLosses, FewerMatchesPlayed, MoreDraws, MoreWins, WinsDrawsLosses,
+    FewerLosses, FewerMatchesPlayed, MoreDraws, MoreRoundsElectedToPlay, MoreWins, WinsDrawsLosses,
     WinsDrawsLossesCalculator,
 };
 

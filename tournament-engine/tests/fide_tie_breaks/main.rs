@@ -24,6 +24,7 @@ use tournament_engine::{
             MatchesAsSideBCalculator, MoreKoyaPoints, MorePointsInDirectEncounters,
             PointsAgainstOpponentsCalculator, ProgressiveScores, ProgressiveScoresCalculator,
             RoundsWon, RoundsWonCalculator, SonnebornBerger, SonnebornBergerCalculator,
+            WinsDrawsLosses,
         },
         phase_format::Dutch,
         ranker::SliceRanker as _,
@@ -343,6 +344,31 @@ fn the_average_buchholz_of_opponents_is_that_of_gacrux_to_two_decimals() {
             // Gacrux rounds half up to two decimals in a tournament of fewer than nine rounds
             let rounded = Score::new((value.get() * 100.0).round() / 100.0);
             assert_eq!(rounded, expected, "AOB of player {number}");
+        }
+    }
+}
+
+#[test]
+fn the_rounds_elected_to_play_are_those_of_gacrux() {
+    for (trf, values) in [
+        (
+            MANY_UNPLAYED,
+            include_str!("fixtures/swiss_with_many_unplayed_rounds.rep.2026-03-01.txt"),
+        ),
+        (
+            HELD_SWISS_5,
+            include_str!("fixtures/held_swiss_5.rep.2026-03-01.txt"),
+        ),
+    ] {
+        let machine = competition(trf, |plugins| plugins);
+        for (number, expected) in column(values, "REP") {
+            assert_eq!(
+                cut_of(&machine, number, |record: &WinsDrawsLosses| {
+                    Score::from(record.rounds_elected_to_play())
+                }),
+                expected,
+                "REP of player {number}"
+            );
         }
     }
 }

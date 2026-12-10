@@ -27,7 +27,7 @@ mod state;
 use std::{collections::HashSet, num::NonZeroU32};
 
 use colours::check_colours;
-use convert::{competition_of, history_of};
+use convert::{competition_for, competition_of, history_of};
 use directions::{compare, play};
 use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use request::{completed, initial_colour};
@@ -201,6 +201,8 @@ fn every_fixture_comes_back_from_its_competition() {
 #[test]
 fn any_history_comes_back_from_its_competition() {
     let mut rng = StdRng::seed_from_u64(65);
+    // the rounds without a game, with the pairing-allocated bye and pairing nobody
+    let (mut with_bye, mut nobody) = (0, 0);
     for state in 0..100 {
         let players: Vec<Player> = (1..=rng.random_range(2..=12))
             .map(|number| Player {
@@ -208,9 +210,8 @@ fn any_history_comes_back_from_its_competition() {
                 number,
             })
             .collect();
-        let rounds = (0..rng.random_range(1..=4))
-            .map(|_| arbitrary_round(&mut rng, &players))
-            .collect();
+        let count = rng.random_range(1..=4);
+        let rounds = arbitrary_rounds(&mut rng, &players, count);
         let history = History {
             players,
             rounds,
@@ -225,6 +226,14 @@ fn any_history_comes_back_from_its_competition() {
             total_rounds: None,
             first_colour: None,
         };
+        for round in history.rounds.iter().filter(|round| round.games.is_empty()) {
+            let allocated = |unpaired: &Unpaired| unpaired.absence == Absence::PairingAllocatedBye;
+            if round.unpaired.iter().any(allocated) {
+                with_bye += 1;
+            } else {
+                nobody += 1;
+            }
+        }
         let machine = competition_of(&history, Box::new(dutch_of(&history)));
         assert_eq!(
             history_of(machine.current()),
@@ -232,6 +241,10 @@ fn any_history_comes_back_from_its_competition() {
             "state {state}"
         );
     }
+    assert!(
+        with_bye > 0 && nobody > 0,
+        "{with_bye} and {nobody} rounds without a game"
+    );
 }
 
 /// A probe of what a format sees when asked to pair: a bye for every ranking not absent from the
@@ -379,13 +392,13 @@ fn a_round_the_format_pairs_nothing_for_is_paired_otherwise() {
     assert!(!message.contains("one-round, round 1"), "{message}");
 }
 
-/// What the Dutch system of the competition of `history`, whose last round pairs nobody (see
-/// [`competition_of`]), pairs that round with.
-fn next_round_of(history: &History) -> Pairings {
-    let machine = competition_of(history, Box::new(dutch_of(history)));
+/// What the Dutch system of the competition of `history` pairs the round after it with, the players
+/// of `absent` absent from it (see [`competition_for`]).
+fn next_round_of(history: &History, absent: &[Unpaired]) -> Pairings {
+    let machine = competition_for(history, absent, Box::new(dutch_of(history)));
     let division = convert::division(machine.current());
     let given = downcast_ref::<GivenRounds, _>(division.format()).unwrap();
-    let round = NonZeroU32::new(u32::try_from(history.rounds.len()).unwrap()).unwrap();
+    let round = NonZeroU32::new(u32::try_from(history.rounds.len() + 1).unwrap()).unwrap();
     given.answers().last().unwrap().round(round)
 }
 
@@ -406,29 +419,23 @@ fn a_player_never_paired_and_absent_takes_no_pairing_number() {
     };
     let history = History {
         players,
-        rounds: vec![
-            Round {
-                games: vec![Game {
-                    sides: Sides::new(entrant_id(4), entrant_id(3)),
-                    coloured: true,
-                    outcome: Some(Decision::new(MatchResult::DoubleForfeit)),
-                }],
-                unpaired: vec![
-                    unpaired(1, Absence::NotPaired),
-                    unpaired(2, Absence::PairingAllocatedBye),
-                ],
-            },
-            Round {
-                games: Vec::new(),
-                unpaired: vec![unpaired(1, Absence::FullPointBye)],
-            },
-        ],
+        rounds: vec![Round {
+            games: vec![Game {
+                sides: Sides::new(entrant_id(4), entrant_id(3)),
+                coloured: true,
+                outcome: Some(Decision::new(MatchResult::DoubleForfeit)),
+            }],
+            unpaired: vec![
+                unpaired(1, Absence::NotPaired),
+                unpaired(2, Absence::PairingAllocatedBye),
+            ],
+        }],
         scoring: Scoring::default(),
         total_rounds: Some(2),
         first_colour: Some(Colour::White),
     };
 
-    let paired = next_round_of(&history);
+    let paired = next_round_of(&history, &[unpaired(1, Absence::FullPointBye)]);
 
     let expected = Pairings {
         matches: vec![Sides::new(vec1![entrant_id(2)], vec1![entrant_id(3)])],
@@ -600,7 +607,7 @@ mod with_binary {
     }
 
     /// Compares what the Dutch system pairs the round after an arbitrary competition with, one of
-    /// each of `states` (see [`arbitrary_history`]), with what bbpPairings pairs it with, also in
+    /// each of `states` (see [`arbitrary_request`]), with what bbpPairings pairs it with, also in
     /// that neither finds a valid pairing.
     ///
     /// # Panics
@@ -608,15 +615,15 @@ mod with_binary {
     fn compare_next_rounds(bbp: &BbpPairings, states: &[u64]) -> NextRounds {
         let total = Mutex::new(NextRounds::default());
         in_parallel(states, |&state| {
-            let history = arbitrary_history(&mut StdRng::seed_from_u64(state));
-            let round = history.rounds.len();
-            let machine = competition(&history);
+            let Request { history, absent } = arbitrary_request(&mut StdRng::seed_from_u64(state));
+            let round = history.rounds.len() + 1;
+            let machine = competition_for(&history, &absent, Box::new(dutch_of(&history)));
             let request = Request::cut(machine.current(), round);
             if round == 1 && !request.absent.is_empty() {
                 total.lock().unwrap().skipped += 1;
                 return;
             }
-            let ours = next_round_of(&history);
+            let ours = next_round_of(&history, &absent);
             let file = request.to_trf();
             let request_text = || file.write().unwrap().replace('\r', "\n");
             match bbp.pair(&file) {
@@ -968,16 +975,10 @@ mod with_binary {
         assert!(compared >= 12 * 13 - 12, "{compared}");
     }
 
-    /// The request for the round after an arbitrary competition, see [`arbitrary_history`].
+    /// A request for the round after a history of any results and byes TRF holds (not following
+    /// any system of pairing), numbered without gaps, with points of any kind, some players absent
+    /// from that round with a bye they asked for, but not all.
     fn arbitrary_request(rng: &mut StdRng) -> Request {
-        let history = arbitrary_history(rng);
-        Request::cut(competition(&history).current(), history.rounds.len())
-    }
-
-    /// A history of any results and byes TRF holds (not following any system of pairing),
-    /// numbered without gaps, with points of any kind, whose last round pairs nobody: the round
-    /// after, from which some players are absent with a bye they asked for, but not all.
-    fn arbitrary_history(rng: &mut StdRng) -> History {
         // numbered without gaps, as bbpPairings needs
         let players: Vec<Player> = (1..=rng.random_range(2..=16))
             .map(|number| Player {
@@ -995,9 +996,7 @@ mod with_binary {
         });
         let scoring = scorings[rng.random_range(0..scorings.len())];
         let played = rng.random_range(0..=4);
-        let mut rounds = (0..played)
-            .map(|_| arbitrary_round(rng, &players))
-            .collect::<Vec<_>>();
+        let rounds = arbitrary_rounds(rng, &players, played as usize);
         let total_rounds = played + rng.random_range(1..=3);
         let byes = [
             Absence::FullPointBye,
@@ -1013,16 +1012,26 @@ mod with_binary {
                 });
             }
         }
+        // a round pairing nobody is in TRF a column of byes asked for and blanks: after one, the
+        // round to pair has a column only if someone asked for a bye in it
+        let pairs_nobody = rounds.last().is_some_and(|round| {
+            round.games.is_empty()
+                && round
+                    .unpaired
+                    .iter()
+                    .all(|unpaired| unpaired.absence != Absence::PairingAllocatedBye)
+        });
+        if pairs_nobody && absent.is_empty() {
+            absent.push(Unpaired {
+                player: players[rng.random_range(0..players.len())].id,
+                absence: byes[rng.random_range(0..byes.len())],
+            });
+        }
         // with nobody to pair, bbpPairings refuses the request or pairs those who asked for a bye
         if absent.len() == players.len() {
             absent.pop();
         }
-        // the round after, pairing nobody yet, of who is absent from it
-        rounds.push(Round {
-            games: Vec::new(),
-            unpaired: absent,
-        });
-        History {
+        let history = History {
             players,
             rounds,
             scoring,
@@ -1032,20 +1041,26 @@ mod with_binary {
             } else {
                 Colour::Black
             }),
-        }
+        };
+        Request { history, absent }
     }
 }
 
-/// A round of any results and byes TRF holds among `players`, not following any system of pairing,
-/// with a game at least: a round of byes alone, finished once paired, would leave the next one of
-/// a competition unpaired, since only a result asks the format again.
-fn arbitrary_round(rng: &mut StdRng, players: &[Player]) -> Round {
-    loop {
-        let round = any_round(rng, players);
-        if !round.games.is_empty() {
-            return round;
-        }
-    }
+/// `count` rounds of any results and byes TRF holds among `players`, not following any system of
+/// pairing, maybe without a game, but the first with one: the first round of a competition is
+/// paired at the start, before anyone can be marked absent, and without a result it would lead to
+/// the next one at the start too (see [`competition_of`]).
+fn arbitrary_rounds(rng: &mut StdRng, players: &[Player], count: usize) -> Vec<Round> {
+    (0..count)
+        .map(|index| {
+            loop {
+                let round = any_round(rng, players);
+                if index > 0 || !round.games.is_empty() {
+                    return round;
+                }
+            }
+        })
+        .collect()
 }
 
 /// A round of any results and byes TRF holds among `players`, maybe without a game.
@@ -1058,10 +1073,12 @@ fn any_round(rng: &mut StdRng, players: &[Player]) -> Round {
         Absence::ZeroPointBye,
         Absence::NotPaired,
     ];
+    // now and then a round most are absent from, so that some pair one player or nobody
+    let absent = if rng.random_bool(0.1) { 0.8 } else { 0.15 };
     let mut round = Round::default();
     let mut to_pair = Vec::new();
     for id in ids {
-        if rng.random_bool(0.15) {
+        if rng.random_bool(absent) {
             round.unpaired.push(Unpaired {
                 player: id,
                 absence: absences[rng.random_range(0..absences.len())],

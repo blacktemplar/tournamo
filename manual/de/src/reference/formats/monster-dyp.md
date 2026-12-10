@@ -38,7 +38,8 @@ brauchen also keine Feinwertung.
 
 Nach Punkten gelost, wird eine noch nicht geloste Runde ohne den Abwesenden
 gelost, und er bekommt das beantragte Freilos: so viel wert wie ein Sieg, ein
-Unentschieden oder nichts, oder abwesend. Zu Beginn gelost, lässt er sich nicht
+Unentschieden oder nichts, oder abwesend. Sind weniger als vier da, setzen alle
+Anwesenden die Runde aus. Zu Beginn gelost, lässt er sich nicht
 herausnehmen: Sein Team verliert die Spiele dieser Runden kampflos, sein Partner
 mit ihm.
 

@@ -570,8 +570,11 @@ missing ranking has a bye, was knocked out or is not scheduled yet.
 - **`update_after_bye` has no default**: whether a bye counts differs per
   metric (points: configurable; rounds of loss: no; Buchholz: the bye's points
   count for opponents), and the compiler makes every calculator answer.
-- **Scheduling a bye does not schedule again**: the format knew of it when it
-  returned it.
+- **Scheduling byes alone schedules again once one is reached**: a round of
+  byes alone (too few present for a match) has no result to make the format
+  schedule what follows, so the division asks it again at once, until it
+  schedules a match or reaches no bye. A schedule with a match does not ask
+  again: the format knew of its byes, and the match's result will.
 - `WinsDrawsLosses` counts byes (not as matches played); `PointsCalculator`
   scores them with `points_for_bye`.
 
@@ -2192,15 +2195,17 @@ round (#4).
 A round the format compared schedules nothing for is paired otherwise. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other
 than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
-round before it is paired, i.e. before the last result of the round before, so
-that the format compared pairs it without them (round 1, paired at the start,
-once it is), with the bye they asked for (`F`, `H`, `Z`) or none (a blank
+round before it is paired, i.e. before the last result that leads to it, that
+of the last round before it with a result (a round without one, of byes alone,
+leads to the next as soon as it is paired), so that the format compared pairs
+it without them (a round paired at the start, round 1 and any after rounds
+without a result only, once it is), with the bye they asked for (`F`, `H`, `Z`) or none (a blank
 round), scored by every kind of points TRF has; a game not rated takes a
 test match format declaring its reason. Every test reading or writing a TRF
 file goes through a competition (TRF → Competition → TRF): bbpPairings' own
 tournaments check without a discrepancy, the next round of arbitrary
-competitions (every result and bye, other points, histories no pairing system
-would give) is paired as our Dutch system pairs it, also in that neither finds
+competitions (every result and bye, rounds without a game after the first,
+other points, histories no pairing system would give) is paired as our Dutch system pairs it, also in that neither finds
 a valid pairing (1000 in every run with the program, 30000 in the full set:
 the tournaments of either direction resemble real ones and rarely reach the
 edge cases these do), and each request is cut from a competition. The number of rounds (`XXR`) and the colour of the
@@ -2220,10 +2225,12 @@ request in `target/tmp/bbp-mismatches/`, named by tournament and round: what
 the competition compared played before the round, with its number of rounds
 and initial colour, and who is absent from the round with a bye they asked
 for, as a file for `bbpPairings.exe --dutch <file> -p`. The competition may
-have marked them absent from a round it has not paired yet: a history whose
-last round pairs nobody is converted into a competition that plays the rounds
-before and marks the players of the last absent from it, which is how an
-arbitrary request is made. A test with the binary checks that bbpPairings pairs
+have marked them absent from a round it has not paired yet: an arbitrary
+request is made by a competition that plays its history and marks who it names
+absent from the round after. TRF writes a player not paired as a blank round,
+so after a round pairing nobody (byes asked for and blanks) a request naming
+nobody absent would read as one for that round; an arbitrary request after such
+a round names someone. A test with the binary checks that bbpPairings pairs
 each request cut from its tournaments as it did, byes asked for included, which
 is what makes such a file reproduce the round.
 

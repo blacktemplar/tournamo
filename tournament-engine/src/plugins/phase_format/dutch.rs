@@ -165,7 +165,7 @@ impl Dutch {
 
     /// The round after the last one, once that is finished and if it is not the last of the phase:
     /// the players not absent from it paired by the criteria of the Dutch system, side A playing
-    /// white. Nothing if no pairing fits them.
+    /// white; the byes of the absences if nobody is present. Nothing if no pairing fits them.
     fn next_round(&self, view: &DivisionView<'_>) -> Schedule {
         let data = view.data();
         // matches and byes are kept in the order they were scheduled in
@@ -207,6 +207,13 @@ impl Dutch {
             .filter(|((ranking, _), _)| !absent(*ranking))
             .map(|((ranking, state), number)| (ranking, Paired { state, number }))
             .collect();
+        if present.is_empty() {
+            // a round nobody is present in is that of the absences
+            return Schedule {
+                matches: Vec::new(),
+                byes: data.absence_byes(round),
+            };
+        }
         let players: Vec<_> = present
             .iter()
             .map(|(ranking, paired)| (*ranking, paired.state))

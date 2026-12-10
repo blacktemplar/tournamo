@@ -32,10 +32,8 @@ use tournament_engine::{
     Annotated as _, Competition, Division, DivisionData, Entrant, EntrantId, Match, MatchId,
     MatchResult, Phase, PhaseId, PhasePlugins, RankingId, Sides, Source, SourceOf, Standing, Table,
     TypeMap,
-    plugins::{
-        metrics_calculator::MetricColumn, phase_format::PhaseFormat, ranker::SliceRanker,
-        template::Template,
-    },
+    entities::columns::ShownColumn,
+    plugins::{phase_format::PhaseFormat, ranker::SliceRanker, template::Template},
 };
 
 use crate::{
@@ -1057,11 +1055,8 @@ impl Session {
         let divisions = self.divisions(phase, division)?;
         let several = division.is_none() && divisions.len() > 1;
         let of = self.phase(phase)?;
-        let columns: Vec<_> = of
-            .shown(Table::Division)
-            .into_iter()
-            .filter_map(|metric| metric.column())
-            .collect();
+        let columns = of.shown(Table::Division);
+        let headers: Vec<String> = columns.iter().map(ShownColumn::header).collect();
         let overall = of.standings();
         let standings;
         let rows: Vec<(usize, Standing, NonZeroU32)> = match division {
@@ -1081,7 +1076,7 @@ impl Session {
             .into_iter()
             .chain(several.then_some("division"))
             .chain(["name"])
-            .chain(columns.iter().map(MetricColumn::header))
+            .chain(headers.iter().map(String::as_str))
             .collect();
         let rows: Vec<_> = rows
             .into_iter()

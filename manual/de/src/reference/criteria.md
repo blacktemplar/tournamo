@@ -68,7 +68,7 @@ Eine Feinwertung, die die gewonnenen Sätze zählt, nicht die verlorenen. Brauch
 
 Eine Feinwertung zugunsten derer, die auf stärkere Gegner trafen: die Punkte aller Gegner.
 
-Sie kann die Runden gegen die schwächsten und die stärksten Gegner auslassen, wie es die Modifikatoren der FIDE tun: Buchholz mit Streichwertung 1 lässt die niedrigste aus, Streichwertung 2 die beiden niedrigsten, Median 1 die niedrigste und die höchste, Median 2 je die beiden. Eine Runde, die der Spieler nicht spielen wollte (ein beantragtes Freilos, eine kampflos verlorene Partie), wird zuerst ausgelassen. Wer erst nach der gestrichenen und dann nach der ganzen Buchholz-Wertung reihen will, nimmt das Kriterium zweimal; die Tabelle zeigt die ganze.
+Sie kann die Runden gegen die schwächsten und die stärksten Gegner auslassen, wie es die Modifikatoren der FIDE tun: Buchholz mit Streichwertung 1 lässt die niedrigste aus, Streichwertung 2 die beiden niedrigsten, Median 1 die niedrigste und die höchste, Median 2 je die beiden. Eine Runde, die der Spieler nicht spielen wollte (ein beantragtes Freilos, eine kampflos verlorene Partie), wird zuerst ausgelassen. Wer erst nach der gestrichenen und dann nach der ganzen Buchholz-Wertung reihen will, nimmt das Kriterium zweimal. Eine gestrichene Buchholz-Wertung zeigt die Tabelle in einer eigenen Spalte an der Stelle des Kriteriums (Bh S1 für Streichwertung 1, Bh M1 für Median 1), überall dort, wo sie die Buchholz-Wertung zeigt.
 
 {{#include ../generated/settings/tournament_engine-more_buchholz.md}}
 
@@ -82,7 +82,7 @@ Eine Feinwertung, wenn auch die Buchholz-Wertung gleich ist, nach den Gegnern de
 
 Eine Feinwertung zugunsten derer, die stärkere Gegner besiegten oder gegen sie unentschieden spielten.
 
-Wie die höhere Buchholz-Wertung kann sie die Runden gegen die schwächsten und die stärksten Gegner auslassen (Streichwertung und Median der FIDE); von mehreren Gegnern mit den wenigsten Punkten wird die Runde ausgelassen, die am wenigsten beitrug.
+Wie die höhere Buchholz-Wertung kann sie die Runden gegen die schwächsten und die stärksten Gegner auslassen (Streichwertung und Median der FIDE); von mehreren Gegnern mit den wenigsten Punkten wird die Runde ausgelassen, die am wenigsten beitrug. Auch eine gestrichene Sonneborn-Berger-Wertung hat eine eigene Spalte (SB S1, SB M1).
 
 {{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
 

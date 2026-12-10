@@ -1,4 +1,5 @@
-//! What the tables of standings of a phase show: a column per metric, see [`Phase::shown`].
+//! What the tables of standings of a phase show: a column per metric, and one of each criterion
+//! offering one of its own, see [`Phase::shown`].
 //!
 //! By rule a table shows the metrics its criteria rank by and the metrics these are calculated
 //! from, however far back ([`by_rule`]); what the operator said otherwise is kept by the phase as
@@ -9,9 +10,12 @@
 use plugin_factory::catalog::{AnyAxis, PluginEntry};
 use serde::{Deserialize, Serialize};
 
-use crate::plugins::{
-    metrics_calculator::{MetricEntry, MetricsCalculator},
-    ranker::SliceRanker,
+use crate::{
+    Ranking,
+    plugins::{
+        metrics_calculator::{Cell, MetricEntry, MetricsCalculator},
+        ranker::{CriterionColumn, SliceRanker},
+    },
 };
 
 /// A table of standings of a phase.
@@ -121,6 +125,46 @@ impl From<Vec<(String, Shown)>> for Columns {
             }
         }
         columns
+    }
+}
+
+/// A column a table of standings shows, see [`Phase::shown`](crate::Phase::shown).
+#[derive(Debug)]
+pub enum ShownColumn {
+    /// The column of a metric, see [`MetricEntry::column`].
+    Metric(MetricEntry),
+    /// The column of its own of a criterion of the table, of the plugin of this id, see
+    /// [`SliceRanker::column`].
+    Criterion(&'static str, CriterionColumn),
+}
+
+impl ShownColumn {
+    /// The metric the column shows, or derives what it shows from.
+    pub fn metric(&self) -> MetricEntry {
+        match self {
+            Self::Metric(metric) => *metric,
+            Self::Criterion(_, column) => column.metric(),
+        }
+    }
+
+    /// Its header in English.
+    pub fn header(&self) -> String {
+        match self {
+            Self::Metric(metric) => metric
+                .column()
+                .map_or(metric.label(), |column| column.header())
+                .to_owned(),
+            Self::Criterion(_, column) => column.header().to_string(),
+        }
+    }
+
+    /// The cell of `ranking`, or `None` if `ranking` has no such metric or the metric offers no
+    /// column.
+    pub fn cell(&self, ranking: &Ranking) -> Option<Cell> {
+        match self {
+            Self::Metric(metric) => metric.column()?.cell(ranking),
+            Self::Criterion(_, column) => column.cell(ranking),
+        }
     }
 }
 

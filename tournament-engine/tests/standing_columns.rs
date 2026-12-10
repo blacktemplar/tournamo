@@ -5,18 +5,18 @@ use plugin_factory::{Phrase, Plugin, PluginType, catalog::AnyAxis, compatibility
 use serde::{Deserialize, Serialize};
 use tournament_engine::{
     AddEntrant, AddPhase, Bye, Columns, CompetitionStateMachine, CompetitionStateMachineExt,
-    DivisionData, Entrant, EntrantId, EntryMeta, Match, MatchResult, Phase, PhaseId, PhasePlugins,
-    PhasePluginsBuilder, RankingId, ReportMatchResult, Score, Seed, SetCompetitionSeed,
-    StartCompetition, Table,
-    entities::columns::{Rule, by_rule},
+    DivisionData, Entrant, EntrantId, EntryMeta, Match, MatchId, MatchResult, Phase, PhaseId,
+    PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult, Score, Seed,
+    SetCompetitionSeed, StartCompetition, Table,
+    entities::columns::{Rule, ShownColumn, by_rule},
     metric, plugin_factory,
     plugins::{
         facts::CalculatesMetric,
         metrics_calculator::{
-            BuchholzCalculator, BuchholzOfBuchholzCalculator, Calculator, Metric, MetricEntry,
-            MetricsCalculator, MoreBuchholzOfBuchholz, MorePoints, MorePointsPerMatch, OldMetrics,
-            Points, PointsCalculator, PointsPerMatchCalculator, WinsDrawsLossesCalculator,
-            provides_metric,
+            Buchholz, BuchholzCalculator, BuchholzOfBuchholzCalculator, Calculator, Cell, Metric,
+            MetricEntry, MetricsCalculator, MoreBuchholz, MoreBuchholzOfBuchholz, MorePoints,
+            MorePointsPerMatch, OldMetrics, Points, PointsCalculator, PointsPerMatchCalculator,
+            WinsDrawsLossesCalculator, provides_metric,
         },
         ranker::{Comparison, RankingCriterion, requires_metric},
     },
@@ -89,7 +89,7 @@ fn shown(machine: &CompetitionStateMachine, table: Table) -> Vec<&'static str> {
     phase(machine)
         .shown(table)
         .into_iter()
-        .map(|metric| metric.id())
+        .map(|column| column.metric().id())
         .collect()
 }
 
@@ -132,6 +132,107 @@ fn a_table_shows_what_its_metric_is_calculated_from_however_far_back() {
     );
     // compared by nothing, the comparison shows nothing
     assert_eq!(shown(&machine, Table::Across), [""; 0]);
+}
+
+/// The headers of the columns `table` of the phase of `machine` shows, in order.
+fn headers(machine: &CompetitionStateMachine, table: Table) -> Vec<String> {
+    phase(machine)
+        .shown(table)
+        .iter()
+        .map(ShownColumn::header)
+        .collect()
+}
+
+#[test]
+fn a_criterion_leaving_rounds_out_shows_a_column_of_its_own_in_its_place() {
+    let plugins = calculating_all()
+        .add_ranking(MorePoints)
+        .add_ranking(MoreBuchholz::cut(1, 0))
+        .add_ranking(MoreBuchholz::cut(0, 0))
+        .add_ranking(MoreBuchholz::cut(1, 1))
+        .build()
+        .unwrap();
+    let machine = with_phase(AddPhase::new(phase_id(), plugins));
+
+    assert_eq!(
+        headers(&machine, Table::Division),
+        ["points", "Buchholz C1", "Buchholz", "Buchholz M1", "W-D-L"]
+    );
+}
+
+#[test]
+fn the_metric_of_a_criterion_with_a_column_of_its_own_shows_after_the_criteria() {
+    let plugins = calculating_all()
+        .add_ranking(MoreBuchholz::cut(2, 0))
+        .add_ranking(MorePoints)
+        .build()
+        .unwrap();
+    let machine = with_phase(AddPhase::new(phase_id(), plugins));
+
+    assert_eq!(
+        headers(&machine, Table::Division),
+        ["Buchholz C2", "points", "Buchholz", "W-D-L"]
+    );
+}
+
+#[test]
+fn a_criterion_shows_its_column_only_where_its_metric_shows() {
+    let plugins = calculating_all()
+        .add_ranking(MorePoints)
+        .add_ranking(MoreBuchholz::cut(1, 0))
+        .build()
+        .unwrap();
+    let columns = showing(Columns::new(), BUCHHOLZ, Table::Division, false);
+    let machine = with_phase(AddPhase::new(phase_id(), plugins).with_columns(columns));
+
+    assert_eq!(headers(&machine, Table::Division), ["points", "W-D-L"]);
+}
+
+/// A match of the phase of `machine` without a result, if there is one.
+fn open_match(machine: &CompetitionStateMachine) -> Option<MatchId> {
+    phase(machine).divisions()[0]
+        .data()
+        .matches()
+        .values()
+        .find(|r#match| r#match.result().is_none())
+        .map(Match::id)
+}
+
+#[test]
+fn the_column_of_a_criterion_shows_the_value_it_ranks_by() {
+    let plugins = PhasePluginsBuilder::new()
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+        .add_metric(BuchholzCalculator::new())
+        .add_ranking(MoreBuchholz::cut(1, 0))
+        .build()
+        .unwrap();
+    let mut machine = with_phase(AddPhase::new(phase_id(), plugins));
+    machine
+        .apply_new(StartCompetition::default().into(), EntryMeta::default())
+        .unwrap();
+    while let Some(r#match) = open_match(&machine) {
+        machine
+            .apply_new(
+                ReportMatchResult::new(phase_id(), r#match, MatchResult::Draw).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
+
+    let phase = phase(&machine);
+    let shown = phase.shown(Table::Division);
+    let division = &phase.divisions()[0];
+    for standing in division.standings().iter() {
+        let ranking = standing.ranking();
+        let buchholz = ranking.metric::<Buchholz>().unwrap();
+        assert_eq!(
+            shown[0].cell(ranking),
+            Some(Cell::Number(buchholz.cut(1, 0)))
+        );
+        // three draws of opponents of 1.5 points each, the lowest left out
+        assert_eq!(buchholz.cut(1, 0), Score::new(3.0));
+    }
 }
 
 #[test]

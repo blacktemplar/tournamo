@@ -1444,6 +1444,18 @@ metric (`Phase::shown`, the one rule for every consumer):
   field that fixes it, what needs it ("games difference needs games won and
   lost, which needs one of these: best of games"). A phase opened again counts
   every metric nothing needs as added, so opening a form changes nothing.
+- **A criterion may show a column of its own** (`SliceRanker::column`, a
+  `CriterionColumn`: its header and label as phrases of its plugin, and the
+  cell it makes of its metric), where what it ranks by is not what its
+  metric's column shows: a Buchholz leaving out rounds ("Bh C1"), as chess
+  software shows a column per tie-break. It shows in the place of the
+  criterion, wherever its metric shows, so the operator's choice per metric
+  covers it and nothing is saved for it; the metric shows where a criterion
+  ranks by it plainly, else after the columns of the criteria. Rejected: a
+  column per criterion for every criterion (the same metric twice where two
+  criteria rank by it, e.g. points first and the points of a match), and
+  choices per criterion (a criterion has no id of its own in a list where it
+  may stand twice).
 - Nothing of this runs when a result is reported.
 
 Rejected:
@@ -1531,8 +1543,8 @@ standings only.
   Buchholz. The settings are at the expert level: where a phase is described,
   a setting hidden by the level shows where it differs from what it offers, so
   the summary tells the two apart ("lowest left out: 1") without listing the
-  settings of every criterion. The column shows the whole value; a column of a
-  criterion's own, showing what it ranks by, is left for later.
+  settings of every criterion. A criterion leaving rounds out shows what it
+  ranks by in a column of its own (*What the standings show*).
 - **The points of a draw come from the points calculator**, which a calculator
   reads through `Calculator::prepare`: every calculator is handed all the
   calculators of its division before anything is counted (when the division

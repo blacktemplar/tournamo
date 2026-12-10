@@ -85,7 +85,7 @@ Rounds not played count as for the Buchholz above, each weighted by the result i
 
 ## Points against each opponent
 
-The points an entrant scored against each opponent, in the matches played against it, as the scoring counts them; a forfeit is no match played. What more points in direct encounters ranks by.
+The points an entrant scored against each opponent, as the scoring counts them, those of the matches played apart from those of forfeits. What more points in direct encounters ranks by (without forfeits) and more Koya points (with them).
 
 {{#include ../generated/settings/tournament_engine-points_against_opponents.md}}
 

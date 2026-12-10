@@ -43,3 +43,8 @@ plugin-tournament_engine-more_rounds_won =
     .column-played = WON
 plugin-tournament_engine-more_wins_as_side_b =
     .column-won = BWG
+plugin-tournament_engine-more_koya_points =
+    .column-koya = { $limit ->
+        [50] KS
+       *[other] KS L{ $limit }
+    }

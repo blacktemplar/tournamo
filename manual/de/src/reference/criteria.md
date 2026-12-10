@@ -92,6 +92,12 @@ Eine Feinwertung nach den Ergebnissen der Gleichplatzierten gegeneinander, wie d
 
 {{#include ../generated/settings/tournament_engine-more_points_in_direct_encounters.md}}
 
+## Mehr Koya-Punkte
+
+Eine Feinwertung für Rundenturniere nach den Punkten gegen die Gegner, die mindestens die Hälfte der möglichen Punkte erzielten, wie das Koya-System der FIDE (KS); kampflose Partien zählen. Die meisten möglichen Punkte sind die eines Siegs in jedem Spiel des Teilnehmers, der bisher die meisten spielte. Die Grenze lässt sich erhöhen oder senken (der Modifikator der FIDE, z. B. KS-L40 für 40 Prozent). Die Koya-Punkte zeigt eine eigene Spalte. Über Gruppen hinweg verglichene Reihen bleiben gleich.
+
+{{#include ../generated/settings/tournament_engine-more_koya_points.md}}
+
 ## Höhere Fortschrittswertung
 
 Eine Feinwertung zugunsten derer, die früh punkteten, nach den Punkten nach jeder Runde, zusammengezählt.

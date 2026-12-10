@@ -524,7 +524,11 @@ impl Session {
                         cells: columns
                             .iter()
                             .map(|column| {
-                                Some(standing_cell(division, ranking, column.cell(ranking)?))
+                                Some(standing_cell(
+                                    division,
+                                    ranking,
+                                    column.cell(ranking, division.data())?,
+                                ))
                             })
                             .collect(),
                         medal: (medals && finished && advances.is_none())

@@ -17,37 +17,85 @@ use crate::{
     score::Score,
 };
 
-/// The points a ranking scored against each opponent in the matches it played against it,
-/// forfeits left out, with how many matches that were.
+/// The points a ranking scored against each opponent in the matches it played against it, with
+/// how many matches that were, and in the matches against it decided by a forfeit.
 #[derive(Default, Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub struct PointsAgainstOpponents {
     /// The points of a win, as the phase scores matches, the most a match not played yet could
     /// give; zero before a match was counted.
     win: Score,
-    /// Each opponent with the points scored against it and the number of matches, by opponent.
-    against: Vec<(RankingId, Score, u32)>,
+    /// What was scored against each opponent, by opponent.
+    against: Vec<Against>,
+}
+
+/// What a ranking scored against one opponent.
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
+struct Against {
+    opponent: RankingId,
+    /// The points of the matches played.
+    points: Score,
+    /// How many matches were played.
+    matches: u32,
+    /// The points of the matches decided by a forfeit.
+    forfeited: Score,
 }
 
 impl PointsAgainstOpponents {
     /// The points scored against `opponent`, as the average over the matches against it if there
     /// were several (Article 6.1.2), or `None` if the two did not play.
     pub fn against(&self, opponent: &RankingId) -> Option<Score> {
-        let at = self
-            .against
-            .binary_search_by_key(opponent, |(of, ..)| *of)
-            .ok()?;
-        let (_, points, matches) = self.against[at];
-        Some(Score::new(points.get() / f64::from(matches)))
+        let against = self.of(opponent)?;
+        (against.matches > 0).then(|| Score::new(against.points.get() / f64::from(against.matches)))
     }
 
-    /// Adds a match against `opponent` in which `points` were scored.
-    fn add(&mut self, opponent: RankingId, points: Score) {
-        match self.against.binary_search_by_key(&opponent, |(of, ..)| *of) {
-            Ok(at) => {
-                self.against[at].1 += points;
-                self.against[at].2 += 1;
+    /// The points of a win, as the phase scores matches; zero before a match was counted.
+    pub fn win(&self) -> Score {
+        self.win
+    }
+
+    /// The points scored against each opponent in all matches against it, those decided by a
+    /// forfeit included, by opponent.
+    pub fn in_all_matches(&self) -> impl Iterator<Item = (RankingId, Score)> {
+        self.against
+            .iter()
+            .map(|against| (against.opponent, against.points + against.forfeited))
+    }
+
+    fn of(&self, opponent: &RankingId) -> Option<&Against> {
+        let at = self
+            .against
+            .binary_search_by_key(opponent, |against| against.opponent)
+            .ok()?;
+        Some(&self.against[at])
+    }
+
+    /// Adds a match against `opponent` in which `points` were scored, played or else decided by a
+    /// forfeit.
+    fn add(&mut self, opponent: RankingId, points: Score, played: bool) {
+        let at = match self
+            .against
+            .binary_search_by_key(&opponent, |against| against.opponent)
+        {
+            Ok(at) => at,
+            Err(at) => {
+                self.against.insert(
+                    at,
+                    Against {
+                        opponent,
+                        points: Score::ZERO,
+                        matches: 0,
+                        forfeited: Score::ZERO,
+                    },
+                );
+                at
             }
-            Err(at) => self.against.insert(at, (opponent, points, 1)),
+        };
+        let against = &mut self.against[at];
+        if played {
+            against.points += points;
+            against.matches += 1;
+        } else {
+            against.forfeited += points;
         }
     }
 }
@@ -55,7 +103,7 @@ impl PointsAgainstOpponents {
 impl Metric for PointsAgainstOpponents {
     const LABEL: &'static str = "points against each opponent";
     const DESCRIPTION: Option<&'static str> =
-        Some("the points scored against each opponent in the matches played against it");
+        Some("the points scored against each opponent in the matches against it");
 }
 
 crate::metric!(
@@ -69,7 +117,7 @@ crate::metric!(
 #[plugin(
     id = "tournament_engine::points_against_opponents",
     label = "points against each opponent",
-    description = "the points scored against each opponent in the matches played against it",
+    description = "the points scored against each opponent in the matches against it",
     declare_static = Self::declare_static
 )]
 pub struct PointsAgainstOpponentsCalculator {
@@ -95,9 +143,6 @@ impl Calculator for PointsAgainstOpponentsCalculator {
         r#match: &Match,
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, PointsAgainstOpponents)> {
-        if !r#match.was_played() {
-            return Vec::new();
-        }
         r#match
             .rankings()
             .filter_map(|id| {
@@ -117,7 +162,7 @@ impl Calculator for PointsAgainstOpponentsCalculator {
                     .unwrap_or_default();
                 against.win = self.win;
                 for opponent in r#match.rankings_of(team.opponent()) {
-                    against.add(*opponent, points - before);
+                    against.add(*opponent, points - before, r#match.was_played());
                 }
                 Some((*id, against))
             })

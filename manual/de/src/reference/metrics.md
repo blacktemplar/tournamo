@@ -86,7 +86,7 @@ Nicht gespielte Runden zählen wie bei der Buchholz oben, jede gewichtet mit dem
 
 ## Punkte gegen jeden Gegner
 
-Die Punkte, die ein Teilnehmer gegen jeden Gegner in den Spielen gegen ihn erzielte, wie die Wertung sie zählt; eine kampflose Partie ist kein gespieltes Spiel. Danach reiht „mehr Punkte im direkten Vergleich“.
+Die Punkte, die ein Teilnehmer gegen jeden Gegner erzielte, wie die Wertung sie zählt, die der gespielten Spiele getrennt von denen kampfloser. Danach reihen „mehr Punkte im direkten Vergleich“ (ohne kampflose) und „mehr Koya-Punkte“ (mit ihnen).
 
 {{#include ../generated/settings/tournament_engine-points_against_opponents.md}}
 

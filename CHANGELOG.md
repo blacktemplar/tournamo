@@ -72,6 +72,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   and Sonneborn-Berger, as chess tournaments commonly rank. The standings show
   a cut value in a column of its own, in the order of the criteria, headed as
   FIDE abbreviates it (Bh C1, SB M1), wherever they show the whole one.
+- **Koya points.** A criterion ranking by the points scored against those
+  who scored at least half the points possible, as FIDE's tie-break KS, the
+  limit a setting (KS-L), shown in a column of its own.
 - **Matches as side B.** The matches played and won as side B, which plays
   black in chess, and criteria ranking by them, as FIDE's tie-breaks BPG and
   BWG.

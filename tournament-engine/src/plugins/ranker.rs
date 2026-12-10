@@ -175,7 +175,7 @@ pub struct CriterionColumn {
 }
 
 /// What makes the cell of a ranking of a [`CriterionColumn`].
-type CellOf = dyn Fn(&Ranking) -> Option<Cell>;
+type CellOf = dyn Fn(&Ranking, &DivisionData) -> Option<Cell>;
 
 impl CriterionColumn {
     /// The column headed `header`, named `label` in full, showing what `cell` makes of a
@@ -189,7 +189,23 @@ impl CriterionColumn {
             metric: MetricEntry::of::<M>(),
             header,
             label,
-            cell: Box::new(move |ranking| ranking.metric::<M>().map(&cell)),
+            cell: Box::new(move |ranking, _| ranking.metric::<M>().map(&cell)),
+        }
+    }
+
+    /// The column headed `header`, named `label` in full, of the metric `M`, showing what `cell`
+    /// makes of a ranking of a division, for a value that the ranking's metric alone does not
+    /// give, e.g. one depending on its opponents.
+    pub fn of_division<M: Metric>(
+        header: Phrase,
+        label: Phrase,
+        cell: impl Fn(&Ranking, &DivisionData) -> Option<Cell> + 'static,
+    ) -> Self {
+        Self {
+            metric: MetricEntry::of::<M>(),
+            header,
+            label,
+            cell: Box::new(cell),
         }
     }
 
@@ -206,9 +222,9 @@ impl CriterionColumn {
         &self.label
     }
 
-    /// The cell of `ranking`, or `None` if `ranking` has no such metric.
-    pub fn cell(&self, ranking: &Ranking) -> Option<Cell> {
-        (self.cell)(ranking)
+    /// The cell of `ranking`, a ranking of `data`, or `None` if `ranking` has no such metric.
+    pub fn cell(&self, ranking: &Ranking, data: &DivisionData) -> Option<Cell> {
+        (self.cell)(ranking, data)
     }
 }
 

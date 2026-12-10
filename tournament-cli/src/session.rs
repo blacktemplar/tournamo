@@ -1090,7 +1090,7 @@ impl Session {
                     // a column of a metric its calculator does not calculate is left empty
                     .chain(columns.iter().map(|column| {
                         column
-                            .cell(ranking)
+                            .cell(ranking, data)
                             .map(|cell| cell.to_string())
                             .unwrap_or_default()
                     }))

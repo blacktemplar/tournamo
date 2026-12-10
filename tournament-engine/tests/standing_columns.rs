@@ -227,7 +227,7 @@ fn the_column_of_a_criterion_shows_the_value_it_ranks_by() {
         let ranking = standing.ranking();
         let buchholz = ranking.metric::<Buchholz>().unwrap();
         assert_eq!(
-            shown[0].cell(ranking),
+            shown[0].cell(ranking, division.data()),
             Some(Cell::Number(buchholz.cut(1, 0)))
         );
         // three draws of opponents of 1.5 points each, the lowest left out

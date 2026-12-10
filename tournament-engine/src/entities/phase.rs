@@ -162,7 +162,8 @@ impl Phase {
     /// The columns `table` shows, in order. A metric's column shows where the [rule](Self::rule)
     /// shows it and the operator did not hide it, or the operator showed it ([`Self::columns`]),
     /// if it offers a column ([`MetricEntry::column`]); a criterion of the table offering a column
-    /// of its own ([`SliceRanker::column`]) shows it where its metric shows. First come those of
+    /// of its own ([`SliceRanker::column`]) shows it where its metric would, whether or not the
+    /// metric offers a column. First come those of
     /// the criteria, in their order: a criterion's own column, or else the metric it ranks by;
     /// then the other metrics, those a criterion ranks by first, then in the running order of
     /// their calculators.
@@ -170,18 +171,19 @@ impl Phase {
     /// [`SliceRanker::column`]: crate::plugins::ranker::SliceRanker::column
     pub fn shown(&self, table: Table) -> Vec<ShownColumn> {
         let rule = self.rule(table);
+        // whether the metric shows, if it offers a column
+        let wanted = |metric: &MetricEntry| {
+            self.columns
+                .get(metric.id())
+                .of(table)
+                .unwrap_or_else(|| rule.iter().any(|&(ruled, _)| ruled == metric.id()))
+        };
         let mut metrics: Vec<MetricEntry> = self
             .plugins
             .metrics()
             .iter()
             .map(|calculator| calculator.metric())
-            .filter(|metric| {
-                self.columns
-                    .get(metric.id())
-                    .of(table)
-                    .unwrap_or_else(|| rule.iter().any(|&(ruled, _)| ruled == metric.id()))
-                    && metric.column().is_some()
-            })
+            .filter(|metric| wanted(metric) && metric.column().is_some())
             .collect();
         // stable, so that the others stay in running order; the rule lists those ranked by
         // first, in the order of the criteria
@@ -190,12 +192,11 @@ impl Phase {
                 .position(|&(ruled, why)| ruled == metric.id() && matches!(why, Rule::RankedBy(_)))
                 .unwrap_or(usize::MAX)
         });
-        let showing = metrics.clone();
         let mut shown = Vec::new();
         for criterion in self.criteria(table) {
             let id = plugin_factory::id_of(&**criterion);
             match criterion.column() {
-                Some(column) if showing.contains(&column.metric()) => {
+                Some(column) if wanted(&column.metric()) => {
                     shown.push(ShownColumn::Criterion(id, column));
                 }
                 Some(_) => {}

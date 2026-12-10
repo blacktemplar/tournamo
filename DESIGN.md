@@ -1449,7 +1449,8 @@ metric (`Phase::shown`, the one rule for every consumer):
   cell it makes of its metric), where what it ranks by is not what its
   metric's column shows: a Buchholz leaving out rounds ("Bh C1"), as chess
   software shows a column per tie-break. It shows in the place of the
-  criterion, wherever its metric shows, so the operator's choice per metric
+  criterion, wherever its metric would (by rule or as the operator said, also
+  for a metric offering no column), so the operator's choice per metric
   covers it and nothing is saved for it; the metric shows where a criterion
   ranks by it plainly, else after the columns of the criteria. Rejected: a
   column per criterion for every criterion (the same metric twice where two
@@ -1584,6 +1585,17 @@ standings only.
   with a criterion for each: labelled by the side, as the engine names it,
   not by a colour, so that it reads for any sport with roles (away
   matches), and offered whatever the roles, as nothing else checks them.
+- **Koya (Article 9.2)** depends on every opponent's points, which every
+  result changes, so the criterion calculates it when the standings are read
+  (a slice ranker of its own, from the points against each opponent, which
+  keep forfeits apart for it: Gacrux counts them here, not in the direct
+  encounter), not a metric updated on the hot path; its column reads the
+  division (`CriterionColumn::of_division`), and a criterion's column shows
+  where its metric would, whether or not the metric offers one. The most
+  points possible are a win in every match of the ranking that played the
+  most so far, which is Gacrux's number of rounds in a Swiss tournament and
+  its matches per player in a round robin of an odd number. The limit is a
+  setting in percent (FIDE's modifier L, KS-L40 in the corpus).
 - **Direct encounter (Article 6)** ranks a slice as a whole, so it is a
   slice ranker of its own, not a criterion of a metric: it reads the points
   each ranking of the slice scored against each other one, a metric

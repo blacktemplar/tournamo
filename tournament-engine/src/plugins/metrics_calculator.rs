@@ -25,6 +25,7 @@ use crate::{
 pub mod buchholz;
 pub mod direct_encounter;
 pub mod games_balance;
+pub mod koya;
 pub mod points;
 pub mod points_balance;
 pub mod points_by_round;
@@ -49,6 +50,7 @@ pub use games_balance::{
     GamesBalance, GamesBalanceCalculator, GamesDifference, GamesDifferenceCalculator,
     HigherGamesDifference, MoreGamesWon,
 };
+pub use koya::MoreKoyaPoints;
 pub use points::{
     MorePoints, MorePointsPerMatch, Points, PointsCalculator, PointsPerMatch,
     PointsPerMatchCalculator,

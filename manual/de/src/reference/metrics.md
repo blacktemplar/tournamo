@@ -84,6 +84,12 @@ Nicht gespielte Runden zählen wie bei der Buchholz oben, jede gewichtet mit dem
 
 {{#include ../generated/settings/tournament_engine-sonneborn_berger.md}}
 
+## Punkte gegen jeden Gegner
+
+Die Punkte, die ein Teilnehmer gegen jeden Gegner in den Spielen gegen ihn erzielte, wie die Wertung sie zählt; eine kampflose Partie ist kein gespieltes Spiel. Danach reiht „mehr Punkte im direkten Vergleich“.
+
+{{#include ../generated/settings/tournament_engine-points_against_opponents.md}}
+
 ## Fortschrittswertung
 
 Die Punkte, die ein Teilnehmer nach jeder Runde hatte, zusammengezählt, wie die Summe der Fortschrittswertungen der FIDE: Früh erzielte Punkte zählen in jeder Runde danach. Jede Runde bis zur letzten bisher gespielten zählt, eine nicht gespielte mit den Punkten, die der Teilnehmer da hatte.

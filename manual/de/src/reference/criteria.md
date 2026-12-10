@@ -86,6 +86,12 @@ Wie die höhere Buchholz-Wertung kann sie die Runden gegen die schwächsten und 
 
 {{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
 
+## Mehr Punkte im direkten Vergleich
+
+Eine Feinwertung nach den Ergebnissen der Gleichplatzierten gegeneinander, wie der direkte Vergleich der FIDE: Es zählen die Punkte, die jeder gegen die anderen Gleichplatzierten erzielte, gemittelt, wo zwei mehrmals aufeinandertrafen; eine kampflose Partie zählt nicht. Haben alle gegeneinander gespielt, reihen diese Punkte sie; sonst wird ein Teilnehmer nur vor die anderen gereiht, wenn keiner von ihnen ihn einholen könnte, indem er die nicht gespielten Spiele gewinnt, und so weiter. Wer dann noch gleich ist, wird allein nach den Spielen untereinander erneut gereiht. Über Gruppen hinweg verglichene Reihen bleiben gleich.
+
+{{#include ../generated/settings/tournament_engine-more_points_in_direct_encounters.md}}
+
 ## Höhere Fortschrittswertung
 
 Eine Feinwertung zugunsten derer, die früh punkteten, nach den Punkten nach jeder Runde, zusammengezählt.

@@ -148,6 +148,11 @@ fn ranking_ids(phase_data: &DivisionData) -> Vec<RankingId> {
         .collect()
 }
 
+/// The id of the ranking with the given index in the ordering by initial unique rank.
+pub(crate) fn ranking_id(phase: &Division, ranking_index: usize) -> RankingId {
+    ranking_ids(phase.data())[ranking_index]
+}
+
 fn team(phase_data: &DivisionData, ranking_indices: &[usize]) -> Vec1<RankingId> {
     let ranking_ids = ranking_ids(phase_data);
     Vec1::try_from_vec(ranking_indices.iter().map(|i| ranking_ids[*i]).collect())

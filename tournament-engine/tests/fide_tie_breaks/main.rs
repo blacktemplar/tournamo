@@ -396,29 +396,41 @@ fn the_ranks_by_the_starting_place_are_those_of_gacrux() {
 /// Held's tournament of nine rounds of sixteen players, of his exercises in direct encounter.
 const HELD_SWISS_9: &str = include_str!("fixtures/held_swiss_9.trf");
 
+/// Held's round robin of six players, of his exercise in direct encounter with a forfeit.
+const HELD_ROUND_ROBIN: &str = include_str!("fixtures/held_round_robin.trf");
+
 /// The ranks Gacrux gives the players of each tournament ranked by points and then by direct
-/// encounter, in a table as [`MANY_UNPLAYED_VALUES`] is.
-const DIRECT_ENCOUNTERS: [(&str, &str); 3] = [
+/// encounter, in a table as [`MANY_UNPLAYED_VALUES`] is, with whether forfeits count: as Gacrux
+/// counts them, in a round robin but not in a Swiss tournament.
+const DIRECT_ENCOUNTERS: [(&str, &str, bool); 4] = [
     (
         HELD_SWISS_5,
         include_str!("fixtures/held_swiss_5.pts-de.2026-03-01.txt"),
+        false,
     ),
     (
         HELD_SWISS_9,
         include_str!("fixtures/held_swiss_9.pts-de.2026-03-01.txt"),
+        false,
     ),
     (
         MANY_UNPLAYED,
         include_str!("fixtures/swiss_with_many_unplayed_rounds.pts-de.2026-03-01.txt"),
+        false,
+    ),
+    (
+        HELD_ROUND_ROBIN,
+        include_str!("fixtures/held_round_robin.pts-de.2026-03-01.txt"),
+        true,
     ),
 ];
 
 #[test]
 fn the_ranks_by_direct_encounter_are_those_of_gacrux() {
-    for (trf, values) in DIRECT_ENCOUNTERS {
+    for (trf, values, forfeits_count) in DIRECT_ENCOUNTERS {
         let machine = competition(trf, |plugins| {
             plugins
-                .add_ranking(MorePointsInDirectEncounters)
+                .add_ranking(MorePointsInDirectEncounters::new(forfeits_count))
                 .add_metric(PointsAgainstOpponentsCalculator::default())
         });
         let standings = division(machine.current()).standings();
@@ -478,6 +490,19 @@ mod with_corpus {
         let (tie_break, suffix) = acronym
             .find('/')
             .map_or((acronym, ""), |slash| acronym.split_at(slash));
+        if tie_break == "DE" {
+            // FIDE's modifier P counts forfeits as played
+            let forfeits_count = match suffix {
+                "" => false,
+                "/P" => true,
+                _ => return None,
+            };
+            return Some(calculating(
+                plugins.add_ranking(MorePointsInDirectEncounters::new(forfeits_count)),
+                PointsAgainstOpponentsCalculator::default(),
+                calculated,
+            ));
+        }
         if tie_break == "KS" {
             // the limit in percent, FIDE's modifier L
             let limit = match suffix.strip_prefix("/L") {
@@ -501,11 +526,6 @@ mod with_corpus {
             "SB" => Some(calculating(
                 plugins.add_ranking(MoreSonnebornBerger::cut(lowest, highest)),
                 sonneborn_berger(),
-                calculated,
-            )),
-            "DE" if suffix.is_empty() => Some(calculating(
-                plugins.add_ranking(MorePointsInDirectEncounters),
-                PointsAgainstOpponentsCalculator::default(),
                 calculated,
             )),
             "WIN" | "WON" if suffix.is_empty() => Some(calculating(

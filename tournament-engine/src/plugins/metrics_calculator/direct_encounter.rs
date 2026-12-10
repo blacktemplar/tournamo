@@ -38,14 +38,25 @@ struct Against {
     matches: u32,
     /// The points of the matches decided by a forfeit.
     forfeited: Score,
+    /// How many matches were decided by a forfeit.
+    forfeits: u32,
 }
 
 impl PointsAgainstOpponents {
     /// The points scored against `opponent`, as the average over the matches against it if there
-    /// were several (Article 6.1.2), or `None` if the two did not play.
-    pub fn against(&self, opponent: &RankingId) -> Option<Score> {
+    /// were several (Article 6.1.2), or `None` if the two did not play. Matches decided by a
+    /// forfeit count as played if `forfeits`, else not at all.
+    pub fn against(&self, opponent: &RankingId, forfeits: bool) -> Option<Score> {
         let against = self.of(opponent)?;
-        (against.matches > 0).then(|| Score::new(against.points.get() / f64::from(against.matches)))
+        let (points, matches) = if forfeits {
+            (
+                against.points + against.forfeited,
+                against.matches + against.forfeits,
+            )
+        } else {
+            (against.points, against.matches)
+        };
+        (matches > 0).then(|| Score::new(points.get() / f64::from(matches)))
     }
 
     /// The points of a win, as the phase scores matches; zero before a match was counted.
@@ -85,6 +96,7 @@ impl PointsAgainstOpponents {
                         points: Score::ZERO,
                         matches: 0,
                         forfeited: Score::ZERO,
+                        forfeits: 0,
                     },
                 );
                 at
@@ -96,6 +108,7 @@ impl PointsAgainstOpponents {
             against.matches += 1;
         } else {
             against.forfeited += points;
+            against.forfeits += 1;
         }
     }
 }
@@ -194,18 +207,46 @@ crate::register_calculator!(PointsAgainstOpponentsCalculator);
 /// Ranks the rankings tied so far by the points they scored against each other, as FIDE's direct
 /// encounter does (Article 6): if all of them played each other, by those points, else only a
 /// ranking that stays ahead of all the others however the matches they did not play would end, and
-/// so on; rankings still tied are ranked again by the matches among them alone. Forfeits do not
-/// count. Rankings of different divisions stay tied.
-#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, Plugin)]
+/// so on; rankings still tied are ranked again by the matches among them alone. A match decided by
+/// a forfeit counts as played if forfeits count, else not at all. Rankings of different divisions
+/// stay tied.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::more_points_in_direct_encounters",
     label = "more points in direct encounters",
     description = "a tie break by the results of the tied entrants against each other",
     declare_static = Self::declare_static
 )]
-pub struct MorePointsInDirectEncounters;
+pub struct MorePointsInDirectEncounters {
+    #[plugin(
+        label = "forfeits count",
+        description = "whether a match decided by a forfeit counts as played, as FIDE counts it \
+                       where the pairings are given in advance, as in a round robin, not in a \
+                       Swiss system, where the two have not met",
+        default = true,
+        level = expert
+    )]
+    forfeits_count: bool,
+}
+
+impl Default for MorePointsInDirectEncounters {
+    fn default() -> Self {
+        Self {
+            forfeits_count: true,
+        }
+    }
+}
 
 impl MorePointsInDirectEncounters {
+    /// Ranks by direct encounter, a match decided by a forfeit counting as played if
+    /// `forfeits_count`, else not at all.
+    ///
+    /// Requires the `test-util` feature.
+    #[cfg(feature = "test-util")]
+    pub const fn new(forfeits_count: bool) -> Self {
+        Self { forfeits_count }
+    }
+
     fn declare_static(declaration: &mut Declaration) {
         declaration.require::<CalculatesMetric<PointsAgainstOpponents>>(Phrase::new(
             "ranked-metric",
@@ -218,7 +259,7 @@ impl MorePointsInDirectEncounters {
 impl SliceRanker for MorePointsInDirectEncounters {
     fn rank(&self, scope: RankingScope<'_>, slice: &mut [(&Ranking, NonZeroU32)]) {
         if let RankingScope::Division(_) = scope {
-            direct_encounter(slice);
+            direct_encounter(slice, self.forfeits_count);
         }
     }
 }
@@ -230,8 +271,9 @@ fn metric(ranking: &Ranking) -> &PointsAgainstOpponents {
         .expect("the phase calculates the points against each opponent")
 }
 
-/// Ranks `slice`, tied so far, by direct encounter, see [`MorePointsInDirectEncounters`].
-fn direct_encounter(slice: &mut [(&Ranking, NonZeroU32)]) {
+/// Ranks `slice`, tied so far, by direct encounter, see [`MorePointsInDirectEncounters`], counting
+/// matches decided by a forfeit if `forfeits`.
+fn direct_encounter(slice: &mut [(&Ranking, NonZeroU32)], forfeits: bool) {
     let Some(&(_, rank)) = slice.first() else {
         return;
     };
@@ -252,7 +294,7 @@ fn direct_encounter(slice: &mut [(&Ranking, NonZeroU32)]) {
             let met: Vec<Score> = slice
                 .iter()
                 .filter(|(other, _)| other.id() != ranking.id())
-                .filter_map(|(other, _)| of.against(&other.id()))
+                .filter_map(|(other, _)| of.against(&other.id(), forfeits))
                 .collect();
             let points: Score = met.iter().copied().sum();
             let unplayed = others - u32::try_from(met.len()).expect("fits, as others does");
@@ -305,7 +347,7 @@ fn direct_encounter(slice: &mut [(&Ranking, NonZeroU32)]) {
         }
         // Article 6.2 and 6.3: ranked again among themselves, if that is fewer
         if end - start < slice.len() {
-            direct_encounter(&mut slice[start..end]);
+            direct_encounter(&mut slice[start..end], forfeits);
         }
     }
 }

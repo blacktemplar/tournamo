@@ -30,7 +30,9 @@ points and then by direct encounter, written by `tiebreakchecker.py` as above wi
 `-t PTS DE`: its column `Rank` is what is compared.
 
 `held_swiss_5.rep.2026-03-01.txt` and `swiss_with_many_unplayed_rounds.rep.2026-03-01.txt` are
-written the same way with `-t PTS REP`, for the rounds elected to play.
+written the same way with `-t PTS REP`, for the rounds elected to play, and
+`held_swiss_5.pts-tpn.2026-03-01.txt` with `-t PTS TPN`, its players ranked by the points and then
+by the starting number.
 
 Each table has a row per player, by starting number, and a column per tie-break, by FIDE's acronym,
 separated by tabs. The files of TRF end their lines as Gacrux has them: CR LF, but LF in `held_swiss_9.trf`.

@@ -72,6 +72,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   and Sonneborn-Berger, as chess tournaments commonly rank. The standings show
   a cut value in a column of its own, in the order of the criteria, headed as
   FIDE abbreviates it (Bh C1, SB M1), wherever they show the whole one.
+- **Earlier starting place.** A last tie break by the place an entrant
+  started its group in, as FIDE's tie-break TPN, reversed by a setting.
 - **Rounds elected to play.** A criterion against byes asked for, absences
   and forfeits lost, as FIDE's tie-break REP, shown in a column of its own.
 - **Average Buchholz of opponents.** A criterion ranking by the average

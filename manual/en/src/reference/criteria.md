@@ -136,6 +136,12 @@ A tie break favouring those who won with black more often, as FIDE's games won w
 
 {{#include ../generated/settings/tournament_engine-more_wins_as_side_b.md}}
 
+## Earlier starting place
+
+A last tie break by the order of the start: the place an entrant started its group in, which is how the format seeded it (by rating where the registration was ordered by rating, else by lot), as FIDE's tournament pairing number (TPN). It never leaves a tie within a group; reversed, the later place ranks higher. Rankings compared across groups stay tied.
+
+{{#include ../generated/settings/tournament_engine-earlier_starting_place.md}}
+
 ## Later first loss
 
 By the round of the first loss; never having lost is best. For a single elimination.

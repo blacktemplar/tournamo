@@ -20,11 +20,11 @@ use tournament_engine::{
     CompetitionStateMachine, PhasePluginsBuilder, Score,
     plugins::{
         metrics_calculator::{
-            Buchholz, BuchholzCalculator, Cell, HigherAverageBuchholzOfOpponents, MatchesAsSideB,
-            MatchesAsSideBCalculator, MoreKoyaPoints, MorePointsInDirectEncounters,
-            PointsAgainstOpponentsCalculator, ProgressiveScores, ProgressiveScoresCalculator,
-            RoundsWon, RoundsWonCalculator, SonnebornBerger, SonnebornBergerCalculator,
-            WinsDrawsLosses,
+            Buchholz, BuchholzCalculator, Cell, EarlierStartingPlace,
+            HigherAverageBuchholzOfOpponents, MatchesAsSideB, MatchesAsSideBCalculator,
+            MoreKoyaPoints, MorePointsInDirectEncounters, PointsAgainstOpponentsCalculator,
+            ProgressiveScores, ProgressiveScoresCalculator, RoundsWon, RoundsWonCalculator,
+            SonnebornBerger, SonnebornBergerCalculator, WinsDrawsLosses,
         },
         phase_format::Dutch,
         ranker::SliceRanker as _,
@@ -370,6 +370,26 @@ fn the_rounds_elected_to_play_are_those_of_gacrux() {
                 "REP of player {number}"
             );
         }
+    }
+}
+
+#[test]
+fn the_ranks_by_the_starting_place_are_those_of_gacrux() {
+    let machine = competition(HELD_SWISS_5, |plugins| {
+        plugins.add_ranking(EarlierStartingPlace::new(false))
+    });
+    let values = include_str!("fixtures/held_swiss_5.pts-tpn.2026-03-01.txt");
+    let standings = division(machine.current()).standings();
+    for (number, expected) in column(values, "Rank") {
+        let standing = standings
+            .iter()
+            .find(|standing| standing.ranking().entrants()[0] == entrant_id(number))
+            .expect("a ranking of every player");
+        assert_eq!(
+            Score::from(standing.rank().get()),
+            expected,
+            "the rank of player {number}"
+        );
     }
 }
 

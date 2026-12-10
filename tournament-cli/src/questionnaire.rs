@@ -1231,8 +1231,8 @@ mod tests {
             [
                 "more points",
                 "more Sonneborn-Berger",
-                "fewer losses",
-                "fewer matches played"
+                "earlier starting place",
+                "fewer losses"
             ]
         );
         assert_eq!(

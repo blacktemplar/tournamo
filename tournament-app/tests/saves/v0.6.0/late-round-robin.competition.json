@@ -1,0 +1,1052 @@
+{
+  "entrants": [
+    {
+      "id": "0d8bd871-e3c3-45d9-86b5-666477b21e1d",
+      "annotations": []
+    },
+    {
+      "id": "e4880100-ef5f-4e1e-a7ed-a1e76d428e66",
+      "annotations": []
+    },
+    {
+      "id": "ffb2a0d4-74d9-46ca-8a57-466a9b328a3d",
+      "annotations": []
+    },
+    {
+      "id": "0900872b-ec26-446b-a994-ea7cfc3a1583",
+      "annotations": []
+    },
+    {
+      "id": "19f24515-b2a4-41cb-a922-3237bb653e59",
+      "annotations": []
+    },
+    {
+      "id": "fa1891fc-c0f6-41ad-84df-13bb84858ac0",
+      "annotations": []
+    }
+  ],
+  "phases": [
+    {
+      "id": "06fe63b1-83ad-4abd-bf78-a33864b7ba32",
+      "name": null,
+      "sources": [
+        {
+          "of": "Registration",
+          "from": 1,
+          "to": null
+        }
+      ],
+      "plugins": {
+        "format": {
+          "type": "tournament_engine::round_robin",
+          "value": null
+        },
+        "teams": {
+          "type": "tournament_engine::keep",
+          "value": null
+        },
+        "divisions": 1,
+        "draw": {
+          "type": "tournament_engine::snake",
+          "value": null
+        },
+        "seeding": {
+          "type": "tournament_engine::seeded_in_order",
+          "value": null
+        },
+        "match_format": {
+          "type": "tournament_engine::winner_only",
+          "value": null
+        },
+        "sides_have_roles": false,
+        "ranking": [
+          {
+            "type": "tournament_engine::more_points",
+            "value": null
+          },
+          {
+            "type": "tournament_engine::more_sonneborn_berger",
+            "value": {
+              "lowest": 0,
+              "highest": 0
+            }
+          }
+        ],
+        "metrics": [
+          {
+            "type": "tournament_engine::wins_draws_losses",
+            "value": null
+          },
+          {
+            "type": "tournament_engine::points",
+            "value": {
+              "points_for_win": 1.0,
+              "points_for_draw": 0.5,
+              "points_for_bye": 0.0,
+              "points_for_loss": 0.0,
+              "points_for_forfeit_loss": 0.0,
+              "points_for_full_point_bye": 1.0,
+              "points_for_half_point_bye": 0.5,
+              "points_for_zero_point_bye": 0.0,
+              "points_for_absence": 0.0
+            }
+          },
+          {
+            "type": "tournament_engine::sonneborn_berger",
+            "value": {
+              "weight_for_win": 1.0,
+              "weight_for_draw": 0.5,
+              "unplayed_rounds": "Fide",
+              "fide_rounds": {
+                "points": null,
+                "rounds": 0
+              }
+            }
+          }
+        ],
+        "across": []
+      },
+      "columns": [],
+      "template": null,
+      "seed": [
+        226,
+        0,
+        22,
+        220,
+        168,
+        48,
+        190,
+        183,
+        202,
+        182,
+        38,
+        125
+      ],
+      "started": true,
+      "divisions": [
+        {
+          "plugins": {
+            "format": {
+              "type": "tournament_engine::round_robin",
+              "value": null
+            },
+            "teams": {
+              "type": "tournament_engine::keep",
+              "value": null
+            },
+            "divisions": 1,
+            "draw": {
+              "type": "tournament_engine::snake",
+              "value": null
+            },
+            "seeding": {
+              "type": "tournament_engine::seeded_in_order",
+              "value": null
+            },
+            "match_format": {
+              "type": "tournament_engine::winner_only",
+              "value": null
+            },
+            "sides_have_roles": false,
+            "ranking": [
+              {
+                "type": "tournament_engine::more_points",
+                "value": null
+              },
+              {
+                "type": "tournament_engine::more_sonneborn_berger",
+                "value": {
+                  "lowest": 0,
+                  "highest": 0
+                }
+              }
+            ],
+            "metrics": [
+              {
+                "type": "tournament_engine::wins_draws_losses",
+                "value": null
+              },
+              {
+                "type": "tournament_engine::points",
+                "value": {
+                  "points_for_win": 1.0,
+                  "points_for_draw": 0.5,
+                  "points_for_bye": 0.0,
+                  "points_for_loss": 0.0,
+                  "points_for_forfeit_loss": 0.0,
+                  "points_for_full_point_bye": 1.0,
+                  "points_for_half_point_bye": 0.5,
+                  "points_for_zero_point_bye": 0.0,
+                  "points_for_absence": 0.0
+                }
+              },
+              {
+                "type": "tournament_engine::sonneborn_berger",
+                "value": {
+                  "weight_for_win": 1.0,
+                  "weight_for_draw": 0.5,
+                  "unplayed_rounds": "Fide",
+                  "fide_rounds": {
+                    "points": {
+                      "points_for_win": 1.0,
+                      "points_for_draw": 0.5,
+                      "points_for_bye": 0.0,
+                      "points_for_loss": 0.0,
+                      "points_for_forfeit_loss": 0.0,
+                      "points_for_full_point_bye": 1.0,
+                      "points_for_half_point_bye": 0.5,
+                      "points_for_zero_point_bye": 0.0,
+                      "points_for_absence": 0.0
+                    },
+                    "rounds": 5
+                  }
+                }
+              }
+            ],
+            "across": []
+          },
+          "data": {
+            "rankings": [
+              {
+                "id": "3c638441-e978-5873-b10c-1bc85196c2f8",
+                "entrants": [
+                  "0900872b-ec26-446b-a994-ea7cfc3a1583"
+                ],
+                "initial_unique_rank": 1,
+                "lot": 1,
+                "unique_rank": 2,
+                "rank": 2,
+                "played_matches": [
+                  "91cd39de-181a-5df4-bb5c-255f74640ee5",
+                  "706f2fdc-49b2-5407-bc57-61026945175a",
+                  "1015dda2-7568-5970-899c-2866a581d879",
+                  "d22739e6-e3e5-5a45-a1b5-e544bda375b0",
+                  "dcfb33a8-0493-5bb0-b7dc-e461485044ca"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 2,
+                      "draws": 2,
+                      "losses": 1,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::points",
+                    "value": {
+                      "total": 3.0,
+                      "of_matches": 3.0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::sonneborn_berger",
+                    "value": {
+                      "total": 7.5,
+                      "added": [
+                        {
+                          "value": 0.0,
+                          "opponent": 2.5,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 3.5,
+                          "opponent": 3.5,
+                          "voluntary": false
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "4543f43e-c215-5294-bf6d-ea39a69c2649",
+                "entrants": [
+                  "e4880100-ef5f-4e1e-a7ed-a1e76d428e66"
+                ],
+                "initial_unique_rank": 2,
+                "lot": 2,
+                "unique_rank": 4,
+                "rank": 4,
+                "played_matches": [
+                  "bf800fb3-a0d5-5f5b-9854-3a5a34a06842",
+                  "ecae37ac-9730-581e-9748-09a915d53d63",
+                  "1015dda2-7568-5970-899c-2866a581d879",
+                  "10a3535b-ada9-53c1-841b-35b669015b33",
+                  "019cdc5f-5faf-5f97-8dcd-08f02a751be7"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 1,
+                      "draws": 2,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::points",
+                    "value": {
+                      "total": 2.0,
+                      "of_matches": 2.0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::sonneborn_berger",
+                    "value": {
+                      "total": 5.25,
+                      "added": [
+                        {
+                          "value": 0.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 0.0,
+                          "opponent": 2.5,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.5,
+                          "opponent": 3.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.75,
+                          "opponent": 3.5,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "842eaa1f-74ca-5794-aa17-03141f50b4aa",
+                "entrants": [
+                  "0d8bd871-e3c3-45d9-86b5-666477b21e1d"
+                ],
+                "initial_unique_rank": 3,
+                "lot": 3,
+                "unique_rank": 3,
+                "rank": 3,
+                "played_matches": [
+                  "88eb9e1f-33d1-5f6d-9521-a25d03dca58a",
+                  "ecae37ac-9730-581e-9748-09a915d53d63",
+                  "c892d712-95d0-5435-a7d4-0f7be9bf52db",
+                  "edd29bb4-cdfa-57d0-af8c-f04c7ae775f1",
+                  "dcfb33a8-0493-5bb0-b7dc-e461485044ca"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 2,
+                      "draws": 1,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::points",
+                    "value": {
+                      "total": 2.5,
+                      "of_matches": 2.5
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::sonneborn_berger",
+                    "value": {
+                      "total": 6.0,
+                      "added": [
+                        {
+                          "value": 0.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 0.0,
+                          "opponent": 3.5,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 3.0,
+                          "opponent": 3.0,
+                          "voluntary": false
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "444d1cf0-521f-5e72-85f5-c9fbae2759ca",
+                "entrants": [
+                  "ffb2a0d4-74d9-46ca-8a57-466a9b328a3d"
+                ],
+                "initial_unique_rank": 4,
+                "lot": 4,
+                "unique_rank": 6,
+                "rank": 6,
+                "played_matches": [
+                  "88eb9e1f-33d1-5f6d-9521-a25d03dca58a",
+                  "91cd39de-181a-5df4-bb5c-255f74640ee5",
+                  "f00efc4a-383d-596b-843f-e73f1dd5e045",
+                  "10a3535b-ada9-53c1-841b-35b669015b33",
+                  "33cfc36c-2c7c-5ea5-b627-50f31aa628d3"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 1,
+                      "draws": 2,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::points",
+                    "value": {
+                      "total": 2.0,
+                      "of_matches": 2.0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::sonneborn_berger",
+                    "value": {
+                      "total": 4.25,
+                      "added": [
+                        {
+                          "value": 0.0,
+                          "opponent": 3.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 0.0,
+                          "opponent": 3.5,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.25,
+                          "opponent": 2.5,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "39275683-4ed3-502b-b9e0-0b967a4ed592",
+                "entrants": [
+                  "19f24515-b2a4-41cb-a922-3237bb653e59"
+                ],
+                "initial_unique_rank": 5,
+                "lot": 5,
+                "unique_rank": 5,
+                "rank": 5,
+                "played_matches": [
+                  "bf800fb3-a0d5-5f5b-9854-3a5a34a06842",
+                  "4d5a2a83-0c87-510e-a515-911cffc273a9",
+                  "c892d712-95d0-5435-a7d4-0f7be9bf52db",
+                  "d22739e6-e3e5-5a45-a1b5-e544bda375b0",
+                  "33cfc36c-2c7c-5ea5-b627-50f31aa628d3"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 1,
+                      "draws": 2,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::points",
+                    "value": {
+                      "total": 2.0,
+                      "of_matches": 2.0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::sonneborn_berger",
+                    "value": {
+                      "total": 5.0,
+                      "added": [
+                        {
+                          "value": 0.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 0.0,
+                          "opponent": 3.5,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.5,
+                          "opponent": 3.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.5,
+                          "opponent": 2.5,
+                          "voluntary": false
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "fda03a2a-b0a9-5bee-bae4-f0be96da4ba2",
+                "entrants": [
+                  "fa1891fc-c0f6-41ad-84df-13bb84858ac0"
+                ],
+                "initial_unique_rank": 6,
+                "lot": 6,
+                "unique_rank": 1,
+                "rank": 1,
+                "played_matches": [
+                  "706f2fdc-49b2-5407-bc57-61026945175a",
+                  "4d5a2a83-0c87-510e-a515-911cffc273a9",
+                  "f00efc4a-383d-596b-843f-e73f1dd5e045",
+                  "edd29bb4-cdfa-57d0-af8c-f04c7ae775f1",
+                  "019cdc5f-5faf-5f97-8dcd-08f02a751be7"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 3,
+                      "draws": 1,
+                      "losses": 1,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::points",
+                    "value": {
+                      "total": 3.5,
+                      "of_matches": 3.5
+                    }
+                  },
+                  {
+                    "type": "tournament_engine::sonneborn_berger",
+                    "value": {
+                      "total": 7.5,
+                      "added": [
+                        {
+                          "value": 0.0,
+                          "opponent": 3.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 1.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.0,
+                          "opponent": 2.0,
+                          "voluntary": false
+                        },
+                        {
+                          "value": 2.5,
+                          "opponent": 2.5,
+                          "voluntary": false
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "ranking_ids_ordered_by_unique_rank": [
+              "fda03a2a-b0a9-5bee-bae4-f0be96da4ba2",
+              "3c638441-e978-5873-b10c-1bc85196c2f8",
+              "842eaa1f-74ca-5794-aa17-03141f50b4aa",
+              "4543f43e-c215-5294-bf6d-ea39a69c2649",
+              "39275683-4ed3-502b-b9e0-0b967a4ed592",
+              "444d1cf0-521f-5e72-85f5-c9fbae2759ca"
+            ],
+            "matches": [
+              {
+                "id": "bf800fb3-a0d5-5f5b-9854-3a5a34a06842",
+                "team_a": [
+                  "4543f43e-c215-5294-bf6d-ea39a69c2649"
+                ],
+                "team_b": [
+                  "39275683-4ed3-502b-b9e0-0b967a4ed592"
+                ],
+                "round": 1,
+                "number": 1,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "88eb9e1f-33d1-5f6d-9521-a25d03dca58a",
+                "team_a": [
+                  "842eaa1f-74ca-5794-aa17-03141f50b4aa"
+                ],
+                "team_b": [
+                  "444d1cf0-521f-5e72-85f5-c9fbae2759ca"
+                ],
+                "round": 1,
+                "number": 2,
+                "contest": {
+                  "decision": {
+                    "result": "Draw",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "91cd39de-181a-5df4-bb5c-255f74640ee5",
+                "team_a": [
+                  "3c638441-e978-5873-b10c-1bc85196c2f8"
+                ],
+                "team_b": [
+                  "444d1cf0-521f-5e72-85f5-c9fbae2759ca"
+                ],
+                "round": 2,
+                "number": 3,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "ecae37ac-9730-581e-9748-09a915d53d63",
+                "team_a": [
+                  "4543f43e-c215-5294-bf6d-ea39a69c2649"
+                ],
+                "team_b": [
+                  "842eaa1f-74ca-5794-aa17-03141f50b4aa"
+                ],
+                "round": 2,
+                "number": 4,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "c892d712-95d0-5435-a7d4-0f7be9bf52db",
+                "team_a": [
+                  "39275683-4ed3-502b-b9e0-0b967a4ed592"
+                ],
+                "team_b": [
+                  "842eaa1f-74ca-5794-aa17-03141f50b4aa"
+                ],
+                "round": 3,
+                "number": 5,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "1015dda2-7568-5970-899c-2866a581d879",
+                "team_a": [
+                  "3c638441-e978-5873-b10c-1bc85196c2f8"
+                ],
+                "team_b": [
+                  "4543f43e-c215-5294-bf6d-ea39a69c2649"
+                ],
+                "round": 3,
+                "number": 6,
+                "contest": {
+                  "decision": {
+                    "result": "Draw",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "10a3535b-ada9-53c1-841b-35b669015b33",
+                "team_a": [
+                  "444d1cf0-521f-5e72-85f5-c9fbae2759ca"
+                ],
+                "team_b": [
+                  "4543f43e-c215-5294-bf6d-ea39a69c2649"
+                ],
+                "round": 4,
+                "number": 7,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "d22739e6-e3e5-5a45-a1b5-e544bda375b0",
+                "team_a": [
+                  "39275683-4ed3-502b-b9e0-0b967a4ed592"
+                ],
+                "team_b": [
+                  "3c638441-e978-5873-b10c-1bc85196c2f8"
+                ],
+                "round": 4,
+                "number": 8,
+                "contest": {
+                  "decision": {
+                    "result": "Draw",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "dcfb33a8-0493-5bb0-b7dc-e461485044ca",
+                "team_a": [
+                  "842eaa1f-74ca-5794-aa17-03141f50b4aa"
+                ],
+                "team_b": [
+                  "3c638441-e978-5873-b10c-1bc85196c2f8"
+                ],
+                "round": 5,
+                "number": 9,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "33cfc36c-2c7c-5ea5-b627-50f31aa628d3",
+                "team_a": [
+                  "444d1cf0-521f-5e72-85f5-c9fbae2759ca"
+                ],
+                "team_b": [
+                  "39275683-4ed3-502b-b9e0-0b967a4ed592"
+                ],
+                "round": 5,
+                "number": 10,
+                "contest": {
+                  "decision": {
+                    "result": "Draw",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "706f2fdc-49b2-5407-bc57-61026945175a",
+                "team_a": [
+                  "3c638441-e978-5873-b10c-1bc85196c2f8"
+                ],
+                "team_b": [
+                  "fda03a2a-b0a9-5bee-bae4-f0be96da4ba2"
+                ],
+                "round": 1,
+                "number": 11,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "4d5a2a83-0c87-510e-a515-911cffc273a9",
+                "team_a": [
+                  "39275683-4ed3-502b-b9e0-0b967a4ed592"
+                ],
+                "team_b": [
+                  "fda03a2a-b0a9-5bee-bae4-f0be96da4ba2"
+                ],
+                "round": 2,
+                "number": 12,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "f00efc4a-383d-596b-843f-e73f1dd5e045",
+                "team_a": [
+                  "444d1cf0-521f-5e72-85f5-c9fbae2759ca"
+                ],
+                "team_b": [
+                  "fda03a2a-b0a9-5bee-bae4-f0be96da4ba2"
+                ],
+                "round": 3,
+                "number": 13,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "edd29bb4-cdfa-57d0-af8c-f04c7ae775f1",
+                "team_a": [
+                  "842eaa1f-74ca-5794-aa17-03141f50b4aa"
+                ],
+                "team_b": [
+                  "fda03a2a-b0a9-5bee-bae4-f0be96da4ba2"
+                ],
+                "round": 4,
+                "number": 14,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "019cdc5f-5faf-5f97-8dcd-08f02a751be7",
+                "team_a": [
+                  "4543f43e-c215-5294-bf6d-ea39a69c2649"
+                ],
+                "team_b": [
+                  "fda03a2a-b0a9-5bee-bae4-f0be96da4ba2"
+                ],
+                "round": 5,
+                "number": 15,
+                "contest": {
+                  "decision": {
+                    "result": "Draw",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": []
+                },
+                "tallies": [],
+                "catch_up": false
+              }
+            ],
+            "byes": [],
+            "absences": [],
+            "withdrawals": [],
+            "missed": [],
+            "seed": [
+              226,
+              0,
+              22,
+              220,
+              168,
+              48,
+              190,
+              183,
+              202,
+              182,
+              38,
+              125
+            ]
+          },
+          "number_base": 0
+        }
+      ],
+      "held": []
+    }
+  ],
+  "started": true,
+  "seed": [
+    72,
+    230,
+    175,
+    52,
+    226,
+    16,
+    94,
+    217,
+    79,
+    230,
+    151,
+    249
+  ],
+  "lots": [
+    "0900872b-ec26-446b-a994-ea7cfc3a1583",
+    "e4880100-ef5f-4e1e-a7ed-a1e76d428e66",
+    "0d8bd871-e3c3-45d9-86b5-666477b21e1d",
+    "ffb2a0d4-74d9-46ca-8a57-466a9b328a3d",
+    "19f24515-b2a4-41cb-a922-3237bb653e59",
+    "fa1891fc-c0f6-41ad-84df-13bb84858ac0"
+  ],
+  "registration": [
+    "0900872b-ec26-446b-a994-ea7cfc3a1583",
+    "e4880100-ef5f-4e1e-a7ed-a1e76d428e66",
+    "0d8bd871-e3c3-45d9-86b5-666477b21e1d",
+    "ffb2a0d4-74d9-46ca-8a57-466a9b328a3d",
+    "19f24515-b2a4-41cb-a922-3237bb653e59"
+  ],
+  "highest_number": 15,
+  "withdrawn": [],
+  "joined_late": [
+    [
+      "fa1891fc-c0f6-41ad-84df-13bb84858ac0",
+      null
+    ]
+  ]
+}

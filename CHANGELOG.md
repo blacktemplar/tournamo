@@ -9,202 +9,81 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ## [Unreleased]
 
-### Changed
+## [0.6.0] - 2026-12-10
 
-- **Buchholz and Sonneborn-Berger count rounds not played as FIDE does.**
-  Following FIDE's tie-break regulations in force since 1 March 2026 (C.07,
-  Article 16), a bye counts as a game against an opponent of one's own points,
-  at most those of a draw in every round, and a forfeit as one against an
-  opponent of one's own points, at most the scheduled opponent's; the
-  Sonneborn-Berger weights such a game by the result its points correspond
-  to. For the tie-breaks of their opponents, a player who asked for a bye and
-  played no more after it counts that bye as a draw. Before, a bye counted no
-  opponent and a forfeit counted as a game played. Phases of saved
-  competitions keep counting as before until they are edited.
-- **Templates instead of presets.** A competition without phases is set up by
-  a template: groups and knockout, rounds and knockout, single elimination,
-  double elimination, Monster DYP, round robin or random rounds. A template
-  has no questions of its own; its phases are changed before they are added,
-  as the form of a new phase is, e.g. a knockout after groups takes the best 4
-  in total, which its sources change. The DYP preset is gone: a double elimination played
-  by drawn pairs is the same. In the CLI, `add-template` replaces
-  `add-preset`. Presets were never saved, so saved competitions are unaffected.
-- **A competition remembers its template.** The setup says which template the
-  phases came from, and which phases were added to it or removed. A setting
-  the level hides that differs from the template, or for phases of no
-  template from the defaults, is said in each phase, with the level that
-  shows it. Earlier versions cannot open what this version saves.
-- **Settings by level.** The setup and the form of a phase show the settings
-  of the level chosen above them, basic, advanced or expert. A competition
-  opens at basic while it has no phase or was set up by a template, else at
-  advanced; own phases are set up at advanced. The draw, the seeding and how
-  groups are compared show only to experts; below, each phase says how many
-  settings it hides that differ from the template or the defaults.
-- **Settings follow the format while unchanged.** A setting that holds what
-  is expected of it, the template's choice while it still fits, else the
-  default, follows a new format; one changed by hand stays. Ranking and
-  scoring follow suggestions whenever they are what is suggested, also for a
-  phase already added or set back by hand, no longer only until first edited.
-  The form says below the format what followed, naming only the settings its
-  level shows, and offers to show the others. The button applying the
-  suggested ranking is gone.
-- **A tighter form of a phase.** What the plugin chosen does no longer shows
-  below its choice but on its ⓘ, on hover or focus and in the list opened;
-  the numbers a field takes are said behind the ⓘ of its label.
-- **What differs is marked.** A setting that differs from the template, or
-  for a phase of no template from the default, has a dot next to it that
-  says so and what the template or the default has, the name, places taken and drawn pairs of a phase of a template
-  too; a criterion added marks only itself, not those after it, and one
-  removed is named at its list.
-- **A new version of the Monster DYP.** Phases added from now on draw
-  avoiding repeated partners and opponents (see *Added*); phases saved before
-  keep drawing as they did, until their settings are opened and saved, which
-  updates them.
+Competitions saved with 0.5.0 and earlier open unchanged, and play on as they
+were set up: their Buchholz, Sonneborn-Berger and Monster DYP keep counting
+and drawing as before until their phase is edited. Earlier versions cannot
+open what this version saves: the files it writes, and the competitions it
+changes in the browser.
 
 ### Added
 
-- **Buchholz and Sonneborn-Berger with cuts.** The criteria more Buchholz and
-  more Sonneborn-Berger can leave out the rounds against the weakest and the
-  strongest opponents, as FIDE's cut 1, cut 2, median 1 and median 2 do, a
-  round not played by choice first (expert settings). A ranking may list a
-  criterion again with other settings, to rank by the cut value and then the
-  whole one; the Dutch system suggests more points, Buchholz cut 1, Buchholz
-  and Sonneborn-Berger, as chess tournaments commonly rank. The standings show
-  a cut value in a column of its own, in the order of the criteria, headed as
-  FIDE abbreviates it (Bh C1, SB M1), wherever they show the whole one.
-- **Earlier starting place.** A last tie break by the place an entrant
-  started its group in, as FIDE's tie-break TPN, reversed by a setting.
-- **Rounds elected to play.** A criterion against byes asked for, absences
-  and forfeits lost, as FIDE's tie-break REP, shown in a column of its own.
-- **Average Buchholz of opponents.** A criterion ranking by the average
-  Buchholz of the opponents played, as FIDE's tie-break AOB, shown in a
-  column of its own.
-- **Koya points.** A criterion ranking by the points scored against those
-  who scored at least half the points possible, as FIDE's tie-break KS, the
-  limit a setting (KS-L), shown in a column of its own.
-- **Matches as side B.** The matches played and won as side B, which plays
-  black in chess, and criteria ranking by them, as FIDE's tie-breaks BPG and
-  BWG.
-- **Rounds won.** The rounds that scored as many points as a win, by a
-  match, a forfeit or a bye, and a criterion ranking by them, as FIDE's
-  tie-break WIN, or only by the matches won as played, as its WON (expert
-  setting).
-- **Direct encounter.** A criterion ranking the tied entrants by the points
-  they scored against each other, as FIDE's tie-break DE: averaged over
-  repeated meetings, in a Swiss tournament an entrant ahead only once nobody
-  can catch up, and those still tied ranked again among themselves. A forfeit
-  counts as played, as FIDE counts it in a round robin, unless an expert
-  setting leaves it out, as FIDE does in a Swiss tournament. The Dutch
-  system suggests it as its last tie-break, forfeits left out.
-- **Progressive scores.** The points after each round, added up, as FIDE's
-  tie-break PS, and a criterion ranking by them, which can leave out the
-  first rounds (FIDE's PS-C1, expert setting).
-- **The Dutch system.** FIDE's Swiss system for chess as a format: every
-  round, once the one before is finished, players of the same score meet,
-  nobody twice against the same opponent, with colours alternating (side A
-  plays white), the bye to a player of the lowest score who had none, paired
-  as bbpPairings, FIDE's reference, pairs it. Its settings are the rounds and
-  the colour of the top player in round 1 (or drawn by lot); it suggests
-  ranking by points, then Buchholz and Sonneborn-Berger, and sides with
-  roles, white and black: without them, for sports without colours, it pairs
-  without regard to colours, unless its expert setting pairing by colours
-  says otherwise. Absent players and
-  withdrawals are left out of the rounds paired after, late entrants paired
-  from the next one. A field of 200 players pairs its rounds in well under a
-  second.
-- **Roles of the sides.** An expert setting of a phase says whether the side
-  named first in a match has a role of its own, such as white in chess or
-  playing at home; no by default, as for competitions saved before, but yes
-  where the format suggests it, as the Dutch system does. The sides are shown
-  the same way either way.
-- **Points by round.** A metric of the points scored in each round, which
-  the standings do not show, for pairing by the points before a round, as
-  the Dutch system does.
-- **A manual.** The operators' manual, in English and German, online next to
-  the app (linked from the footer and the help): how to run a competition, a
-  page for each task (results, mistakes, absences, withdrawals, late entrants,
-  your data), and every format, template, match format, draw, seeding,
-  criterion and metric with what it does and its settings. The help is now its
-  short version, still offline: each section links to the manual's pages on it,
-  and each format, template, criterion and metric to its entry there.
+- **The Swiss system of chess.** FIDE's Dutch system as a format: every round,
+  once the one before is finished, players of the same score meet, nobody
+  twice, colours alternating (side A plays white), the bye to a player of the
+  lowest score who had none, paired as bbpPairings, FIDE's reference, pairs
+  it; 200 players pair a round in well under a second. It suggests ranking by
+  points, Buchholz cut 1, Buchholz, Sonneborn-Berger and direct encounter. A
+  "Swiss system" template sets it up.
+- **FIDE's tie-breaks.** Buchholz and Sonneborn-Berger with cuts and medians
+  (Bh C1, SB M1, …), direct encounter (DE), progressive scores (PS, also with
+  a cut), Koya points (KS), the average Buchholz of opponents (AOB), rounds won
+  (WIN, WON), matches played and won as side B (BPG, BWG), rounds elected to
+  play (REP) and the earlier starting place (TPN), each with its column where
+  it has one. A ranking may list a criterion again with other settings.
+- **Forfeits.** A match is decided by a forfeit of one side or both; the
+  dialog of a result offers it. A forfeit has no score, counts as a match won
+  and lost, and is shown as + and − in the cross table. In a knockout both
+  sides of a double forfeit are out, in the winner bracket of a double
+  elimination both drop into the loser bracket. Losses played and by forfeit
+  can score points of their own.
+- **Absences, byes asked for and withdrawals.** An entrant of a started phase
+  can be marked absent from some rounds or to the end, their matches without a
+  result lost by forfeit; where a round is not paired yet, a full-, half- or
+  zero-point bye can be asked for instead. A round with too few present is one
+  of byes alone, which the next round follows at once. An entrant who leaves
+  the competition is withdrawn: they lose their matches left by forfeit, keep
+  their results, rank after everyone else of their phase and go on to no later
+  phase. Both are taken back while no later result depends on them.
+- **Late entrants** join a running Swiss, Monster DYP by points, round robin
+  or random rounds after the start, placed by their rating.
+- **Monster DYP** avoids repeated partners and opponents, and can draw
+  opponents by points, as the Swiss system does, partners still at random.
+- **Correcting a result in place,** where editing it is refused because later
+  results would no longer fit: everything after it stays, and the standings
+  count the corrected result. A knockout takes it only with the same winner.
+- Roles of the sides (expert setting), such as white in chess.
+- Every change is saved with the time it was made.
+- **A manual** for operators, in English and German, online next to the app:
+  how to run a competition, each task, and every format, template and
+  criterion with its settings. The help, still offline, is its short version
+  and links to it.
 
-- **Correcting a result in place.** Where editing a result is refused because
-  later results would no longer fit, e.g. a result of a phase whose next phase
-  has started, the dialog offers to correct the match alone: everything after
-  it stays as it is, and the standings count the corrected result. A knockout
-  takes such a correction only with the same winner.
-- **The basic view.** At level basic, the setup shows each phase with only its format, where its entrants come
-  from (how many go on, editable), its groups where they matter, and the few
-  settings of its format anyone decides, e.g. the rounds; each change is made
-  at once. The match format and whether everyone plays in drawn pairs (DYP)
-  are set there once for the whole competition.
-- **When each change was made.** Every change of a competition, each result,
-  undo and redo among them, is saved with the time it was made (UTC, by the
-  clock of the device). Changes saved by earlier versions have no time.
-- **Monster DYP avoids repeated partners and opponents.** Two entrants are
-  teamed up again only once nothing else is left, by default, and meet as
-  opponents at most twice, as far as the draw finds a way to; both limits
-  are advanced settings. The draw stays random within them.
-- **Monster DYP by points.** Opponents can go by points, as in the Swiss
-  system: every round is drawn once the one before it is finished, and teams
-  play teams of as many points together; partners stay drawn at random. The
-  points are needed for it, and added when it is turned on.
-- **Forfeits.** A match can be decided by a forfeit: one side did not turn up,
-  or both did not, which every format but an earlier version of the double
-  elimination takes. The dialog of a result offers it, and a match decided by
-  its winner alone opens the dialog from "Other result…". A forfeit is shown as
-  won by forfeit, in the cross table as + and −. It has no score, so the points
-  and games scored and their differences leave it out; it counts as a match
-  won and lost. In a single elimination and the loser bracket of a double
-  elimination, both sides of a double forfeit are out, and whoever would have
-  met them moves on without a match; in the winner bracket of a double
-  elimination, both drop into the loser bracket, a coin flip deciding who
-  drops in later (from the final of the winner bracket: into the grand final,
-  which then has no reset). The points can give a loss played
-  and a loss by forfeit points of their own (expert settings, 0 by default).
-- **Absences and byes asked for.** An entrant of a started phase can be
-  marked absent from some of its rounds, or from a round on to the end: their
-  matches of those rounds without a result are lost by forfeit, by both sides
-  where both are absent, and a round paired without them gives them a bye.
-  Where the round is not paired yet, a full-, half- or zero-point bye can be
-  asked for instead; a Monster DYP drawn by points draws without them, a
-  knockout pairs them as its bracket says and their match is lost at once.
-  A round with too few present for a match is one of byes alone, which the
-  next round follows at once. An absence is taken back, or ended earlier, while no later result depends
-  on it. The points give each kind of bye points of their own (expert
-  settings: 1, ½, 0, and 0 for an absence). Older versions cannot open a
-  competition with an absence.
-- **Withdrawals.** An entrant who leaves the competition is withdrawn: they
-  lose their matches left by forfeit in the phase they play in (a team with
-  any of its members), keep the results they have, also for their opponents'
-  tiebreaks, but rank after everyone else of their phase, also in the ranking
-  of the competition, and go on to no later phase: the next place moves up,
-  but never past places a phase that has started took, so a phase not started
-  yet may get one fewer. A knockout pairs them as its bracket says, and their
-  match is lost at once. A withdrawal is taken back while no later result
-  depends on it. Older versions cannot open a competition with a withdrawal.
-- **Late entrants.** Someone arriving after the start joins a running phase
-  taking entrants of the registration, under “Late entrant” by its matches,
-  where it is drawn round by round, today a Monster DYP with opponents by
-  points, or is a round robin or random rounds. Their rating places them among the others: the
-  draw of the groups gives their group (where the dealing goes on, at random
-  one of the smallest, in blocks the level of their rating) and the seeding
-  their place in it. Drawn round by round, the rounds drawn before they joined
-  count as absences of the kind chosen and they play from the next round drawn,
-  which is the one after the round being played only while one of its results
-  is still open. In a round robin they play everyone in its rounds: instead of
-  a bye, against someone whose match moves to one of two rounds added, and in
-  catch-ups of rounds played or under way, marked as such, as few as can be;
-  the matches playable now show one match of each entrant at a time. In random
-  rounds the rounds stay as many: they play whoever has the bye of a round, else
-  in a round not under way one whose match is split, the opponent getting a
-  bye, so nobody meets anyone twice or has two byes, and miss the rounds under
-  way where they play nobody. Undo takes
-  a late entrant back while no later result depends on them. Older versions
-  cannot open a competition with a late entrant.
-- **Summaries by level.** The summary of a phase, and the settings of a metric
-  told beside its column in the standings, show the settings of the level
-  chosen, and those it hides only where they differ from what they offer.
+### Changed
+
+- A competition is saved in format 6 (0.5.0 saved format 5): every change with
+  its time, every phase with its template and the roles of its sides.
+- **Templates instead of presets.** A competition without phases is set up by
+  a template (groups and knockout, rounds and knockout, single or double
+  elimination, Monster DYP, round robin, random rounds, Swiss system), whose
+  phases are changed before they are added. The DYP preset is gone: a double
+  elimination by drawn pairs is the same. The competition remembers its
+  template, and says which phases were added to it or removed. In the CLI,
+  `add-template` replaces `add-preset`.
+- **A simpler setup.** Settings show at a level, basic, advanced or expert;
+  at basic, each phase shows only its format, where its entrants come from
+  and the few settings anyone decides, with the match format and DYP set once
+  for the whole competition. Settings not changed by hand follow a new format,
+  ranking and scoring their suggestions; what differs from the template or
+  the defaults is marked with a dot, or counted where the level hides it.
+  What a plugin does shows on its ⓘ.
+- Buchholz and Sonneborn-Berger count byes and forfeits as FIDE's regulations
+  of March 2026 do (an opponent of one's own points), where they counted no
+  opponent and a game played. Phases of saved competitions count as before
+  until edited.
+- A new version of the Monster DYP, avoiding repeats; phases saved before draw
+  as they did until their settings are saved.
 
 ## [0.5.0] - 2026-11-21
 
@@ -466,7 +345,8 @@ The first release, hosted at <https://blacktemplar.github.io/tournamo/>.
   is no tracking, that GitHub Pages, which serves the page, sees the IP address,
   and who the media owner is (§ 25 MedienG).
 
-[Unreleased]: https://github.com/blacktemplar/tournamo/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/blacktemplar/tournamo/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/blacktemplar/tournamo/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/blacktemplar/tournamo/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/blacktemplar/tournamo/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/blacktemplar/tournamo/compare/v0.2.0...v0.3.0

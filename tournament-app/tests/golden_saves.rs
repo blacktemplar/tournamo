@@ -26,20 +26,22 @@ use tournament_app::{
     file::{self, File},
     form::{Editable as _, End, PhaseForm},
     i18n::{Language, Translator},
-    result_form::ResultForm,
+    result_form::{Forfeit, ResultForm},
     session::Session,
     storage::{MemoryStorage, Storage as _},
     view::{DivisionRef, MatchesOf},
 };
 use tournament_engine::{
-    Competition, EnteredValue, MatchResult, PhaseId, Sides, Table,
+    AbsenceKind, Competition, EnteredValue, MatchResult, PhaseId, Sides, Table, Team,
     plugins::{
         draw::Blocks,
         match_format::{BestOf, Scored},
         metrics_calculator::{
-            GamesBalanceCalculator, HigherGamesDifference, HigherPointsDifference, MetricId as _,
-            MoreGamesWon, MorePointsScored, MoreWins, PointsBalanceCalculator, PointsPerMatch,
-            WinsDrawsLossesCalculator,
+            EarlierStartingPlace, GamesBalanceCalculator, HigherAverageBuchholzOfOpponents,
+            HigherGamesDifference, HigherPointsDifference, MetricId as _, MoreGamesWon,
+            MoreKoyaPoints, MoreMatchesAsSideB, MorePointsScored, MoreProgressiveScores,
+            MoreRoundsElectedToPlay, MoreRoundsWon, MoreWins, MoreWinsAsSideB,
+            PointsBalanceCalculator, PointsPerMatch, WinsDrawsLossesCalculator,
         },
         phase_format::{
             DoubleElimination, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
@@ -122,6 +124,27 @@ const SAVES: &[(&str, &str, &str)] = saves![
     "v0.5.0/qualification-then-knockouts",
     "v0.5.0/dyp",
     "v0.5.0/phases",
+    "v0.6.0/setup",
+    "v0.6.0/round-robin",
+    "v0.6.0/random-rounds",
+    "v0.6.0/single-elimination",
+    "v0.6.0/double-elimination",
+    "v0.6.0/double-elimination-24",
+    "v0.6.0/monster-dyp",
+    "v0.6.0/monster-dyp-by-points",
+    "v0.6.0/swiss",
+    "v0.6.0/swiss-absences",
+    "v0.6.0/late-round-robin",
+    "v0.6.0/late-random-rounds",
+    "v0.6.0/late-monster-dyp",
+    "v0.6.0/forfeits",
+    "v0.6.0/scored",
+    "v0.6.0/best-of",
+    "v0.6.0/games",
+    "v0.6.0/groups-then-knockout",
+    "v0.6.0/qualification-then-knockouts",
+    "v0.6.0/dyp",
+    "v0.6.0/phases",
 ];
 
 #[test]
@@ -341,6 +364,11 @@ const SCRIPTS: &[(&str, Script)] = &[
     ("monster-dyp", monster_dyp),
     ("monster-dyp-by-points", monster_dyp_by_points),
     ("swiss", swiss),
+    ("swiss-absences", swiss_absences),
+    ("late-round-robin", late_round_robin),
+    ("late-random-rounds", late_random_rounds),
+    ("late-monster-dyp", late_monster_dyp),
+    ("forfeits", forfeits),
     ("scored", scored),
     ("best-of", best_of),
     ("games", games),
@@ -513,6 +541,172 @@ fn swiss(session: &mut Session) {
         &[MatchResult::AWins, MatchResult::Draw, MatchResult::BWins],
         13,
     );
+}
+
+/// A Swiss of the Dutch system ranked by every tie-break of FIDE it does not suggest, played to the
+/// end: a forfeit by one side in round 1, while it is played a half-point bye asked for and an
+/// absence of two rounds marked and a late entrant joining from round 2, one entrant withdrawn
+/// during round 2 and another absence taken back.
+fn swiss_absences(session: &mut Session) {
+    let entrants = enter(session, &["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]);
+    add_template(session, SwissTemplate::ID);
+    let [swiss] = phases_of(session);
+    edit(session, swiss, |form| {
+        for criterion in [
+            HigherAverageBuchholzOfOpponents::ID,
+            MoreKoyaPoints::ID,
+            MoreMatchesAsSideB::ID,
+            MoreWinsAsSideB::ID,
+            MoreRoundsWon::ID,
+            MoreProgressiveScores::ID,
+            MoreRoundsElectedToPlay::ID,
+            EarlierStartingPlace::ID,
+        ] {
+            form.add(&ConfigPath::ROOT.field("ranking"), criterion)?;
+        }
+        Ok(())
+    });
+    session.start().unwrap();
+    report_forfeit(session, swiss, Forfeit::By(Team::B));
+    play_phase(session, swiss, &[MatchResult::AWins, MatchResult::Draw], 2);
+    let second = round(2);
+    session
+        .mark_absent(
+            swiss,
+            entrants[0],
+            second,
+            Some(second),
+            AbsenceKind::HalfPointBye,
+        )
+        .unwrap();
+    session
+        .mark_absent(
+            swiss,
+            entrants[1],
+            second,
+            Some(round(3)),
+            AbsenceKind::Absent,
+        )
+        .unwrap();
+    let taken_back = session
+        .mark_absent(swiss, entrants[2], round(4), None, AbsenceKind::Absent)
+        .unwrap();
+    session
+        .add_late_entrant(swiss, "Kim", "1500", AbsenceKind::ZeroPointBye)
+        .unwrap();
+    play_phase(session, swiss, &[MatchResult::BWins], 2);
+    play_phase(session, swiss, &[MatchResult::AWins], 1);
+    session.withdraw(entrants[3]).unwrap();
+    session
+        .take_back_absence(swiss, &taken_back.absence)
+        .unwrap();
+    play_phase(
+        session,
+        swiss,
+        &[MatchResult::AWins, MatchResult::Draw, MatchResult::BWins],
+        usize::MAX,
+    );
+    assert!(finished(session, swiss));
+}
+
+/// A round robin of an odd field, so with byes: a late entrant joining after some results, played
+/// to the end.
+fn late_round_robin(session: &mut Session) {
+    enter(session, &["Alice", "Bob", "Carol", "Dave", "Eve"]);
+    add_phase(session, RoundRobin::ID);
+    session.start().unwrap();
+    play(session, &[MatchResult::AWins, MatchResult::Draw], 3);
+    session
+        .add_late_entrant(session.first(), "Frank", "", AbsenceKind::Absent)
+        .unwrap();
+    play(
+        session,
+        &[MatchResult::BWins, MatchResult::AWins, MatchResult::Draw],
+        usize::MAX,
+    );
+    assert!(finished(session, session.first()));
+}
+
+/// Random rounds of an odd field, so with byes: a late entrant joining after some results, played
+/// to the end.
+fn late_random_rounds(session: &mut Session) {
+    enter(session, &["A", "B", "C", "D", "E", "F", "G"]);
+    add_phase(session, RandomRounds::ID);
+    session.start().unwrap();
+    play(session, &[MatchResult::AWins, MatchResult::Draw], 4);
+    session
+        .add_late_entrant(session.first(), "H", "", AbsenceKind::Absent)
+        .unwrap();
+    play(
+        session,
+        &[MatchResult::BWins, MatchResult::AWins],
+        usize::MAX,
+    );
+    assert!(finished(session, session.first()));
+}
+
+/// A Monster DYP with opponents by points: the first round played, a late entrant, an absence of
+/// the third round and a full-point bye asked for in it, three rounds played.
+fn late_monster_dyp(session: &mut Session) {
+    let entrants = enter(session, &["A", "B", "C", "D", "E", "F", "G", "H", "I"]);
+    let mut draft = session.phase_draft(MonsterDyp::ID).unwrap();
+    draft
+        .set(&ConfigPath::ROOT.field("format").field("swiss"), true)
+        .unwrap();
+    session.add_phase(&PhaseForm::new(draft)).unwrap();
+    session.start().unwrap();
+    play(session, &[MatchResult::AWins, MatchResult::BWins], 2);
+    session
+        .add_late_entrant(session.first(), "J", "", AbsenceKind::Absent)
+        .unwrap();
+    let third = round(3);
+    session
+        .mark_absent(
+            session.first(),
+            entrants[0],
+            third,
+            Some(third),
+            AbsenceKind::Absent,
+        )
+        .unwrap();
+    session
+        .mark_absent(
+            session.first(),
+            entrants[1],
+            third,
+            Some(third),
+            AbsenceKind::FullPointBye,
+        )
+        .unwrap();
+    play(session, &[MatchResult::BWins, MatchResult::AWins], 4);
+}
+
+/// A double elimination with forfeits, played to the end: one by a side and one by both in the
+/// first round of the winner bracket, another by both later.
+fn forfeits(session: &mut Session) {
+    enter(session, &["A", "B", "C", "D", "E", "F", "G", "H"]);
+    add_phase(session, DoubleElimination::ID);
+    session.start().unwrap();
+    let phase = session.first();
+    report_forfeit(session, phase, Forfeit::By(Team::A));
+    report_forfeit(session, phase, Forfeit::Both);
+    play_phase(session, phase, &[MatchResult::AWins, MatchResult::BWins], 3);
+    report_forfeit(session, phase, Forfeit::Both);
+    play_phase(
+        session,
+        phase,
+        &[MatchResult::BWins, MatchResult::AWins],
+        usize::MAX,
+    );
+    assert!(finished(session, phase));
+}
+
+/// Reports the first playable match of the phase `phase` as decided by `forfeit`.
+fn report_forfeit(session: &mut Session, phase: PhaseId, forfeit: Forfeit) {
+    let open = session.playable(MatchesOf::phase(phase))[0].id;
+    let mut form = session.result_form(phase, open).unwrap();
+    form.set_forfeit(Some(forfeit));
+    session.report_form(&form).unwrap();
 }
 
 /// Scores entered, ranked by the points difference, one result chosen against its score, played to

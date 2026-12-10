@@ -604,9 +604,9 @@ mod v5 {
     }
 }
 
-/// A phase, added or of the competition, comes from no template, and it and each of its
-/// divisions give the sides of their matches no roles, but those of the Dutch system, which paired
-/// by colours.
+/// Format 5 to 6 (0.6.0): a phase, added or of the competition, comes from no template, and it and
+/// each of its divisions give the sides of their matches no roles, but those of the Dutch system,
+/// which paired by colours.
 mod v6 {
     use serde_json::{Map, Value, json};
 

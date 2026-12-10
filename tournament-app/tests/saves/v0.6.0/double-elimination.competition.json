@@ -1,0 +1,1533 @@
+{
+  "entrants": [
+    {
+      "id": "ab7f7ece-ed58-40dd-ad5b-b52a7326d6b9",
+      "annotations": []
+    },
+    {
+      "id": "6c867ae7-570d-4a9a-bfba-b69182a0ed3d",
+      "annotations": []
+    },
+    {
+      "id": "4e694b33-11c8-4200-be6a-6b851afd4bd7",
+      "annotations": []
+    },
+    {
+      "id": "8cbe514c-f9f6-4250-92d4-556619773b76",
+      "annotations": []
+    },
+    {
+      "id": "bcc96d54-676f-4b5d-b38c-bc0d8aaa7739",
+      "annotations": []
+    },
+    {
+      "id": "56d75b4c-53d9-4897-87e1-c884edd54257",
+      "annotations": []
+    },
+    {
+      "id": "14bc60da-e792-46ae-b54a-a1d9a8a76b45",
+      "annotations": []
+    },
+    {
+      "id": "d254423a-ecd7-40dc-aaf2-5593dac3e4be",
+      "annotations": []
+    }
+  ],
+  "phases": [
+    {
+      "id": "95938c68-3b9e-47ad-b346-d2f6cb5b114b",
+      "name": null,
+      "sources": [
+        {
+          "of": "Registration",
+          "from": 1,
+          "to": null
+        }
+      ],
+      "plugins": {
+        "format": {
+          "type": "tournament_engine::double_elimination@2",
+          "value": {
+            "grand_final_reset": true,
+            "bracket": null
+          }
+        },
+        "teams": {
+          "type": "tournament_engine::keep",
+          "value": null
+        },
+        "divisions": 1,
+        "draw": {
+          "type": "tournament_engine::snake",
+          "value": null
+        },
+        "seeding": {
+          "type": "tournament_engine::seeded_in_order",
+          "value": null
+        },
+        "match_format": {
+          "type": "tournament_engine::winner_only",
+          "value": null
+        },
+        "sides_have_roles": false,
+        "ranking": [
+          {
+            "type": "tournament_engine::later_elimination",
+            "value": null
+          },
+          {
+            "type": "tournament_engine::fewer_losses",
+            "value": null
+          }
+        ],
+        "metrics": [
+          {
+            "type": "tournament_engine::round_of_elimination",
+            "value": null
+          },
+          {
+            "type": "tournament_engine::wins_draws_losses",
+            "value": null
+          }
+        ],
+        "across": []
+      },
+      "columns": [],
+      "template": null,
+      "seed": [
+        249,
+        1,
+        222,
+        127,
+        213,
+        173,
+        197,
+        10,
+        166,
+        246,
+        104,
+        110
+      ],
+      "started": true,
+      "divisions": [
+        {
+          "plugins": {
+            "format": {
+              "type": "tournament_engine::double_elimination@2",
+              "value": {
+                "grand_final_reset": true,
+                "bracket": {
+                  "pairings": [
+                    {
+                      "round": 1,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Winners": {
+                              "round": 1,
+                              "rounds": 3
+                            }
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "9ba13aa5-c356-5971-bc5f-bca66d56bd38"
+                        },
+                        {
+                          "Ranking": "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                        }
+                      ],
+                      "match": "367c0798-04e7-570b-bb56-0b2612f6f95d",
+                      "winner_to": {
+                        "pairing": 4,
+                        "side": "A"
+                      },
+                      "loser_to": {
+                        "pairing": 7,
+                        "side": "A"
+                      },
+                      "advances_only_if_won_by": null,
+                      "number": 1,
+                      "on_double_forfeit": "DropLater",
+                      "decisive": false
+                    },
+                    {
+                      "round": 1,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Winners": {
+                              "round": 1,
+                              "rounds": 3
+                            }
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "fc598a04-35bd-5123-ab16-5f0a6321c240"
+                        },
+                        {
+                          "Ranking": "980d38bc-20ae-5223-85a3-bcce13e6d069"
+                        }
+                      ],
+                      "match": "f04940cb-30d9-5dfc-9d20-ae16b952ff0d",
+                      "winner_to": {
+                        "pairing": 4,
+                        "side": "B"
+                      },
+                      "loser_to": {
+                        "pairing": 7,
+                        "side": "B"
+                      },
+                      "advances_only_if_won_by": null,
+                      "number": 2,
+                      "on_double_forfeit": "DropLater",
+                      "decisive": false
+                    },
+                    {
+                      "round": 1,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Winners": {
+                              "round": 1,
+                              "rounds": 3
+                            }
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                        },
+                        {
+                          "Ranking": "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                        }
+                      ],
+                      "match": "3f19cf05-8be5-5cd5-98dc-bb0a1a932a06",
+                      "winner_to": {
+                        "pairing": 5,
+                        "side": "A"
+                      },
+                      "loser_to": {
+                        "pairing": 8,
+                        "side": "A"
+                      },
+                      "advances_only_if_won_by": null,
+                      "number": 3,
+                      "on_double_forfeit": "DropLater",
+                      "decisive": false
+                    },
+                    {
+                      "round": 1,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Winners": {
+                              "round": 1,
+                              "rounds": 3
+                            }
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "e477b5fc-f517-53d6-917b-10936f045209"
+                        },
+                        {
+                          "Ranking": "eac29922-ef83-505c-93d4-717cb9c32fed"
+                        }
+                      ],
+                      "match": "6807dcca-11d2-5a9a-a88b-0158600b337f",
+                      "winner_to": {
+                        "pairing": 5,
+                        "side": "B"
+                      },
+                      "loser_to": {
+                        "pairing": 8,
+                        "side": "B"
+                      },
+                      "advances_only_if_won_by": null,
+                      "number": 4,
+                      "on_double_forfeit": "DropLater",
+                      "decisive": false
+                    },
+                    {
+                      "round": 2,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Winners": {
+                              "round": 2,
+                              "rounds": 3
+                            }
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                        },
+                        {
+                          "Ranking": "fc598a04-35bd-5123-ab16-5f0a6321c240"
+                        }
+                      ],
+                      "match": "c0f0ab17-781e-5393-979d-f941f5604bb9",
+                      "winner_to": {
+                        "pairing": 6,
+                        "side": "A"
+                      },
+                      "loser_to": {
+                        "pairing": 10,
+                        "side": "B"
+                      },
+                      "advances_only_if_won_by": null,
+                      "number": 5,
+                      "on_double_forfeit": "DropLater",
+                      "decisive": false
+                    },
+                    {
+                      "round": 2,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Winners": {
+                              "round": 2,
+                              "rounds": 3
+                            }
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                        },
+                        {
+                          "Ranking": "e477b5fc-f517-53d6-917b-10936f045209"
+                        }
+                      ],
+                      "match": "22a5fbf4-6f11-531c-aa83-4b7e68a15255",
+                      "winner_to": {
+                        "pairing": 6,
+                        "side": "B"
+                      },
+                      "loser_to": {
+                        "pairing": 9,
+                        "side": "B"
+                      },
+                      "advances_only_if_won_by": null,
+                      "number": 6,
+                      "on_double_forfeit": "DropLater",
+                      "decisive": false
+                    },
+                    {
+                      "round": 4,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Winners": {
+                              "round": 3,
+                              "rounds": 3
+                            }
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                        },
+                        {
+                          "Ranking": "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                        }
+                      ],
+                      "match": "9e0b4b71-c97d-5500-a5b2-1f7be8ef9b30",
+                      "winner_to": {
+                        "pairing": 13,
+                        "side": "A"
+                      },
+                      "loser_to": {
+                        "pairing": 12,
+                        "side": "B"
+                      },
+                      "advances_only_if_won_by": null,
+                      "number": 11,
+                      "on_double_forfeit": {
+                        "OnToDecider": [
+                          {
+                            "type": "tournament_engine::double_elimination_round",
+                            "value": "GrandFinal"
+                          },
+                          {
+                            "type": "tournament_engine::eliminates",
+                            "value": "Loser"
+                          }
+                        ]
+                      },
+                      "decisive": false
+                    },
+                    {
+                      "round": 2,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Losers": {
+                              "round": 1,
+                              "rounds": 4
+                            }
+                          }
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": "Loser"
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "9ba13aa5-c356-5971-bc5f-bca66d56bd38"
+                        },
+                        {
+                          "Ranking": "980d38bc-20ae-5223-85a3-bcce13e6d069"
+                        }
+                      ],
+                      "match": "0b5f16e1-189e-5ead-bdc8-1e914af6296a",
+                      "winner_to": {
+                        "pairing": 9,
+                        "side": "A"
+                      },
+                      "loser_to": null,
+                      "advances_only_if_won_by": null,
+                      "number": 7,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    },
+                    {
+                      "round": 2,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Losers": {
+                              "round": 1,
+                              "rounds": 4
+                            }
+                          }
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": "Loser"
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                        },
+                        {
+                          "Ranking": "eac29922-ef83-505c-93d4-717cb9c32fed"
+                        }
+                      ],
+                      "match": "7fdea9d4-e920-5394-9977-8bbeafb96ad1",
+                      "winner_to": {
+                        "pairing": 10,
+                        "side": "A"
+                      },
+                      "loser_to": null,
+                      "advances_only_if_won_by": null,
+                      "number": 8,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    },
+                    {
+                      "round": 3,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Losers": {
+                              "round": 2,
+                              "rounds": 4
+                            }
+                          }
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": "Loser"
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "980d38bc-20ae-5223-85a3-bcce13e6d069"
+                        },
+                        {
+                          "Ranking": "e477b5fc-f517-53d6-917b-10936f045209"
+                        }
+                      ],
+                      "match": "b43bfb11-f7c9-56b7-9589-fec363fc84a8",
+                      "winner_to": {
+                        "pairing": 11,
+                        "side": "A"
+                      },
+                      "loser_to": null,
+                      "advances_only_if_won_by": null,
+                      "number": 9,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    },
+                    {
+                      "round": 3,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Losers": {
+                              "round": 2,
+                              "rounds": 4
+                            }
+                          }
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": "Loser"
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                        },
+                        {
+                          "Ranking": "fc598a04-35bd-5123-ab16-5f0a6321c240"
+                        }
+                      ],
+                      "match": "e93254c9-dadf-5657-81f4-38f840c0eb82",
+                      "winner_to": {
+                        "pairing": 11,
+                        "side": "B"
+                      },
+                      "loser_to": null,
+                      "advances_only_if_won_by": null,
+                      "number": 10,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    },
+                    {
+                      "round": 4,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Losers": {
+                              "round": 3,
+                              "rounds": 4
+                            }
+                          }
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": "Loser"
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "e477b5fc-f517-53d6-917b-10936f045209"
+                        },
+                        {
+                          "Ranking": "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                        }
+                      ],
+                      "match": "a18d1162-376e-59d8-8ee2-198cb1094d83",
+                      "winner_to": {
+                        "pairing": 12,
+                        "side": "A"
+                      },
+                      "loser_to": null,
+                      "advances_only_if_won_by": null,
+                      "number": 12,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    },
+                    {
+                      "round": 5,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": {
+                            "Losers": {
+                              "round": 4,
+                              "rounds": 4
+                            }
+                          }
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": "Loser"
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                        },
+                        {
+                          "Ranking": "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                        }
+                      ],
+                      "match": "6826cd60-e94e-57e8-9e01-1853cddf65e5",
+                      "winner_to": {
+                        "pairing": 13,
+                        "side": "B"
+                      },
+                      "loser_to": null,
+                      "advances_only_if_won_by": null,
+                      "number": 13,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    },
+                    {
+                      "round": 6,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": "GrandFinal"
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": {
+                            "Only": "B"
+                          }
+                        }
+                      ],
+                      "seats": [
+                        {
+                          "Ranking": "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                        },
+                        {
+                          "Ranking": "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                        }
+                      ],
+                      "match": "0f209b38-0692-5315-9dc2-de8d7de479fd",
+                      "winner_to": {
+                        "pairing": 14,
+                        "side": "B"
+                      },
+                      "loser_to": {
+                        "pairing": 14,
+                        "side": "A"
+                      },
+                      "advances_only_if_won_by": "B",
+                      "number": 14,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    },
+                    {
+                      "round": 7,
+                      "annotations": [
+                        {
+                          "type": "tournament_engine::double_elimination_round",
+                          "value": "GrandFinalReset"
+                        },
+                        {
+                          "type": "tournament_engine::eliminates",
+                          "value": "Loser"
+                        }
+                      ],
+                      "seats": [
+                        null,
+                        null
+                      ],
+                      "match": null,
+                      "winner_to": null,
+                      "loser_to": null,
+                      "advances_only_if_won_by": null,
+                      "number": 15,
+                      "on_double_forfeit": "BothOut",
+                      "decisive": false
+                    }
+                  ],
+                  "in_play": []
+                }
+              }
+            },
+            "teams": {
+              "type": "tournament_engine::keep",
+              "value": null
+            },
+            "divisions": 1,
+            "draw": {
+              "type": "tournament_engine::snake",
+              "value": null
+            },
+            "seeding": {
+              "type": "tournament_engine::seeded_in_order",
+              "value": null
+            },
+            "match_format": {
+              "type": "tournament_engine::winner_only",
+              "value": null
+            },
+            "sides_have_roles": false,
+            "ranking": [
+              {
+                "type": "tournament_engine::later_elimination",
+                "value": null
+              },
+              {
+                "type": "tournament_engine::fewer_losses",
+                "value": null
+              }
+            ],
+            "metrics": [
+              {
+                "type": "tournament_engine::round_of_elimination",
+                "value": null
+              },
+              {
+                "type": "tournament_engine::wins_draws_losses",
+                "value": null
+              }
+            ],
+            "across": []
+          },
+          "data": {
+            "rankings": [
+              {
+                "id": "9ba13aa5-c356-5971-bc5f-bca66d56bd38",
+                "entrants": [
+                  "bcc96d54-676f-4b5d-b38c-bc0d8aaa7739"
+                ],
+                "initial_unique_rank": 1,
+                "lot": 1,
+                "unique_rank": 7,
+                "rank": 7,
+                "played_matches": [
+                  "367c0798-04e7-570b-bb56-0b2612f6f95d",
+                  "0b5f16e1-189e-5ead-bdc8-1e914af6296a"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": 2
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 0,
+                      "draws": 0,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "38dd85cd-db62-58c4-b008-ab42e1e48eab",
+                "entrants": [
+                  "6c867ae7-570d-4a9a-bfba-b69182a0ed3d"
+                ],
+                "initial_unique_rank": 2,
+                "lot": 2,
+                "unique_rank": 2,
+                "rank": 2,
+                "played_matches": [
+                  "3f19cf05-8be5-5cd5-98dc-bb0a1a932a06",
+                  "7fdea9d4-e920-5394-9977-8bbeafb96ad1",
+                  "e93254c9-dadf-5657-81f4-38f840c0eb82",
+                  "a18d1162-376e-59d8-8ee2-198cb1094d83",
+                  "6826cd60-e94e-57e8-9e01-1853cddf65e5",
+                  "0f209b38-0692-5315-9dc2-de8d7de479fd"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": 6
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 4,
+                      "draws": 0,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "e477b5fc-f517-53d6-917b-10936f045209",
+                "entrants": [
+                  "ab7f7ece-ed58-40dd-ad5b-b52a7326d6b9"
+                ],
+                "initial_unique_rank": 3,
+                "lot": 3,
+                "unique_rank": 4,
+                "rank": 4,
+                "played_matches": [
+                  "6807dcca-11d2-5a9a-a88b-0158600b337f",
+                  "22a5fbf4-6f11-531c-aa83-4b7e68a15255",
+                  "b43bfb11-f7c9-56b7-9589-fec363fc84a8",
+                  "a18d1162-376e-59d8-8ee2-198cb1094d83"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": 4
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 2,
+                      "draws": 0,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "fc598a04-35bd-5123-ab16-5f0a6321c240",
+                "entrants": [
+                  "56d75b4c-53d9-4897-87e1-c884edd54257"
+                ],
+                "initial_unique_rank": 4,
+                "lot": 4,
+                "unique_rank": 5,
+                "rank": 5,
+                "played_matches": [
+                  "f04940cb-30d9-5dfc-9d20-ae16b952ff0d",
+                  "c0f0ab17-781e-5393-979d-f941f5604bb9",
+                  "e93254c9-dadf-5657-81f4-38f840c0eb82"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": 3
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 1,
+                      "draws": 0,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "980d38bc-20ae-5223-85a3-bcce13e6d069",
+                "entrants": [
+                  "8cbe514c-f9f6-4250-92d4-556619773b76"
+                ],
+                "initial_unique_rank": 5,
+                "lot": 5,
+                "unique_rank": 6,
+                "rank": 5,
+                "played_matches": [
+                  "f04940cb-30d9-5dfc-9d20-ae16b952ff0d",
+                  "0b5f16e1-189e-5ead-bdc8-1e914af6296a",
+                  "b43bfb11-f7c9-56b7-9589-fec363fc84a8"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": 3
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 1,
+                      "draws": 0,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "eac29922-ef83-505c-93d4-717cb9c32fed",
+                "entrants": [
+                  "d254423a-ecd7-40dc-aaf2-5593dac3e4be"
+                ],
+                "initial_unique_rank": 6,
+                "lot": 6,
+                "unique_rank": 8,
+                "rank": 7,
+                "played_matches": [
+                  "6807dcca-11d2-5a9a-a88b-0158600b337f",
+                  "7fdea9d4-e920-5394-9977-8bbeafb96ad1"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": 2
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 0,
+                      "draws": 0,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b",
+                "entrants": [
+                  "4e694b33-11c8-4200-be6a-6b851afd4bd7"
+                ],
+                "initial_unique_rank": 7,
+                "lot": 7,
+                "unique_rank": 3,
+                "rank": 3,
+                "played_matches": [
+                  "3f19cf05-8be5-5cd5-98dc-bb0a1a932a06",
+                  "22a5fbf4-6f11-531c-aa83-4b7e68a15255",
+                  "9e0b4b71-c97d-5500-a5b2-1f7be8ef9b30",
+                  "6826cd60-e94e-57e8-9e01-1853cddf65e5"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": 5
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 2,
+                      "draws": 0,
+                      "losses": 2,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "c6ab069f-4b52-57bd-b473-0cfa639c2f2c",
+                "entrants": [
+                  "14bc60da-e792-46ae-b54a-a1d9a8a76b45"
+                ],
+                "initial_unique_rank": 8,
+                "lot": 8,
+                "unique_rank": 1,
+                "rank": 1,
+                "played_matches": [
+                  "367c0798-04e7-570b-bb56-0b2612f6f95d",
+                  "c0f0ab17-781e-5393-979d-f941f5604bb9",
+                  "9e0b4b71-c97d-5500-a5b2-1f7be8ef9b30",
+                  "0f209b38-0692-5315-9dc2-de8d7de479fd"
+                ],
+                "metrics": [
+                  {
+                    "type": "tournament_engine::round_of_elimination",
+                    "value": null
+                  },
+                  {
+                    "type": "tournament_engine::wins_draws_losses",
+                    "value": {
+                      "wins": 4,
+                      "draws": 0,
+                      "losses": 0,
+                      "forfeit_losses": 0,
+                      "byes": 0,
+                      "full_point_byes": 0,
+                      "half_point_byes": 0,
+                      "zero_point_byes": 0,
+                      "absences": 0
+                    }
+                  }
+                ]
+              }
+            ],
+            "ranking_ids_ordered_by_unique_rank": [
+              "c6ab069f-4b52-57bd-b473-0cfa639c2f2c",
+              "38dd85cd-db62-58c4-b008-ab42e1e48eab",
+              "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b",
+              "e477b5fc-f517-53d6-917b-10936f045209",
+              "fc598a04-35bd-5123-ab16-5f0a6321c240",
+              "980d38bc-20ae-5223-85a3-bcce13e6d069",
+              "9ba13aa5-c356-5971-bc5f-bca66d56bd38",
+              "eac29922-ef83-505c-93d4-717cb9c32fed"
+            ],
+            "matches": [
+              {
+                "id": "367c0798-04e7-570b-bb56-0b2612f6f95d",
+                "team_a": [
+                  "9ba13aa5-c356-5971-bc5f-bca66d56bd38"
+                ],
+                "team_b": [
+                  "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                ],
+                "round": 1,
+                "number": 1,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Winners": {
+                          "round": 1,
+                          "rounds": 3
+                        }
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "f04940cb-30d9-5dfc-9d20-ae16b952ff0d",
+                "team_a": [
+                  "fc598a04-35bd-5123-ab16-5f0a6321c240"
+                ],
+                "team_b": [
+                  "980d38bc-20ae-5223-85a3-bcce13e6d069"
+                ],
+                "round": 1,
+                "number": 2,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Winners": {
+                          "round": 1,
+                          "rounds": 3
+                        }
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "3f19cf05-8be5-5cd5-98dc-bb0a1a932a06",
+                "team_a": [
+                  "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                ],
+                "team_b": [
+                  "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                ],
+                "round": 1,
+                "number": 3,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Winners": {
+                          "round": 1,
+                          "rounds": 3
+                        }
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "6807dcca-11d2-5a9a-a88b-0158600b337f",
+                "team_a": [
+                  "e477b5fc-f517-53d6-917b-10936f045209"
+                ],
+                "team_b": [
+                  "eac29922-ef83-505c-93d4-717cb9c32fed"
+                ],
+                "round": 1,
+                "number": 4,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Winners": {
+                          "round": 1,
+                          "rounds": 3
+                        }
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "c0f0ab17-781e-5393-979d-f941f5604bb9",
+                "team_a": [
+                  "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                ],
+                "team_b": [
+                  "fc598a04-35bd-5123-ab16-5f0a6321c240"
+                ],
+                "round": 2,
+                "number": 5,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Winners": {
+                          "round": 2,
+                          "rounds": 3
+                        }
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "0b5f16e1-189e-5ead-bdc8-1e914af6296a",
+                "team_a": [
+                  "9ba13aa5-c356-5971-bc5f-bca66d56bd38"
+                ],
+                "team_b": [
+                  "980d38bc-20ae-5223-85a3-bcce13e6d069"
+                ],
+                "round": 2,
+                "number": 7,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Losers": {
+                          "round": 1,
+                          "rounds": 4
+                        }
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::eliminates",
+                      "value": "Loser"
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "22a5fbf4-6f11-531c-aa83-4b7e68a15255",
+                "team_a": [
+                  "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                ],
+                "team_b": [
+                  "e477b5fc-f517-53d6-917b-10936f045209"
+                ],
+                "round": 2,
+                "number": 6,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Winners": {
+                          "round": 2,
+                          "rounds": 3
+                        }
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "7fdea9d4-e920-5394-9977-8bbeafb96ad1",
+                "team_a": [
+                  "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                ],
+                "team_b": [
+                  "eac29922-ef83-505c-93d4-717cb9c32fed"
+                ],
+                "round": 2,
+                "number": 8,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Losers": {
+                          "round": 1,
+                          "rounds": 4
+                        }
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::eliminates",
+                      "value": "Loser"
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "b43bfb11-f7c9-56b7-9589-fec363fc84a8",
+                "team_a": [
+                  "980d38bc-20ae-5223-85a3-bcce13e6d069"
+                ],
+                "team_b": [
+                  "e477b5fc-f517-53d6-917b-10936f045209"
+                ],
+                "round": 3,
+                "number": 9,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Losers": {
+                          "round": 2,
+                          "rounds": 4
+                        }
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::eliminates",
+                      "value": "Loser"
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "9e0b4b71-c97d-5500-a5b2-1f7be8ef9b30",
+                "team_a": [
+                  "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                ],
+                "team_b": [
+                  "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                ],
+                "round": 4,
+                "number": 11,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Winners": {
+                          "round": 3,
+                          "rounds": 3
+                        }
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "e93254c9-dadf-5657-81f4-38f840c0eb82",
+                "team_a": [
+                  "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                ],
+                "team_b": [
+                  "fc598a04-35bd-5123-ab16-5f0a6321c240"
+                ],
+                "round": 3,
+                "number": 10,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Losers": {
+                          "round": 2,
+                          "rounds": 4
+                        }
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::eliminates",
+                      "value": "Loser"
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "a18d1162-376e-59d8-8ee2-198cb1094d83",
+                "team_a": [
+                  "e477b5fc-f517-53d6-917b-10936f045209"
+                ],
+                "team_b": [
+                  "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                ],
+                "round": 4,
+                "number": 12,
+                "contest": {
+                  "decision": {
+                    "result": "BWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Losers": {
+                          "round": 3,
+                          "rounds": 4
+                        }
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::eliminates",
+                      "value": "Loser"
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "6826cd60-e94e-57e8-9e01-1853cddf65e5",
+                "team_a": [
+                  "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                ],
+                "team_b": [
+                  "9f8a3377-e2a9-5daa-a2d0-cb8cbe6c243b"
+                ],
+                "round": 5,
+                "number": 13,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": {
+                        "Losers": {
+                          "round": 4,
+                          "rounds": 4
+                        }
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::eliminates",
+                      "value": "Loser"
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              },
+              {
+                "id": "0f209b38-0692-5315-9dc2-de8d7de479fd",
+                "team_a": [
+                  "c6ab069f-4b52-57bd-b473-0cfa639c2f2c"
+                ],
+                "team_b": [
+                  "38dd85cd-db62-58c4-b008-ab42e1e48eab"
+                ],
+                "round": 6,
+                "number": 14,
+                "contest": {
+                  "decision": {
+                    "result": "AWins",
+                    "reason": null
+                  },
+                  "values": [],
+                  "parts": [],
+                  "annotations": [
+                    {
+                      "type": "tournament_engine::double_elimination_round",
+                      "value": "GrandFinal"
+                    },
+                    {
+                      "type": "tournament_engine::eliminates",
+                      "value": {
+                        "Only": "B"
+                      }
+                    }
+                  ]
+                },
+                "tallies": [],
+                "catch_up": false
+              }
+            ],
+            "byes": [],
+            "absences": [],
+            "withdrawals": [],
+            "missed": [],
+            "seed": [
+              249,
+              1,
+              222,
+              127,
+              213,
+              173,
+              197,
+              10,
+              166,
+              246,
+              104,
+              110
+            ]
+          },
+          "number_base": 0
+        }
+      ],
+      "held": []
+    }
+  ],
+  "started": true,
+  "seed": [
+    128,
+    232,
+    71,
+    56,
+    155,
+    243,
+    170,
+    188,
+    229,
+    17,
+    200,
+    186
+  ],
+  "lots": [
+    "bcc96d54-676f-4b5d-b38c-bc0d8aaa7739",
+    "6c867ae7-570d-4a9a-bfba-b69182a0ed3d",
+    "ab7f7ece-ed58-40dd-ad5b-b52a7326d6b9",
+    "56d75b4c-53d9-4897-87e1-c884edd54257",
+    "8cbe514c-f9f6-4250-92d4-556619773b76",
+    "d254423a-ecd7-40dc-aaf2-5593dac3e4be",
+    "4e694b33-11c8-4200-be6a-6b851afd4bd7",
+    "14bc60da-e792-46ae-b54a-a1d9a8a76b45"
+  ],
+  "registration": [
+    "bcc96d54-676f-4b5d-b38c-bc0d8aaa7739",
+    "6c867ae7-570d-4a9a-bfba-b69182a0ed3d",
+    "ab7f7ece-ed58-40dd-ad5b-b52a7326d6b9",
+    "56d75b4c-53d9-4897-87e1-c884edd54257",
+    "8cbe514c-f9f6-4250-92d4-556619773b76",
+    "d254423a-ecd7-40dc-aaf2-5593dac3e4be",
+    "4e694b33-11c8-4200-be6a-6b851afd4bd7",
+    "14bc60da-e792-46ae-b54a-a1d9a8a76b45"
+  ],
+  "highest_number": 15,
+  "withdrawn": [],
+  "joined_late": []
+}

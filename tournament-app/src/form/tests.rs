@@ -4,9 +4,10 @@ use tournament_engine::plugins::{
     match_format::{BestOf, Scored},
     metrics_calculator::{
         BuchholzCalculator, FewerLosses, LaterElimination, LaterFirstLoss, MoreBuchholz,
-        MorePoints, MorePointsPerMatch, MoreSonnebornBerger, MoreWins, PointsBalanceCalculator,
-        PointsCalculator, PointsDifferenceCalculator, RoundOfEliminationCalculator,
-        RoundOfFirstLossCalculator, SonnebornBergerCalculator, WinsDrawsLossesCalculator,
+        MorePoints, MorePointsInDirectEncounters, MorePointsPerMatch, MoreSonnebornBerger,
+        MoreWins, PointsBalanceCalculator, PointsCalculator, PointsDifferenceCalculator,
+        RoundOfEliminationCalculator, RoundOfFirstLossCalculator, SonnebornBergerCalculator,
+        WinsDrawsLossesCalculator,
     },
     phase_format::{
         DoubleElimination, Dutch, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
@@ -1466,6 +1467,8 @@ fn a_buchholz_cut_is_told_where_the_other_is_not() {
             (MoreBuchholz::ID, vec!["lowest"]),
             (MoreBuchholz::ID, vec![]),
             (MoreSonnebornBerger::ID, vec![]),
+            // differing from its default, as the Dutch system suggests
+            (MorePointsInDirectEncounters::ID, vec!["forfeits_count"]),
         ]
     );
     assert_eq!(

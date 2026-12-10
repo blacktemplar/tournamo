@@ -100,7 +100,7 @@ Like more Buchholz, it can leave out the rounds against the weakest and the stro
 
 ## More points in direct encounters
 
-A tie break by the results of the tied entrants against each other, as FIDE's direct encounter: the points each scored against the others tied with it count, averaged where two met more than once; a forfeit does not count. If all of them met each other, these points rank them; otherwise an entrant ranks ahead of the others only if none of them could catch up by winning the matches not played, and so on. Entrants still tied are ranked again by their matches among themselves alone. Rankings compared across groups stay tied.
+A tie break by the results of the tied entrants against each other, as FIDE's direct encounter: the points each scored against the others tied with it count, averaged where two met more than once; a forfeit counts as if the match had been played, as FIDE counts it where the pairings are given in advance, as in a round robin. In a Swiss system, where two who met only by forfeit have not met and may still be paired, leave it out (expert setting). If all of them met each other, these points rank them; otherwise an entrant ranks ahead of the others only if none of them could catch up by winning the matches not played, and so on. Entrants still tied are ranked again by their matches among themselves alone. Rankings compared across groups stay tied.
 
 {{#include ../generated/settings/tournament_engine-more_points_in_direct_encounters.md}}
 

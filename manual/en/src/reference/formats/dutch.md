@@ -41,8 +41,10 @@ round is paired and the phase ends early.
 ## The standings
 
 Suggested: **more points**, then **more Buchholz** without the lowest round
-(Buchholz cut 1), the whole **more Buchholz** and **more Sonneborn-Berger**, as
-chess tournaments commonly rank, showing the wins, draws and losses.
+(Buchholz cut 1), the whole **more Buchholz**, **more Sonneborn-Berger** and
+**more points in direct encounters**, forfeits left out (two who met only by
+forfeit have not met in a Swiss system), as chess tournaments commonly rank,
+showing the wins, draws and losses.
 
 ## Settings
 

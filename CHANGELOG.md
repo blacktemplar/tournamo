@@ -91,9 +91,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   setting).
 - **Direct encounter.** A criterion ranking the tied entrants by the points
   they scored against each other, as FIDE's tie-break DE: averaged over
-  repeated meetings, forfeits left out, in a Swiss tournament an entrant
-  ahead only once nobody can catch up, and those still tied ranked again
-  among themselves.
+  repeated meetings, in a Swiss tournament an entrant ahead only once nobody
+  can catch up, and those still tied ranked again among themselves. A forfeit
+  counts as played, as FIDE counts it in a round robin, unless an expert
+  setting leaves it out, as FIDE does in a Swiss tournament. The Dutch
+  system suggests it as its last tie-break, forfeits left out.
 - **Progressive scores.** The points after each round, added up, as FIDE's
   tie-break PS, and a criterion ranking by them, which can leave out the
   first rounds (FIDE's PS-C1, expert setting).

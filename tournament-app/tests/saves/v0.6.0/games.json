@@ -1,0 +1,2052 @@
+{
+  "format": 6,
+  "name": "games",
+  "log": [
+    {
+      "id": "c8307c4c-b183-4b4a-b7b8-e001c4b6c200",
+      "kind": {
+        "Apply": {
+          "SetCompetitionSeed": {
+            "seed": [
+              180,
+              219,
+              120,
+              124,
+              43,
+              203,
+              241,
+              38,
+              112,
+              238,
+              133,
+              156
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675951
+      }
+    },
+    {
+      "id": "e380bbae-132c-49cd-997a-64913b127a10",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "2b67ee99-57b5-4eeb-b81d-57f09f0f191d",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675951
+      }
+    },
+    {
+      "id": "bdcf1341-4ddc-4798-b8bb-74966b812f34",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "2b7a08cc-1e9a-4561-992a-3740a77a99d0",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675951
+      }
+    },
+    {
+      "id": "b3172be1-48a2-475e-aedc-f895c7d4fb24",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "23d60619-6659-4dc0-a7ec-99d7e7f5fda2",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675951
+      }
+    },
+    {
+      "id": "57ed9601-4691-4829-af37-bef162ab0002",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "7740416e-d99f-4a34-8855-d69b8e4fa1b6",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675951
+      }
+    },
+    {
+      "id": "6804ba4d-dd7a-463e-a908-0a8fdce4e370",
+      "kind": {
+        "Apply": {
+          "AddPhase": {
+            "id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+            "name": null,
+            "sources": [
+              {
+                "of": "Registration",
+                "from": 1,
+                "to": null
+              }
+            ],
+            "plugins": {
+              "format": {
+                "type": "tournament_engine::round_robin",
+                "value": null
+              },
+              "teams": {
+                "type": "tournament_engine::keep",
+                "value": null
+              },
+              "divisions": 1,
+              "draw": {
+                "type": "tournament_engine::snake",
+                "value": null
+              },
+              "seeding": {
+                "type": "tournament_engine::seeded_in_order",
+                "value": null
+              },
+              "match_format": {
+                "type": "tournament_engine::best_of",
+                "value": {
+                  "games": 5,
+                  "winning_score": 11
+                }
+              },
+              "sides_have_roles": false,
+              "ranking": [
+                {
+                  "type": "tournament_engine::more_wins",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::higher_games_difference",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::more_games_won",
+                  "value": null
+                }
+              ],
+              "metrics": [
+                {
+                  "type": "tournament_engine::wins_draws_losses",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::games_balance",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::games_difference",
+                  "value": null
+                }
+              ],
+              "across": []
+            },
+            "columns": [],
+            "template": null
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675969
+      }
+    },
+    {
+      "id": "6b732dbd-1a79-424a-84c0-d1f5dae2601d",
+      "kind": {
+        "Apply": {
+          "StartCompetition": {
+            "order": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675969
+      }
+    },
+    {
+      "id": "0850a87d-4ef0-4258-8ba2-06d14452112b",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+            "match_id": "969c0db0-9a70-5ea3-8e75-4c53b8ba877d",
+            "decision": {
+              "result": "AWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": [
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 3
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 5
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 7
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              }
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675970
+      }
+    },
+    {
+      "id": "a4893583-f60b-44ce-9a59-5256deed54f3",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+            "match_id": "168274c1-9c59-5dbc-ab48-3c0921a8b91a",
+            "decision": {
+              "result": "BWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": [
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 9
+                      },
+                      "b": {
+                        "Count": 11
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 8
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 5
+                      },
+                      "b": {
+                        "Count": 11
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 9
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 12
+                      },
+                      "b": {
+                        "Count": 14
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              }
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675971
+      }
+    },
+    {
+      "id": "50581518-0ad4-41a0-8177-b74f46010898",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+            "match_id": "e4430cf2-2527-531d-9937-0513674f3947",
+            "decision": {
+              "result": "AWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": [
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 6
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 8
+                      },
+                      "b": {
+                        "Count": 11
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 4
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 13
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 2
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              }
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675971
+      }
+    },
+    {
+      "id": "39b6f7df-1f17-4132-ae10-b2655871133a",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+            "match_id": "4b069766-7f07-5731-b6db-177586284d55",
+            "decision": {
+              "result": "AWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": [
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 3
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 5
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 7
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              }
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675971
+      }
+    },
+    {
+      "id": "e6cbde24-01bc-495c-b99e-67cbca1e73b5",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+            "match_id": "09e2c198-fd5a-5ad3-8a04-379e5b13f138",
+            "decision": {
+              "result": "BWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": [
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 9
+                      },
+                      "b": {
+                        "Count": 11
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 8
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 5
+                      },
+                      "b": {
+                        "Count": 11
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 9
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 12
+                      },
+                      "b": {
+                        "Count": 14
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              }
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675972
+      }
+    },
+    {
+      "id": "5ca500cc-f2a9-40b8-bd87-9e60b9d259c6",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+            "match_id": "5b5e1b2e-4070-5e38-affe-ef3486a9fe03",
+            "decision": {
+              "result": "AWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": [
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 6
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 8
+                      },
+                      "b": {
+                        "Count": 11
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 4
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "BWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 13
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              },
+              {
+                "decision": {
+                  "result": "AWins",
+                  "reason": null
+                },
+                "values": [
+                  [
+                    "score",
+                    {
+                      "a": {
+                        "Count": 11
+                      },
+                      "b": {
+                        "Count": 2
+                      }
+                    }
+                  ]
+                ],
+                "parts": [],
+                "annotations": []
+              }
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675972
+      }
+    }
+  ],
+  "people": [
+    {
+      "id": "2b67ee99-57b5-4eeb-b81d-57f09f0f191d",
+      "name": "Alice",
+      "rating": null
+    },
+    {
+      "id": "2b7a08cc-1e9a-4561-992a-3740a77a99d0",
+      "name": "Bob",
+      "rating": null
+    },
+    {
+      "id": "23d60619-6659-4dc0-a7ec-99d7e7f5fda2",
+      "name": "Carol",
+      "rating": null
+    },
+    {
+      "id": "7740416e-d99f-4a34-8855-d69b8e4fa1b6",
+      "name": "Dave",
+      "rating": null
+    }
+  ],
+  "competition": {
+    "entrants": [
+      {
+        "id": "2b67ee99-57b5-4eeb-b81d-57f09f0f191d",
+        "annotations": []
+      },
+      {
+        "id": "2b7a08cc-1e9a-4561-992a-3740a77a99d0",
+        "annotations": []
+      },
+      {
+        "id": "23d60619-6659-4dc0-a7ec-99d7e7f5fda2",
+        "annotations": []
+      },
+      {
+        "id": "7740416e-d99f-4a34-8855-d69b8e4fa1b6",
+        "annotations": []
+      }
+    ],
+    "phases": [
+      {
+        "id": "1582f6f9-0b6e-4338-902f-7e7f2df240d6",
+        "name": null,
+        "sources": [
+          {
+            "of": "Registration",
+            "from": 1,
+            "to": null
+          }
+        ],
+        "plugins": {
+          "format": {
+            "type": "tournament_engine::round_robin",
+            "value": null
+          },
+          "teams": {
+            "type": "tournament_engine::keep",
+            "value": null
+          },
+          "divisions": 1,
+          "draw": {
+            "type": "tournament_engine::snake",
+            "value": null
+          },
+          "seeding": {
+            "type": "tournament_engine::seeded_in_order",
+            "value": null
+          },
+          "match_format": {
+            "type": "tournament_engine::best_of",
+            "value": {
+              "games": 5,
+              "winning_score": 11
+            }
+          },
+          "sides_have_roles": false,
+          "ranking": [
+            {
+              "type": "tournament_engine::more_wins",
+              "value": null
+            },
+            {
+              "type": "tournament_engine::higher_games_difference",
+              "value": null
+            },
+            {
+              "type": "tournament_engine::more_games_won",
+              "value": null
+            }
+          ],
+          "metrics": [
+            {
+              "type": "tournament_engine::wins_draws_losses",
+              "value": null
+            },
+            {
+              "type": "tournament_engine::games_balance",
+              "value": null
+            },
+            {
+              "type": "tournament_engine::games_difference",
+              "value": null
+            }
+          ],
+          "across": []
+        },
+        "columns": [],
+        "template": null,
+        "seed": [
+          198,
+          90,
+          9,
+          247,
+          36,
+          250,
+          23,
+          18,
+          198,
+          155,
+          34,
+          142
+        ],
+        "started": true,
+        "divisions": [
+          {
+            "plugins": {
+              "format": {
+                "type": "tournament_engine::round_robin",
+                "value": null
+              },
+              "teams": {
+                "type": "tournament_engine::keep",
+                "value": null
+              },
+              "divisions": 1,
+              "draw": {
+                "type": "tournament_engine::snake",
+                "value": null
+              },
+              "seeding": {
+                "type": "tournament_engine::seeded_in_order",
+                "value": null
+              },
+              "match_format": {
+                "type": "tournament_engine::best_of",
+                "value": {
+                  "games": 5,
+                  "winning_score": 11
+                }
+              },
+              "sides_have_roles": false,
+              "ranking": [
+                {
+                  "type": "tournament_engine::more_wins",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::higher_games_difference",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::more_games_won",
+                  "value": null
+                }
+              ],
+              "metrics": [
+                {
+                  "type": "tournament_engine::wins_draws_losses",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::games_balance",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::games_difference",
+                  "value": null
+                }
+              ],
+              "across": []
+            },
+            "data": {
+              "rankings": [
+                {
+                  "id": "1e706544-e066-55c5-8c85-b99fdd1f697f",
+                  "entrants": [
+                    "23d60619-6659-4dc0-a7ec-99d7e7f5fda2"
+                  ],
+                  "initial_unique_rank": 1,
+                  "lot": 1,
+                  "unique_rank": 2,
+                  "rank": 2,
+                  "played_matches": [
+                    "969c0db0-9a70-5ea3-8e75-4c53b8ba877d",
+                    "4b069766-7f07-5731-b6db-177586284d55",
+                    "5b5e1b2e-4070-5e38-affe-ef3486a9fe03"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 2,
+                        "draws": 0,
+                        "losses": 1,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_balance",
+                      "value": {
+                        "won": 8,
+                        "lost": 3
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_difference",
+                      "value": 5
+                    }
+                  ]
+                },
+                {
+                  "id": "611ab642-4e97-55bc-a7e6-38e6a4675660",
+                  "entrants": [
+                    "2b67ee99-57b5-4eeb-b81d-57f09f0f191d"
+                  ],
+                  "initial_unique_rank": 2,
+                  "lot": 2,
+                  "unique_rank": 4,
+                  "rank": 4,
+                  "played_matches": [
+                    "168274c1-9c59-5dbc-ab48-3c0921a8b91a",
+                    "4b069766-7f07-5731-b6db-177586284d55",
+                    "09e2c198-fd5a-5ad3-8a04-379e5b13f138"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 0,
+                        "draws": 0,
+                        "losses": 3,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_balance",
+                      "value": {
+                        "won": 4,
+                        "lost": 9
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_difference",
+                      "value": -5
+                    }
+                  ]
+                },
+                {
+                  "id": "74b045eb-3ed9-567e-a8f8-799f7cebb5db",
+                  "entrants": [
+                    "7740416e-d99f-4a34-8855-d69b8e4fa1b6"
+                  ],
+                  "initial_unique_rank": 3,
+                  "lot": 3,
+                  "unique_rank": 1,
+                  "rank": 1,
+                  "played_matches": [
+                    "168274c1-9c59-5dbc-ab48-3c0921a8b91a",
+                    "e4430cf2-2527-531d-9937-0513674f3947",
+                    "5b5e1b2e-4070-5e38-affe-ef3486a9fe03"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 3,
+                        "draws": 0,
+                        "losses": 0,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_balance",
+                      "value": {
+                        "won": 9,
+                        "lost": 6
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_difference",
+                      "value": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "d95f4321-e8a3-5be4-a731-0ad3f98312ea",
+                  "entrants": [
+                    "2b7a08cc-1e9a-4561-992a-3740a77a99d0"
+                  ],
+                  "initial_unique_rank": 4,
+                  "lot": 4,
+                  "unique_rank": 3,
+                  "rank": 3,
+                  "played_matches": [
+                    "969c0db0-9a70-5ea3-8e75-4c53b8ba877d",
+                    "e4430cf2-2527-531d-9937-0513674f3947",
+                    "09e2c198-fd5a-5ad3-8a04-379e5b13f138"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 2,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_balance",
+                      "value": {
+                        "won": 5,
+                        "lost": 8
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::games_difference",
+                      "value": -3
+                    }
+                  ]
+                }
+              ],
+              "ranking_ids_ordered_by_unique_rank": [
+                "74b045eb-3ed9-567e-a8f8-799f7cebb5db",
+                "1e706544-e066-55c5-8c85-b99fdd1f697f",
+                "d95f4321-e8a3-5be4-a731-0ad3f98312ea",
+                "611ab642-4e97-55bc-a7e6-38e6a4675660"
+              ],
+              "matches": [
+                {
+                  "id": "969c0db0-9a70-5ea3-8e75-4c53b8ba877d",
+                  "team_a": [
+                    "1e706544-e066-55c5-8c85-b99fdd1f697f"
+                  ],
+                  "team_b": [
+                    "d95f4321-e8a3-5be4-a731-0ad3f98312ea"
+                  ],
+                  "round": 1,
+                  "number": 1,
+                  "contest": {
+                    "decision": {
+                      "result": "AWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 3
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 5
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 7
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      }
+                    ],
+                    "annotations": []
+                  },
+                  "tallies": [
+                    {
+                      "type": "tournament_engine::games_won",
+                      "value": {
+                        "a": 3,
+                        "b": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points_scored",
+                      "value": {
+                        "a": 33,
+                        "b": 15
+                      }
+                    }
+                  ],
+                  "catch_up": false
+                },
+                {
+                  "id": "168274c1-9c59-5dbc-ab48-3c0921a8b91a",
+                  "team_a": [
+                    "611ab642-4e97-55bc-a7e6-38e6a4675660"
+                  ],
+                  "team_b": [
+                    "74b045eb-3ed9-567e-a8f8-799f7cebb5db"
+                  ],
+                  "round": 1,
+                  "number": 2,
+                  "contest": {
+                    "decision": {
+                      "result": "BWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 9
+                              },
+                              "b": {
+                                "Count": 11
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 8
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 5
+                              },
+                              "b": {
+                                "Count": 11
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 9
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 12
+                              },
+                              "b": {
+                                "Count": 14
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      }
+                    ],
+                    "annotations": []
+                  },
+                  "tallies": [
+                    {
+                      "type": "tournament_engine::games_won",
+                      "value": {
+                        "a": 2,
+                        "b": 3
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points_scored",
+                      "value": {
+                        "a": 48,
+                        "b": 53
+                      }
+                    }
+                  ],
+                  "catch_up": false
+                },
+                {
+                  "id": "e4430cf2-2527-531d-9937-0513674f3947",
+                  "team_a": [
+                    "74b045eb-3ed9-567e-a8f8-799f7cebb5db"
+                  ],
+                  "team_b": [
+                    "d95f4321-e8a3-5be4-a731-0ad3f98312ea"
+                  ],
+                  "round": 2,
+                  "number": 3,
+                  "contest": {
+                    "decision": {
+                      "result": "AWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 6
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 8
+                              },
+                              "b": {
+                                "Count": 11
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 4
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 13
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 2
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      }
+                    ],
+                    "annotations": []
+                  },
+                  "tallies": [
+                    {
+                      "type": "tournament_engine::games_won",
+                      "value": {
+                        "a": 3,
+                        "b": 2
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points_scored",
+                      "value": {
+                        "a": 52,
+                        "b": 36
+                      }
+                    }
+                  ],
+                  "catch_up": false
+                },
+                {
+                  "id": "4b069766-7f07-5731-b6db-177586284d55",
+                  "team_a": [
+                    "1e706544-e066-55c5-8c85-b99fdd1f697f"
+                  ],
+                  "team_b": [
+                    "611ab642-4e97-55bc-a7e6-38e6a4675660"
+                  ],
+                  "round": 2,
+                  "number": 4,
+                  "contest": {
+                    "decision": {
+                      "result": "AWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 3
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 5
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 7
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      }
+                    ],
+                    "annotations": []
+                  },
+                  "tallies": [
+                    {
+                      "type": "tournament_engine::games_won",
+                      "value": {
+                        "a": 3,
+                        "b": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points_scored",
+                      "value": {
+                        "a": 33,
+                        "b": 15
+                      }
+                    }
+                  ],
+                  "catch_up": false
+                },
+                {
+                  "id": "09e2c198-fd5a-5ad3-8a04-379e5b13f138",
+                  "team_a": [
+                    "611ab642-4e97-55bc-a7e6-38e6a4675660"
+                  ],
+                  "team_b": [
+                    "d95f4321-e8a3-5be4-a731-0ad3f98312ea"
+                  ],
+                  "round": 3,
+                  "number": 5,
+                  "contest": {
+                    "decision": {
+                      "result": "BWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 9
+                              },
+                              "b": {
+                                "Count": 11
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 8
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 5
+                              },
+                              "b": {
+                                "Count": 11
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 9
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 12
+                              },
+                              "b": {
+                                "Count": 14
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      }
+                    ],
+                    "annotations": []
+                  },
+                  "tallies": [
+                    {
+                      "type": "tournament_engine::games_won",
+                      "value": {
+                        "a": 2,
+                        "b": 3
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points_scored",
+                      "value": {
+                        "a": 48,
+                        "b": 53
+                      }
+                    }
+                  ],
+                  "catch_up": false
+                },
+                {
+                  "id": "5b5e1b2e-4070-5e38-affe-ef3486a9fe03",
+                  "team_a": [
+                    "74b045eb-3ed9-567e-a8f8-799f7cebb5db"
+                  ],
+                  "team_b": [
+                    "1e706544-e066-55c5-8c85-b99fdd1f697f"
+                  ],
+                  "round": 3,
+                  "number": 6,
+                  "contest": {
+                    "decision": {
+                      "result": "AWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 6
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 8
+                              },
+                              "b": {
+                                "Count": 11
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 4
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "BWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 13
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      },
+                      {
+                        "decision": {
+                          "result": "AWins",
+                          "reason": null
+                        },
+                        "values": [
+                          [
+                            "score",
+                            {
+                              "a": {
+                                "Count": 11
+                              },
+                              "b": {
+                                "Count": 2
+                              }
+                            }
+                          ]
+                        ],
+                        "parts": [],
+                        "annotations": []
+                      }
+                    ],
+                    "annotations": []
+                  },
+                  "tallies": [
+                    {
+                      "type": "tournament_engine::games_won",
+                      "value": {
+                        "a": 3,
+                        "b": 2
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points_scored",
+                      "value": {
+                        "a": 52,
+                        "b": 36
+                      }
+                    }
+                  ],
+                  "catch_up": false
+                }
+              ],
+              "byes": [],
+              "absences": [],
+              "withdrawals": [],
+              "missed": [],
+              "seed": [
+                198,
+                90,
+                9,
+                247,
+                36,
+                250,
+                23,
+                18,
+                198,
+                155,
+                34,
+                142
+              ]
+            },
+            "number_base": 0
+          }
+        ],
+        "held": []
+      }
+    ],
+    "started": true,
+    "seed": [
+      180,
+      219,
+      120,
+      124,
+      43,
+      203,
+      241,
+      38,
+      112,
+      238,
+      133,
+      156
+    ],
+    "lots": [
+      "23d60619-6659-4dc0-a7ec-99d7e7f5fda2",
+      "2b67ee99-57b5-4eeb-b81d-57f09f0f191d",
+      "7740416e-d99f-4a34-8855-d69b8e4fa1b6",
+      "2b7a08cc-1e9a-4561-992a-3740a77a99d0"
+    ],
+    "registration": [
+      "23d60619-6659-4dc0-a7ec-99d7e7f5fda2",
+      "2b67ee99-57b5-4eeb-b81d-57f09f0f191d",
+      "7740416e-d99f-4a34-8855-d69b8e4fa1b6",
+      "2b7a08cc-1e9a-4561-992a-3740a77a99d0"
+    ],
+    "highest_number": 6,
+    "withdrawn": [],
+    "joined_late": []
+  }
+}

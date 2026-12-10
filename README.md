@@ -10,19 +10,27 @@ keeps everything on your device: there is no account, no server and no tracking.
 
 - **Formats:** round robin, random rounds of a round robin, single elimination
   (with an optional match for third place), double elimination (with an
-  optional grand final reset) and Monster DYP (teams of two drawn anew every
-  round).
+  optional grand final reset), Monster DYP (teams of two drawn anew every
+  round, avoiding repeated partners and opponents, optionally by points) and
+  the Swiss system of chess (FIDE's Dutch system, paired as its reference
+  bbpPairings pairs).
 - **Phases** one after the other, each taking places of the registration or of
   the phases before it (e.g. a qualification, then knockouts for places 1–8
   and 9–16), played in one or several groups, by single entrants or by pairs
-  (DYP); templates set up common ones at once. Ratings seed the start, and the
+  (DYP); templates set up common ones at once, and the settings show at a
+  basic, advanced or expert level. Ratings seed the start, and the
   competition ranks everyone by the phase they reached.
 - **Results** as who won, the score of each side (21–17) or the games of a best
-  of, each with its score, as each phase sets.
+  of, each with its score, as each phase sets, or a forfeit.
+- **Absences, withdrawals and late entrants:** rounds an entrant misses, with
+  a bye asked for or without, entrants leaving the competition, and entrants
+  joining a running phase after the start.
 - **Rankings** by criteria you choose and order: points (for a win, a draw and
   a bye, as you set them), wins, draws, losses, Buchholz, Buchholz of Buchholz,
   Sonneborn-Berger, the points (or goals) scored, the games won, the
-  differences of both, and for knockouts how far an entrant came.
+  differences of both, for knockouts how far an entrant came, and FIDE's
+  tie-breaks (Buchholz and Sonneborn-Berger with cuts, direct encounter,
+  progressive scores, Koya points, rounds won and more).
 - **Reporting results** with a tap on the winner, by entering the scores in
   the row of the match, in the bracket, or by keyboard (`3 1` for match 3 won
   by the first side, `3 21-17` for its score, `ali` for the open match Alice
@@ -33,7 +41,7 @@ keeps everything on your device: there is no account, no server and no tracking.
 - **Offline and installable** as an app. Competitions are stored in the
   browser; export one as a file to back it up or move it to another device.
   Several tabs can show the same competition; one of them changes it at a time.
-- **English and German.**
+- **English and German**, with a manual for operators in both.
 - **Accessible:** built to WCAG 2.1 AA, usable by keyboard and screen reader.
 
 ## Privacy

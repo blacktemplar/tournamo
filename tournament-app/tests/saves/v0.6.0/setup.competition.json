@@ -1,0 +1,116 @@
+{
+  "entrants": [
+    {
+      "id": "101a8a65-f2f7-4454-804a-9dd2e61f360b",
+      "annotations": []
+    },
+    {
+      "id": "c9d372f7-9886-4abd-9f7e-878d06ea32f9",
+      "annotations": []
+    },
+    {
+      "id": "2e21a3f6-78a3-4a39-a5be-1b8bf3a6d3a7",
+      "annotations": []
+    },
+    {
+      "id": "8e2a0ae4-c255-48d1-8996-fb0b8d06e711",
+      "annotations": []
+    }
+  ],
+  "phases": [
+    {
+      "id": "81ffc489-99a1-4377-87f4-85cb202eb456",
+      "name": null,
+      "sources": [
+        {
+          "of": "Registration",
+          "from": 1,
+          "to": null
+        }
+      ],
+      "plugins": {
+        "format": {
+          "type": "tournament_engine::single_elimination",
+          "value": {
+            "third_place_match": true,
+            "bracket": null
+          }
+        },
+        "teams": {
+          "type": "tournament_engine::keep",
+          "value": null
+        },
+        "divisions": 1,
+        "draw": {
+          "type": "tournament_engine::snake",
+          "value": null
+        },
+        "seeding": {
+          "type": "tournament_engine::seeded_in_order",
+          "value": null
+        },
+        "match_format": {
+          "type": "tournament_engine::winner_only",
+          "value": null
+        },
+        "sides_have_roles": false,
+        "ranking": [
+          {
+            "type": "tournament_engine::more_wins",
+            "value": null
+          }
+        ],
+        "metrics": [
+          {
+            "type": "tournament_engine::round_of_first_loss",
+            "value": null
+          },
+          {
+            "type": "tournament_engine::wins_draws_losses",
+            "value": null
+          }
+        ],
+        "across": []
+      },
+      "columns": [],
+      "template": null,
+      "seed": [
+        157,
+        236,
+        129,
+        144,
+        130,
+        38,
+        89,
+        53,
+        208,
+        76,
+        185,
+        142
+      ],
+      "started": false,
+      "divisions": [],
+      "held": []
+    }
+  ],
+  "started": false,
+  "seed": [
+    140,
+    147,
+    119,
+    178,
+    51,
+    244,
+    215,
+    150,
+    69,
+    112,
+    203,
+    200
+  ],
+  "lots": [],
+  "registration": [],
+  "highest_number": 0,
+  "withdrawn": [],
+  "joined_late": []
+}

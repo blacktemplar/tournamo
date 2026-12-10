@@ -1,0 +1,1424 @@
+{
+  "format": 6,
+  "name": "late-monster-dyp",
+  "log": [
+    {
+      "id": "b14cc0e9-19cd-4929-965f-3e64bed8198e",
+      "kind": {
+        "Apply": {
+          "SetCompetitionSeed": {
+            "seed": [
+              57,
+              65,
+              142,
+              149,
+              226,
+              202,
+              209,
+              96,
+              56,
+              158,
+              170,
+              95
+            ]
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675869
+      }
+    },
+    {
+      "id": "c0fbf546-b161-4873-b386-a0a216eafa2a",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "a494676a-1677-4366-b992-d0e25995321d",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "ad221564-a777-43a9-a4dd-bb7cb7218088",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "1c65f40f-3e4e-4a49-8a06-5b3bc6c3f2e8",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "bc9c5971-d9b0-40c2-9511-52b518e7c3f5",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "87da4122-16c3-4826-852d-7584e210fdf5",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "fa85e6d1-c936-4857-a89e-0863adaa1320",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "d80d9260-2dbc-42d1-9a30-f33fb699c426",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "58146f26-87c0-4e6f-be5e-046bb30b9fc3",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "5e76506d-3135-4d6b-93e8-0449a598a94c",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "6003e9a7-cd2a-4760-ac60-75f09d83a013",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "6ee8b7c4-b5f3-48b4-99e6-8c9714f53754",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "a0770bce-639e-4183-889a-1fb98c88caab",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "9ae9ba50-d318-442a-af88-6111cf8c8097",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "92888406-5490-408b-99cc-02c7adaa1c28",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "30ba03ad-441c-40c3-a63e-1edf503621ef",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "5b3daed4-0d5f-4300-95df-4f40d9c4309f",
+      "kind": {
+        "Apply": {
+          "AddEntrant": {
+            "entrant": {
+              "id": "1cd4c4df-551c-48ba-b662-bd30f1bab15f",
+              "annotations": []
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675870
+      }
+    },
+    {
+      "id": "7a785ea5-c633-4256-b3bc-f66f1657f4d1",
+      "kind": {
+        "Apply": {
+          "AddPhase": {
+            "id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "name": null,
+            "sources": [
+              {
+                "of": "Registration",
+                "from": 1,
+                "to": null
+              }
+            ],
+            "plugins": {
+              "format": {
+                "type": "tournament_engine::monster_dyp@2",
+                "value": {
+                  "rounds": 5,
+                  "swiss": true,
+                  "max_same_partner": 1,
+                  "max_same_opponent": 2
+                }
+              },
+              "teams": {
+                "type": "tournament_engine::keep",
+                "value": null
+              },
+              "divisions": 1,
+              "draw": {
+                "type": "tournament_engine::snake",
+                "value": null
+              },
+              "seeding": {
+                "type": "tournament_engine::seeded_in_order",
+                "value": null
+              },
+              "match_format": {
+                "type": "tournament_engine::winner_only",
+                "value": null
+              },
+              "sides_have_roles": false,
+              "ranking": [
+                {
+                  "type": "tournament_engine::more_points",
+                  "value": null
+                }
+              ],
+              "metrics": [
+                {
+                  "type": "tournament_engine::wins_draws_losses",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::points",
+                  "value": {
+                    "points_for_win": 1.0,
+                    "points_for_draw": 0.5,
+                    "points_for_bye": 1.0,
+                    "points_for_loss": 0.0,
+                    "points_for_forfeit_loss": 0.0,
+                    "points_for_full_point_bye": 1.0,
+                    "points_for_half_point_bye": 0.5,
+                    "points_for_zero_point_bye": 0.0,
+                    "points_for_absence": 0.0
+                  }
+                }
+              ],
+              "across": []
+            },
+            "columns": [],
+            "template": null
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675880
+      }
+    },
+    {
+      "id": "de2f7902-7946-4656-b9fd-fc16faa7f75d",
+      "kind": {
+        "Apply": {
+          "StartCompetition": {
+            "order": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675880
+      }
+    },
+    {
+      "id": "72fa6889-6ce3-41ea-b8ec-259e491b5793",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "match_id": "cf3b0b72-dcb8-5b21-8408-c09facdbb6ca",
+            "decision": {
+              "result": "AWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675881
+      }
+    },
+    {
+      "id": "f1d191a6-2ebc-44fd-ac49-92ab544412f3",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "match_id": "42c0e54f-ef61-5650-905d-69fdc8baf2ac",
+            "decision": {
+              "result": "BWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675881
+      }
+    },
+    {
+      "id": "503d653a-a52b-4fc0-beb8-d2873479b1f5",
+      "kind": {
+        "Apply": {
+          "AddLateEntrant": {
+            "entrant": {
+              "id": "51a8234a-3cc3-439c-94ac-34e215bf8ff8",
+              "annotations": []
+            },
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "place": null,
+            "missed": "Absent"
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675881
+      }
+    },
+    {
+      "id": "c3b47a64-6c44-4aa7-bb8e-3e2ebf446452",
+      "kind": {
+        "Apply": {
+          "MarkAbsent": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "absence": {
+              "ranking": "c41c3b39-2a27-5b70-a42d-4c68a64c2d75",
+              "from": 3,
+              "until": 3,
+              "kind": "Absent"
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675882
+      }
+    },
+    {
+      "id": "fb9bf207-b765-4d93-b5cc-9360f089018b",
+      "kind": {
+        "Apply": {
+          "MarkAbsent": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "absence": {
+              "ranking": "14b6a84f-925a-50d9-9608-12634e14209d",
+              "from": 3,
+              "until": 3,
+              "kind": "FullPointBye"
+            }
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675882
+      }
+    },
+    {
+      "id": "464fe24a-c89d-4276-8f58-8ff01feff0b8",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "match_id": "da1e7b7d-12ad-5bc9-93de-f422907bdb7e",
+            "decision": {
+              "result": "BWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675882
+      }
+    },
+    {
+      "id": "1a97559d-0b48-45d1-9f1b-3fda5816afa4",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "match_id": "7c2f1be4-d82a-5ed0-b60d-0a34dea5ea69",
+            "decision": {
+              "result": "AWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675882
+      }
+    },
+    {
+      "id": "ce1c48d6-abf6-4d36-9af1-413e4063e6e7",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "match_id": "48758c1a-d085-5770-90f4-4044be4df4ce",
+            "decision": {
+              "result": "BWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675882
+      }
+    },
+    {
+      "id": "85e27cc2-f17e-45fd-ba2b-22ee362e1760",
+      "kind": {
+        "Apply": {
+          "ReportMatchResult": {
+            "phase_id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+            "match_id": "be6ed46c-9579-55cc-9176-0c8cd5fb480b",
+            "decision": {
+              "result": "AWins",
+              "reason": null
+            },
+            "values": [],
+            "parts": []
+          }
+        }
+      },
+      "meta": {
+        "at": 1796937675883
+      }
+    }
+  ],
+  "people": [
+    {
+      "id": "a494676a-1677-4366-b992-d0e25995321d",
+      "name": "A",
+      "rating": null
+    },
+    {
+      "id": "1c65f40f-3e4e-4a49-8a06-5b3bc6c3f2e8",
+      "name": "B",
+      "rating": null
+    },
+    {
+      "id": "87da4122-16c3-4826-852d-7584e210fdf5",
+      "name": "C",
+      "rating": null
+    },
+    {
+      "id": "d80d9260-2dbc-42d1-9a30-f33fb699c426",
+      "name": "D",
+      "rating": null
+    },
+    {
+      "id": "5e76506d-3135-4d6b-93e8-0449a598a94c",
+      "name": "E",
+      "rating": null
+    },
+    {
+      "id": "6ee8b7c4-b5f3-48b4-99e6-8c9714f53754",
+      "name": "F",
+      "rating": null
+    },
+    {
+      "id": "9ae9ba50-d318-442a-af88-6111cf8c8097",
+      "name": "G",
+      "rating": null
+    },
+    {
+      "id": "30ba03ad-441c-40c3-a63e-1edf503621ef",
+      "name": "H",
+      "rating": null
+    },
+    {
+      "id": "1cd4c4df-551c-48ba-b662-bd30f1bab15f",
+      "name": "I",
+      "rating": null
+    },
+    {
+      "id": "51a8234a-3cc3-439c-94ac-34e215bf8ff8",
+      "name": "J",
+      "rating": null
+    }
+  ],
+  "competition": {
+    "entrants": [
+      {
+        "id": "a494676a-1677-4366-b992-d0e25995321d",
+        "annotations": []
+      },
+      {
+        "id": "1c65f40f-3e4e-4a49-8a06-5b3bc6c3f2e8",
+        "annotations": []
+      },
+      {
+        "id": "87da4122-16c3-4826-852d-7584e210fdf5",
+        "annotations": []
+      },
+      {
+        "id": "d80d9260-2dbc-42d1-9a30-f33fb699c426",
+        "annotations": []
+      },
+      {
+        "id": "5e76506d-3135-4d6b-93e8-0449a598a94c",
+        "annotations": []
+      },
+      {
+        "id": "6ee8b7c4-b5f3-48b4-99e6-8c9714f53754",
+        "annotations": []
+      },
+      {
+        "id": "9ae9ba50-d318-442a-af88-6111cf8c8097",
+        "annotations": []
+      },
+      {
+        "id": "30ba03ad-441c-40c3-a63e-1edf503621ef",
+        "annotations": []
+      },
+      {
+        "id": "1cd4c4df-551c-48ba-b662-bd30f1bab15f",
+        "annotations": []
+      },
+      {
+        "id": "51a8234a-3cc3-439c-94ac-34e215bf8ff8",
+        "annotations": []
+      }
+    ],
+    "phases": [
+      {
+        "id": "306a4b5d-25fe-4388-ac66-2f6696ca007b",
+        "name": null,
+        "sources": [
+          {
+            "of": "Registration",
+            "from": 1,
+            "to": null
+          }
+        ],
+        "plugins": {
+          "format": {
+            "type": "tournament_engine::monster_dyp@2",
+            "value": {
+              "rounds": 5,
+              "swiss": true,
+              "max_same_partner": 1,
+              "max_same_opponent": 2
+            }
+          },
+          "teams": {
+            "type": "tournament_engine::keep",
+            "value": null
+          },
+          "divisions": 1,
+          "draw": {
+            "type": "tournament_engine::snake",
+            "value": null
+          },
+          "seeding": {
+            "type": "tournament_engine::seeded_in_order",
+            "value": null
+          },
+          "match_format": {
+            "type": "tournament_engine::winner_only",
+            "value": null
+          },
+          "sides_have_roles": false,
+          "ranking": [
+            {
+              "type": "tournament_engine::more_points",
+              "value": null
+            }
+          ],
+          "metrics": [
+            {
+              "type": "tournament_engine::wins_draws_losses",
+              "value": null
+            },
+            {
+              "type": "tournament_engine::points",
+              "value": {
+                "points_for_win": 1.0,
+                "points_for_draw": 0.5,
+                "points_for_bye": 1.0,
+                "points_for_loss": 0.0,
+                "points_for_forfeit_loss": 0.0,
+                "points_for_full_point_bye": 1.0,
+                "points_for_half_point_bye": 0.5,
+                "points_for_zero_point_bye": 0.0,
+                "points_for_absence": 0.0
+              }
+            }
+          ],
+          "across": []
+        },
+        "columns": [],
+        "template": null,
+        "seed": [
+          171,
+          193,
+          147,
+          223,
+          18,
+          188,
+          154,
+          31,
+          49,
+          79,
+          141,
+          30
+        ],
+        "started": true,
+        "divisions": [
+          {
+            "plugins": {
+              "format": {
+                "type": "tournament_engine::monster_dyp@2",
+                "value": {
+                  "rounds": 5,
+                  "swiss": true,
+                  "max_same_partner": 1,
+                  "max_same_opponent": 2
+                }
+              },
+              "teams": {
+                "type": "tournament_engine::keep",
+                "value": null
+              },
+              "divisions": 1,
+              "draw": {
+                "type": "tournament_engine::snake",
+                "value": null
+              },
+              "seeding": {
+                "type": "tournament_engine::seeded_in_order",
+                "value": null
+              },
+              "match_format": {
+                "type": "tournament_engine::winner_only",
+                "value": null
+              },
+              "sides_have_roles": false,
+              "ranking": [
+                {
+                  "type": "tournament_engine::more_points",
+                  "value": null
+                }
+              ],
+              "metrics": [
+                {
+                  "type": "tournament_engine::wins_draws_losses",
+                  "value": null
+                },
+                {
+                  "type": "tournament_engine::points",
+                  "value": {
+                    "points_for_win": 1.0,
+                    "points_for_draw": 0.5,
+                    "points_for_bye": 1.0,
+                    "points_for_loss": 0.0,
+                    "points_for_forfeit_loss": 0.0,
+                    "points_for_full_point_bye": 1.0,
+                    "points_for_half_point_bye": 0.5,
+                    "points_for_zero_point_bye": 0.0,
+                    "points_for_absence": 0.0
+                  }
+                }
+              ],
+              "across": []
+            },
+            "data": {
+              "rankings": [
+                {
+                  "id": "066f55fe-cb21-55bf-bb3e-30be0fced0a4",
+                  "entrants": [
+                    "d80d9260-2dbc-42d1-9a30-f33fb699c426"
+                  ],
+                  "initial_unique_rank": 1,
+                  "lot": 1,
+                  "unique_rank": 2,
+                  "rank": 2,
+                  "played_matches": [
+                    "cf3b0b72-dcb8-5b21-8408-c09facdbb6ca",
+                    "da1e7b7d-12ad-5bc9-93de-f422907bdb7e",
+                    "be6ed46c-9579-55cc-9176-0c8cd5fb480b"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 2,
+                        "forfeit_losses": 0,
+                        "byes": 1,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 2.0,
+                        "of_matches": 1.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "751e2ca3-7f64-5324-a2ac-8c30d5e05d6b",
+                  "entrants": [
+                    "6ee8b7c4-b5f3-48b4-99e6-8c9714f53754"
+                  ],
+                  "initial_unique_rank": 2,
+                  "lot": 2,
+                  "unique_rank": 3,
+                  "rank": 2,
+                  "played_matches": [
+                    "7c2f1be4-d82a-5ed0-b60d-0a34dea5ea69",
+                    "48758c1a-d085-5770-90f4-4044be4df4ce"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 1,
+                        "forfeit_losses": 0,
+                        "byes": 1,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 2.0,
+                        "of_matches": 1.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "91f9896f-1792-59ea-93e0-19798a2cf492",
+                  "entrants": [
+                    "30ba03ad-441c-40c3-a63e-1edf503621ef"
+                  ],
+                  "initial_unique_rank": 3,
+                  "lot": 3,
+                  "unique_rank": 7,
+                  "rank": 7,
+                  "played_matches": [
+                    "cf3b0b72-dcb8-5b21-8408-c09facdbb6ca",
+                    "da1e7b7d-12ad-5bc9-93de-f422907bdb7e",
+                    "be6ed46c-9579-55cc-9176-0c8cd5fb480b"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 2,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 1.0,
+                        "of_matches": 1.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "3368b248-66c6-526f-be18-bb8bfdcdc65e",
+                  "entrants": [
+                    "1cd4c4df-551c-48ba-b662-bd30f1bab15f"
+                  ],
+                  "initial_unique_rank": 4,
+                  "lot": 4,
+                  "unique_rank": 4,
+                  "rank": 2,
+                  "played_matches": [
+                    "42c0e54f-ef61-5650-905d-69fdc8baf2ac",
+                    "da1e7b7d-12ad-5bc9-93de-f422907bdb7e",
+                    "48758c1a-d085-5770-90f4-4044be4df4ce"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 2,
+                        "draws": 0,
+                        "losses": 1,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 2.0,
+                        "of_matches": 2.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "1302e171-f940-5253-8047-4cd6879c2957",
+                  "entrants": [
+                    "9ae9ba50-d318-442a-af88-6111cf8c8097"
+                  ],
+                  "initial_unique_rank": 5,
+                  "lot": 5,
+                  "unique_rank": 5,
+                  "rank": 2,
+                  "played_matches": [
+                    "42c0e54f-ef61-5650-905d-69fdc8baf2ac",
+                    "be6ed46c-9579-55cc-9176-0c8cd5fb480b"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 1,
+                        "forfeit_losses": 0,
+                        "byes": 1,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 2.0,
+                        "of_matches": 1.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "14b6a84f-925a-50d9-9608-12634e14209d",
+                  "entrants": [
+                    "1c65f40f-3e4e-4a49-8a06-5b3bc6c3f2e8"
+                  ],
+                  "initial_unique_rank": 6,
+                  "lot": 6,
+                  "unique_rank": 6,
+                  "rank": 2,
+                  "played_matches": [
+                    "42c0e54f-ef61-5650-905d-69fdc8baf2ac",
+                    "7c2f1be4-d82a-5ed0-b60d-0a34dea5ea69"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 1,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 1,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 2.0,
+                        "of_matches": 1.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "ae4c90e4-6a3d-513a-8fe2-db6051635c53",
+                  "entrants": [
+                    "5e76506d-3135-4d6b-93e8-0449a598a94c"
+                  ],
+                  "initial_unique_rank": 7,
+                  "lot": 7,
+                  "unique_rank": 8,
+                  "rank": 7,
+                  "played_matches": [
+                    "42c0e54f-ef61-5650-905d-69fdc8baf2ac",
+                    "da1e7b7d-12ad-5bc9-93de-f422907bdb7e",
+                    "be6ed46c-9579-55cc-9176-0c8cd5fb480b"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 0,
+                        "draws": 0,
+                        "losses": 3,
+                        "forfeit_losses": 0,
+                        "byes": 1,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 1.0,
+                        "of_matches": 0.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "c41c3b39-2a27-5b70-a42d-4c68a64c2d75",
+                  "entrants": [
+                    "a494676a-1677-4366-b992-d0e25995321d"
+                  ],
+                  "initial_unique_rank": 8,
+                  "lot": 8,
+                  "unique_rank": 9,
+                  "rank": 7,
+                  "played_matches": [
+                    "cf3b0b72-dcb8-5b21-8408-c09facdbb6ca",
+                    "7c2f1be4-d82a-5ed0-b60d-0a34dea5ea69"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 1,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 1
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 1.0,
+                        "of_matches": 1.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "05f6f947-34be-5d45-b99b-a82ef508b36e",
+                  "entrants": [
+                    "87da4122-16c3-4826-852d-7584e210fdf5"
+                  ],
+                  "initial_unique_rank": 9,
+                  "lot": 9,
+                  "unique_rank": 1,
+                  "rank": 1,
+                  "played_matches": [
+                    "cf3b0b72-dcb8-5b21-8408-c09facdbb6ca",
+                    "7c2f1be4-d82a-5ed0-b60d-0a34dea5ea69",
+                    "48758c1a-d085-5770-90f4-4044be4df4ce"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 3,
+                        "draws": 0,
+                        "losses": 0,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 0
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 3.0,
+                        "of_matches": 3.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "f7db71ec-d33d-5551-b414-000ece2a70f2",
+                  "entrants": [
+                    "51a8234a-3cc3-439c-94ac-34e215bf8ff8"
+                  ],
+                  "initial_unique_rank": 10,
+                  "lot": 10,
+                  "unique_rank": 10,
+                  "rank": 7,
+                  "played_matches": [
+                    "48758c1a-d085-5770-90f4-4044be4df4ce"
+                  ],
+                  "metrics": [
+                    {
+                      "type": "tournament_engine::wins_draws_losses",
+                      "value": {
+                        "wins": 1,
+                        "draws": 0,
+                        "losses": 0,
+                        "forfeit_losses": 0,
+                        "byes": 0,
+                        "full_point_byes": 0,
+                        "half_point_byes": 0,
+                        "zero_point_byes": 0,
+                        "absences": 2
+                      }
+                    },
+                    {
+                      "type": "tournament_engine::points",
+                      "value": {
+                        "total": 1.0,
+                        "of_matches": 1.0
+                      }
+                    }
+                  ]
+                }
+              ],
+              "ranking_ids_ordered_by_unique_rank": [
+                "05f6f947-34be-5d45-b99b-a82ef508b36e",
+                "066f55fe-cb21-55bf-bb3e-30be0fced0a4",
+                "751e2ca3-7f64-5324-a2ac-8c30d5e05d6b",
+                "3368b248-66c6-526f-be18-bb8bfdcdc65e",
+                "1302e171-f940-5253-8047-4cd6879c2957",
+                "14b6a84f-925a-50d9-9608-12634e14209d",
+                "91f9896f-1792-59ea-93e0-19798a2cf492",
+                "ae4c90e4-6a3d-513a-8fe2-db6051635c53",
+                "c41c3b39-2a27-5b70-a42d-4c68a64c2d75",
+                "f7db71ec-d33d-5551-b414-000ece2a70f2"
+              ],
+              "matches": [
+                {
+                  "id": "cf3b0b72-dcb8-5b21-8408-c09facdbb6ca",
+                  "team_a": [
+                    "05f6f947-34be-5d45-b99b-a82ef508b36e",
+                    "c41c3b39-2a27-5b70-a42d-4c68a64c2d75"
+                  ],
+                  "team_b": [
+                    "91f9896f-1792-59ea-93e0-19798a2cf492",
+                    "066f55fe-cb21-55bf-bb3e-30be0fced0a4"
+                  ],
+                  "round": 1,
+                  "number": 1,
+                  "contest": {
+                    "decision": {
+                      "result": "AWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                },
+                {
+                  "id": "42c0e54f-ef61-5650-905d-69fdc8baf2ac",
+                  "team_a": [
+                    "ae4c90e4-6a3d-513a-8fe2-db6051635c53",
+                    "1302e171-f940-5253-8047-4cd6879c2957"
+                  ],
+                  "team_b": [
+                    "3368b248-66c6-526f-be18-bb8bfdcdc65e",
+                    "14b6a84f-925a-50d9-9608-12634e14209d"
+                  ],
+                  "round": 1,
+                  "number": 2,
+                  "contest": {
+                    "decision": {
+                      "result": "BWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                },
+                {
+                  "id": "da1e7b7d-12ad-5bc9-93de-f422907bdb7e",
+                  "team_a": [
+                    "066f55fe-cb21-55bf-bb3e-30be0fced0a4",
+                    "ae4c90e4-6a3d-513a-8fe2-db6051635c53"
+                  ],
+                  "team_b": [
+                    "3368b248-66c6-526f-be18-bb8bfdcdc65e",
+                    "91f9896f-1792-59ea-93e0-19798a2cf492"
+                  ],
+                  "round": 2,
+                  "number": 3,
+                  "contest": {
+                    "decision": {
+                      "result": "BWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                },
+                {
+                  "id": "7c2f1be4-d82a-5ed0-b60d-0a34dea5ea69",
+                  "team_a": [
+                    "05f6f947-34be-5d45-b99b-a82ef508b36e",
+                    "751e2ca3-7f64-5324-a2ac-8c30d5e05d6b"
+                  ],
+                  "team_b": [
+                    "c41c3b39-2a27-5b70-a42d-4c68a64c2d75",
+                    "14b6a84f-925a-50d9-9608-12634e14209d"
+                  ],
+                  "round": 2,
+                  "number": 4,
+                  "contest": {
+                    "decision": {
+                      "result": "AWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                },
+                {
+                  "id": "48758c1a-d085-5770-90f4-4044be4df4ce",
+                  "team_a": [
+                    "3368b248-66c6-526f-be18-bb8bfdcdc65e",
+                    "751e2ca3-7f64-5324-a2ac-8c30d5e05d6b"
+                  ],
+                  "team_b": [
+                    "05f6f947-34be-5d45-b99b-a82ef508b36e",
+                    "f7db71ec-d33d-5551-b414-000ece2a70f2"
+                  ],
+                  "round": 3,
+                  "number": 5,
+                  "contest": {
+                    "decision": {
+                      "result": "BWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                },
+                {
+                  "id": "be6ed46c-9579-55cc-9176-0c8cd5fb480b",
+                  "team_a": [
+                    "066f55fe-cb21-55bf-bb3e-30be0fced0a4",
+                    "1302e171-f940-5253-8047-4cd6879c2957"
+                  ],
+                  "team_b": [
+                    "91f9896f-1792-59ea-93e0-19798a2cf492",
+                    "ae4c90e4-6a3d-513a-8fe2-db6051635c53"
+                  ],
+                  "round": 3,
+                  "number": 6,
+                  "contest": {
+                    "decision": {
+                      "result": "AWins",
+                      "reason": null
+                    },
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                },
+                {
+                  "id": "cebe8124-7eaa-5dec-be46-d937809120d7",
+                  "team_a": [
+                    "3368b248-66c6-526f-be18-bb8bfdcdc65e",
+                    "f7db71ec-d33d-5551-b414-000ece2a70f2"
+                  ],
+                  "team_b": [
+                    "c41c3b39-2a27-5b70-a42d-4c68a64c2d75",
+                    "751e2ca3-7f64-5324-a2ac-8c30d5e05d6b"
+                  ],
+                  "round": 4,
+                  "number": 7,
+                  "contest": {
+                    "decision": null,
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                },
+                {
+                  "id": "83a9eaca-62f5-514e-a5cf-5017b018ab0f",
+                  "team_a": [
+                    "05f6f947-34be-5d45-b99b-a82ef508b36e",
+                    "91f9896f-1792-59ea-93e0-19798a2cf492"
+                  ],
+                  "team_b": [
+                    "1302e171-f940-5253-8047-4cd6879c2957",
+                    "14b6a84f-925a-50d9-9608-12634e14209d"
+                  ],
+                  "round": 4,
+                  "number": 8,
+                  "contest": {
+                    "decision": null,
+                    "values": [],
+                    "parts": [],
+                    "annotations": []
+                  },
+                  "tallies": [],
+                  "catch_up": false
+                }
+              ],
+              "byes": [
+                {
+                  "id": "57693aff-863a-5ff8-ad9a-d9f3e5a457ee",
+                  "ranking": "751e2ca3-7f64-5324-a2ac-8c30d5e05d6b",
+                  "round": 1,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": "Allocated"
+                },
+                {
+                  "id": "026bb71a-1b90-5427-9865-51cae900f4cd",
+                  "ranking": "1302e171-f940-5253-8047-4cd6879c2957",
+                  "round": 2,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": "Allocated"
+                },
+                {
+                  "id": "c1e3832d-b7e1-591f-9fdd-08c14fa40e85",
+                  "ranking": "f7db71ec-d33d-5551-b414-000ece2a70f2",
+                  "round": 1,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": {
+                    "Absence": "Absent"
+                  }
+                },
+                {
+                  "id": "5b47133a-d24c-5785-963e-199497d96d95",
+                  "ranking": "f7db71ec-d33d-5551-b414-000ece2a70f2",
+                  "round": 2,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": {
+                    "Absence": "Absent"
+                  }
+                },
+                {
+                  "id": "7a607c21-c800-5039-b3b1-0541d9414ecc",
+                  "ranking": "14b6a84f-925a-50d9-9608-12634e14209d",
+                  "round": 3,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": {
+                    "Absence": "FullPointBye"
+                  }
+                },
+                {
+                  "id": "97905e18-3488-5d96-ab98-886de50a60ff",
+                  "ranking": "c41c3b39-2a27-5b70-a42d-4c68a64c2d75",
+                  "round": 3,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": {
+                    "Absence": "Absent"
+                  }
+                },
+                {
+                  "id": "615f1982-7731-592a-b238-ec62d671aa83",
+                  "ranking": "ae4c90e4-6a3d-513a-8fe2-db6051635c53",
+                  "round": 4,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": "Allocated"
+                },
+                {
+                  "id": "a739982d-7c70-5fa2-a29f-45bd1c9adc5a",
+                  "ranking": "066f55fe-cb21-55bf-bb3e-30be0fced0a4",
+                  "round": 4,
+                  "reached": true,
+                  "annotations": [],
+                  "kind": "Allocated"
+                }
+              ],
+              "absences": [
+                {
+                  "ranking": "c41c3b39-2a27-5b70-a42d-4c68a64c2d75",
+                  "from": 3,
+                  "until": 3,
+                  "kind": "Absent"
+                },
+                {
+                  "ranking": "14b6a84f-925a-50d9-9608-12634e14209d",
+                  "from": 3,
+                  "until": 3,
+                  "kind": "FullPointBye"
+                }
+              ],
+              "withdrawals": [],
+              "missed": [
+                {
+                  "ranking": "f7db71ec-d33d-5551-b414-000ece2a70f2",
+                  "from": 1,
+                  "until": 2,
+                  "kind": "Absent"
+                }
+              ],
+              "seed": [
+                171,
+                193,
+                147,
+                223,
+                18,
+                188,
+                154,
+                31,
+                49,
+                79,
+                141,
+                30
+              ]
+            },
+            "number_base": 0
+          }
+        ],
+        "held": []
+      }
+    ],
+    "started": true,
+    "seed": [
+      57,
+      65,
+      142,
+      149,
+      226,
+      202,
+      209,
+      96,
+      56,
+      158,
+      170,
+      95
+    ],
+    "lots": [
+      "d80d9260-2dbc-42d1-9a30-f33fb699c426",
+      "6ee8b7c4-b5f3-48b4-99e6-8c9714f53754",
+      "30ba03ad-441c-40c3-a63e-1edf503621ef",
+      "1cd4c4df-551c-48ba-b662-bd30f1bab15f",
+      "9ae9ba50-d318-442a-af88-6111cf8c8097",
+      "1c65f40f-3e4e-4a49-8a06-5b3bc6c3f2e8",
+      "5e76506d-3135-4d6b-93e8-0449a598a94c",
+      "a494676a-1677-4366-b992-d0e25995321d",
+      "87da4122-16c3-4826-852d-7584e210fdf5",
+      "51a8234a-3cc3-439c-94ac-34e215bf8ff8"
+    ],
+    "registration": [
+      "d80d9260-2dbc-42d1-9a30-f33fb699c426",
+      "6ee8b7c4-b5f3-48b4-99e6-8c9714f53754",
+      "30ba03ad-441c-40c3-a63e-1edf503621ef",
+      "1cd4c4df-551c-48ba-b662-bd30f1bab15f",
+      "9ae9ba50-d318-442a-af88-6111cf8c8097",
+      "1c65f40f-3e4e-4a49-8a06-5b3bc6c3f2e8",
+      "5e76506d-3135-4d6b-93e8-0449a598a94c",
+      "a494676a-1677-4366-b992-d0e25995321d",
+      "87da4122-16c3-4826-852d-7584e210fdf5"
+    ],
+    "highest_number": 8,
+    "withdrawn": [],
+    "joined_late": [
+      [
+        "51a8234a-3cc3-439c-94ac-34e215bf8ff8",
+        null
+      ]
+    ]
+  }
+}

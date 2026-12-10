@@ -86,6 +86,14 @@ Wie die höhere Buchholz-Wertung kann sie die Runden gegen die schwächsten und 
 
 {{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
 
+## Höhere Fortschrittswertung
+
+Eine Feinwertung zugunsten derer, die früh punkteten, nach den Punkten nach jeder Runde, zusammengezählt.
+
+Sie kann die ersten Runden auslassen, wie die Streichwertung 1 der FIDE die erste auslässt; eine solche Wertung hat eine eigene Spalte (FW S1).
+
+{{#include ../generated/settings/tournament_engine-more_progressive_scores.md}}
+
 ## Spätere erste Niederlage
 
 Nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten. Für ein K.-o.-System.

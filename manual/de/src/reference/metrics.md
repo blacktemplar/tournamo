@@ -84,6 +84,12 @@ Nicht gespielte Runden zählen wie bei der Buchholz oben, jede gewichtet mit dem
 
 {{#include ../generated/settings/tournament_engine-sonneborn_berger.md}}
 
+## Fortschrittswertung
+
+Die Punkte, die ein Teilnehmer nach jeder Runde hatte, zusammengezählt, wie die Summe der Fortschrittswertungen der FIDE: Früh erzielte Punkte zählen in jeder Runde danach. Jede Runde bis zur letzten bisher gespielten zählt, eine nicht gespielte mit den Punkten, die der Teilnehmer da hatte.
+
+{{#include ../generated/settings/tournament_engine-progressive_scores.md}}
+
 ## Runde der ersten Niederlage
 
 Die Runde, in der ein Teilnehmer zum ersten Mal verlor.

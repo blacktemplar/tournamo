@@ -86,6 +86,14 @@ Like more Buchholz, it can leave out the rounds against the weakest and the stro
 
 {{#include ../generated/settings/tournament_engine-more_sonneborn_berger.md}}
 
+## More progressive scores
+
+A tie break favouring those who scored early, by the points after each round added up.
+
+It can leave out the first rounds, as FIDE's cut 1 leaves out the first; such a cut shows in a column of its own (PS C1).
+
+{{#include ../generated/settings/tournament_engine-more_progressive_scores.md}}
+
 ## Later first loss
 
 By the round of the first loss; never having lost is best. For a single elimination.

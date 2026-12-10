@@ -83,6 +83,12 @@ Rounds not played count as for the Buchholz above, each weighted by the result i
 
 {{#include ../generated/settings/tournament_engine-sonneborn_berger.md}}
 
+## Progressive scores
+
+The points an entrant had after each round, added up, as FIDE's sum of progressive scores: points scored early count in every round after. Every round up to the last one played so far counts, a round not played with the points the entrant had then.
+
+{{#include ../generated/settings/tournament_engine-progressive_scores.md}}
+
 ## Round of the first loss
 
 The round in which an entrant lost for the first time.

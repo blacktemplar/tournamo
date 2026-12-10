@@ -1572,6 +1572,13 @@ standings only.
   for the calculators after it). One plugin for every sport was
   kept rather than a fast one without FIDE's rules: a result costs some
   microseconds more natively.
+- **Progressive scores (Article 7.5)** are a metric of their own, the points
+  after each round from the first to the last round anything counted in of
+  the division, calculated from the points by round (which the Swiss system
+  keeps anyway); a round later than any before reaches every ranking, with
+  the points it has so far, so a new round updates every ranking once. Their
+  cut leaves out the first rounds (FIDE's PS-C1), a setting of the criterion
+  as for the Buchholz, with a column of its own.
 
 ### Templates
 

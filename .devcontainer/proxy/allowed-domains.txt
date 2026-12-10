@@ -29,6 +29,9 @@ api.github.com
 objects.githubusercontent.com
 release-assets.githubusercontent.com
 
+# the logs of a job, which `gh run view --log` reads
+results-receiver.actions.githubusercontent.com
+
 # github artifacts
 productionresultssa0.blob.core.windows.net
 productionresultssa1.blob.core.windows.net

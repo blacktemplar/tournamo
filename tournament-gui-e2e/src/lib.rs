@@ -346,6 +346,10 @@ impl Gui {
             .query(By::Css("[role='listbox']"))
             .wait_until_gone()
             .await?;
+        // the pointer, left where the option was, may now be on the trigger of another select,
+        // whose description then shows below it, over what a click aims at next: moved onto the
+        // bar's empty corner, where it shows nothing
+        self.driver.action_chain().move_to(4, 4).perform().await?;
         Page::pause().await;
         Ok(())
     }

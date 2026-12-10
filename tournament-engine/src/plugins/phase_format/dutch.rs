@@ -21,7 +21,8 @@ use crate::{
     plugins::{
         facts::CalculatesMetric,
         metrics_calculator::{
-            BuchholzCalculator, MoreBuchholz, MorePoints, MoreSonnebornBerger, PointsByRound,
+            BuchholzCalculator, MoreBuchholz, MorePoints, MorePointsInDirectEncounters,
+            MoreSonnebornBerger, PointsAgainstOpponentsCalculator, PointsByRound,
             PointsByRoundCalculator, PointsCalculator, SonnebornBergerCalculator,
             WinsDrawsLossesCalculator,
         },
@@ -264,6 +265,8 @@ impl PhaseFormat for Dutch {
                     .with("highest", 0),
                 PluginConfig::of::<MoreBuchholz>(),
                 PluginConfig::of::<MoreSonnebornBerger>(),
+                // two who met only by forfeit have not met, as the pairing rules treat them
+                PluginConfig::of::<MorePointsInDirectEncounters>().with("forfeits_count", false),
             ],
             metrics: vec![
                 PluginConfig::of::<WinsDrawsLossesCalculator>(),
@@ -271,6 +274,7 @@ impl PhaseFormat for Dutch {
                 PluginConfig::of::<PointsByRoundCalculator>(),
                 PluginConfig::of::<BuchholzCalculator>(),
                 PluginConfig::of::<SonnebornBergerCalculator>(),
+                PluginConfig::of::<PointsAgainstOpponentsCalculator>(),
             ],
             across: PhaseSuggestions::across_by_points(),
             sides_have_roles: true,

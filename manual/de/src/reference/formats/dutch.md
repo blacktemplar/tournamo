@@ -45,8 +45,10 @@ spielen kann), wird keine weitere Runde gepaart und die Phase endet früher.
 ## Die Tabelle
 
 Vorgeschlagen: **mehr Punkte**, dann **mehr Buchholz** ohne die niedrigste
-Runde (Buchholz mit Streichwertung 1), die ganze **mehr Buchholz** und **mehr
-Sonneborn-Berger**, wie Schachturniere meist reihen, mit den Siegen,
+Runde (Buchholz mit Streichwertung 1), die ganze **mehr Buchholz**, **mehr
+Sonneborn-Berger** und **mehr Punkte im direkten Vergleich**, kampflose Partien
+ausgelassen (wer nur kampflos aufeinandertraf, hat im Schweizer System nicht
+gegeneinander gespielt), wie Schachturniere meist reihen, mit den Siegen,
 Unentschieden und Niederlagen.
 
 ## Einstellungen

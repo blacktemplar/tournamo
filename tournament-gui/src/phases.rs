@@ -264,13 +264,31 @@ pub fn phase_id_text(phase: PhaseId) -> String {
 }
 
 /// The ranking of the competition: every entrant's place, the phase they reached, and a note
-/// while it is not final.
+/// while it is not final with, for each phase entrants wait for, what it waits for itself.
 #[component]
 pub fn Ranking() -> Element {
     let ctx = use_context::<Ctx>();
     let session = ctx.session.read();
     let ranking = session.ranking();
     let phases = session.phases();
+    // for each phase rows wait for, what it waits for itself, in the order of the phases
+    let waiting: Vec<Text> = phases
+        .iter()
+        .filter(|phase| {
+            ranking
+                .rows
+                .iter()
+                .any(|row| row.waiting && row.phase == phase.id)
+        })
+        .filter_map(|phase| match session.start_phase_refusal(phase.id)? {
+            refusal @ StartPhaseError::Waiting(_) => Some(
+                Text::new("ranking-phase-waits")
+                    .with("phase", phase.name.clone())
+                    .with("why", refusal.text()),
+            ),
+            _ => None,
+        })
+        .collect();
     drop(session);
     let tr = ctx.translator.read();
     // the phase a row reached, or waits for
@@ -305,6 +323,9 @@ pub fn Ranking() -> Element {
                     h2 { id: "ranking", tabindex: "-1", {tr.get("ranking")} }
                     if !ranking.is_final {
                         p { class: "hint", {tr.get("ranking-provisional")} }
+                    }
+                    for why in &waiting {
+                        p { class: "hint", {tr.sentence(why)} }
                     }
                     div {
                         class: "scroll",

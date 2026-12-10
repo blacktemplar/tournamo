@@ -9,7 +9,7 @@ use crate::{
     i18n::Text,
     people::Rating,
     result_form::ResultForm,
-    view::{Advance, Advancing, Cut, PhaseState, SourceProgress, SourceRow},
+    view::{Advance, Advancing, Cut, Open, PhaseState, SourceProgress, SourceRow},
 };
 
 /// A round robin of Alice, Bob, Carol and Dave, then a knockout of its places 1–2, added through
@@ -26,6 +26,14 @@ fn qualification_and_final() -> Session {
     knockout.set_name(" Final ");
     knockout.enter_place(0, End::To, "2");
     session.add_phase(&knockout).unwrap();
+    session
+}
+
+/// The phase of `session`, then a round robin of its places 1–2, both not started.
+fn with_final(mut session: Session) -> Session {
+    let mut final_round = session.phase_form().unwrap();
+    final_round.enter_place(0, End::To, "2");
+    session.add_phase(&final_round).unwrap();
     session
 }
 
@@ -297,8 +305,7 @@ fn the_phases_are_listed_with_their_names_sources_and_states() {
         PhaseState::NotStarted {
             waiting_for: vec![SourceProgress {
                 phase: phases[0].id,
-                played: 0,
-                matches: 0,
+                open: Open::NotStarted,
             }]
         }
     );
@@ -310,10 +317,11 @@ fn a_phase_starts_once_the_phase_it_takes_entrants_from_is_finished() {
     session.start().unwrap();
     let (first, last) = (phase(&session, 1), phase(&session, 2));
     assert_eq!(session.shown_first(), Some(first));
-    assert!(matches!(
-        session.start_phase(last),
-        Err(StartPhaseError::Waiting(waiting)) if waiting[0].1 == 0 && waiting[0].2 == 6
-    ));
+    assert_eq!(
+        session.start_phase(last).unwrap_err().to_string(),
+        "the phase can start once its entrants are known: 1 · Round robin still has 6 matches to \
+         play"
+    );
 
     play_out(&mut session, first);
     assert_eq!(
@@ -647,4 +655,52 @@ fn entrants_waiting_for_a_phase_are_in_the_ranking() {
         ]
     );
     assert_eq!(ranking.rows[0].phase, phase(&session, 2));
+}
+
+/// A phase waiting for a few matches of a knockout names them by number and stage.
+#[test]
+fn a_phase_waiting_for_a_knockout_names_the_matches_left() {
+    let mut session = with_final(
+        Given::new()
+            .configured_format::<SingleElimination>(|format| format.with("third_place_match", true))
+            .added(),
+    );
+    session.start().unwrap();
+    let (knockout, last) = (phase(&session, 1), phase(&session, 2));
+    assert_eq!(
+        session.start_phase_refusal(last).unwrap().to_string(),
+        "the phase can start once its entrants are known: 1 · Single elimination still has match \
+         1 (Semifinals) and match 2 (Semifinals) to play"
+    );
+    play_out(&mut session, knockout);
+    session.undo().unwrap();
+    let open = session.playable(MatchesOf::phase(knockout));
+    let [open] = open.as_slice() else {
+        panic!("one match left: {open:?}");
+    };
+
+    assert_eq!(
+        session.start_phase_refusal(last).unwrap().to_string(),
+        format!(
+            "the phase can start once its entrants are known: 1 · Single elimination still has \
+             match {} ({}) to play",
+            open.number,
+            english(open.stage.clone()).unwrap()
+        )
+    );
+}
+
+/// A phase waiting for a phase not started says so.
+#[test]
+fn a_phase_waiting_for_a_phase_not_started_says_so() {
+    let mut session = with_final(qualification_and_final());
+    session.start().unwrap();
+
+    assert_eq!(
+        session
+            .start_phase_refusal(phase(&session, 3))
+            .unwrap()
+            .to_string(),
+        "the phase can start once its entrants are known: Final has not started yet"
+    );
 }

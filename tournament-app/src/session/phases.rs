@@ -5,8 +5,8 @@ use std::{collections::HashMap, num::NonZeroU32};
 
 use plugin_factory::catalog::AnyAxis;
 use tournament_engine::{
-    AddPhase, CompetitionStateMachineExt as _, CompetitionTransition, Phase, PhaseId,
-    PhaseStanding, RankingId, SourceOf, StartPhase,
+    AddPhase, Annotated as _, CompetitionStateMachineExt as _, CompetitionTransition, Division,
+    Match, Phase, PhaseId, PhaseStanding, RankingId, SourceOf, StartPhase,
     plugins::{draw::DivisionOrder, phase_format::PhaseFormat},
     transitions::{
         RemovePhaseError as EngineRemovePhaseError, StartPhaseError as Engine,
@@ -15,12 +15,16 @@ use tournament_engine::{
     undoable_state_machine::TransitionId,
 };
 
-use super::{CannotStart, Session, Taken, rejection};
+use super::{
+    CannotStart, Session, Taken, rejection,
+    views::{number, stage},
+};
 use crate::{
     error::{RemovePhaseError, StartPhaseError, Tie, UnstartPhaseError},
     view::{
-        Advance, Advancing, CompetitionRanking, DivisionOverview, DivisionRef, Medal, PhaseName,
-        PhaseOverview, PhaseState, PlacedRow, Plugin, SourceProgress, SourceRow,
+        Advance, Advancing, CompetitionRanking, DivisionOverview, DivisionRef, Medal, Open,
+        OpenMatch, PhaseName, PhaseOverview, PhaseState, PlacedRow, Plugin, SourceProgress,
+        SourceRow,
     },
 };
 
@@ -133,15 +137,9 @@ impl Session {
             if from.is_finished() || waiting.iter().any(|w| w.phase == id) {
                 continue;
             }
-            let matches = || {
-                from.divisions()
-                    .iter()
-                    .flat_map(|division| division.data().matches().values())
-            };
             waiting.push(SourceProgress {
                 phase: id,
-                played: matches().filter(|m| m.is_finished()).count(),
-                matches: matches().count(),
+                open: open_in(from),
             });
         }
         waiting
@@ -197,7 +195,7 @@ impl Session {
             let waiting = waiting
                 .into_iter()
                 .map(|source| (self.name_of_phase(source.phase), source))
-                .filter_map(|(name, source)| Some((name?, source.played, source.matches)))
+                .filter_map(|(name, source)| Some((name?, source.open)))
                 .collect();
             return Some(StartPhaseError::Waiting(waiting));
         }
@@ -519,6 +517,40 @@ impl Session {
             };
             Some(Advance { to, how })
         }
+    }
+}
+
+/// What `phase`, not finished, has left to play.
+fn open_in(phase: &Phase) -> Open {
+    if !phase.is_started() {
+        return Open::NotStarted;
+    }
+    fn open_matches(division: &Division) -> impl Iterator<Item = &Match> {
+        division
+            .data()
+            .matches()
+            .values()
+            .filter(|r#match| !r#match.is_finished())
+    }
+    if let [division] = phase.divisions() {
+        let mut open: Vec<OpenMatch> = open_matches(division)
+            .map(|r#match| OpenMatch {
+                number: number(r#match),
+                stage: stage(division, r#match.annotations()),
+            })
+            .collect();
+        open.sort_by_key(|r#match| r#match.number);
+        return Open::Matches(open);
+    }
+    Open::Divisions {
+        order: phase.plugins().draw().order(),
+        open: phase
+            .divisions()
+            .iter()
+            .enumerate()
+            .map(|(index, division)| (index, open_matches(division).count()))
+            .filter(|(_, open)| *open > 0)
+            .collect(),
     }
 }
 

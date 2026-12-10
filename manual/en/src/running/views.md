@@ -34,4 +34,5 @@ byes.
 The ranking places everyone in the competition: those of the last phase by
 their places there, then those who went out earlier by the phase they reached
 and their place in it. Until every phase is finished, it shows the places as
-things stand.
+things stand, and for each phase entrants wait for, what is still to be played
+before it can start.

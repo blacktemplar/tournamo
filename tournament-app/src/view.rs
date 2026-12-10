@@ -733,13 +733,35 @@ pub enum PhaseState {
     },
 }
 
-/// How far a phase another one waits for is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A phase another one waits for, with what it has left to play.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SourceProgress {
     pub phase: PhaseId,
-    /// Its matches with a result, of all its matches scheduled; both 0 before it is started.
-    pub played: usize,
-    pub matches: usize,
+    pub open: Open,
+}
+
+/// What a phase not finished has left to play.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Open {
+    /// It has not started.
+    NotStarted,
+    /// It has several divisions, ordered so: those with matches scheduled without a result, each
+    /// by its index with how many it has, in the order of the divisions.
+    Divisions {
+        order: DivisionOrder,
+        open: Vec<(usize, usize)>,
+    },
+    /// It has one division: its matches scheduled without a result, by number.
+    Matches(Vec<OpenMatch>),
+}
+
+/// A match scheduled without a result, see [`Open::Matches`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct OpenMatch {
+    /// The number of the match, see [`MatchRow::number`].
+    pub number: usize,
+    /// The stage the format names the match by, e.g. the final.
+    pub stage: Option<StageName>,
 }
 
 /// A division of a phase, as the list of phases shows it.

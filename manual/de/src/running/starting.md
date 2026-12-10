@@ -23,6 +23,11 @@ fragt Tournamo vorher: *Trotzdem starten* entscheidet ihn durch das Los; um ihn
 anders zu entscheiden, abbrechen und der Reihenfolge der Tabelle der Phase davor
 ein Kriterium hinzufügen.
 
+Bis dahin sagt ihr *Starten*, was noch zu spielen ist: bei Gruppen die Gruppen
+mit offenen Spielen und wie viele jede hat; bei einer Phase ohne Gruppen, z. B.
+einem K.-o.-System, die offenen Spiele nach Nummer, oder wie viele, wo es mehr
+als drei sind.
+
 ## Eine Phase zu klein oder zu groß
 
 Eine Phase, die mit den Teilnehmern, die sie bekommt, nicht gespielt werden

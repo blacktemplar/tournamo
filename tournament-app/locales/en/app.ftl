@@ -32,8 +32,27 @@ error-place-not-taken = enter a place: a whole number from 1
 error-no-such-phase = there is no such phase
 error-phase-started-already = the phase has started already
 error-phase-starts-with-competition = the phase takes its entrants from the registration and starts with the competition
-# $phases: each phase not finished with its progress, see phase-progress
+# $phases: each phase not finished with what it has left to play, see waiting-phase
 error-phase-waiting = the phase can start once its entrants are known: { $phases }
+# $open: what the phase has left to play: the groups with matches left, else those matches, e.g.
+# "Group phase still has 3 matches in group A and one match in group C to play"
+waiting-phase = { $phase } still has { $open } to play
+waiting-not-started = { $phase } has not started yet
+# $division: the letter of a group
+waiting-in-group = { $count ->
+        [one] one match
+       *[other] { $count } matches
+    } in group { $division }
+# a division of a phase whose divisions are levels, by the format of the phase and its letter
+waiting-in-level = { $count ->
+        [one] one match
+       *[other] { $count } matches
+    } in { $format } { $division }
+# matches of one division, too many to name one by one
+waiting-matches = { $count } matches
+waiting-match = match { $number }
+# $stage: the stage the format names the match by, e.g. "Third place"
+waiting-match-of-stage = match { $number } ({ $stage })
 error-phase-removed-after-start = the phase has started, so it cannot be removed anymore
 # $phases: the phases taking entrants from the one to remove
 error-phase-in-use = { $count ->
@@ -59,8 +78,6 @@ warning-cut-through-tie = in { $phase }, more entrants share place { $rank } tha
 warning-cut-through-tie-in-group = in group { $group } of { $phase }, more entrants share place { $rank } than go on: the lot takes { $favoured }, not { $others }
 # a phase without a name: its number and the label of its format
 phase-unnamed = { $number } · { $format }
-# a phase that is not finished: e.g. "Group phase: 12 of 18 matches played"
-phase-progress = { $phase }: { $played } of { $matches } matches played
 error-no-phase = the competition has no phase yet
 # $count: how many matches have a result the changed phase does not fit; $matches: a list of
 # them, of the phase itself and of later phases, see matches-of-edited-phase

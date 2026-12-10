@@ -1596,6 +1596,10 @@ standings only.
   matches played minus the forfeits lost, plus the byes the format allocated
   and the full-point byes; the rounds a ranking has nothing in yet do not
   count, so no number of rounds is needed.
+- **The tournament pairing number (Article 7.8)** is the place a ranking
+  started its division in (`Ranking::initial_unique_rank`), which its format
+  seeds by: the start number of a tournament of FIDE, read into ours as the
+  order of the start. A slice ranker of no metric, reversed by a setting.
 - **Koya (Article 9.2)** depends on every opponent's points, which every
   result changes, so the criterion calculates it when the standings are read
   (a slice ranker of its own, from the points against each opponent, which

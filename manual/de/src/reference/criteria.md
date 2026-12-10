@@ -136,6 +136,12 @@ Eine Feinwertung zugunsten derer, die öfter mit Schwarz gewannen, wie die mit S
 
 {{#include ../generated/settings/tournament_engine-more_wins_as_side_b.md}}
 
+## Früherer Startplatz
+
+Eine letzte Feinwertung nach der Reihenfolge am Start: der Platz, mit dem ein Teilnehmer in seine Gruppe startete, so wie das Format ihn setzte (nach Wertungszahl, wo die Anmeldung danach geordnet wurde, sonst ausgelost), wie die Startnummer der FIDE (TPN). Sie lässt innerhalb einer Gruppe nichts gleich; umgekehrt wird der spätere Platz höher gereiht. Über Gruppen hinweg verglichene Reihen bleiben gleich.
+
+{{#include ../generated/settings/tournament_engine-earlier_starting_place.md}}
+
 ## Spätere erste Niederlage
 
 Nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten. Für ein K.-o.-System.

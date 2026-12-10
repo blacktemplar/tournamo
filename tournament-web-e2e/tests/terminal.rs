@@ -1,6 +1,6 @@
 use tournament_web_e2e::{
     run,
-    thirtyfour::{By, Key, extensions::query::ElementQueryable, stringmatch::StringMatch},
+    thirtyfour::{By, Key, stringmatch::StringMatch},
 };
 
 #[tokio::test]
@@ -10,7 +10,7 @@ async fn a_line_typed_shows_after_the_prompt_followed_by_what_it_shows() {
         terminal.run("add Alice Bob").await?;
 
         terminal
-            .driver
+            .page
             .query(By::Css("#output .line"))
             .with_text("tournament> add Alice Bob")
             .first()

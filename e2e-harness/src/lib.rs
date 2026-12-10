@@ -993,8 +993,7 @@ impl Page {
 
     /// Waits until the page runs, which shows some text in [`Site::ready`].
     async fn ready(&self) -> WebDriverResult<()> {
-        self.driver
-            .query(self.ready.clone())
+        self.query(self.ready.clone())
             .wait(STARTUP, INTERVAL)
             .without_text("")
             .first()
@@ -1145,6 +1144,16 @@ impl Page {
         }
     }
 
+    /// Starts a query for the elements `by` finds, as thirtyfour's `WebDriver::query` does, but
+    /// one where an element the page replaced while a filter (`with_text`, `and_displayed`, ...)
+    /// read it does not match, so that a query waiting for an element polls on rather than failing.
+    /// Every query of a test goes through it.
+    pub fn query(&self, by: By) -> ElementQuery {
+        // thirtyfour fails the whole query on a stale element otherwise; the option is read as
+        // each filter is added, so it is set before
+        self.driver.query(by).ignore_errors(true)
+    }
+
     /// Waits until the query for `by` that `refine` narrows down finds an element, which is what is
     /// `expected`.
     ///
@@ -1156,7 +1165,7 @@ impl Page {
         refine: impl FnOnce(ElementQuery) -> ElementQuery,
         expected: &str,
     ) -> WebDriverResult<()> {
-        if refine(self.driver.query(by.clone())).first().await.is_ok() {
+        if refine(self.query(by.clone())).first().await.is_ok() {
             return Ok(());
         }
         let found = match self.driver.find(by.clone()).await {

@@ -9,10 +9,7 @@ use std::{fmt::Debug, path::Path};
 
 use e2e_harness::{
     Page, Site,
-    thirtyfour::{
-        By, Key, WebDriver, WebElement, error::WebDriverResult,
-        extensions::query::ElementQueryable, stringmatch::Needle,
-    },
+    thirtyfour::{By, Key, WebDriver, WebElement, error::WebDriverResult, stringmatch::Needle},
 };
 pub use e2e_harness::{failures, thirtyfour};
 
@@ -47,7 +44,7 @@ pub async fn run(test: impl AsyncFnOnce(Terminal) -> WebDriverResult<()>) {
 #[derive(Clone)]
 pub struct Terminal {
     pub driver: WebDriver,
-    page: Page,
+    pub page: Page,
 }
 
 impl Terminal {
@@ -72,7 +69,7 @@ impl Terminal {
     }
 
     pub async fn input(&self) -> WebDriverResult<WebElement> {
-        self.driver.query(By::Id("input")).first().await
+        self.page.query(By::Id("input")).first().await
     }
 
     /// Types `line` into the input and presses Enter.

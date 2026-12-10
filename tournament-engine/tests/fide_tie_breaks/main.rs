@@ -20,10 +20,10 @@ use tournament_engine::{
     CompetitionStateMachine, PhasePluginsBuilder, Score,
     plugins::{
         metrics_calculator::{
-            Buchholz, BuchholzCalculator, Cell, MatchesAsSideB, MatchesAsSideBCalculator,
-            MoreKoyaPoints, MorePointsInDirectEncounters, PointsAgainstOpponentsCalculator,
-            ProgressiveScores, ProgressiveScoresCalculator, RoundsWon, RoundsWonCalculator,
-            SonnebornBerger, SonnebornBergerCalculator,
+            Buchholz, BuchholzCalculator, Cell, HigherAverageBuchholzOfOpponents, MatchesAsSideB,
+            MatchesAsSideBCalculator, MoreKoyaPoints, MorePointsInDirectEncounters,
+            PointsAgainstOpponentsCalculator, ProgressiveScores, ProgressiveScoresCalculator,
+            RoundsWon, RoundsWonCalculator, SonnebornBerger, SonnebornBergerCalculator,
         },
         phase_format::Dutch,
         ranker::SliceRanker as _,
@@ -320,6 +320,33 @@ fn the_koya_points_are_those_of_gacrux() {
     }
 }
 
+#[test]
+fn the_average_buchholz_of_opponents_is_that_of_gacrux_to_two_decimals() {
+    for (trf, values) in [
+        (MANY_UNPLAYED, MANY_UNPLAYED_VALUES),
+        (HELD_SWISS_5, HELD_SWISS_5_VALUES),
+    ] {
+        let machine = competition(trf, |plugins| plugins.add_metric(BuchholzCalculator::new()));
+        let average = HigherAverageBuchholzOfOpponents
+            .column()
+            .expect("a column of the average");
+        let data = division(machine.current()).data();
+        for (number, expected) in column(values, "AOB") {
+            let ranking = data
+                .rankings()
+                .values()
+                .find(|ranking| ranking.entrants()[0] == entrant_id(number))
+                .expect("a ranking of every player");
+            let Some(Cell::Number(value)) = average.cell(ranking, data) else {
+                panic!("no average of player {number}");
+            };
+            // Gacrux rounds half up to two decimals in a tournament of fewer than nine rounds
+            let rounded = Score::new((value.get() * 100.0).round() / 100.0);
+            assert_eq!(rounded, expected, "AOB of player {number}");
+        }
+    }
+}
+
 /// Held's tournament of nine rounds of sixteen players, of his exercises in direct encounter.
 const HELD_SWISS_9: &str = include_str!("fixtures/held_swiss_9.trf");
 
@@ -367,9 +394,10 @@ fn the_ranks_by_direct_encounter_are_those_of_gacrux() {
 #[cfg(not(target_arch = "wasm32"))]
 mod with_corpus {
     use tournament_engine::{
+        plugin_factory,
         plugins::metrics_calculator::{
-            MoreBuchholz, MoreMatchesAsSideB, MoreProgressiveScores, MoreRoundsWon,
-            MoreSonnebornBerger, MoreWinsAsSideB,
+            MetricsCalculator, MoreBuchholz, MoreMatchesAsSideB, MoreProgressiveScores,
+            MoreRoundsWon, MoreSonnebornBerger, MoreWinsAsSideB,
         },
         trf::Line,
     };
@@ -377,10 +405,30 @@ mod with_corpus {
     use super::*;
     use crate::corpus::Tournament;
 
+    /// `plugins` calculating with `calculator` too, unless `calculated`, the ids of the
+    /// calculators added so far, has it.
+    fn calculating(
+        plugins: PhasePluginsBuilder,
+        calculator: impl MetricsCalculator,
+        calculated: &mut Vec<&'static str>,
+    ) -> PhasePluginsBuilder {
+        let id = plugin_factory::id_of(&calculator);
+        if calculated.contains(&id) {
+            plugins
+        } else {
+            calculated.push(id);
+            plugins.add_metric(calculator)
+        }
+    }
+
     /// `plugins` ranking by the tie-break of FIDE's acronym `acronym` too, a modifier of
-    /// [`MODIFIERS`] included, or `None` if we do not offer it. The points rank first in every
-    /// phase of the converters.
-    fn ranked_by(acronym: &str, plugins: PhasePluginsBuilder) -> Option<PhasePluginsBuilder> {
+    /// [`MODIFIERS`] included, each calculator once, see [`calculating`], or `None` if we do not
+    /// offer it. The points rank first in every phase of the converters.
+    fn ranked_by(
+        acronym: &str,
+        plugins: PhasePluginsBuilder,
+        calculated: &mut Vec<&'static str>,
+    ) -> Option<PhasePluginsBuilder> {
         let (tie_break, suffix) = acronym
             .find('/')
             .map_or((acronym, ""), |slash| acronym.split_at(slash));
@@ -391,49 +439,54 @@ mod with_corpus {
                 None if suffix.is_empty() => 50,
                 None => return None,
             };
-            return Some(
-                plugins
-                    .add_ranking(MoreKoyaPoints::new(limit))
-                    .add_metric(PointsAgainstOpponentsCalculator::default()),
-            );
+            return Some(calculating(
+                plugins.add_ranking(MoreKoyaPoints::new(limit)),
+                PointsAgainstOpponentsCalculator::default(),
+                calculated,
+            ));
         }
         let &(_, lowest, highest) = MODIFIERS.iter().find(|(of, ..)| *of == suffix)?;
         match tie_break {
-            "BH" => Some(
-                plugins
-                    .add_ranking(MoreBuchholz::cut(lowest, highest))
-                    .add_metric(BuchholzCalculator::new()),
-            ),
-            "SB" => Some(
-                plugins
-                    .add_ranking(MoreSonnebornBerger::cut(lowest, highest))
-                    .add_metric(sonneborn_berger()),
-            ),
-            "DE" if suffix.is_empty() => Some(
-                plugins
-                    .add_ranking(MorePointsInDirectEncounters)
-                    .add_metric(PointsAgainstOpponentsCalculator::default()),
-            ),
-            "WIN" | "WON" if suffix.is_empty() => Some(
-                plugins
-                    .add_ranking(MoreRoundsWon::new(tie_break == "WON"))
-                    .add_metric(RoundsWonCalculator::default()),
-            ),
-            "BPG" if suffix.is_empty() => Some(
-                plugins
-                    .add_ranking(MoreMatchesAsSideB)
-                    .add_metric(MatchesAsSideBCalculator),
-            ),
-            "BWG" if suffix.is_empty() => Some(
-                plugins
-                    .add_ranking(MoreWinsAsSideB)
-                    .add_metric(MatchesAsSideBCalculator),
-            ),
-            "PS" if highest == 0 => Some(
-                plugins
-                    .add_ranking(MoreProgressiveScores::cut(lowest))
-                    .add_metric(ProgressiveScoresCalculator::default()),
-            ),
+            "BH" => Some(calculating(
+                plugins.add_ranking(MoreBuchholz::cut(lowest, highest)),
+                BuchholzCalculator::new(),
+                calculated,
+            )),
+            "SB" => Some(calculating(
+                plugins.add_ranking(MoreSonnebornBerger::cut(lowest, highest)),
+                sonneborn_berger(),
+                calculated,
+            )),
+            "DE" if suffix.is_empty() => Some(calculating(
+                plugins.add_ranking(MorePointsInDirectEncounters),
+                PointsAgainstOpponentsCalculator::default(),
+                calculated,
+            )),
+            "WIN" | "WON" if suffix.is_empty() => Some(calculating(
+                plugins.add_ranking(MoreRoundsWon::new(tie_break == "WON")),
+                RoundsWonCalculator::default(),
+                calculated,
+            )),
+            "BPG" if suffix.is_empty() => Some(calculating(
+                plugins.add_ranking(MoreMatchesAsSideB),
+                MatchesAsSideBCalculator,
+                calculated,
+            )),
+            "BWG" if suffix.is_empty() => Some(calculating(
+                plugins.add_ranking(MoreWinsAsSideB),
+                MatchesAsSideBCalculator,
+                calculated,
+            )),
+            "AOB" if suffix.is_empty() => Some(calculating(
+                plugins.add_ranking(HigherAverageBuchholzOfOpponents),
+                BuchholzCalculator::new(),
+                calculated,
+            )),
+            "PS" if highest == 0 => Some(calculating(
+                plugins.add_ranking(MoreProgressiveScores::cut(lowest)),
+                ProgressiveScoresCalculator::default(),
+                calculated,
+            )),
             _ => None,
         }
     }
@@ -463,15 +516,15 @@ mod with_corpus {
             let Some(acronyms) = tie_breaks(tournament) else {
                 continue;
             };
-            if acronyms
-                .iter()
-                .any(|acronym| ranked_by(acronym, PhasePluginsBuilder::new()).is_none())
-            {
+            if acronyms.iter().any(|acronym| {
+                ranked_by(acronym, PhasePluginsBuilder::new(), &mut Vec::new()).is_none()
+            }) {
                 continue;
             }
+            let mut calculated = Vec::new();
             let machine = competition(&tournament.trf, |plugins| {
                 acronyms.iter().fold(plugins, |plugins, acronym| {
-                    ranked_by(acronym, plugins).unwrap()
+                    ranked_by(acronym, plugins, &mut calculated).unwrap()
                 })
             });
             let file = TrfFile::parse(&tournament.trf).unwrap();

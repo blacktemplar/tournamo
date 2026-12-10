@@ -72,6 +72,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   and Sonneborn-Berger, as chess tournaments commonly rank. The standings show
   a cut value in a column of its own, in the order of the criteria, headed as
   FIDE abbreviates it (Bh C1, SB M1), wherever they show the whole one.
+- **Average Buchholz of opponents.** A criterion ranking by the average
+  Buchholz of the opponents played, as FIDE's tie-break AOB, shown in a
+  column of its own.
 - **Koya points.** A criterion ranking by the points scored against those
   who scored at least half the points possible, as FIDE's tie-break KS, the
   limit a setting (KS-L), shown in a column of its own.

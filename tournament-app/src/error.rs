@@ -9,7 +9,7 @@ use std::{fmt::Display, num::NonZeroU32};
 use plugin_factory::{config::ConfigError, draft::Issue};
 use thiserror::Error;
 use tournament_engine::{
-    plugins::template::TemplateError,
+    plugins::{draw::DivisionOrder, template::TemplateError},
     transitions::{self as engine, CompetitionAlreadyStarted},
     undoable_state_machine::{StateMachineError, TransitionError},
 };
@@ -18,7 +18,7 @@ use crate::{
     file::Format,
     i18n::{Arg, Message, Text, english},
     result_form::ScoresRefused,
-    view::{EntrantRow, PhaseName, Plugin, division_letter},
+    view::{EntrantRow, Open, PhaseName, Plugin, division_letter},
 };
 
 /// Why an entrant was not added.
@@ -226,9 +226,8 @@ pub enum StartPhaseError {
     /// The phase takes entrants from the registration alone, so it starts with the competition.
     WithTheCompetition,
     CompetitionNotStarted,
-    /// Phases the phase takes entrants from are not finished: each with the matches it has played
-    /// of those it has.
-    Waiting(Vec<(PhaseName, usize, usize)>),
+    /// Phases the phase takes entrants from are not finished: each with what it has left to play.
+    Waiting(Vec<(PhaseName, Open)>),
     /// The format of the phase needs at least this many entrants, more than its sources take.
     TooFewForFormat(usize),
     /// The groups (divisions) the phase is configured with need at least `needed` entrants, the
@@ -871,10 +870,10 @@ impl Message for StartPhaseError {
             Self::CompetitionNotStarted => Text::new("error-not-started"),
             Self::Waiting(waiting) => Text::new("error-phase-waiting").with(
                 "phases",
-                Arg::Waiting(
+                Arg::Parts(
                     waiting
                         .iter()
-                        .map(|(phase, played, matches)| (phase.clone(), *played, *matches))
+                        .map(|(phase, open)| waiting_for(phase, open))
                         .collect(),
                 ),
             ),
@@ -902,6 +901,52 @@ impl Message for StartPhaseError {
             Self::Rejected(error) => rejected(error),
         }
     }
+}
+
+/// The most matches of a phase in one division that [`waiting_for`] names one by one; it counts
+/// more.
+const MATCHES_NAMED: usize = 3;
+
+/// What `phase`, which a phase waits for, has left to play: the divisions with matches left, else
+/// those matches by number, or their count where there are many.
+fn waiting_for(phase: &PhaseName, open: &Open) -> Text {
+    let open: Arg = match open {
+        Open::NotStarted => return Text::new("waiting-not-started").with("phase", phase.clone()),
+        Open::Divisions { order, open } => Arg::List(
+            open.iter()
+                .map(|&(division, count)| {
+                    match order {
+                        DivisionOrder::Parallel => Text::new("waiting-in-group"),
+                        DivisionOrder::Levels => {
+                            Text::new("waiting-in-level").with("format", phase.format)
+                        }
+                    }
+                    .with("division", division_letter(division))
+                    .with("count", count)
+                })
+                .collect(),
+        ),
+        Open::Matches(matches) if matches.len() > MATCHES_NAMED => Text::new("waiting-matches")
+            .with("count", matches.len())
+            .into(),
+        Open::Matches(matches) => Arg::List(
+            matches
+                .iter()
+                .map(|r#match| {
+                    match &r#match.stage {
+                        Some(stage) => {
+                            Text::new("waiting-match-of-stage").with("stage", stage.clone())
+                        }
+                        None => Text::new("waiting-match"),
+                    }
+                    .with("number", r#match.number)
+                })
+                .collect(),
+        ),
+    };
+    Text::new("waiting-phase")
+        .with("phase", phase.clone())
+        .with("open", open)
 }
 
 impl Message for RemovePhaseError {

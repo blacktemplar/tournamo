@@ -38,4 +38,5 @@ Teilnehmers gegen jeden anderen, und ihre Freilose.
 Die Rangliste reiht alle im Turnier: die der letzten Phase nach ihren Plätzen
 dort, dann die früher Ausgeschiedenen nach der Phase, die sie erreicht haben, und
 ihrem Platz darin. Solange nicht jede Phase fertig ist, zeigt sie die Plätze nach
-aktuellem Stand.
+aktuellem Stand, und für jede Phase, auf die Teilnehmer warten, was noch zu
+spielen ist, bevor sie starten kann.

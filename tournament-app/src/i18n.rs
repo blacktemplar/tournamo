@@ -159,9 +159,11 @@ pub enum Arg {
     Phase(PhaseName),
     /// What phases are called, joined by commas.
     Phases(Vec<PhaseName>),
-    /// Phases with the matches each played of those it has: `Group phase (12 of 18 matches)`,
-    /// joined by commas.
-    Waiting(Vec<(PhaseName, usize, usize)>),
+    /// Texts, each said by [`Translator::text`], joined by semicolons: parts that may be lists
+    /// themselves.
+    Parts(Vec<Text>),
+    /// The name of a stage, see [`Translator::stage`].
+    Stage(StageName),
     /// Texts, each said by [`Translator::text`], joined as a list: `a, b and c`.
     List(Vec<Text>),
     /// A text, said by [`Translator::text`].
@@ -188,6 +190,12 @@ pub enum Arg {
 impl From<Text> for Arg {
     fn from(value: Text) -> Self {
         Self::Text(Box::new(value))
+    }
+}
+
+impl From<StageName> for Arg {
+    fn from(value: StageName) -> Self {
+        Self::Stage(value)
     }
 }
 
@@ -445,20 +453,14 @@ impl Translator {
                             .collect::<Vec<_>>()
                             .join(", "),
                     ),
-                    Arg::Waiting(waiting) => FluentValue::from(
-                        waiting
+                    Arg::Parts(texts) => FluentValue::from(
+                        texts
                             .iter()
-                            .map(|(phase, played, matches)| {
-                                self.text(
-                                    &Text::new("phase-progress")
-                                        .with("phase", phase.clone())
-                                        .with("played", *played)
-                                        .with("matches", *matches),
-                                )
-                            })
+                            .map(|text| self.text(text))
                             .collect::<Vec<_>>()
-                            .join(", "),
+                            .join("; "),
                     ),
+                    Arg::Stage(stage) => FluentValue::from(self.stage(stage)),
                     Arg::Text(text) => FluentValue::from(self.text(text)),
                     Arg::Fact(phrase) => FluentValue::from(self.fact(phrase)),
                     Arg::Field {

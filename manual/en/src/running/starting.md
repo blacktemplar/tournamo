@@ -21,6 +21,11 @@ that nothing in the order of the standings breaks, Tournamo asks first: *Start
 anyway* decides the tie by lot; to decide it otherwise, cancel and add a
 criterion to the order of the standings of the phase before.
 
+Until then, its *Start* says what is still to be played: of groups, the groups
+with matches left and how many each has; of a phase without groups, e.g. a
+knockout, the matches left by number, or how many where there are more than
+three.
+
 ## A phase too small or too large
 
 A phase that cannot be played with the entrants it gets does not start, and

@@ -52,6 +52,44 @@ fn play_out_by_lot(session: &mut Session, phase: PhaseId) {
     }
 }
 
+/// A phase waiting for groups names those with matches left, each with how many.
+#[test]
+fn a_phase_waiting_for_groups_names_those_with_matches_left() {
+    let mut session = groups_and_knockout();
+    session.start().unwrap();
+    let (groups, knockout) = (session.first(), session.phases()[1].id);
+    let waiting = |session: &Session| session.start_phase_refusal(knockout).unwrap().to_string();
+    assert_eq!(
+        waiting(&session),
+        "the phase can start once its entrants are known: 1 · Round robin still has 3 matches in \
+         group A and 3 matches in group B to play"
+    );
+
+    for _ in 0..4 {
+        let open = session.playable(MatchesOf::phase(groups))[0].clone();
+        session.report(groups, open.id, MatchResult::AWins).unwrap();
+    }
+    let open: Vec<usize> = session.phases()[0]
+        .divisions
+        .iter()
+        .map(|division| division.matches - division.played)
+        .collect();
+
+    let expected = match open.as_slice() {
+        [0, 2] => "2 matches in group B",
+        [2, 0] => "2 matches in group A",
+        [1, 1] => "one match in group A and one match in group B",
+        _ => panic!("{open:?} left"),
+    };
+    assert_eq!(
+        waiting(&session),
+        format!(
+            "the phase can start once its entrants are known: 1 · Round robin still has \
+             {expected} to play"
+        )
+    );
+}
+
 #[test]
 fn divisions_are_lettered() {
     assert_eq!(division_letter(0), "A");

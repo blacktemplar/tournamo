@@ -29,6 +29,19 @@ error-no-such-phase = diese Phase gibt es nicht
 error-phase-started-already = die Phase hat schon begonnen
 error-phase-starts-with-competition = die Phase nimmt ihre Teilnehmer aus der Anmeldung und beginnt mit dem Turnier
 error-phase-waiting = die Phase kann beginnen, sobald ihre Teilnehmer feststehen: { $phases }
+waiting-phase = { $phase }: noch { $open } zu spielen
+waiting-not-started = { $phase } hat noch nicht begonnen
+waiting-in-group = { $count ->
+        [one] ein Spiel
+       *[other] { $count } Spiele
+    } in Gruppe { $division }
+waiting-in-level = { $count ->
+        [one] ein Spiel
+       *[other] { $count } Spiele
+    } in { $format } { $division }
+waiting-matches = { $count } Spiele
+waiting-match = Spiel { $number }
+waiting-match-of-stage = Spiel { $number } ({ $stage })
 error-phase-removed-after-start = die Phase hat begonnen, daher kann sie nicht mehr entfernt werden
 error-phase-in-use = { $count ->
         [one] { $phases } nimmt Teilnehmer aus dieser Phase; entferne zuerst { $phases }
@@ -47,7 +60,6 @@ error-unstart-in-use = { $count ->
 warning-cut-through-tie = in { $phase } teilen sich mehr Teilnehmer Platz { $rank }, als weiterkommen: das Los nimmt { $favoured }, nicht { $others }
 warning-cut-through-tie-in-group = in Gruppe { $group } von { $phase } teilen sich mehr Teilnehmer Platz { $rank }, als weiterkommen: das Los nimmt { $favoured }, nicht { $others }
 phase-unnamed = { $number } · { $format }
-phase-progress = { $phase }: { $played } von { $matches } Spielen gespielt
 error-no-phase = das Turnier hat noch keine Phase
 error-result-does-not-fit = so geändert passt die Phase nicht zu { $count ->
         [one] dem Ergebnis

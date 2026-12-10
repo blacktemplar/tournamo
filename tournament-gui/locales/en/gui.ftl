@@ -388,6 +388,9 @@ start-anyway = Start anyway
 # the ranking of the competition: every entrant's place
 ranking = Ranking
 ranking-provisional = As things stand: not every phase is finished.
+# a phase entrants of the ranking wait for, and why it cannot start yet, e.g. "Final: the phase
+# can start once its entrants are known: Group phase still has 2 matches in group A to play"
+ranking-phase-waits = { $phase }: { $why }
 place = Place
 phase-reached = Phase reached
 # the line below the rows of the standings going on to another phase: by their place, or the

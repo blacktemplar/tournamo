@@ -309,6 +309,7 @@ tie-at-cut-description = Um ihn anders zu entscheiden, brich ab und füge der We
 start-anyway = Trotzdem starten
 ranking = Rangliste
 ranking-provisional = Vorläufig: nicht jede Phase ist beendet.
+ranking-phase-waits = { $phase }: { $why }
 place = Platz
 phase-reached = Erreichte Phase
 cut-by-place = { $count ->

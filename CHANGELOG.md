@@ -9,6 +9,15 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ## [Unreleased]
 
+### Changed
+
+- **A phase waiting for another says what it waits for.** Instead of a count
+  of matches played, its *Start* names, of groups, the groups with matches
+  left and how many each has, e.g. "3 matches in group A"; of a phase without
+  groups, e.g. a knockout, the matches left by number and stage, e.g. "match 4 (Third
+  place)", or their count where there are many. The ranking says the same for
+  each phase entrants wait for.
+
 ## [0.6.0] - 2026-12-10
 
 Competitions saved with 0.5.0 and earlier open unchanged, and play on as they

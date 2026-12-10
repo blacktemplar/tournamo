@@ -176,6 +176,10 @@ plugin-tournament_engine-split =
 
 ## Metrics
 
+metric-tournament_engine-matches_as_side_b =
+    .label = Spiele als Seite B
+    .description = die als Seite B gespielten Spiele, die im Schach Schwarz hat oder auswärts spielt
+    .column = als B
 metric-tournament_engine-points =
     .label = Punkte
     .description = für jeden Sieg, jedes Unentschieden und jedes Freilos
@@ -246,6 +250,9 @@ metric-tournament_engine-round_of_elimination =
 
 ## Metrics calculators
 
+plugin-tournament_engine-matches_as_side_b =
+    .label = Spiele als Seite B
+    .description = die als Seite B gespielten Spiele, die im Schach Schwarz hat oder auswärts spielt
 plugin-tournament_engine-points =
     .label = Punkte
     .description = für jeden Sieg, jedes Unentschieden und jedes Freilos
@@ -409,6 +416,14 @@ plugin-tournament_engine-more_rounds_won =
     .field-only_played-description = ob nur die gespielten gewonnenen Spiele zählen, wie bei den gewonnenen Partien der FIDE, nicht kampflose Siege und Freilose, die so viel wie ein Sieg wert sind, wie bei ihrer Zahl der Siege
     .column-played = gesp. Siege
     .column-played-label = gespielte gewonnene Spiele
+plugin-tournament_engine-more_matches_as_side_b =
+    .label = mehr Spiele als Seite B
+    .description = eine Feinwertung zugunsten derer, die öfter Schwarz hatten, wie die mit Schwarz gespielten Partien der FIDE
+plugin-tournament_engine-more_wins_as_side_b =
+    .label = mehr Siege als Seite B
+    .description = eine Feinwertung zugunsten derer, die öfter mit Schwarz gewannen, wie die mit Schwarz gewonnenen Partien der FIDE
+    .column-won = Siege als B
+    .column-won-label = als Seite B gewonnene Spiele
 plugin-tournament_engine-later_first_loss =
     .label = spätere erste Niederlage
     .description = nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten

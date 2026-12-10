@@ -16,8 +16,8 @@ use tournament_engine::{
         match_format::MatchFormat,
         metrics_calculator::{
             Cell, GamesBalance, MetricEntry, MetricId as _, MetricsCalculator, MoreBuchholz,
-            MoreProgressiveScores, MoreRoundsWon, MoreSonnebornBerger, Points, PointsBalance,
-            RoundOfElimination, RoundOfFirstLoss, ToCell as _, WinsDrawsLosses,
+            MoreProgressiveScores, MoreRoundsWon, MoreSonnebornBerger, MoreWinsAsSideB, Points,
+            PointsBalance, RoundOfElimination, RoundOfFirstLoss, ToCell as _, WinsDrawsLosses,
         },
         phase_format::{
             DoubleElimination, DoubleEliminationRound, KnockoutRound, PhaseFormat, RoundRobin,
@@ -487,6 +487,8 @@ fn criterion_columns(entry: &PluginEntry) -> Vec<CriterionColumn> {
             vec![config().with("first", 1)]
         } else if entry.id() == MoreRoundsWon::ID {
             vec![config().with("only_played", true)]
+        } else if entry.id() == MoreWinsAsSideB::ID {
+            vec![config()]
         } else {
             Vec::new()
         };

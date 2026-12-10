@@ -20,9 +20,10 @@ use tournament_engine::{
     CompetitionStateMachine, PhasePluginsBuilder, Score,
     plugins::{
         metrics_calculator::{
-            Buchholz, BuchholzCalculator, MorePointsInDirectEncounters,
-            PointsAgainstOpponentsCalculator, ProgressiveScores, ProgressiveScoresCalculator,
-            RoundsWon, RoundsWonCalculator, SonnebornBerger, SonnebornBergerCalculator,
+            Buchholz, BuchholzCalculator, MatchesAsSideB, MatchesAsSideBCalculator,
+            MorePointsInDirectEncounters, PointsAgainstOpponentsCalculator, ProgressiveScores,
+            ProgressiveScoresCalculator, RoundsWon, RoundsWonCalculator, SonnebornBerger,
+            SonnebornBergerCalculator,
         },
         phase_format::Dutch,
     },
@@ -263,6 +264,33 @@ fn the_wins_and_the_games_won_are_those_of_gacrux() {
     }
 }
 
+#[test]
+fn the_games_played_and_won_with_black_are_those_of_gacrux() {
+    for (trf, values) in [
+        (MANY_UNPLAYED, MANY_UNPLAYED_VALUES),
+        (HELD_SWISS_5, HELD_SWISS_5_VALUES),
+    ] {
+        let machine = competition(trf, |plugins| plugins.add_metric(MatchesAsSideBCalculator));
+        for (acronym, count) in [
+            (
+                "BPG",
+                (|matches| matches.played) as fn(&MatchesAsSideB) -> u32,
+            ),
+            ("BWG", |matches| matches.won),
+        ] {
+            for (number, expected) in column(values, acronym) {
+                assert_eq!(
+                    cut_of(&machine, number, |matches: &MatchesAsSideB| {
+                        Score::from(count(matches))
+                    }),
+                    expected,
+                    "{acronym} of player {number}"
+                );
+            }
+        }
+    }
+}
+
 /// Held's tournament of nine rounds of sixteen players, of his exercises in direct encounter.
 const HELD_SWISS_9: &str = include_str!("fixtures/held_swiss_9.trf");
 
@@ -311,7 +339,8 @@ fn the_ranks_by_direct_encounter_are_those_of_gacrux() {
 mod with_corpus {
     use tournament_engine::{
         plugins::metrics_calculator::{
-            MoreBuchholz, MoreProgressiveScores, MoreRoundsWon, MoreSonnebornBerger,
+            MoreBuchholz, MoreMatchesAsSideB, MoreProgressiveScores, MoreRoundsWon,
+            MoreSonnebornBerger, MoreWinsAsSideB,
         },
         trf::Line,
     };
@@ -347,6 +376,16 @@ mod with_corpus {
                 plugins
                     .add_ranking(MoreRoundsWon::new(tie_break == "WON"))
                     .add_metric(RoundsWonCalculator::default()),
+            ),
+            "BPG" if suffix.is_empty() => Some(
+                plugins
+                    .add_ranking(MoreMatchesAsSideB)
+                    .add_metric(MatchesAsSideBCalculator),
+            ),
+            "BWG" if suffix.is_empty() => Some(
+                plugins
+                    .add_ranking(MoreWinsAsSideB)
+                    .add_metric(MatchesAsSideBCalculator),
             ),
             "PS" if highest == 0 => Some(
                 plugins

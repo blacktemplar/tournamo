@@ -106,6 +106,18 @@ A tie break by the rounds won, as FIDE's number of wins (WIN): a forfeit or a by
 
 {{#include ../generated/settings/tournament_engine-more_rounds_won.md}}
 
+## More matches as side B
+
+A tie break favouring those who played black more often, as FIDE's games played with black (BPG), where the sides have roles.
+
+{{#include ../generated/settings/tournament_engine-more_matches_as_side_b.md}}
+
+## More wins as side B
+
+A tie break favouring those who won with black more often, as FIDE's games won with black (BWG), where the sides have roles; shown in a column of its own.
+
+{{#include ../generated/settings/tournament_engine-more_wins_as_side_b.md}}
+
 ## Later first loss
 
 By the round of the first loss; never having lost is best. For a single elimination.

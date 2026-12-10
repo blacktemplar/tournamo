@@ -23,6 +23,8 @@ metric-tournament_engine-progressive_scores =
     .column = PS
 metric-tournament_engine-rounds_won =
     .column = WIN
+metric-tournament_engine-matches_as_side_b =
+    .column = BPG
 
 ## Criteria
 
@@ -39,3 +41,5 @@ plugin-tournament_engine-more_progressive_scores =
     .column-cut = PS C{ $first }
 plugin-tournament_engine-more_rounds_won =
     .column-played = WON
+plugin-tournament_engine-more_wins_as_side_b =
+    .column-won = BWG

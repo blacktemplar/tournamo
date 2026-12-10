@@ -469,11 +469,52 @@ impl Page {
         Ok(url.fragment().unwrap_or_default().to_owned())
     }
 
-    /// Reloads the page, and waits until it runs.
+    /// Reloads the page once what it began writing to IndexedDB is written, and waits until it
+    /// runs.
     pub async fn reload(&self) -> WebDriverResult<()> {
+        self.expect_written().await?;
         self.driver.refresh().await?;
         self.ready().await?;
         Self::pause().await;
+        Ok(())
+    }
+
+    /// Waits until every transaction the page began on its IndexedDB databases is done: leaving
+    /// the page aborts one still running, e.g. a save right after the action shown.
+    ///
+    /// # Panics
+    /// Panics if a database cannot be read.
+    async fn expect_written(&self) -> WebDriverResult<()> {
+        // IndexedDB runs a transaction only after those begun before it over the same stores, so
+        // one over every store, begun now, completes after them
+        let failed = self
+            .driver
+            .execute_async(
+                r#"
+                const done = arguments[arguments.length - 1];
+                const finished = (request, event) => new Promise((resolve, reject) => {
+                    request[event] = () => resolve(request.result);
+                    request.onerror = request.onabort = () => reject(request.error);
+                });
+                (async () => {
+                    for (const { name } of await indexedDB.databases()) {
+                        const database = await finished(indexedDB.open(name), "onsuccess");
+                        const stores = [...database.objectStoreNames];
+                        if (stores.length > 0) {
+                            await finished(database.transaction(stores, "readonly"), "oncomplete");
+                        }
+                        database.close();
+                    }
+                })().then(() => done(null), (error) => done(String(error)));
+                "#,
+                Vec::new(),
+            )
+            .await?
+            .json()
+            .clone();
+        if let Some(failed) = failed.as_str() {
+            panic!("the page's databases cannot be read: {failed}");
+        }
         Ok(())
     }
 

@@ -229,6 +229,10 @@ metric-tournament_engine-progressive_scores =
     .label = Fortschrittswertung
     .description = die Punkte nach jeder Runde, zusammengezählt
     .column = FW
+metric-tournament_engine-rounds_won =
+    .label = gewonnene Runden
+    .description = die Runden, die so viele Punkte wie ein Sieg brachten, durch ein Spiel, kampflos oder durch ein Freilos
+    .column = Siege
 metric-tournament_engine-round_of_first_loss =
     .label = Runde der ersten Niederlage
     .description = die Runde, in der ein Teilnehmer zum ersten Mal verloren hat
@@ -273,6 +277,9 @@ plugin-tournament_engine-points_against_opponents =
 plugin-tournament_engine-progressive_scores =
     .label = Fortschrittswertung
     .description = die Punkte nach jeder Runde, zusammengezählt
+plugin-tournament_engine-rounds_won =
+    .label = gewonnene Runden
+    .description = die Runden, die so viele Punkte wie ein Sieg brachten, durch ein Spiel, kampflos oder durch ein Freilos
 plugin-tournament_engine-wins_draws_losses =
     .label = Bilanz aus Siegen, Unentschieden und Niederlagen
     .description = wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden
@@ -395,6 +402,13 @@ plugin-tournament_engine-more_progressive_scores =
         [one] die erste Runde ausgelassen
        *[other] die ersten { $first } Runden ausgelassen
     }
+plugin-tournament_engine-more_rounds_won =
+    .label = mehr gewonnene Runden
+    .description = eine Feinwertung nach den gewonnenen Runden, kampflose Siege und Freilose, die so viel wie ein Sieg wert sind, eingeschlossen, außer wenn nur gespielte Spiele zählen
+    .field-only_played = nur gespielte Spiele
+    .field-only_played-description = ob nur die gespielten gewonnenen Spiele zählen, wie bei den gewonnenen Partien der FIDE, nicht kampflose Siege und Freilose, die so viel wie ein Sieg wert sind, wie bei ihrer Zahl der Siege
+    .column-played = gesp. Siege
+    .column-played-label = gespielte gewonnene Spiele
 plugin-tournament_engine-later_first_loss =
     .label = spätere erste Niederlage
     .description = nach der Runde der ersten Niederlage; nie verloren zu haben ist am besten

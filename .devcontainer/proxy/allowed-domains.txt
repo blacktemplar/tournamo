@@ -50,6 +50,26 @@ productionresultssa16.blob.core.windows.net
 productionresultssa17.blob.core.windows.net
 productionresultssa18.blob.core.windows.net
 productionresultssa19.blob.core.windows.net
+productionresultssa20.blob.core.windows.net
+productionresultssa21.blob.core.windows.net
+productionresultssa22.blob.core.windows.net
+productionresultssa23.blob.core.windows.net
+productionresultssa24.blob.core.windows.net
+productionresultssa25.blob.core.windows.net
+productionresultssa26.blob.core.windows.net
+productionresultssa27.blob.core.windows.net
+productionresultssa28.blob.core.windows.net
+productionresultssa29.blob.core.windows.net
+productionresultssa30.blob.core.windows.net
+productionresultssa31.blob.core.windows.net
+productionresultssa32.blob.core.windows.net
+productionresultssa33.blob.core.windows.net
+productionresultssa34.blob.core.windows.net
+productionresultssa35.blob.core.windows.net
+productionresultssa36.blob.core.windows.net
+productionresultssa37.blob.core.windows.net
+productionresultssa38.blob.core.windows.net
+productionresultssa39.blob.core.windows.net
 
 # axe-core, which the end-to-end tests check the pages with
 cdn.jsdelivr.net

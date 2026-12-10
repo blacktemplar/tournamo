@@ -101,13 +101,14 @@ impl Answer {
 /// on from a given start.
 ///
 /// The given rounds are scheduled one after the other, round 1 at the start and each further one
-/// once every match scheduled before it is finished. Before scheduling a round, and once the last
-/// one is finished, the inner format is asked what it would schedule from the division as it is
-/// then, and its [`Answer`] is kept ([`Self::answers`]) but not scheduled. After the given rounds
-/// the phase is finished, or, [`then_inner`](Self::then_inner), the inner format schedules from
-/// there on, its answer after the last given round scheduled as it gave it. It takes a double
-/// forfeit, which the given rounds may hold; everything else of [`PhaseFormat`] is the inner
-/// format's.
+/// once every match scheduled before it is finished. A given round pairing nobody is scheduled as
+/// the byes of the rankings absent from it ([`DivisionData::absence_byes`]), so they must be
+/// marked absent before it is. Before scheduling a round, and once the last one is finished, the
+/// inner format is asked what it would schedule from the division as it is then, and its
+/// [`Answer`] is kept ([`Self::answers`]) but not scheduled. After the given rounds the phase is
+/// finished, or, [`then_inner`](Self::then_inner), the inner format schedules from there on, its
+/// answer after the last given round scheduled as it gave it. It takes a double forfeit, which the
+/// given rounds may hold; everything else of [`PhaseFormat`] is the inner format's.
 ///
 /// This only makes sense with an inner format that derives everything it schedules from the
 /// [`DivisionView`], as the Monster DYP does: one keeping state of its own, such as a knockout's
@@ -119,7 +120,8 @@ impl Answer {
 /// Requires the `test-util` feature.
 ///
 /// # Panics
-/// When scheduling, if a given round names an entrant no ranking of the division has, or is empty.
+/// When scheduling, if a given round names an entrant no ranking of the division has, or pairs
+/// nobody while nobody is absent from it.
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::given_rounds",
@@ -204,10 +206,17 @@ impl PhaseFormat for GivenRounds {
             .ok()
             .and_then(NonZeroU32::new)
             .expect("fewer than 2^32 rounds");
-        assert!(
-            !given.matches.is_empty() || !given.byes.is_empty(),
-            "given round {round} is empty"
-        );
+        if given.matches.is_empty() && given.byes.is_empty() {
+            let byes = data.absence_byes(round);
+            assert!(
+                !byes.is_empty(),
+                "given round {round} pairs nobody, and nobody is absent from it"
+            );
+            return Schedule {
+                matches: Vec::new(),
+                byes,
+            };
+        }
         let ranking_of = rankings_of(data);
         let rankings = |entrants: &Vec1<EntrantId>| entrants.mapped_ref(|e| ranking_of(*e));
         Schedule {

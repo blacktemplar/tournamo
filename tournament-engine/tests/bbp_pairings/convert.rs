@@ -31,20 +31,29 @@ pub fn phase() -> PhaseId {
 /// entrants by starting number, and round by round the result of each game reported, forfeits
 /// too. Each player not paired in a round other than for the pairing-allocated bye is marked
 /// absent from it with the bye they asked for, before the round is paired, so that `inner` pairs
-/// it without them: before the last result of the round before.
+/// it without them: before the last result that leads to it, that of the last round before it
+/// with a result (a round without one leads to the next as soon as it is paired).
 ///
-/// A player absent from the first round is paired in it by `inner` all the same, since the round
-/// is paired at the start, before anyone can be marked absent; they are marked absent once it is.
-///
-/// A last round pairing nobody, neither in a game nor with the pairing-allocated bye, is the round
-/// after the tournament, as a request holds it (see [`Request`](crate::request::Request)): it is
-/// not played, its players only marked absent from it.
+/// A round paired at the start, the first and each after rounds without a result only, is paired
+/// before anyone can be marked absent: `inner` pairs it with everyone, and those absent from it
+/// are marked so once it is.
 ///
 /// # Panics
 /// If `inner` needs metrics besides the points, the points by round and the wins, draws and
-/// losses.
+/// losses, or if a round paired at the start pairs nobody.
 pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> CompetitionStateMachine {
     competition_with(history, inner, |plugins| plugins)
+}
+
+/// The competition of `history` (see [`competition_of`]) before the round after it, the players
+/// of `absent` marked absent from that round with the bye they asked for, so that `inner` pairs it
+/// without them: what a request for that round holds (see [`Request`](crate::request::Request)).
+pub fn competition_for(
+    history: &History,
+    absent: &[Unpaired],
+    inner: Box<dyn PhaseFormat>,
+) -> CompetitionStateMachine {
+    play(history, absent, inner, |plugins| plugins)
 }
 
 /// The competition of the tournament `history`, as [`competition_of`] makes it, its phase with the
@@ -54,18 +63,18 @@ pub fn competition_with(
     inner: Box<dyn PhaseFormat>,
     more: impl FnOnce(PhasePluginsBuilder) -> PhasePluginsBuilder,
 ) -> CompetitionStateMachine {
-    let pairs_nobody = |round: &Round| {
-        round.games.is_empty()
-            && round
-                .unpaired
-                .iter()
-                .all(|unpaired| unpaired.absence != Absence::PairingAllocatedBye)
-    };
-    let played = match history.rounds.split_last() {
-        Some((last, before)) if pairs_nobody(last) => before,
-        _ => &history.rounds[..],
-    };
-    let format = GivenRounds::new(inner, played.iter().map(pairings_of).collect());
+    play(history, &[], inner, more)
+}
+
+/// The competition of `history` as [`competition_with`] makes it, `next` absent from the round
+/// after it.
+fn play(
+    history: &History,
+    next: &[Unpaired],
+    inner: Box<dyn PhaseFormat>,
+    more: impl FnOnce(PhasePluginsBuilder) -> PhasePluginsBuilder,
+) -> CompetitionStateMachine {
+    let format = GivenRounds::new(inner, history.rounds.iter().map(pairings_of).collect());
     let mut machine = CompetitionStateMachine::default();
     let apply = |machine: &mut CompetitionStateMachine, transition| {
         machine
@@ -96,17 +105,17 @@ pub fn competition_with(
         .values()
         .map(|ranking| (ranking.entrants()[0], ranking.id()))
         .collect();
-    // who is absent from the round at `index`
+    // who is absent from the round at `index`, that after the history's of `next`
     let absences = |index: usize| -> Vec<MarkAbsent> {
-        let Some(round) = history.rounds.get(index) else {
-            return Vec::new();
-        };
+        let unpaired = history
+            .rounds
+            .get(index)
+            .map_or(next, |round| &round.unpaired[..]);
         let number = u32::try_from(index + 1)
             .ok()
             .and_then(NonZeroU32::new)
             .expect("fewer than 2^32 rounds");
-        round
-            .unpaired
+        unpaired
             .iter()
             .filter_map(|unpaired| {
                 let kind = kind_of(unpaired.absence)?;
@@ -119,10 +128,23 @@ pub fn competition_with(
             })
             .collect()
     };
-    for absence in absences(0) {
+    // the index of the first round from `index` on with a result, else that of the round after
+    // the history: the last round paired once the round before `index` is finished
+    let paired_up_to = |index: usize| {
+        (index..history.rounds.len())
+            .find(|&index| {
+                history.rounds[index]
+                    .games
+                    .iter()
+                    .any(|game| game.outcome.is_some())
+            })
+            .unwrap_or(history.rounds.len())
+    };
+    let mut marked = paired_up_to(0) + 1;
+    for absence in (0..marked).flat_map(absences) {
         apply(&mut machine, absence.into());
     }
-    for (index, round) in played.iter().enumerate() {
+    for (index, round) in history.rounds.iter().enumerate() {
         let division = division(machine.current());
         let round_number = u32::try_from(index + 1)
             .ok()
@@ -150,9 +172,13 @@ pub fn competition_with(
                 decision.clone(),
             ));
         }
-        // the next round is paired with the last result of this one
-        for absence in absences(index + 1) {
-            apply(&mut machine, absence.into());
+        if !reports.is_empty() {
+            // the rounds after are paired with the last result of this one
+            let up_to = paired_up_to(index + 1);
+            for absence in (marked..=up_to).flat_map(absences) {
+                apply(&mut machine, absence.into());
+            }
+            marked = marked.max(up_to + 1);
         }
         for report in reports {
             apply(&mut machine, report.into());

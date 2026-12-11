@@ -7,13 +7,15 @@ white.
 
 ## How the rounds are paired
 
-- **Round 1** is paired when the phase starts, by the order the phase seeds its
-  entrants in (by rating, where they have one): the top half against the bottom
+- **Each round is paired when you ask for it**: *Pair round 1* under the
+  matches, once the phase has started, and *Pair round 2* and so on once the
+  round before has every result (see [Pairing a round](../../running/results.md#pairing-a-round)).
+  Until then, absences, byes asked for and late entrants still count for it.
+- **Round 1** is paired by the order the phase seeds its entrants in (by rating, where they have one): the top half against the bottom
   half, the first against the first of the lower half, and so on. The colours
   alternate from board to board, the top player getting the colour of *White
   for the top player*, or one drawn by lot.
-- **Every later round** is paired once the round before is finished, by the
-  rules of the Dutch system: players are paired in score groups from the
+- **Every later round** is paired by the rules of the Dutch system: players are paired in score groups from the
   highest score down, as many as possible within their group, the rest moved
   down to the next one; of the pairings that allow, the one balancing colours
   and avoiding the same players floating up or down again is taken. Two
@@ -63,9 +65,8 @@ paired cannot leave them out: their match is lost by forfeit.
 **Late entrants:** Plays from the next round paired, the rounds before count as chosen.
 
 A late entrant is paired from the next round paired, and the rounds paired
-before count for them as absent or as the bye chosen. The next round is paired
-as the last result of the round before comes in, so a late entrant added
-before that already plays it.
+before count for them as absent or as the bye chosen. A late entrant added
+before *Pair round* plays the round it pairs.
 
 ## Correcting a result
 

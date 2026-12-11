@@ -17,8 +17,9 @@ often than *Rounds against the same opponent*, as far as it finds a way to.
 
 - **All rounds at the start** (the default): every round is drawn when the phase
   starts.
-- **Opponents by points**, as in the Swiss system: each round is drawn once the
-  one before it is finished, and teams play teams with as many points together,
+- **Opponents by points**, as in the Swiss system: each round is drawn when you
+  ask for it (*Pair round 1*, and each next one once the round before has every
+  result, see [Pairing a round](../../running/results.md#pairing-a-round)), and teams play teams with as many points together,
   as far as the limits on opponents allow; of those with equally many byes,
   those with the fewest points sit out.
 
@@ -46,9 +47,8 @@ those rounds by forfeit, which their partner loses with them.
 **Late entrants:** By points: plays from the next round drawn, the rounds before count as chosen. Drawn at the start: not possible.
 
 Drawn by points, a late entrant plays from the next round drawn, and the rounds
-drawn before count for them as absent or as the bye chosen. The next round is
-drawn as the last result of the round before comes in, so a late entrant added
-before that already plays it. Drawn at the start, the rounds leave no room, and
+drawn before count for them as absent or as the bye chosen. A late entrant
+added before *Pair round* plays the round it draws. Drawn at the start, the rounds leave no room, and
 no late entrant can join.
 
 ## Correcting a result

@@ -37,6 +37,19 @@ by forfeit counts as a win and a loss by forfeit as a loss, scored as the
 leave a forfeit out, since nothing was played. Where a side is
 [absent](absences.md) from a round, Tournamo enters its forfeits itself.
 
+## Pairing a round
+
+A Swiss system (the [Dutch system](../reference/formats/dutch.md), a
+[Monster DYP](../reference/formats/monster-dyp.md) drawn by points) pairs each
+round on the results of the rounds before, so it pairs a round only when you
+ask for it: *Pair round N*, below the matches, once the round before has every
+result, and right after the start for round 1. Until then the round can still
+be prepared: [absences](absences.md) and byes asked for,
+[withdrawals](withdrawals.md) and [late entrants](late-entrants.md) all count
+for it. The button names who is absent from the round. Where the phase has
+groups, each group pairs its rounds on its own. *Undo* right after unpairs the
+round again. Where no pairing fits the rules any more, the phase ends there.
+
 ## Byes
 
 Where a round leaves an entrant without an opponent, e.g. with an odd number of

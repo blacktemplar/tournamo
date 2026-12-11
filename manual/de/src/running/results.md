@@ -39,6 +39,20 @@ vorsehen; die Bilanzen von Punkten oder Sätzen lassen ein kampfloses Spiel aus,
 da nichts gespielt wurde. Ist eine Seite in einer Runde
 [abwesend](absences.md), trägt Tournamo ihre kampflosen Spiele selbst ein.
 
+## Eine Runde auslosen
+
+Ein Schweizer System (das [Holländische System](../reference/formats/dutch.md),
+ein [Monster DYP](../reference/formats/monster-dyp.md) nach Punkten) lost jede
+Runde nach den Ergebnissen der Runden davor aus, also erst, wenn du es
+verlangst: *Runde N auslosen* unter den Spielen, sobald jedes Spiel der Runde
+davor ein Ergebnis hat, und für Runde 1 gleich nach dem Start. Bis dahin lässt
+sich die Runde noch vorbereiten: [Abwesenheiten](absences.md) und beantragte
+Freilose, [Rückzüge](withdrawals.md) und [Nachzügler](late-entrants.md) zählen
+alle für sie. Die Schaltfläche nennt, wer in der Runde abwesend ist. Hat die
+Phase Gruppen, lost jede Gruppe ihre Runden für sich aus. *Rückgängig* gleich
+danach nimmt die Auslosung zurück. Passt keine Paarung mehr zu den Regeln,
+endet die Phase dort.
+
 ## Freilose
 
 Bleibt ein Teilnehmer in einer Runde ohne Gegner, z. B. bei einer ungeraden Zahl

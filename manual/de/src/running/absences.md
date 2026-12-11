@@ -22,9 +22,12 @@ einer Runde, bis zu einer Runde oder bis zum Ende, und *Als* was:
   nicht abdecken.
 - Eine noch nicht ausgeloste Runde wird ohne ihn ausgelost, wo das Format Runde
   für Runde auslost; er bekommt das beantragte Freilos oder ist darin als
-  abwesend eingetragen.
+  abwesend eingetragen. Ein solches Format lost eine Runde aus, wenn du es
+  verlangst; eine Abwesenheit in Runde 1 wird also nach dem Start eingetragen,
+  vor *Runde 1 auslosen*; die Schaltfläche nennt, wer abwesend ist.
 - Eine Runde, in der zu wenige für ein einziges Spiel da sind, wird nur aus
-  Freilosen ausgelost, und die nächste Runde gleich danach.
+  Freilosen ausgelost, und die nächste Runde kann gleich danach ausgelost
+  werden.
 
 ## Ändern oder zurücknehmen
 

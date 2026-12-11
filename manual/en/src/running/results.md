@@ -47,8 +47,13 @@ result, and right after the start for round 1. Until then the round can still
 be prepared: [absences](absences.md) and byes asked for,
 [withdrawals](withdrawals.md) and [late entrants](late-entrants.md) all count
 for it. The button names who is absent from the round. Where the phase has
-groups, each group pairs its rounds on its own. *Undo* right after unpairs the
-round again. Where no pairing fits the rules any more, the phase ends there.
+groups, each group pairs its rounds on its own. Where no pairing fits the rules
+any more, the phase ends there.
+
+*Unpair round N* takes the pairing back while none of the round's matches has
+a result, e.g. to mark someone absent from it who left in the meantime; then
+pair it again. A result of the round before can be reopened only once the
+round after it is unpaired, since that round was paired on it.
 
 ## Byes
 

@@ -59,6 +59,17 @@ waiting-match = match { $number }
 # $stage: the stage the format names the match by, e.g. "Third place"
 waiting-match-of-stage = match { $number } ({ $stage })
 error-nothing-to-pair = there is no round to pair now: a match of the round before is still to play, or the last round is paired
+error-nothing-to-unpair = no round of these matches was paired when asked, so none can be unpaired
+error-pairing-depended-on-by = { $count ->
+        [one] the result of match { $numbers } depends on this pairing; reopen that match first
+       *[other] the results of matches { $numbers } depend on this pairing; reopen those matches first
+    }
+error-pairing-depended-on = a later change depends on this pairing
+# $rounds: the rounds as the waiting-round… messages name them
+error-round-paired-after = { $count ->
+        [one] { $rounds } is paired after this; unpair it first
+       *[other] { $rounds } are paired after this; unpair them first
+    }
 error-phase-removed-after-start = the phase has started, so it cannot be removed anymore
 # $phases: the phases taking entrants from the one to remove
 error-phase-in-use = { $count ->

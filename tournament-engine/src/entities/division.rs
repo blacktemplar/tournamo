@@ -537,12 +537,10 @@ impl Division {
         self.forfeit_absent(scheduled, highest);
     }
 
-    /// Pairs round `round` if [`Self::round_to_pair`] names it, as the format pairs it when asked,
-    /// as [`Self::schedule`] schedules; else nothing.
+    /// Pairs round `round`, which [`Self::round_to_pair`] names, as the format pairs it when asked,
+    /// as [`Self::schedule`] schedules.
     pub(crate) fn pair_round(&mut self, round: NonZeroU32, highest: &mut u32) {
-        if self.round_to_pair() != Some(round) {
-            return;
-        }
+        debug_assert_eq!(self.round_to_pair(), Some(round), "checked by `PairRound`");
         let scheduled = self.schedule_asked(highest);
         self.forfeit_absent(scheduled, highest);
     }

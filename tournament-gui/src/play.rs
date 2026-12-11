@@ -10,7 +10,7 @@ use tournament_app::{
     i18n::{Message as _, MetricText, PluginText, Text, Translator},
     session::Session,
     view::{
-        Advancing, Compared, Cut, DivisionRef, ListedMatch, MatchRow, MatchesOf, Medal,
+        Advancing, Compared, Cut, DivisionRef, ListedMatch, MatchRow, MatchesOf, Medal, RoundOf,
         RoundSummary, RoundToPair, RoundsView, Shown, StandingCell, TypedEntry, division_letter,
     },
 };
@@ -81,6 +81,7 @@ pub fn Rounds() -> Element {
     let RoundsView {
         rounds,
         to_pair,
+        to_unpair,
         current,
         shown,
         previous,
@@ -287,6 +288,21 @@ pub fn Rounds() -> Element {
                     }
                 }
             }
+            // under the round it unpairs, or the matches playable now
+            for to_unpair in to_unpair
+                .into_iter()
+                .filter(|to_unpair| match shown {
+                    Shown::Round(round) => round == to_unpair.round,
+                    Shown::Playable => true,
+                })
+            {
+                UnpairRound {
+                    key: "unpair-{to_unpair.division.division}",
+                    heading: headings.get(to_unpair.division.division).cloned().flatten(),
+                    to_unpair,
+                    focus,
+                }
+            }
             for to_pair in to_pair {
                 PairRound {
                     key: "{to_pair.division.division}",
@@ -344,6 +360,45 @@ fn PairRound(
             }
             if !absent.is_empty() {
                 p { {t!(tr, "pair-round-without", teams = absent.join(", "))} }
+            }
+        }
+    }
+}
+
+/// The button undoing the pairing of the round `to_unpair`, of the division headed `heading` where
+/// the phase has several, e.g. to mark someone absent from it first.
+#[component]
+fn UnpairRound(
+    to_unpair: RoundOf,
+    heading: Option<String>,
+    focus: Signal<Option<Focus>>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let division = to_unpair.division;
+    let round = to_unpair.round.get();
+    let label = match &heading {
+        Some(heading) => t!(
+            tr,
+            "unpair-round-in",
+            round = round,
+            division = heading.as_str()
+        ),
+        None => t!(tr, "unpair-round", round = round),
+    };
+    let unpair = move |_| {
+        if let Some(unpaired) = ctx.act(move |session| session.unpair_round(division)) {
+            ctx.announce(Announcement::UnpairedRound(unpaired, heading.clone()));
+            move_focus(focus, Focus::Heading);
+        }
+    };
+    rsx! {
+        div { class: "pair-round",
+            button {
+                class: "quiet",
+                disabled: !ctx.changes(),
+                onclick: unpair,
+                {label}
             }
         }
     }

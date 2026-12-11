@@ -17,7 +17,10 @@ use tournament_engine::{
         },
         phase_format::{Dutch, MonsterDyp, PhaseFormat, Schedule, SingleElimination},
     },
-    transitions::{ChangeAbsenceError, MarkAbsentError, PairRoundError},
+    transitions::{
+        Change, ChangeAbsenceError, Conflict, Conflicting, MarkAbsentError, PairRoundError,
+        UnpairRoundError,
+    },
     undoable_state_machine::{SessionHistory, Transition},
     uuid::Uuid,
 };
@@ -656,7 +659,7 @@ fn only_the_round_to_pair_is_paired() {
 }
 
 #[test]
-fn a_result_undone_after_the_next_round_is_paired_unpairs_it() {
+fn a_result_is_not_undone_while_the_round_after_it_is_paired() {
     let mut machine = monster_dyp();
     let mut history = SessionHistory::new();
     let last = division(&machine)
@@ -667,15 +670,57 @@ fn a_result_undone_after_the_next_round_is_paired_unpairs_it() {
         .last()
         .unwrap();
     play_round(&mut machine);
-    pair(&mut machine);
-    assert_eq!(rounds_scheduled(&machine).0, [1, 2]);
-
-    machine
-        .undo_match_result(&mut history, phase_id(), last, EntryMeta::default())
+    let paired = history
+        .apply_new(
+            &mut machine,
+            PairRound::new(phase_id(), 0, round(2)).into(),
+            EntryMeta::default(),
+        )
         .unwrap();
+    let reported = machine.reported_by(phase_id(), last).unwrap();
 
-    assert_eq!(rounds_scheduled(&machine).0, [1]);
-    assert_eq!(division(&machine).round_to_pair(), None);
-    report(&mut machine, last, MatchResult::AWins);
-    assert_eq!(division(&machine).round_to_pair(), Some(round(2)));
+    assert!(
+        machine
+            .undo_match_result(&mut history, phase_id(), last, EntryMeta::default())
+            .is_err()
+    );
+    assert_eq!(
+        machine.conflicts_of(Change::Undo(reported)).unwrap(),
+        [Conflict {
+            entry: paired,
+            phase_id: phase_id(),
+            what: Conflicting::Pairing {
+                division: 0,
+                round: round(2)
+            },
+        }]
+    );
+    assert_eq!(rounds_scheduled(&machine).0, [1, 2]);
+}
+
+#[test]
+fn a_round_is_unpaired_until_it_has_a_result() {
+    let mut machine = monster_dyp();
+    let mut history = SessionHistory::new();
+    let (_, unpaired) = machine
+        .unpair_round(&mut history, phase_id(), 0, EntryMeta::default())
+        .unwrap();
+    assert_eq!(unpaired, round(1));
+    assert!(!division(&machine).data().has_schedule());
+    assert_eq!(division(&machine).round_to_pair(), Some(round(1)));
+    history
+        .undo_last(&mut machine, EntryMeta::default())
+        .unwrap();
+    assert_eq!(rounds_scheduled(&machine).0, [1], "paired again");
+    let first = *division(&machine).data().matches().keys().next().unwrap();
+    report(&mut machine, first, MatchResult::AWins);
+
+    assert!(matches!(
+        machine.unpair_round(&mut history, phase_id(), 0, EntryMeta::default()),
+        Err(UnpairRoundError::Rejected(_))
+    ));
+    assert!(matches!(
+        machine.unpair_round(&mut history, phase_id(), 1, EntryMeta::default()),
+        Err(UnpairRoundError::NotPaired)
+    ));
 }

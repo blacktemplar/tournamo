@@ -430,6 +430,9 @@ pair-round = Pair round { $round }
 pair-round-in = Pair round { $round } in { $division }
 # $teams: the teams absent from the round, separated by commas
 pair-round-without = Paired without the absent: { $teams }.
+unpair-round = Unpair round { $round }
+# $division: its heading, e.g. "Group A"
+unpair-round-in = Unpair round { $round } in { $division }
 # said by screen readers before the number of a match, and between its sides
 match = Match
 versus = against
@@ -634,6 +637,8 @@ announce-paired-in = Round { $round } in { $division } is paired: { $count ->
        *[other] { $count } matches
     } to play.
 announce-no-pairing = No pairing fits round { $round }, so the phase ends.
+announce-unpaired = Round { $round } is unpaired, to pair again.
+announce-unpaired-in = Round { $round } in { $division } is unpaired, to pair again.
 # $count: the matches without a result
 announce-started-phase = Started { $phase }: { $count ->
         [one] one match
@@ -736,6 +741,7 @@ announce-joined-late = { $name } joins late.
 announce-joined-late-in = { $name } joins late, in { $division }.
 action-add-late-entrant = adding { $name } late
 action-pair-round = pairing round { $round }
+action-unpair-round = unpairing round { $round }
 ## Names
 
 # an entrant without a name, e.g. of a competition entered elsewhere

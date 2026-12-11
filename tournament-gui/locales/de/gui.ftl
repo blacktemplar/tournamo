@@ -337,6 +337,8 @@ nothing-playable = Gerade kann kein Spiel gespielt werden.
 pair-round = Runde { $round } auslosen
 pair-round-in = Runde { $round } in { $division } auslosen
 pair-round-without = Ausgelost ohne die Abwesenden: { $teams }.
+unpair-round = Auslosung von Runde { $round } zurücknehmen
+unpair-round-in = Auslosung von Runde { $round } in { $division } zurücknehmen
 match = Spiel
 versus = gegen
 wins = { $team } gewinnt
@@ -480,6 +482,8 @@ announce-paired-in = Runde { $round } in { $division } ist ausgelost: { $count -
        *[other] { $count } Spiele
     } zu spielen.
 announce-no-pairing = Für Runde { $round } passt keine Auslosung, also endet die Phase.
+announce-unpaired = Die Auslosung von Runde { $round } ist zurückgenommen; die Runde ist neu auszulosen.
+announce-unpaired-in = Die Auslosung von Runde { $round } in { $division } ist zurückgenommen; die Runde ist neu auszulosen.
 announce-started-phase = { $phase } gestartet: { $count ->
         [one] ein Spiel
        *[other] { $count } Spiele
@@ -567,6 +571,7 @@ announce-joined-late = { $name } kommt als Nachzügler dazu.
 announce-joined-late-in = { $name } kommt als Nachzügler dazu, in { $division }.
 action-add-late-entrant = Hinzufügen des Nachzüglers { $name }
 action-pair-round = Auslosen von Runde { $round }
+action-unpair-round = Zurücknehmen der Auslosung von Runde { $round }
 ## Names
 
 no-name = (ohne Namen)

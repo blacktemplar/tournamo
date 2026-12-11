@@ -3,7 +3,10 @@ use tournament_engine::{AbsenceKind, plugins::phase_format::Dutch};
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::{error::PairError, view::RoundToPair};
+use crate::{
+    error::{PairError, UnpairError},
+    view::{RoundOf, RoundToPair},
+};
 
 /// A Swiss of the Dutch system among Alice, Bob, Carol and Dave, started, no round paired.
 fn swiss() -> Session {
@@ -156,4 +159,84 @@ fn a_round_to_pair_is_how_far_the_competition_is() {
             open: 2
         }
     );
+}
+
+#[test]
+fn a_result_is_not_undone_while_the_round_after_it_is_paired() {
+    let mut session = swiss();
+    let (phase, first) = (session.first(), DivisionRef::first(session.first()));
+    session.pair_round(first).unwrap();
+    play_round(&mut session);
+    session.pair_round(first).unwrap();
+    let played = matches(&session)[0].id;
+
+    let refused = session.undo_report(phase, played).unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        "round 2 is paired after this; unpair it first"
+    );
+    assert_eq!(matches(&session).len(), 4, "round 2 stays paired");
+    assert_eq!(
+        session.unpair_round(first).unwrap(),
+        RoundOf {
+            division: first,
+            round: round(2)
+        }
+    );
+    assert_eq!(matches(&session).len(), 2);
+    session.undo_report(phase, played).unwrap();
+}
+
+#[test]
+fn a_round_is_unpaired_until_a_match_of_it_has_a_result() {
+    let mut session = swiss();
+    let (phase, first) = (session.first(), DivisionRef::first(session.first()));
+    assert!(session.rounds_to_unpair(phase).is_empty(), "nothing paired");
+    session.pair_round(first).unwrap();
+    assert_eq!(
+        session.rounds_to_unpair(phase),
+        [RoundOf {
+            division: first,
+            round: round(1)
+        }]
+    );
+    let reported = matches(&session)[0].clone();
+    session
+        .report(phase, reported.id, MatchResult::AWins)
+        .unwrap();
+
+    assert!(session.rounds_to_unpair(phase).is_empty());
+    assert!(matches!(
+        session.unpair_round(first),
+        Err(UnpairError::DependedOnBy(numbers)) if numbers == [reported.number]
+    ));
+}
+
+#[test]
+fn undo_pairs_a_round_unpaired_again() {
+    let mut session = swiss();
+    let first = DivisionRef::first(session.first());
+    session.pair_round(first).unwrap();
+    session.unpair_round(first).unwrap();
+    assert!(matches(&session).is_empty());
+
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::UnpairRound(first, round(1))
+    );
+
+    assert_eq!(matches(&session).len(), 2);
+}
+
+#[test]
+fn a_format_scheduling_on_its_own_has_no_round_to_unpair() {
+    let mut session = Given::new().started();
+    let phase = session.first();
+
+    assert!(session.rounds_to_unpair(phase).is_empty());
+    assert!(matches!(
+        session.unpair_round(DivisionRef::first(phase)),
+        Err(UnpairError::NothingToUnpair)
+    ));
 }

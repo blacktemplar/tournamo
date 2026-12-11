@@ -4,7 +4,9 @@
 
 use tournament_app::{
     i18n::Translator,
-    view::{AbsenceRow, Action, Edited, EntrantRow, PairedRound, PhaseName, Reopened, Reported},
+    view::{
+        AbsenceRow, Action, Edited, EntrantRow, PairedRound, PhaseName, Reopened, Reported, RoundOf,
+    },
 };
 
 use crate::{
@@ -63,6 +65,10 @@ pub enum Announcement {
     /// A round paired, see [`Session::pair_round`](tournament_app::session::Session::pair_round),
     /// with the heading of its division where the phase has several.
     PairedRound(PairedRound, Option<String>),
+    /// The pairing of a round undone, see
+    /// [`Session::unpair_round`](tournament_app::session::Session::unpair_round), with the heading
+    /// of its division where the phase has several.
+    UnpairedRound(RoundOf, Option<String>),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -208,6 +214,15 @@ impl Announcement {
                     ),
                 }
             }
+            Self::UnpairedRound(unpaired, None) => {
+                t!(tr, "announce-unpaired", round = unpaired.round.get())
+            }
+            Self::UnpairedRound(unpaired, Some(division)) => t!(
+                tr,
+                "announce-unpaired-in",
+                round = unpaired.round.get(),
+                division = division.as_str()
+            ),
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
             Self::Redone(action) => t!(tr, "announce-redone", action = action_text(tr, action)),
             Self::Copied => tr.get("announce-copied"),
@@ -285,6 +300,7 @@ fn action_text(tr: &Translator, action: &Action) -> String {
             rounds = rounds_text(tr, row),
         ),
         Action::PairRound(_, round) => t!(tr, "action-pair-round", round = round.get()),
+        Action::UnpairRound(_, round) => t!(tr, "action-unpair-round", round = round.get()),
         Action::AddLateEntrant(joined) => t!(
             tr,
             "action-add-late-entrant",

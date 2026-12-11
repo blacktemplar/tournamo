@@ -151,8 +151,9 @@ impl Session {
     ///
     /// # Errors
     /// Returns an error if the phase has not started, has no such match, the match has no result,
-    /// later results depend on it ([`UndoReportError::DependedOnBy`], naming every one), or a
-    /// phase taking entrants from its phase has started ([`UndoReportError::PhaseStarted`]).
+    /// later results depend on it ([`UndoReportError::DependedOnBy`], naming every one), the round
+    /// after it is paired ([`UndoReportError::PairedAfter`]), or a phase taking entrants from its
+    /// phase has started ([`UndoReportError::PhaseStarted`]).
     pub fn undo_report(
         &mut self,
         phase: PhaseId,
@@ -187,13 +188,16 @@ impl Session {
     /// Why undoing the result of the match `match_id` of the phase `phase_id` was rejected: the
     /// results that depend on it, if they can be told.
     fn undo_refusal(&self, phase_id: PhaseId, match_id: MatchId) -> UndoReportError {
-        let conflicts = self
-            .machine
-            .reported_by(phase_id, match_id)
-            .map(|report| self.conflicting_numbers(Change::Undo(report)));
-        match conflicts {
-            Some(Ok(numbers)) if !numbers.is_empty() => UndoReportError::DependedOnBy(numbers),
-            Some(Err(ConflictsError::Other(entry, _))) => self
+        let Some(report) = self.machine.reported_by(phase_id, match_id) else {
+            return UndoReportError::DependedOn;
+        };
+        let change = Change::Undo(report);
+        match self.conflicting_numbers(change) {
+            Ok(numbers) if !numbers.is_empty() => UndoReportError::DependedOnBy(numbers),
+            Ok(_) => self
+                .conflicting_pairings(change)
+                .map_or(UndoReportError::DependedOn, UndoReportError::PairedAfter),
+            Err(ConflictsError::Other(entry, _)) => self
                 .started_by(entry)
                 .map_or(UndoReportError::DependedOn, UndoReportError::PhaseStarted),
             _ => UndoReportError::DependedOn,

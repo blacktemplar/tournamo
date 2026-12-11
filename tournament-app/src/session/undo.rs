@@ -258,6 +258,13 @@ impl Session {
                 Some(CompetitionTransition::WithdrawEntrant(withdrawn)) => {
                     Action::Reinstate(self.entrant_row(&withdrawn.entrant_id()))
                 }
+                Some(CompetitionTransition::PairRound(paired)) => Action::UnpairRound(
+                    DivisionRef {
+                        phase: paired.phase_id(),
+                        division: paired.division(),
+                    },
+                    paired.round(),
+                ),
                 _ => unreachable!(
                     "the only undo a session takes as an action reopens a match, removes a \
                      phase, undoes a start, takes back an absence or a withdrawal"

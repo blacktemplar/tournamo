@@ -26,7 +26,7 @@ use tournament_app::{
     i18n::{Language, Translator},
     people::Rating,
     session::Session as AppSession,
-    view::{self, division_letter},
+    view::{self, DivisionRef, division_letter},
 };
 use tournament_engine::{
     Annotated as _, Competition, Division, DivisionData, Entrant, EntrantId, Match, MatchId,
@@ -95,6 +95,8 @@ pub enum Error {
          round is paired"
     )]
     NothingToPair,
+    #[error(transparent)]
+    Unpair(#[from] app_error::UnpairError),
     #[error(transparent)]
     Start(#[from] app_error::StartError),
     #[error(transparent)]
@@ -312,6 +314,9 @@ impl Session {
                 entry,
             } => self.report(self.played_phase(phase)?, number, entry)?,
             Command::Pair { phase, division } => self.pair(self.played_phase(phase)?, division)?,
+            Command::Unpair { phase, division } => {
+                self.unpair(self.played_phase(phase)?, division)?
+            }
             Command::UndoReport { phase, number } => {
                 self.undo_report(self.played_phase(phase)?, number)?
             }
@@ -711,6 +716,40 @@ impl Session {
             .map_or(0, |index| index + 1)
     }
 
+    /// Unpairs the latest round of the division `division` of the phase `phase`, or of every
+    /// division of it whose latest round paired has no result yet.
+    fn unpair(&mut self, phase: PhaseId, division: Option<usize>) -> Result<String, Error> {
+        let several = self.phase(phase)?.divisions().len() > 1;
+        let divisions: Vec<_> = match division {
+            // refused with why, if it cannot be unpaired
+            Some(division) => vec![DivisionRef { phase, division }],
+            None if !several => vec![DivisionRef::first(phase)],
+            None => self
+                .session
+                .rounds_to_unpair(phase)
+                .into_iter()
+                .map(|to_unpair| to_unpair.division)
+                .collect(),
+        };
+        if divisions.is_empty() {
+            return Err(app_error::UnpairError::NothingToUnpair.into());
+        }
+        let mut lines = Vec::new();
+        for division in divisions {
+            let unpaired = self.session.unpair_round(division)?;
+            let of = if several {
+                format!(" of division {}", division_letter(division.division))
+            } else {
+                String::new()
+            };
+            lines.push(format!(
+                "round {}{of} is unpaired, to pair again with `pair`",
+                unpaired.round
+            ));
+        }
+        Ok(lines.join("\n"))
+    }
+
     /// Pairs the next round of the division `division` of the phase `phase`, or of every division
     /// of it with a round to pair.
     fn pair(&mut self, phase: PhaseId, division: Option<usize>) -> Result<String, Error> {
@@ -1079,7 +1118,8 @@ impl Session {
                 app_error::UndoReportError::NotReported => Error::NotReported(number),
                 app_error::UndoReportError::DependedOn
                 | app_error::UndoReportError::DependedOnBy(_) => Error::ReportDependedOn(number),
-                error @ app_error::UndoReportError::PhaseStarted(_) => Error::UndoReport(error),
+                error @ (app_error::UndoReportError::PhaseStarted(_)
+                | app_error::UndoReportError::PairedAfter(_)) => Error::UndoReport(error),
             })?;
 
         let (_, division) = self
@@ -2561,6 +2601,30 @@ mod tests {
             execute(&mut session, "pair"),
             Err(Error::NothingToPair)
         ));
+    }
+
+    #[test]
+    fn a_swiss_round_is_unpaired_to_undo_a_result_before_it() {
+        let mut session = Session::new(MemoryStorage::default());
+        output(&mut session, "add Alice Bob Carol Dave");
+        output(&mut session, "add-phase dutch-system rounds=2");
+        output(&mut session, "start");
+        output(&mut session, "pair");
+        output(&mut session, "report 1 a");
+        output(&mut session, "report 2 a");
+        output(&mut session, "pair");
+
+        let refused = execute(&mut session, "undo-report 1").unwrap_err();
+
+        assert_eq!(
+            refused.to_string(),
+            "round 2 is paired after this; unpair it first"
+        );
+        assert_eq!(
+            output(&mut session, "unpair"),
+            "round 2 is unpaired, to pair again with `pair`"
+        );
+        output(&mut session, "undo-report 1");
     }
 
     #[test]

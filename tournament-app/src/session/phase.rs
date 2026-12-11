@@ -373,17 +373,15 @@ impl Session {
     fn edit_refusal(&self, edited: AddPhase, rejected: StateMachineError) -> EditPhaseError {
         let id = edited.id();
         let edited = edited.into();
-        let conflicts = self.machine.added_by(id).map(|target| {
-            self.conflicting_by_phase(
-                Change::Replace {
-                    target,
-                    with: &edited,
-                },
-                id,
-            )
+        let change = self.machine.added_by(id).map(|target| Change::Replace {
+            target,
+            with: &edited,
         });
+        let conflicts = change.map(|change| self.conflicting_by_phase(change, id));
+        let paired = || change.and_then(|change| self.conflicting_pairings(change));
         match conflicts {
             Some(Ok(matches)) if !matches.is_empty() => EditPhaseError::ResultDoesNotFit(matches),
+            Some(Ok(_)) if let Some(paired) = paired() => EditPhaseError::PairedAfter(paired),
             Some(Err(ConflictsError::Other(entry, error))) => {
                 if let Some(phase) = self.started_by(entry) {
                     return EditPhaseError::PhaseStarted(phase);

@@ -113,6 +113,9 @@ pub struct RoundsView {
     /// The rounds to pair now, of the divisions shown, see
     /// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
     pub to_pair: Vec<RoundToPair>,
+    /// The rounds that can be unpaired now, of the divisions shown, see
+    /// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
+    pub to_unpair: Vec<RoundOf>,
     /// The round shown when the operator chose none: the first with a match without a result, or
     /// else the last.
     pub current: NonZeroU32,
@@ -987,6 +990,9 @@ pub enum Action {
     /// A round of a division paired, see
     /// [`Session::pair_round`](crate::session::Session::pair_round).
     PairRound(DivisionRef, NonZeroU32),
+    /// The pairing of a round of a division undone, see
+    /// [`Session::unpair_round`](crate::session::Session::unpair_round).
+    UnpairRound(DivisionRef, NonZeroU32),
 }
 
 /// The round a division pairs next when asked, see
@@ -998,6 +1004,28 @@ pub struct RoundToPair {
     /// The teams absent from the round, which it is paired without, in the order of the names of
     /// their entrants.
     pub absent: Vec<Vec<EntrantRow>>,
+}
+
+/// Rounds paired that a change would no longer fit, all of one phase, e.g. the round after a
+/// result to undo: unpairing them comes first, see
+/// [`Session::unpair_round`](crate::session::Session::unpair_round).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PairedRounds {
+    pub phase: PhaseName,
+    /// How the divisions of the phase relate, which they are named by.
+    pub order: DivisionOrder,
+    /// Whether the phase has several divisions, so that each round names its own.
+    pub several: bool,
+    /// The rounds, each of a division (by index), in the order they were paired; at least one.
+    pub rounds: Vec<(usize, NonZeroU32)>,
+}
+
+/// A round of a division, e.g. one that can be unpaired, see
+/// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RoundOf {
+    pub division: DivisionRef,
+    pub round: NonZeroU32,
 }
 
 /// A round paired, see [`Session::pair_round`](crate::session::Session::pair_round).

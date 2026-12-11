@@ -49,9 +49,14 @@ davor ein Ergebnis hat, und für Runde 1 gleich nach dem Start. Bis dahin lässt
 sich die Runde noch vorbereiten: [Abwesenheiten](absences.md) und beantragte
 Freilose, [Rückzüge](withdrawals.md) und [Nachzügler](late-entrants.md) zählen
 alle für sie. Die Schaltfläche nennt, wer in der Runde abwesend ist. Hat die
-Phase Gruppen, lost jede Gruppe ihre Runden für sich aus. *Rückgängig* gleich
-danach nimmt die Auslosung zurück. Passt keine Paarung mehr zu den Regeln,
-endet die Phase dort.
+Phase Gruppen, lost jede Gruppe ihre Runden für sich aus. Passt keine Paarung
+mehr zu den Regeln, endet die Phase dort.
+
+*Auslosung von Runde N zurücknehmen* nimmt die Auslosung zurück, solange kein
+Spiel der Runde ein Ergebnis hat, z. B. um jemanden, der inzwischen gegangen
+ist, als abwesend einzutragen; danach wird die Runde neu ausgelost. Ein
+Ergebnis der Runde davor lässt sich erst wieder öffnen, wenn die Runde danach
+nicht mehr ausgelost ist, da sie auf ihm beruht.
 
 ## Freilose
 

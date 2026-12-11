@@ -12,12 +12,11 @@ use crate::entities::{Competition, PhaseId};
 /// it, leaving out who is absent from it. Before it, the round can be prepared: absences, byes
 /// asked for, withdrawals, entrants joining late. Undoing it unpairs the round.
 ///
-/// While a match of an earlier round is open, it pairs nothing, so that undoing a result of an
-/// earlier round leaves the rounds after it unpaired, as they were before they were asked for,
-/// rather than being refused for them.
-///
-/// Applying it fails with a [`PairRoundError`] if the division has paired `round` already, or
-/// pairs another round next, or none any more, or its format schedules on its own.
+/// Applying it fails with a [`PairRoundError`] unless `round` is the round to pair: if the division
+/// has paired it already, a match of the round before it is open, the division pairs another
+/// round next or none any more, or its format schedules on its own. So a result of the round
+/// before cannot be undone while the round is paired: undoing the pairing comes first
+/// ([`CompetitionStateMachineExt::unpair_round`](crate::CompetitionStateMachineExt::unpair_round)).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PairRound {
     phase_id: PhaseId,
@@ -60,8 +59,8 @@ pub enum PairRoundError {
     /// The format of the phase schedules on its own.
     #[error("the phase format pairs its rounds on its own")]
     NotWhenAsked,
-    /// The division paired this round or a later one already, pairs another round next, or none
-    /// any more.
+    /// The division paired this round or a later one already, has a match of the round before
+    /// open, pairs another round next, or none any more.
     #[error("round {0} is not the round to pair")]
     NotNext(NonZeroU32),
 }
@@ -79,15 +78,7 @@ impl Transition<Competition> for PairRound {
         if !division.format().pairs_when_asked() {
             return Err(Box::new(PairRoundError::NotWhenAsked));
         }
-        let data = division.data();
-        let paired = data.paired_rounds().max();
-        let reopened = division.round_to_pair().is_none()
-            && data
-                .matches()
-                .values()
-                .any(|r#match| !r#match.is_finished())
-            && paired.is_some_and(|paired| paired < self.round);
-        if division.round_to_pair() != Some(self.round) && !reopened {
+        if division.round_to_pair() != Some(self.round) {
             return Err(Box::new(PairRoundError::NotNext(self.round)));
         }
         Ok(())

@@ -330,9 +330,18 @@ impl Session {
                 row,
             })
             .collect();
+        let to_unpair = self
+            .rounds_to_unpair(of.phase)
+            .into_iter()
+            .filter(|to_unpair| {
+                of.division
+                    .is_none_or(|division| to_unpair.division.division == division)
+            })
+            .collect();
         Some(RoundsView {
             rounds,
             to_pair,
+            to_unpair,
             current,
             shown,
             previous,

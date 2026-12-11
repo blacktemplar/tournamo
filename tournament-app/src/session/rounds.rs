@@ -1,11 +1,14 @@
 //! Pairing the next round of a phase whose format pairs round by round when asked.
 
-use tournament_engine::{PairRound, PhaseId};
+use tournament_engine::{
+    CompetitionStateMachineExt as _, PairRound, PhaseId,
+    transitions::{Change, UnpairRoundError},
+};
 
 use super::{Session, refused, views};
 use crate::{
-    error::PairError,
-    view::{DivisionRef, PairedRound, RoundToPair},
+    error::{PairError, UnpairError},
+    view::{DivisionRef, PairedRound, RoundOf, RoundToPair},
 };
 
 impl Session {
@@ -74,5 +77,64 @@ impl Session {
                 .filter(|r#match| r#match.round() == round)
                 .count(),
         })
+    }
+
+    /// The round of each division of the phase `phase` that [`Self::unpair_round`] unpairs now, in
+    /// the order of the divisions: the latest round a division paired when asked, while no match
+    /// of it has a result reported (a match lost by forfeit for an absence aside, which goes with
+    /// the pairing). None before the phase starts.
+    pub fn rounds_to_unpair(&self, phase: PhaseId) -> Vec<RoundOf> {
+        let Some(started) = self.phase(phase) else {
+            return Vec::new();
+        };
+        (0..started.divisions().len())
+            .filter_map(|index| {
+                let (_, round) = self.machine.paired_by(phase, index)?;
+                let data = started.divisions()[index].data();
+                let played = data.matches().values().any(|r#match| {
+                    r#match.round() == round
+                        && r#match.is_finished()
+                        && !data.is_decided_by_absence(r#match)
+                });
+                (!played).then_some(RoundOf {
+                    division: DivisionRef {
+                        phase,
+                        division: index,
+                    },
+                    round,
+                })
+            })
+            .collect()
+    }
+
+    /// Undoes the pairing of the latest round the division `division` paired when asked (see
+    /// [`Self::rounds_to_unpair`]): its matches and byes go, and the round is the one to pair
+    /// again, e.g. to mark someone absent from it first. Undo pairs it again. Returns the round.
+    ///
+    /// # Errors
+    /// Returns an error if the division paired no round when asked, or results depend on the
+    /// pairing, those of the round first of all ([`UnpairError::DependedOnBy`], naming every one).
+    pub fn unpair_round(&mut self, division: DivisionRef) -> Result<RoundOf, UnpairError> {
+        let meta = self.meta();
+        let (_, round) = self
+            .machine
+            .unpair_round(&mut self.history, division.phase, division.division, meta)
+            .map_err(|error| match error {
+                UnpairRoundError::NotPaired => UnpairError::NothingToUnpair,
+                UnpairRoundError::Rejected(_) => self.unpair_refusal(division),
+            })?;
+        Ok(RoundOf { division, round })
+    }
+
+    /// Why undoing the pairing of the latest round of `division` was rejected: the results that
+    /// depend on it, if they can be told.
+    fn unpair_refusal(&self, division: DivisionRef) -> UnpairError {
+        let Some((target, _)) = self.machine.paired_by(division.phase, division.division) else {
+            return UnpairError::DependedOn;
+        };
+        match self.conflicting_numbers(Change::Undo(target)) {
+            Ok(numbers) if !numbers.is_empty() => UnpairError::DependedOnBy(numbers),
+            _ => UnpairError::DependedOn,
+        }
     }
 }

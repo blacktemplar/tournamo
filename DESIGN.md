@@ -757,13 +757,19 @@ pair. A round of byes alone (nobody left to pair) is followed by the next round
 to pair; a round no pairing fits pairs nothing and ends the phase (the Dutch
 system keeps the round, `unpaired`, so that it is not offered again).
 
-`PairRound` pairs only the round to pair. While a match of an earlier round is
-open again, a result undone after the next round was paired, it still applies
-but pairs nothing: undoing a result of the round before leaves the round after
-it unpaired, as it was before it was asked for, and its entry stays in the log
-without effect (the dry run of a change skips it, see
-[Undoing a change by what it did](#undoing-a-change-by-what-it-did)), rather
-than refusing the undo of the result for the pairing that followed it.
+`PairRound` applies only to the round to pair, so a change that would leave a
+pairing in the log on another round is refused, as one leaving a result
+without its match is: a result of the round before a round paired is not
+undone, nor an absence or withdrawal taken back that it was paired on, until
+the round is unpaired. The dry run of a change names the pairings in its way
+next to the results (`Conflicting::Pairing`, see
+[Undoing a change by what it did](#undoing-a-change-by-what-it-did)).
+Unpairing is an action of its own, not only undo
+(`CompetitionStateMachineExt::unpair_round`, the app's `unpair_round`, the
+CLI's `unpair`, the GUI's *Unpair round N* while no match of the round has a
+result): an undo entry of the division's latest `PairRound`, refused while a
+result depends on it. A late entrant joins as before: a round paired before
+they joined leaves them out, unpairing it or not.
 
 **The log always holds the pairings.** Whether a round is paired by the
 operator or as soon as it can be is no setting of the format or the
@@ -781,8 +787,11 @@ Rejected: one transition for every division of a phase (a group waiting for
 another); a field of the format saying whether it pairs on its own (the log
 would differ by a convenience); a hidden flag of saved phases set by a
 converter instead of new versions (see *Versions of a plugin*); refusing a
-`PairRound` once its round is not the one to pair (undoing a result of an
-earlier round would be refused for the pairing after it).
+`PairRound` that pairs nothing once its round is not the one to pair, so that
+undoing a result of the round before unpairs the round after it on the way (a
+side effect the operator would not see, and an entry without effect left in
+the log); unpairing by undo alone (the undo of a session reaches only its own
+latest actions, and none after reloading).
 
 ## The draw of a Monster DYP
 
@@ -2023,7 +2032,9 @@ in the engine because it knows the shape of the log.
 The same holds for removing a phase (`remove_phase`, the undo of its
 `AddPhase`) and undoing the start of a phase (`unstart_phase`, the undo of its
 `StartPhase`, or of the `StartCompetition` for a phase fed by the registration
-alone, which unstarts the competition with every phase started with it). Every
+alone, which unstarts the competition with every phase started with it), and
+for unpairing a round (`unpair_round`, the undo of the division's latest
+`PairRound`; see [Pairing when asked](#pairing-when-asked)). Every
 action has a way back of its own, since the session's undo is gone after a
 reload: undoing a start is refused while a phase it would unstart has a result
 or a phase taking entrants from it has started, which the operator takes back
@@ -3019,7 +3030,9 @@ answer already.
   back to the page's start.
 - **A round to pair is a button below the round** (*Pair round N*, per
   division, naming who is absent from it), where a format pairs when asked
-  (see [Pairing when asked](#pairing-when-asked)); the absences are open before
+  (see [Pairing when asked](#pairing-when-asked)), and so is unpairing the
+  latest round while none of its matches has a result (*Unpair round N*, under
+  that round or the matches playable now); the absences are open before
   it, round 1 included, and the list of competitions says the round is to pair
   (`Progress::Playing` with no match open, which older versions read too).
 - **What an action did is announced** in a live region, kept as data and said

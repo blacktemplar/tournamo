@@ -16,8 +16,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   N* under the matches (the CLI's `pair`) pairs it, round 1 included, once the
   round before has every result. Until then the round can be prepared, so
   absences and byes asked for, withdrawals and entrants joining late count in
-  it, also in round 1; who is absent is named next to the button. Undo unpairs
-  the round. The list of competitions says "Round N to pair" meanwhile.
+  it, also in round 1; who is absent is named next to the button. *Unpair round
+  N* (the CLI's `unpair`) takes a pairing back while none of its matches has a
+  result; a result of the round before is reopened only then. The list of
+  competitions says "Round N to pair" meanwhile.
   Competitions saved with 0.6.0 and earlier keep pairing on their own until
   their phase is edited, which updates it to pairing when asked.
 

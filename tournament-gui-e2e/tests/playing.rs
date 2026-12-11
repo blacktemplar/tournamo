@@ -967,6 +967,43 @@ async fn a_swiss_round_is_paired_when_asked() {
     .await;
 }
 
+/// A result of the round before a round paired is reopened only once that round is unpaired,
+/// which its button does while none of its matches has a result.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Dutch system").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+        gui.click("Pair round 1").await?;
+        gui.expect_matches(&["1", "2"]).await?;
+        gui.page
+            .expect_texts(By::Css(".pair-round button"), &["Unpair round 1"])
+            .await?;
+        gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
+            .await?;
+        gui.click("Pair round 2").await?;
+        gui.expect_matches(&["3", "4"]).await?;
+
+        gui.choose_round("Round 1").await?;
+        gui.click_labelled("Reopen match 1").await?;
+        gui.expect_error("Round 2 is paired after this; unpair it first.")
+            .await?;
+        gui.choose_round("Round 2 (2 open)").await?;
+        gui.click("Unpair round 2").await?;
+        gui.expect_announcement("Round 2 is unpaired, to pair again.")
+            .await?;
+        gui.page.check_accessibility().await?;
+        gui.click_labelled("Reopen match 1").await?;
+        gui.expect_announcement("Match 1 is open again.").await
+    })
+    .await;
+}
+
 /// An entrant who leaves is withdrawn under the entrants: they lose their matches left by
 /// forfeit, and the standings say so, until the withdrawal is taken back.
 #[tokio::test]

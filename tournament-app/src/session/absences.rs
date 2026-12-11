@@ -186,6 +186,9 @@ impl Session {
                 };
                 match self.conflicting_numbers(change) {
                     Ok(numbers) if !numbers.is_empty() => AbsenceError::DependedOnBy(numbers),
+                    Ok(_) => self
+                        .conflicting_pairings(change)
+                        .map_or(AbsenceError::DependedOn, AbsenceError::PairedAfter),
                     Err(ConflictsError::Other(entry, _)) => self
                         .started_by(entry)
                         .map_or(AbsenceError::DependedOn, AbsenceError::PhaseStarted),

@@ -101,12 +101,13 @@ impl Answer {
 /// on from a given start.
 ///
 /// The given rounds are scheduled one after the other, round 1 at the start and each further one
-/// once every match scheduled before it is finished. A given round pairing nobody is scheduled as
-/// the byes of the rankings absent from it ([`DivisionData::absence_byes`]), so they must be
-/// marked absent before it is. Before scheduling a round, and once the last one is finished, the
-/// inner format is asked what it would schedule from the division as it is then, and its
-/// [`Answer`] is kept ([`Self::answers`]) but not scheduled. After the given rounds the phase is
-/// finished, or, [`then_inner`](Self::then_inner), the inner format schedules from there on, its
+/// once every match scheduled before it is finished, or, where the inner format [pairs when
+/// asked](PhaseFormat::pairs_when_asked), each when asked to. A given round pairing nobody is
+/// scheduled as the byes of the rankings absent from it ([`DivisionData::absence_byes`]), so they
+/// must be marked absent before it is. Before scheduling a round, and once the last one is
+/// finished, the inner format is asked what it would schedule from the division as it is then, and
+/// its [`Answer`] is kept ([`Self::answers`]) but not scheduled. After the given rounds the phase
+/// is finished, or, [`then_inner`](Self::then_inner), the inner format schedules from there on, its
 /// answer after the last given round scheduled as it gave it. It takes a double forfeit, which the
 /// given rounds may hold; everything else of [`PhaseFormat`] is the inner format's.
 ///
@@ -177,13 +178,7 @@ impl GivenRounds {
 impl PhaseFormat for GivenRounds {
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
         let data = phase.data();
-        let scheduled = data
-            .matches()
-            .values()
-            .map(Match::round)
-            .chain(data.byes().values().map(Bye::round))
-            .max()
-            .map_or(0, |round| round.get() as usize);
+        let scheduled = scheduled(data);
         if scheduled > self.rounds.len() {
             // after the given rounds, the inner format schedules on
             return self.inner.create_new_matches(phase);
@@ -245,6 +240,23 @@ impl PhaseFormat for GivenRounds {
         self.inner.suggestions()
     }
 
+    fn pairs_when_asked(&self) -> bool {
+        self.inner.pairs_when_asked()
+    }
+
+    /// The given round after the last one scheduled, or the round of the answer once the last one
+    /// is finished; after them, the inner format's.
+    fn next_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        let scheduled = scheduled(phase);
+        if scheduled > self.rounds.len() {
+            return self.inner.next_round(phase);
+        }
+        if self.answers.len() > scheduled {
+            return None;
+        }
+        u32::try_from(scheduled + 1).ok().and_then(NonZeroU32::new)
+    }
+
     fn min_entrants(&self) -> usize {
         self.inner.min_entrants()
     }
@@ -280,6 +292,16 @@ impl PhaseFormat for GivenRounds {
     fn accepts_double_forfeits(&self) -> bool {
         true
     }
+}
+
+/// How many rounds `data` has scheduled.
+fn scheduled(data: &DivisionData) -> usize {
+    data.matches()
+        .values()
+        .map(Match::round)
+        .chain(data.byes().values().map(Bye::round))
+        .max()
+        .map_or(0, |round| round.get() as usize)
 }
 
 /// The ranking of each entrant of the division.

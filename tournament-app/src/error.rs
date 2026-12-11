@@ -18,7 +18,7 @@ use crate::{
     file::Format,
     i18n::{Arg, Message, Text, english},
     result_form::ScoresRefused,
-    view::{EntrantRow, Open, PhaseName, Plugin, division_letter},
+    view::{EntrantRow, Left, Open, PhaseName, Plugin, division_letter},
 };
 
 /// Why an entrant was not added.
@@ -555,6 +555,17 @@ fn listed(numbers: &[usize]) -> String {
         .join(", ")
 }
 
+/// Why a round was not paired, see [`Session::pair_round`](crate::session::Session::pair_round).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum PairError {
+    /// The division has no round to pair now: a match of it is left to play, it paired its last
+    /// round, or its format pairs on its own.
+    NothingToPair,
+    /// The engine refused for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
 /// Why [`Session::undo`](crate::session::Session::undo) undid nothing.
 #[derive(Debug, Error)]
 #[error("{}", english(self))]
@@ -914,18 +925,30 @@ fn waiting_for(phase: &PhaseName, open: &Open) -> Text {
         Open::NotStarted => return Text::new("waiting-not-started").with("phase", phase.clone()),
         Open::Divisions { order, open } => Arg::List(
             open.iter()
-                .map(|&(division, count)| {
-                    match order {
-                        DivisionOrder::Parallel => Text::new("waiting-in-group"),
-                        DivisionOrder::Levels => {
-                            Text::new("waiting-in-level").with("format", phase.format)
+                .map(|&(division, left)| {
+                    let text = match (order, left) {
+                        (DivisionOrder::Parallel, Left::Matches(count)) => {
+                            Text::new("waiting-in-group").with("count", count)
                         }
-                    }
-                    .with("division", division_letter(division))
-                    .with("count", count)
+                        (DivisionOrder::Levels, Left::Matches(count)) => {
+                            Text::new("waiting-in-level").with("count", count)
+                        }
+                        (DivisionOrder::Parallel, Left::Round(round)) => {
+                            Text::new("waiting-round-in-group").with("round", round)
+                        }
+                        (DivisionOrder::Levels, Left::Round(round)) => {
+                            Text::new("waiting-round-in-level").with("round", round)
+                        }
+                    };
+                    let text = match order {
+                        DivisionOrder::Parallel => text,
+                        DivisionOrder::Levels => text.with("format", phase.format),
+                    };
+                    text.with("division", division_letter(division))
                 })
                 .collect(),
         ),
+        Open::Round(round) => Text::new("waiting-round").with("round", *round).into(),
         Open::Matches(matches) if matches.len() > MATCHES_NAMED => Text::new("waiting-matches")
             .with("count", matches.len())
             .into(),
@@ -1229,6 +1252,15 @@ impl Message for WithdrawError {
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
+impl Message for PairError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NothingToPair => Text::new("error-nothing-to-pair"),
             Self::Rejected(error) => rejected(error),
         }
     }

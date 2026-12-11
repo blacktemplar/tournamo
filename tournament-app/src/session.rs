@@ -469,6 +469,7 @@ pub use basic::{Dyp, MatchFormats};
 pub(crate) use phase::completed;
 pub use template::{BasedOn, RemovedPhase};
 mod report;
+mod rounds;
 mod scale;
 mod storage;
 #[cfg(test)]

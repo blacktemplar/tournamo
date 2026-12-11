@@ -51,7 +51,7 @@ help-running-steps = A competition is run in four steps:
 help-running-entrants = Enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
 help-running-phase = Choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
 help-running-start = Start. The matches are scheduled, and the entrants are fixed from then on, though their names can still be corrected.
-help-running-results = Report the results: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result.
+help-running-results = Report the results: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” below the matches, so that absences still count for it.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
 help-trouble-mistakes = A result entered wrongly is changed with Edit by its match. Where later results are in the way, Correct anyway changes this match alone; Reopen takes the result back.
@@ -101,6 +101,7 @@ progress-setup = Not started · { $entrants ->
        *[other] { $entrants } entrants
     }
 # $round: the first round with a match to play; $open: its matches to play
+progress-to-pair = Round { $round } to pair
 progress-playing = Round { $round } · { $open ->
         [one] one match to play
        *[other] { $open } matches to play
@@ -424,6 +425,11 @@ matches-shown = Matches shown
 previous-round = Previous round
 next-round = Next round
 nothing-playable = No match can be played now.
+pair-round = Pair round { $round }
+# $division: its heading, e.g. "Group A"
+pair-round-in = Pair round { $round } in { $division }
+# $teams: the teams absent from the round, separated by commas
+pair-round-without = Paired without the absent: { $teams }.
 # said by screen readers before the number of a match, and between its sides
 match = Match
 versus = against
@@ -617,6 +623,17 @@ announce-removed-phase = The phase is removed.
 announce-unstarted = The start is undone: the competition is back at its setup.
 announce-unstarted-phase = The start of { $phase } is undone.
 announce-phase-finished = Every match of the phase has a result.
+announce-round-to-pair = Round { $round } can be paired now.
+# $count: the matches of the round paired, at least one
+announce-paired = Round { $round } is paired: { $count ->
+        [one] one match
+       *[other] { $count } matches
+    } to play.
+announce-paired-in = Round { $round } in { $division } is paired: { $count ->
+        [one] one match
+       *[other] { $count } matches
+    } to play.
+announce-no-pairing = No pairing fits round { $round }, so the phase ends.
 # $count: the matches without a result
 announce-started-phase = Started { $phase }: { $count ->
         [one] one match
@@ -718,6 +735,7 @@ announce-joined-late = { $name } joins late.
 # $division: the heading of the group they joined, e.g. Group B
 announce-joined-late-in = { $name } joins late, in { $division }.
 action-add-late-entrant = adding { $name } late
+action-pair-round = pairing round { $round }
 ## Names
 
 # an entrant without a name, e.g. of a competition entered elsewhere

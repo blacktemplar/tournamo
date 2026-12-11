@@ -10,8 +10,8 @@ use itertools::Itertools;
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 use tournament_engine::{
     AddEntrant, AddPhase, CompetitionStateMachine, Entrant, EntrantId, EntryMeta, MatchId,
-    MatchResult, PhaseId, PhasePluginsBuilder, ReportMatchResult, Score, Seed, SetCompetitionSeed,
-    StartCompetition,
+    MatchResult, PairRound, PhaseId, PhasePluginsBuilder, ReportMatchResult, Score, Seed,
+    SetCompetitionSeed, StartCompetition,
     plugins::{
         metrics_calculator::*,
         phase_format::{Dutch, RandomRounds},
@@ -134,7 +134,7 @@ fn with_entrants(entrants: usize) -> CompetitionStateMachine {
 /// Runs a whole Swiss tournament: adds `entrants` entrants and a single phase of the [`Dutch`]
 /// system by colours, ranked by points, Buchholz and Sonneborn-Berger, starts the competition and
 /// reports the result of every match, round by round, each round paired once the one before is
-/// finished.
+/// finished ([`PairRound`]).
 #[allow(dead_code)] // the example plays only the other tournament
 pub fn run_swiss(entrants: usize) -> CompetitionStateMachine {
     let mut sm = with_entrants(entrants);
@@ -160,6 +160,15 @@ pub fn run_swiss(entrants: usize) -> CompetitionStateMachine {
         .unwrap();
     let mut rng = StdRng::seed_from_u64(0x5715_5eed);
     loop {
+        let division = &sm.current().phases()[&phase_id()].divisions()[0];
+        let Some(round) = division.round_to_pair() else {
+            return sm;
+        };
+        sm.apply_new(
+            PairRound::new(phase_id(), 0, round).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
         let open: Vec<MatchId> = sm.current().phases()[&phase_id()].divisions()[0]
             .data()
             .matches()
@@ -167,10 +176,6 @@ pub fn run_swiss(entrants: usize) -> CompetitionStateMachine {
             .filter(|r#match| !r#match.is_finished())
             .map(|r#match| r#match.id())
             .collect();
-        if open.is_empty() {
-            return sm;
-        }
-        // the last result of a round pairs the next one
         for match_id in open {
             sm.apply_new(
                 ReportMatchResult::new(phase_id(), match_id, random_result(&mut rng)).into(),

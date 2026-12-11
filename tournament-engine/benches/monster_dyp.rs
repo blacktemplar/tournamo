@@ -11,7 +11,7 @@ use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use itertools::Itertools;
 use tournament_engine::{
     AddEntrant, AddPhase, CompetitionStateMachine, Entrant, EntrantId, EntryMeta, MatchResult,
-    PhaseId, PhasePluginsBuilder, ReportMatchResult, Score, Seed, SetCompetitionSeed,
+    PairRound, PhaseId, PhasePluginsBuilder, ReportMatchResult, Score, Seed, SetCompetitionSeed,
     StartCompetition,
     plugins::{
         metrics_calculator::{MorePoints, PointsCalculator, WinsDrawsLossesCalculator},
@@ -85,9 +85,17 @@ fn start(sm: &mut CompetitionStateMachine) {
 }
 
 /// Reports every open match, the team listed first winning, until nothing is left open: in the
-/// Swiss system, round after round.
+/// Swiss system, round after round, each paired once the one before is finished.
 fn play_out(sm: &mut CompetitionStateMachine) {
     loop {
+        let division = &sm.current().phases()[&phase_id()].divisions()[0];
+        if let Some(round) = division.round_to_pair() {
+            sm.apply_new(
+                PairRound::new(phase_id(), 0, round).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+        }
         let open = sm.current().phases()[&phase_id()].divisions()[0]
             .data()
             .matches()

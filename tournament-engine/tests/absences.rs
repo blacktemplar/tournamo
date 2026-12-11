@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use tournament_engine::{
     Absence, AbsenceKind, AddEntrant, AddPhase, Bye, ByeKind, CompetitionStateMachine,
     CompetitionStateMachineExt, CompetitionTransition, Decision, Division, DivisionView, Entrant,
-    EntrantId, EntryMeta, MarkAbsent, Match, MatchId, MatchResult, NewMatch, PhaseId,
+    EntrantId, EntryMeta, MarkAbsent, Match, MatchId, MatchResult, NewMatch, PairRound, PhaseId,
     PhasePluginsBuilder, RankingId, ReportMatchResult, ResultReason, Score, StartCompetition, Team,
     plugin_factory::{Plugin, register},
     plugins::{
@@ -17,7 +17,7 @@ use tournament_engine::{
         },
         phase_format::{Dutch, MonsterDyp, PhaseFormat, Schedule, SingleElimination},
     },
-    transitions::{ChangeAbsenceError, MarkAbsentError},
+    transitions::{ChangeAbsenceError, MarkAbsentError, PairRoundError},
     undoable_state_machine::{SessionHistory, Transition},
     uuid::Uuid,
 };
@@ -330,6 +330,13 @@ fn a_format_without_double_forfeits_takes_absences_only_of_rounds_paired() {
 
 /// A Monster DYP of eight entrants, drawn round by round, scoring the points.
 fn monster_dyp() -> CompetitionStateMachine {
+    let mut machine = unpaired_monster_dyp();
+    pair(&mut machine);
+    machine
+}
+
+/// A started competition of 8 entrants playing a Monster DYP in the Swiss system, nothing drawn.
+fn unpaired_monster_dyp() -> CompetitionStateMachine {
     started(
         8,
         PhasePluginsBuilder::new()
@@ -337,6 +344,18 @@ fn monster_dyp() -> CompetitionStateMachine {
             .add_metric(WinsDrawsLossesCalculator)
             .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5))),
     )
+}
+
+/// Pairs the round the division of `machine` pairs next.
+#[track_caller]
+fn pair(machine: &mut CompetitionStateMachine) {
+    let round = division(machine).round_to_pair().expect("a round to pair");
+    machine
+        .apply_new(
+            PairRound::new(phase_id(), 0, round).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
 }
 
 /// Reports every open match of `machine` as won by side A.
@@ -366,6 +385,7 @@ fn a_format_pairing_round_by_round_leaves_out_who_asked_for_a_bye() {
     );
 
     play_round(&mut machine);
+    pair(&mut machine);
 
     assert!(matches_of(&machine, absent, 2).is_empty());
     let byes: Vec<_> = division(&machine)
@@ -384,6 +404,7 @@ fn a_format_pairing_round_by_round_leaves_out_who_asked_for_a_bye() {
     assert_eq!(points.total() - points.of_matches(), Score::new(0.5));
 
     play_round(&mut machine);
+    pair(&mut machine);
     assert_eq!(matches_of(&machine, absent, 3).len(), 1);
 }
 
@@ -405,7 +426,7 @@ fn rounds_scheduled(machine: &CompetitionStateMachine) -> (Vec<u32>, Vec<u32>) {
 }
 
 #[test]
-fn a_round_of_byes_alone_leads_to_the_next() {
+fn a_round_of_byes_alone_is_followed_by_the_next_when_asked() {
     let mut machine = monster_dyp();
     // three present, too few for a match
     for index in 3..8 {
@@ -417,7 +438,11 @@ fn a_round_of_byes_alone_leads_to_the_next() {
     }
 
     play_round(&mut machine);
+    pair(&mut machine);
 
+    assert_eq!(rounds_scheduled(&machine), (vec![1], vec![2]));
+    assert_eq!(division(&machine).round_to_pair(), Some(round(3)));
+    pair(&mut machine);
     assert_eq!(rounds_scheduled(&machine), (vec![1, 3], vec![2]));
     let byes = division(&machine).data().byes().values();
     let (present, absent): (Vec<_>, Vec<_>) =
@@ -433,7 +458,7 @@ fn a_round_of_byes_alone_leads_to_the_next() {
 }
 
 #[test]
-fn a_round_of_one_player_present_leads_to_the_next() {
+fn a_round_of_one_player_present_is_followed_by_the_next_when_asked() {
     let mut machine = started(
         4,
         PhasePluginsBuilder::new()
@@ -442,6 +467,7 @@ fn a_round_of_one_player_present_leads_to_the_next() {
             .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
             .add_metric(PointsByRoundCalculator),
     );
+    pair(&mut machine);
     for index in 1..4 {
         let absent = ranking(&machine, index);
         mark(
@@ -451,12 +477,14 @@ fn a_round_of_one_player_present_leads_to_the_next() {
     }
 
     play_round(&mut machine);
+    pair(&mut machine);
+    pair(&mut machine);
 
     assert_eq!(rounds_scheduled(&machine), (vec![1, 3], vec![2]));
 }
 
 #[test]
-fn a_round_nobody_is_present_in_leads_to_the_next() {
+fn a_round_nobody_is_present_in_is_followed_by_the_next_when_asked() {
     for plugins in [
         PhasePluginsBuilder::new().format(MonsterDyp::new(3).swiss()),
         PhasePluginsBuilder::new().format(Dutch::new(3, None)),
@@ -466,6 +494,7 @@ fn a_round_nobody_is_present_in_leads_to_the_next() {
             .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
             .add_metric(PointsByRoundCalculator);
         let mut machine = started(4, plugins);
+        pair(&mut machine);
         for index in 0..4 {
             let absent = ranking(&machine, index);
             mark(
@@ -475,6 +504,8 @@ fn a_round_nobody_is_present_in_leads_to_the_next() {
         }
 
         play_round(&mut machine);
+        pair(&mut machine);
+        pair(&mut machine);
 
         assert_eq!(rounds_scheduled(&machine), (vec![1, 3], vec![2]));
         let byes = division(&machine).data().byes().values();
@@ -553,6 +584,7 @@ fn an_absence_a_later_result_depends_on_is_not_taken_back() {
     let marked = absence(absent, 2, Some(2), AbsenceKind::FullPointBye);
     mark(&mut machine, marked);
     play_round(&mut machine);
+    pair(&mut machine);
     // a result of the second round, drawn without the absent ranking
     play_round(&mut machine);
     let mut history = SessionHistory::new();
@@ -561,4 +593,89 @@ fn an_absence_a_later_result_depends_on_is_not_taken_back() {
         machine.take_back_absence(&mut history, phase_id(), &marked, EntryMeta::default());
 
     assert!(matches!(refused, Err(ChangeAbsenceError::Rejected(_))));
+}
+
+#[test]
+fn a_bye_can_be_asked_for_the_first_round_before_it_is_paired() {
+    let mut machine = unpaired_monster_dyp();
+    let absent = ranking(&machine, 0);
+
+    mark(
+        &mut machine,
+        absence(absent, 1, Some(1), AbsenceKind::FullPointBye),
+    );
+    pair(&mut machine);
+
+    assert!(matches_of(&machine, absent, 1).is_empty());
+    let bye = division(&machine)
+        .data()
+        .byes()
+        .values()
+        .find(|bye| bye.ranking() == absent)
+        .unwrap();
+    assert_eq!(bye.kind(), ByeKind::Absence(AbsenceKind::FullPointBye));
+}
+
+#[test]
+fn a_round_paired_is_unpaired_by_undoing_its_pairing() {
+    let mut machine = unpaired_monster_dyp();
+    let mut history = SessionHistory::new();
+    history
+        .apply_new(
+            &mut machine,
+            PairRound::new(phase_id(), 0, round(1)).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    assert!(division(&machine).data().has_schedule());
+
+    history
+        .undo_last(&mut machine, EntryMeta::default())
+        .unwrap();
+
+    assert!(!division(&machine).data().has_schedule());
+    assert_eq!(division(&machine).round_to_pair(), Some(round(1)));
+}
+
+#[test]
+fn only_the_round_to_pair_is_paired() {
+    let mut machine = monster_dyp();
+    let refusal = |machine: &CompetitionStateMachine, asked: u32| {
+        let refused = CompetitionTransition::from(PairRound::new(phase_id(), 0, round(asked)))
+            .check_applicable(machine.current())
+            .expect_err("another round is to pair");
+        assert!(matches!(
+            refused.downcast_ref::<PairRoundError>(),
+            Some(PairRoundError::NotNext(r)) if *r == round(asked)
+        ));
+    };
+
+    refusal(&machine, 1);
+    play_round(&mut machine);
+    refusal(&machine, 3);
+}
+
+#[test]
+fn a_result_undone_after_the_next_round_is_paired_unpairs_it() {
+    let mut machine = monster_dyp();
+    let mut history = SessionHistory::new();
+    let last = division(&machine)
+        .data()
+        .matches()
+        .keys()
+        .copied()
+        .last()
+        .unwrap();
+    play_round(&mut machine);
+    pair(&mut machine);
+    assert_eq!(rounds_scheduled(&machine).0, [1, 2]);
+
+    machine
+        .undo_match_result(&mut history, phase_id(), last, EntryMeta::default())
+        .unwrap();
+
+    assert_eq!(rounds_scheduled(&machine).0, [1]);
+    assert_eq!(division(&machine).round_to_pair(), None);
+    report(&mut machine, last, MatchResult::AWins);
+    assert_eq!(division(&machine).round_to_pair(), Some(round(2)));
 }

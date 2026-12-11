@@ -5,8 +5,8 @@ use std::{collections::HashSet, num::NonZeroU32};
 use tournament_engine::{
     AbsenceKind, AddEntrant, AddLateEntrant, AddPhase, ByeKind, CompetitionStateMachine,
     CompetitionStateMachineExt, CorrectMatchResult, Division, Entrant, EntrantId, EntryMeta, Match,
-    MatchId, MatchResult, PhaseId, PhasePluginsBuilder, RankingId, ReportMatchResult, Score,
-    StartCompetition, WithdrawEntrant,
+    MatchId, MatchResult, PairRound, PhaseId, PhasePluginsBuilder, RankingId, ReportMatchResult,
+    Score, StartCompetition, WithdrawEntrant,
     plugins::{
         metrics_calculator::{
             MorePoints, PointsByRoundCalculator, WinsDrawsLossesCalculator,
@@ -41,7 +41,8 @@ fn swiss(rounds: u32) -> PhasePluginsBuilder {
         .add_metric(PointsByRoundCalculator)
 }
 
-/// A competition of `plugins` started among `entrants` entrants, ordered by their ids.
+/// A competition of `plugins` started among `entrants` entrants, ordered by their ids, its first
+/// round paired.
 fn started(plugins: PhasePluginsBuilder, entrants: u128) -> CompetitionStateMachine {
     let mut machine = CompetitionStateMachine::default();
     for id in 0..entrants {
@@ -63,7 +64,20 @@ fn started(plugins: PhasePluginsBuilder, entrants: u128) -> CompetitionStateMach
     machine
         .apply_new(StartCompetition::new(order).into(), EntryMeta::default())
         .unwrap();
+    pair(&mut machine);
     machine
+}
+
+/// Pairs the round the division pairs next, if there is one.
+fn pair(machine: &mut CompetitionStateMachine) {
+    if let Some(round) = division(machine).round_to_pair() {
+        machine
+            .apply_new(
+                PairRound::new(phase_id(), 0, round).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
 }
 
 fn division(machine: &CompetitionStateMachine) -> &Division {
@@ -111,11 +125,12 @@ fn report(machine: &mut CompetitionStateMachine, id: MatchId) {
         .unwrap();
 }
 
-/// Reports side A winning every open match, which pairs the next round.
+/// Reports side A winning every open match, then pairs the next round.
 fn play_round(machine: &mut CompetitionStateMachine) {
     for id in open_matches(machine) {
         report(machine, id);
     }
+    pair(machine);
 }
 
 #[test]

@@ -36,7 +36,8 @@ mod pairing;
 /// the same opponent, as far as it finds a way to.
 ///
 /// All rounds are scheduled at once, when the phase starts, unless it is played in the Swiss
-/// system: then every round is drawn once the one before it is finished, and the teams drawn play
+/// system: then every round is drawn when asked to (see [`PairRound`](crate::PairRound)), once
+/// the one before it is finished, and the teams drawn play
 /// teams whose rankings have as many [`Points`] together, as far as avoiding opponents allows; of
 /// the rankings of equally many byes, those of the fewest points sit out; in a round with fewer
 /// than four rankings present, those present sit out. A Monster DYP in the Swiss system requires
@@ -45,7 +46,7 @@ mod pairing;
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::monster_dyp",
-    version = 2,
+    version = 3,
     label = "Monster DYP",
     description = "“draw your partner”, as in foosball: every round, entrants are drawn into \
                    teams of two that play each other, and each entrant is ranked on its own",
@@ -66,8 +67,8 @@ pub struct MonsterDyp {
     #[plugin(
         label = "opponents by points",
         level = basic,
-        description = "as in the Swiss system: every round is drawn once the one before it is \
-                       finished, and teams play teams of as many points",
+        description = "as in the Swiss system: every round is drawn on its own, when asked for \
+                       once the one before it is finished, and teams play teams of as many points",
         default = false
     )]
     swiss: bool,
@@ -277,32 +278,28 @@ impl MonsterDyp {
         schedule
     }
 
-    /// The next round in the Swiss system, if the last one is finished.
-    fn next_round(&self, data: &DivisionData) -> Schedule {
-        // the matches and byes are kept in scheduling order, so only the last round's are looked
-        // at, not every match after every result; a round without a match (too few present) has
-        // a bye
+    /// The round after the last one drawn in the Swiss system, unless that was the last of the
+    /// phase.
+    fn round_after_last(&self, data: &DivisionData) -> Option<NonZeroU32> {
+        // the matches and byes are kept in scheduling order; a round without a match (too few
+        // present) has a bye
         let last = data
             .matches()
             .values()
             .next_back()
             .map(Match::round)
             .max(data.byes().values().next_back().map(Bye::round));
-        let round = match last {
-            None => NonZeroU32::MIN,
-            Some(last) if last.get() >= self.rounds => return Schedule::default(),
-            Some(last) => {
-                let open = data
-                    .matches()
-                    .values()
-                    .rev()
-                    .take_while(|r#match| r#match.round() == last)
-                    .any(|r#match| !r#match.is_finished());
-                if open {
-                    return Schedule::default();
-                }
-                last.saturating_add(1)
-            }
+        match last {
+            None => Some(NonZeroU32::MIN),
+            Some(last) if last.get() >= self.rounds => None,
+            Some(last) => Some(last.saturating_add(1)),
+        }
+    }
+
+    /// The next round in the Swiss system, asked for once the last one is finished.
+    fn next_round_drawn(&self, data: &DivisionData) -> Schedule {
+        let Some(round) = self.round_after_last(data) else {
+            return Schedule::default();
         };
         let ranking_ids = data.rankings().keys().copied().collect_vec();
         let present = ranking_ids
@@ -513,12 +510,27 @@ impl PhaseFormat for MonsterDyp {
         if data.rankings().len() < 4 {
             Schedule::default()
         } else if self.swiss {
-            self.next_round(data)
+            self.next_round_drawn(data)
         } else if data.has_schedule() {
             Schedule::default()
         } else {
             self.all_rounds(data)
         }
+    }
+
+    /// In the Swiss system, so that who is absent from a round or joins late can be said before
+    /// it is drawn.
+    fn pairs_when_asked(&self) -> bool {
+        self.swiss
+    }
+
+    /// The round after the last one drawn, unless that was the last of the phase or there are
+    /// fewer than four rankings.
+    fn next_round(&self, data: &DivisionData) -> Option<NonZeroU32> {
+        if data.rankings().len() < 4 {
+            return None;
+        }
+        self.round_after_last(data)
     }
 
     fn accepts_double_forfeits(&self) -> bool {

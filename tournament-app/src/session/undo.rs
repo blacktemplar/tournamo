@@ -8,7 +8,7 @@ use tournament_engine::{
 use super::{Session, UndonePhase};
 use crate::{
     error::{RedoError, UndoError},
-    view::{self, Action, MatchRow},
+    view::{self, Action, DivisionRef, MatchRow},
 };
 
 impl Session {
@@ -215,6 +215,13 @@ impl Session {
                 CompetitionTransition::AddLateEntrant(added) => {
                     Action::AddLateEntrant(self.entrant_row(&added.entrant().id()))
                 }
+                CompetitionTransition::PairRound(paired) => Action::PairRound(
+                    DivisionRef {
+                        phase: paired.phase_id(),
+                        division: paired.division(),
+                    },
+                    paired.round(),
+                ),
             },
             LogEntryKind::Replace { target, with } => match with {
                 CompetitionTransition::AddPhase(added) => {

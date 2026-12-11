@@ -150,6 +150,7 @@ fn a_result_a_round_drawn_by_points_depends_on_is_undone_after_it() {
         .started();
     // four entrants play a single match a round
     for number in 1..=2 {
+        pair(&mut session);
         session
             .report(
                 session.first(),
@@ -158,6 +159,7 @@ fn a_result_a_round_drawn_by_points_depends_on_is_undone_after_it() {
             )
             .unwrap();
     }
+    pair(&mut session);
     let first = numbered(&session, 1);
 
     assert!(matches!(

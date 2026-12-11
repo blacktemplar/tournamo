@@ -36,7 +36,7 @@ help-running-steps = Ein Turnier läuft in vier Schritten ab:
 help-running-entrants = Trage die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
 help-running-phase = Wähle, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
 help-running-start = Starte. Die Spiele werden angesetzt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
-help-running-results = Melde die Ergebnisse: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis.
+help-running-results = Melde die Ergebnisse: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ unter den Spielen verlangst, damit Abwesenheiten noch für sie zählen.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
 help-trouble = Wenn etwas schiefgeht
 help-trouble-mistakes = Ein falsch eingetragenes Ergebnis wird mit „Ändern“ bei seinem Spiel geändert. Wo spätere Ergebnisse im Weg sind, ändert „Trotzdem korrigieren“ nur dieses Spiel; „Wieder öffnen“ nimmt das Ergebnis zurück.
@@ -84,6 +84,7 @@ progress-setup = Nicht gestartet · { $entrants ->
         [one] ein Teilnehmer
        *[other] { $entrants } Teilnehmer
     }
+progress-to-pair = Runde { $round } auszulosen
 progress-playing = Runde { $round } · { $open ->
         [one] ein Spiel offen
        *[other] { $open } Spiele offen
@@ -333,6 +334,9 @@ matches-shown = Gezeigte Spiele
 previous-round = Vorherige Runde
 next-round = Nächste Runde
 nothing-playable = Gerade kann kein Spiel gespielt werden.
+pair-round = Runde { $round } auslosen
+pair-round-in = Runde { $round } in { $division } auslosen
+pair-round-without = Ausgelost ohne die Abwesenden: { $teams }.
 match = Spiel
 versus = gegen
 wins = { $team } gewinnt
@@ -466,6 +470,16 @@ announce-removed-phase = Die Phase ist entfernt.
 announce-unstarted = Der Start ist rückgängig gemacht: Das Turnier ist wieder in der Vorbereitung.
 announce-unstarted-phase = Der Start von { $phase } ist rückgängig gemacht.
 announce-phase-finished = Jedes Spiel der Phase hat ein Ergebnis.
+announce-round-to-pair = Runde { $round } kann jetzt ausgelost werden.
+announce-paired = Runde { $round } ist ausgelost: { $count ->
+        [one] ein Spiel
+       *[other] { $count } Spiele
+    } zu spielen.
+announce-paired-in = Runde { $round } in { $division } ist ausgelost: { $count ->
+        [one] ein Spiel
+       *[other] { $count } Spiele
+    } zu spielen.
+announce-no-pairing = Für Runde { $round } passt keine Auslosung, also endet die Phase.
 announce-started-phase = { $phase } gestartet: { $count ->
         [one] ein Spiel
        *[other] { $count } Spiele
@@ -552,6 +566,7 @@ announce-joined-late = { $name } kommt als Nachzügler dazu.
 # $division: the heading of the group they joined, e.g. Group B
 announce-joined-late-in = { $name } kommt als Nachzügler dazu, in { $division }.
 action-add-late-entrant = Hinzufügen des Nachzüglers { $name }
+action-pair-round = Auslosen von Runde { $round }
 ## Names
 
 no-name = (ohne Namen)

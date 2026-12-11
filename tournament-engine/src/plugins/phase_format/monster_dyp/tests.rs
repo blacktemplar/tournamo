@@ -13,8 +13,18 @@ fn phase(rounds: u32, num_players: u32) -> Division {
     drawn(MonsterDyp::new(rounds), num_players, 0)
 }
 
-/// A division of `num_players` playing `format`, its first schedule drawn from the seed `seed`.
+/// A division of `num_players` playing `format`, its first schedule drawn from the seed `seed`,
+/// in the Swiss system its first round, as asked.
 fn drawn(format: MonsterDyp, num_players: u32, seed: u8) -> Division {
+    let mut phase = started(format, num_players, seed);
+    if phase.round_to_pair().is_some() {
+        phase.pair_next_round();
+    }
+    phase
+}
+
+/// A division of `num_players` playing `format` started with the seed `seed`, nothing asked for.
+fn started(format: MonsterDyp, num_players: u32, seed: u8) -> Division {
     let mut phase = DivisionBuilder::new()
         .format(format)
         .add_metric(WinsDrawsLossesCalculator)
@@ -243,30 +253,56 @@ fn nobody_meets_an_opponent_more_often_than_allowed_while_others_are_left() {
 }
 
 #[test]
-fn in_the_swiss_system_only_the_first_round_is_drawn_at_the_start() {
-    let phase = drawn(MonsterDyp::new(3).swiss(), 8, 0);
+fn in_the_swiss_system_nothing_is_drawn_until_asked() {
+    let phase = started(MonsterDyp::new(3).swiss(), 8, 0);
 
-    assert_eq!(rounds(phase.data()), [1]);
+    assert!(!phase.data().has_schedule());
+    assert_eq!(phase.round_to_pair(), NonZeroU32::new(1));
 }
 
 #[test]
-fn in_the_swiss_system_a_round_is_drawn_once_the_one_before_is_finished() {
+fn in_the_swiss_system_a_round_is_drawn_when_asked_once_the_one_before_is_finished() {
     let mut phase = drawn(MonsterDyp::new(3).swiss(), 8, 0);
+    assert_eq!(rounds(phase.data()), [1]);
     let first = phase.data().matches().values().next().unwrap().id();
 
     phase.report_match_result(first, MatchResult::AWins);
     assert_eq!(
-        rounds(phase.data()),
-        [1],
+        phase.round_to_pair(),
+        None,
         "a match of round 1 is still open"
     );
     play_round(&mut phase);
+    assert_eq!(rounds(phase.data()), [1]);
+    assert_eq!(phase.round_to_pair(), NonZeroU32::new(2));
+    phase.pair_next_round();
     assert_eq!(rounds(phase.data()), [1, 2]);
     play_round(&mut phase);
+    phase.pair_next_round();
     play_round(&mut phase);
 
     assert_eq!(rounds(phase.data()), [1, 2, 3]);
-    assert!(phase.data().matches().values().all(Match::is_finished));
+    assert_eq!(phase.round_to_pair(), None);
+}
+
+#[test]
+fn in_the_swiss_system_a_round_of_byes_alone_is_followed_by_the_next_when_asked() {
+    let mut phase = started(MonsterDyp::new(3).swiss(), 4, 0);
+    let first = *phase.data().rankings().keys().next().unwrap();
+    let absence = crate::Absence::new(
+        first,
+        NonZeroU32::MIN,
+        NonZeroU32::new(1),
+        crate::AbsenceKind::Absent,
+    );
+    let calculators = phase.plugins().metrics().clone();
+    phase.mark_absent(absence, calculators, &mut 0);
+
+    phase.pair_next_round();
+
+    assert!(phase.data().matches().is_empty(), "three present sit out");
+    assert_eq!(phase.data().byes().len(), 4);
+    assert_eq!(phase.round_to_pair(), NonZeroU32::new(2));
 }
 
 #[test]
@@ -274,6 +310,7 @@ fn in_the_swiss_system_teams_play_teams_of_as_many_points() {
     for seed in 0..10 {
         let mut phase = drawn(MonsterDyp::new(2).swiss(), 16, seed);
         play_round(&mut phase);
+        phase.pair_next_round();
         let data = phase.data();
         let points = |team: &[RankingId]| {
             team.iter()
@@ -313,6 +350,7 @@ fn in_the_swiss_system_those_of_the_fewest_points_sit_out() {
         // 1 of 5 rankings sits out every round, the others won or lost the round before
         let mut phase = drawn(MonsterDyp::new(2).swiss(), 5, seed);
         play_round(&mut phase);
+        phase.pair_next_round();
         let data = phase.data();
         let first_bye = data.byes().values().next().unwrap().ranking();
         let losers = data.matches().values().next().unwrap().team_b().clone();

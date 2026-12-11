@@ -187,22 +187,6 @@ pub struct Config {
     pub points_for_pairing_allocated_bye: Option<f64>,
 }
 
-impl Config {
-    /// The largest rate bbpPairings takes, which in effect never happens: it takes no 0.
-    const NEVER: u32 = i32::MAX as u32;
-
-    /// This config without byes asked for and players retiring, who may be absent from round 1:
-    /// a competition pairs it at the start, before anyone can be marked absent from it, so the
-    /// format compared would pair them. Games forfeited stay.
-    pub fn all_present(self) -> Self {
-        Self {
-            retirements: Some(Self::NEVER),
-            half_point_byes: Some(Self::NEVER),
-            ..self
-        }
-    }
-}
-
 impl fmt::Display for Config {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let integers = [

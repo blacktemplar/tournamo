@@ -28,10 +28,12 @@ fn absent(
 
 /// A Monster DYP of five drawn by points, round by round.
 fn monster_dyp() -> Session {
-    Given::new()
+    let mut session = Given::new()
         .entrants(&["Alice", "Bob", "Carol", "Dave", "Eve"])
         .configured_format::<MonsterDyp>(|format| format.with("swiss", true))
-        .started()
+        .started();
+    pair(&mut session);
+    session
 }
 
 #[test]
@@ -134,6 +136,7 @@ fn a_bye_asked_for_shows_in_its_round_with_its_kind() {
     for row in matches(&session) {
         session.report(phase, row.id, MatchResult::AWins).unwrap();
     }
+    pair(&mut session);
 
     let second = session.round(session.all(), round(2)).unwrap();
 
@@ -166,6 +169,7 @@ fn an_absence_a_later_result_depends_on_names_its_match() {
         };
         session.report(phase, row.id, result).unwrap();
     }
+    pair(&mut session);
     let second = session.round(session.all(), round(2)).unwrap().matches[0].clone();
     session
         .report(phase, second.id, MatchResult::AWins)

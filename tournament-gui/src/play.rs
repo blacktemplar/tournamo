@@ -11,7 +11,7 @@ use tournament_app::{
     session::Session,
     view::{
         Advancing, Compared, Cut, DivisionRef, ListedMatch, MatchRow, MatchesOf, Medal,
-        RoundSummary, RoundsView, Shown, StandingCell, TypedEntry, division_letter,
+        RoundSummary, RoundToPair, RoundsView, Shown, StandingCell, TypedEntry, division_letter,
     },
 };
 use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
@@ -80,6 +80,7 @@ pub fn Rounds() -> Element {
     let heading_round = view.shown_round().cloned();
     let RoundsView {
         rounds,
+        to_pair,
         current,
         shown,
         previous,
@@ -119,7 +120,8 @@ pub fn Rounds() -> Element {
                 if !finished {
                     ResultEntryToggle { open: typing }
                 }
-                if !finished || has_absences {
+                // also before a round is paired, so that it is paired without who is absent
+                if !finished || has_absences || !to_pair.is_empty() {
                     AbsencesDialog { phase }
                 }
                 if let Some(entry) = late_entry {
@@ -142,7 +144,8 @@ pub fn Rounds() -> Element {
             nav {
                 class: "toolbar",
                 aria_label: tr.get("rounds"),
-                hidden: entered.is_some(),
+                // nothing to choose from before the first round is paired
+                hidden: entered.is_some() || rounds.is_empty(),
                 if divisions.len() > 1 {
                     div {
                         class: "segmented divisions",
@@ -283,6 +286,64 @@ pub fn Rounds() -> Element {
                         }
                     }
                 }
+            }
+            for to_pair in to_pair {
+                PairRound {
+                    key: "{to_pair.division.division}",
+                    heading: headings.get(to_pair.division.division).cloned().flatten(),
+                    to_pair,
+                    chosen,
+                    focus,
+                }
+            }
+        }
+    }
+}
+
+/// The button pairing the round `to_pair`, of the division headed `heading` where the phase has
+/// several, saying who the round is paired without. Once paired, the round is shown.
+#[component]
+fn PairRound(
+    to_pair: RoundToPair,
+    heading: Option<String>,
+    chosen: Signal<Option<Shown>>,
+    focus: Signal<Option<Focus>>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let division = to_pair.division;
+    let round = to_pair.round.get();
+    let label = match &heading {
+        Some(heading) => t!(
+            tr,
+            "pair-round-in",
+            round = round,
+            division = heading.as_str()
+        ),
+        None => t!(tr, "pair-round", round = round),
+    };
+    let absent: Vec<String> = to_pair
+        .absent
+        .iter()
+        .map(|team| team_name(&tr, team))
+        .collect();
+    let pair = move |_| {
+        if let Some(paired) = ctx.act(move |session| session.pair_round(division)) {
+            ctx.announce(Announcement::PairedRound(paired, heading.clone()));
+            chosen.set(Some(Shown::Round(paired.round)));
+            move_focus(focus, Focus::Heading);
+        }
+    };
+    rsx! {
+        div { class: "pair-round",
+            button {
+                class: "primary",
+                disabled: !ctx.changes(),
+                onclick: pair,
+                {label}
+            }
+            if !absent.is_empty() {
+                p { {t!(tr, "pair-round-without", teams = absent.join(", "))} }
             }
         }
     }

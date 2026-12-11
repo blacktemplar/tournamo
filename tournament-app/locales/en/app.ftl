@@ -48,11 +48,17 @@ waiting-in-level = { $count ->
         [one] one match
        *[other] { $count } matches
     } in { $format } { $division }
+# $round: the round of a group to be paired, once every match of the group is finished
+waiting-round-in-group = round { $round } in group { $division }
+waiting-round-in-level = round { $round } in { $format } { $division }
+# the round of a phase of one division to be paired, once every match is finished
+waiting-round = round { $round }
 # matches of one division, too many to name one by one
 waiting-matches = { $count } matches
 waiting-match = match { $number }
 # $stage: the stage the format names the match by, e.g. "Third place"
 waiting-match-of-stage = match { $number } ({ $stage })
+error-nothing-to-pair = there is no round to pair now: a match of the round before is still to play, or the last round is paired
 error-phase-removed-after-start = the phase has started, so it cannot be removed anymore
 # $phases: the phases taking entrants from the one to remove
 error-phase-in-use = { $count ->

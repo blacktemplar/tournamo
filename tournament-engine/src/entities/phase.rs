@@ -334,7 +334,8 @@ impl Phase {
         }
         ranked
     }
-    /// Whether this phase is started and none of its divisions has a match left to play.
+    /// Whether this phase is started and none of its divisions has a match left to play or a
+    /// round to pair (see [`Division::round_to_pair`]).
     pub fn is_finished(&self) -> bool {
         self.started
             && self.divisions.iter().all(|division| {
@@ -343,6 +344,7 @@ impl Phase {
                     .matches()
                     .values()
                     .all(|r#match| r#match.is_finished())
+                    && division.round_to_pair().is_none()
             })
     }
 
@@ -512,6 +514,14 @@ impl Phase {
             .expect("a division holds the ranking");
         let calculators = self.plugins.metrics().clone();
         self.divisions[index].mark_absent(absence, calculators, highest);
+    }
+
+    /// Pairs round `round` of its division `division`, see [`Division::pair_round`].
+    ///
+    /// # Panics
+    /// Panics if there is no such division.
+    pub(crate) fn pair_round(&mut self, division: usize, round: NonZeroU32, highest: &mut u32) {
+        self.divisions[division].pair_round(round, highest);
     }
 
     /// Corrects the finished match `match_id` in place, see [`Division::correct`], its division's

@@ -28,7 +28,8 @@ use crate::{
 
 impl Session {
     /// How far the competition is, as its [`Listing`] keeps it: playing while a started phase has
-    /// a match without a result, the first such phase; won once the ranking is final.
+    /// a match without a result, the first such phase, or a round to pair (with no match to play);
+    /// won once the ranking is final.
     ///
     /// [`Listing`]: crate::storage::Listing
     pub fn progress(&self) -> Progress {
@@ -47,6 +48,14 @@ impl Session {
                 round: summary.round,
                 open: summary.open,
             };
+        }
+        let to_pair = self.competition().phases().keys().find_map(|phase| {
+            self.rounds_to_pair(*phase)
+                .first()
+                .map(|to_pair| to_pair.round)
+        });
+        if let Some(round) = to_pair {
+            return Progress::Playing { round, open: 0 };
         }
         let Some(winners) = self.competition_winners() else {
             return Progress::Finished;
@@ -222,11 +231,23 @@ impl Session {
         entry: &str,
     ) -> Option<RoundsView> {
         let rounds = self.rounds(of);
-        let current = rounds
+        let to_pair: Vec<_> = self
+            .rounds_to_pair(of.phase)
+            .into_iter()
+            .filter(|to_pair| {
+                of.division
+                    .is_none_or(|division| to_pair.division.division == division)
+            })
+            .collect();
+        let current = match rounds
             .iter()
             .find(|summary| summary.open > 0)
-            .or(rounds.last())?
-            .round;
+            .or(rounds.last())
+        {
+            Some(summary) => summary.round,
+            // nothing paired yet
+            None => to_pair.first()?.round,
+        };
         let position = |round| rounds.iter().position(|summary| summary.round == round);
         // a round that no longer exists, e.g. after an undo, falls back to the current one
         let shown = chosen
@@ -311,6 +332,7 @@ impl Session {
             .collect();
         Some(RoundsView {
             rounds,
+            to_pair,
             current,
             shown,
             previous,

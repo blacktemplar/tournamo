@@ -39,9 +39,13 @@ waiting-in-level = { $count ->
         [one] ein Spiel
        *[other] { $count } Spiele
     } in { $format } { $division }
+waiting-round-in-group = Runde { $round } in Gruppe { $division }
+waiting-round-in-level = Runde { $round } in { $format } { $division }
+waiting-round = Runde { $round }
 waiting-matches = { $count } Spiele
 waiting-match = Spiel { $number }
 waiting-match-of-stage = Spiel { $number } ({ $stage })
+error-nothing-to-pair = jetzt ist keine Runde auszulosen: ein Spiel der Runde davor ist noch zu spielen, oder die letzte Runde ist ausgelost
 error-phase-removed-after-start = die Phase hat begonnen, daher kann sie nicht mehr entfernt werden
 error-phase-in-use = { $count ->
         [one] { $phases } nimmt Teilnehmer aus dieser Phase; entferne zuerst { $phases }

@@ -5,8 +5,8 @@ use std::num::NonZeroU32;
 
 use tournament_engine::{
     AbsenceKind, AddEntrant, AddPhase, ByeKind, Competition, CompetitionStateMachine, Division,
-    Entrant, EntrantId, EntryMeta, MarkAbsent, PhaseId, PhasePlugins, PhasePluginsBuilder,
-    RankingId, ReportMatchResult, Sides, StartCompetition,
+    Entrant, EntrantId, EntryMeta, MarkAbsent, PairRound, PhaseId, PhasePlugins,
+    PhasePluginsBuilder, RankingId, ReportMatchResult, Sides, StartCompetition,
     plugin_factory::downcast_ref,
     plugins::{
         metrics_calculator::{
@@ -30,17 +30,13 @@ pub fn phase() -> PhaseId {
 /// [`GivenRounds`] of its rounds around `inner`, scored by its scoring, the start ordering the
 /// entrants by starting number, and round by round the result of each game reported, forfeits
 /// too. Each player not paired in a round other than for the pairing-allocated bye is marked
-/// absent from it with the bye they asked for, before the round is paired, so that `inner` pairs
-/// it without them: before the last result that leads to it, that of the last round before it
-/// with a result (a round without one leads to the next as soon as it is paired).
-///
-/// A round paired at the start, the first and each after rounds without a result only, is paired
-/// before anyone can be marked absent: `inner` pairs it with everyone, and those absent from it
-/// are marked so once it is.
+/// absent from it with the bye they asked for before the round is paired ([`PairRound`]), so that
+/// `inner` pairs it without them. Once the last round is finished, the round after it is paired
+/// too, for the answer of `inner`.
 ///
 /// # Panics
 /// If `inner` needs metrics besides the points, the points by round and the wins, draws and
-/// losses, or if a round paired at the start pairs nobody.
+/// losses, or does not [pair when asked](PhaseFormat::pairs_when_asked).
 pub fn competition_of(history: &History, inner: Box<dyn PhaseFormat>) -> CompetitionStateMachine {
     competition_with(history, inner, |plugins| plugins)
 }
@@ -128,28 +124,27 @@ fn play(
             })
             .collect()
     };
-    // the index of the first round from `index` on with a result, else that of the round after
-    // the history: the last round paired once the round before `index` is finished
-    let paired_up_to = |index: usize| {
-        (index..history.rounds.len())
-            .find(|&index| {
-                history.rounds[index]
-                    .games
-                    .iter()
-                    .any(|game| game.outcome.is_some())
-            })
-            .unwrap_or(history.rounds.len())
-    };
-    let mut marked = paired_up_to(0) + 1;
-    for absence in (0..marked).flat_map(absences) {
-        apply(&mut machine, absence.into());
-    }
-    for (index, round) in history.rounds.iter().enumerate() {
-        let division = division(machine.current());
+    // each round of the history, then the one after it, which only `inner` answers
+    for index in 0..=history.rounds.len() {
         let round_number = u32::try_from(index + 1)
             .ok()
             .and_then(NonZeroU32::new)
             .expect("fewer than 2^32 rounds");
+        for absence in absences(index) {
+            apply(&mut machine, absence.into());
+        }
+        if division(machine.current()).round_to_pair() != Some(round_number) {
+            // a round left unfinished, or nothing more to ask for
+            break;
+        }
+        apply(
+            &mut machine,
+            PairRound::new(phase(), 0, round_number).into(),
+        );
+        let Some(round) = history.rounds.get(index) else {
+            break;
+        };
+        let division = division(machine.current());
         let entrant = |ranking: &RankingId| division.data().rankings()[ranking].entrants()[0];
         let mut reports = Vec::new();
         for game in &round.games {
@@ -171,14 +166,6 @@ fn play(
                 r#match.id(),
                 decision.clone(),
             ));
-        }
-        if !reports.is_empty() {
-            // the rounds after are paired with the last result of this one
-            let up_to = paired_up_to(index + 1);
-            for absence in (marked..=up_to).flat_map(absences) {
-                apply(&mut machine, absence.into());
-            }
-            marked = marked.max(up_to + 1);
         }
         for report in reports {
             apply(&mut machine, report.into());

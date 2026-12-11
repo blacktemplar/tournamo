@@ -7,7 +7,7 @@ use std::num::NonZeroU32;
 
 use serde::{Deserialize, Serialize};
 use tournament_engine::{
-    Bye, DivisionView, EntrantId, Match, RankingId, Score,
+    Bye, DivisionData, DivisionView, EntrantId, Match, RankingId, Score,
     plugin_factory::{Plugin, PluginType, downcast_ref},
     plugins::phase_format::{
         GivenRounds, PhaseFormat, Schedule,
@@ -30,18 +30,29 @@ struct Recorder {
 
 #[typetag::serde(name = <Recorder as PluginType>::ID)]
 impl PhaseFormat for Recorder {
+    fn pairs_when_asked(&self) -> bool {
+        true
+    }
+
+    fn next_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        Some(round_after_last(phase))
+    }
+
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
-        let data = phase.data();
-        let round = data
-            .matches()
-            .values()
-            .map(Match::round)
-            .chain(data.byes().values().map(Bye::round))
-            .max()
-            .map_or(NonZeroU32::MIN, |round| round.saturating_add(1));
+        let round = round_after_last(phase.data());
         self.states.push(PairingState::of(phase, round));
         Schedule::default()
     }
+}
+
+/// The round after the last one `data` scheduled.
+fn round_after_last(data: &DivisionData) -> NonZeroU32 {
+    data.matches()
+        .values()
+        .map(Match::round)
+        .chain(data.byes().values().map(Bye::round))
+        .max()
+        .map_or(NonZeroU32::MIN, |round| round.saturating_add(1))
 }
 
 /// A player's row of the checklist, as far as the pairing state tells it.

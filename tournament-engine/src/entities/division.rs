@@ -172,7 +172,7 @@ impl DivisionData {
     }
 
     /// The rounds in which any match or bye has been scheduled, each once.
-    fn paired_rounds(&self) -> impl Iterator<Item = NonZeroU32> {
+    pub(crate) fn paired_rounds(&self) -> impl Iterator<Item = NonZeroU32> {
         self.matches
             .values()
             .map(Match::round)
@@ -530,15 +530,53 @@ impl Division {
     /// Adds the matches and byes the format schedules next, numbered after `highest` (see
     /// [`Self::start`]), and updates the metrics for every new bye its ranking reaches. A new
     /// match of a ranking absent from its round is lost by forfeit at once, which schedules again.
+    /// Nothing for a format [pairing when asked](PhaseFormat::pairs_when_asked), see
+    /// [`Self::pair_round`].
     pub(crate) fn schedule(&mut self, highest: &mut u32) {
         let scheduled = self.schedule_once(highest);
         self.forfeit_absent(scheduled, highest);
     }
 
+    /// Pairs round `round` if [`Self::round_to_pair`] names it, as the format pairs it when asked,
+    /// as [`Self::schedule`] schedules; else nothing.
+    pub(crate) fn pair_round(&mut self, round: NonZeroU32, highest: &mut u32) {
+        if self.round_to_pair() != Some(round) {
+            return;
+        }
+        let scheduled = self.schedule_asked(highest);
+        self.forfeit_absent(scheduled, highest);
+    }
+
+    /// The round the format of this division, one [pairing when
+    /// asked](PhaseFormat::pairs_when_asked), pairs when asked now: once every match is finished,
+    /// the one it names. `None` for a format scheduling on its own.
+    pub fn round_to_pair(&self) -> Option<NonZeroU32> {
+        let format = self.format();
+        if !format.pairs_when_asked()
+            || self
+                .data
+                .matches
+                .values()
+                .any(|r#match| !r#match.is_finished())
+        {
+            return None;
+        }
+        format.next_round(&self.data)
+    }
+
     /// Adds the matches and byes the format schedules next, as [`Self::schedule`] does, and the
     /// byes of the rankings absent from a round it schedules for the first time, and returns the
-    /// ids of the new matches.
+    /// ids of the new matches. Nothing for a format pairing when asked.
     fn schedule_once(&mut self, highest: &mut u32) -> Vec<MatchId> {
+        if self.format().pairs_when_asked() {
+            return Vec::new();
+        }
+        self.schedule_asked(highest)
+    }
+
+    /// Adds what the format schedules next, as [`Self::schedule_once`] does, also for a format
+    /// pairing when asked.
+    fn schedule_asked(&mut self, highest: &mut u32) -> Vec<MatchId> {
         let Schedule { matches, mut byes } = self.plugins.schedule(&self.data);
         let reserved = self
             .format()
@@ -582,8 +620,9 @@ impl Division {
         self.data.byes.extend(byes);
         let reached = self.reach_byes(new_bye_ids);
         // A round of byes alone has no result to make the format schedule what follows, so it is
-        // asked again at once. Where the format scheduled a match too, its result will.
-        if new_match_ids.is_empty() && reached {
+        // asked again at once. Where the format scheduled a match too, its result will; a format
+        // pairing when asked is asked for the next round as for any.
+        if new_match_ids.is_empty() && reached && !self.format().pairs_when_asked() {
             return self.schedule_once(highest);
         }
         new_match_ids
@@ -879,6 +918,18 @@ impl Division {
     pub(crate) fn create_new_matches(&mut self) {
         let mut highest = self.highest_number();
         self.schedule(&mut highest);
+    }
+
+    /// Pairs the round its format pairs next when asked in this division standing alone, see
+    /// [`Division::pair_round`].
+    ///
+    /// # Panics
+    /// Panics if there is no round to pair.
+    #[cfg(test)]
+    pub(crate) fn pair_next_round(&mut self) {
+        let round = self.round_to_pair().expect("a round to pair");
+        let mut highest = self.highest_number();
+        self.pair_round(round, &mut highest);
     }
 
     /// Adds a ranking of `entrant` joining late to this division standing alone, last, see

@@ -140,6 +140,7 @@ impl Session {
             new_matches: matches.len() - matches_before,
             finished_phase: self.phase(phase).is_some_and(|phase| phase.is_finished()),
             winners: self.competition_winners(),
+            to_pair: division.round_to_pair(),
         })
     }
 

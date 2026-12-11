@@ -5,8 +5,8 @@ use std::num::NonZeroU32;
 use tournament_engine::{
     AbsenceKind, AddEntrant, AddLateEntrant, AddPhase, ByeKind, CompetitionStateMachine,
     CompetitionStateMachineExt, CompetitionTransition, Division, Entrant, EntrantId, EntryMeta,
-    Match, MatchResult, PhaseId, PhasePluginsBuilder, RankingId, ReportMatchResult, Score, Source,
-    SourceOf, StartCompetition, StartPhase, WithdrawEntrant,
+    Match, MatchResult, PairRound, PhaseId, PhasePluginsBuilder, RankingId, ReportMatchResult,
+    Score, Source, SourceOf, StartCompetition, StartPhase, WithdrawEntrant,
     plugins::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
@@ -50,7 +50,8 @@ fn swiss() -> PhasePluginsBuilder {
 }
 
 /// A started competition of `entrants` entrants, registered in the order of their ids, playing
-/// a phase of `plugins` fed by the registration.
+/// a phase of `plugins` fed by the registration, its first round paired where it pairs when
+/// asked.
 fn started(entrants: u128, plugins: PhasePluginsBuilder) -> CompetitionStateMachine {
     let mut machine = CompetitionStateMachine::default();
     for id in 0..entrants {
@@ -71,7 +72,26 @@ fn started(entrants: u128, plugins: PhasePluginsBuilder) -> CompetitionStateMach
     machine
         .apply_new(StartCompetition::new(order).into(), EntryMeta::default())
         .unwrap();
+    pair(&mut machine);
     machine
+}
+
+/// Pairs the round each division of the phase pairs next, if any.
+fn pair(machine: &mut CompetitionStateMachine) {
+    let rounds: Vec<_> = machine.current().phases()[&phase_id()]
+        .divisions()
+        .iter()
+        .enumerate()
+        .filter_map(|(index, division)| Some((index, division.round_to_pair()?)))
+        .collect();
+    for (division, round) in rounds {
+        machine
+            .apply_new(
+                PairRound::new(phase_id(), division, round).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
 }
 
 /// The entrant `late()` joining, rated as the entrant at `place` in the registration, absent as
@@ -105,8 +125,15 @@ fn matches_of(machine: &CompetitionStateMachine, ranking: RankingId, round: u32)
         .collect()
 }
 
-/// Reports side A winning every open match but `leave` of them.
+/// Reports side A winning every open match but `leave` of them, then pairs the next round where
+/// one is to pair.
 fn play(machine: &mut CompetitionStateMachine, leave: usize) {
+    report_all(machine, leave);
+    pair(machine);
+}
+
+/// Reports side A winning every open match but `leave` of them.
+fn report_all(machine: &mut CompetitionStateMachine, leave: usize) {
     let open: Vec<_> = division(machine)
         .data()
         .matches()
@@ -164,7 +191,23 @@ fn a_late_entrant_misses_the_rounds_paired_and_plays_the_next() {
 }
 
 #[test]
-fn a_late_entrant_joining_between_rounds_misses_the_round_drawn() {
+fn a_late_entrant_joining_before_a_round_is_drawn_plays_it() {
+    let mut machine = started(8, swiss());
+    report_all(&mut machine, 0);
+
+    machine
+        .apply_new(join(9, AbsenceKind::Absent), EntryMeta::default())
+        .unwrap();
+    pair(&mut machine);
+
+    let late = ranking_of(&machine, late());
+    let missed = division(&machine).data().missed()[0];
+    assert_eq!((missed.from(), missed.until()), (round(1), Some(round(1))));
+    assert_eq!(matches_of(&machine, late, 2).len(), 1);
+}
+
+#[test]
+fn a_late_entrant_joining_after_a_round_is_drawn_misses_it() {
     let mut machine = started(8, swiss());
     play(&mut machine, 0);
 

@@ -89,6 +89,13 @@ pub enum Error {
     #[error(transparent)]
     UndoReport(app_error::UndoReportError),
     #[error(transparent)]
+    Pair(#[from] app_error::PairError),
+    #[error(
+        "there is no round to pair now: a match of the round before is still to play, or the last \
+         round is paired"
+    )]
+    NothingToPair,
+    #[error(transparent)]
     Start(#[from] app_error::StartError),
     #[error(transparent)]
     StartPhase(#[from] app_error::StartPhaseError),
@@ -304,6 +311,7 @@ impl Session {
                 number,
                 entry,
             } => self.report(self.played_phase(phase)?, number, entry)?,
+            Command::Pair { phase, division } => self.pair(self.played_phase(phase)?, division)?,
             Command::UndoReport { phase, number } => {
                 self.undo_report(self.played_phase(phase)?, number)?
             }
@@ -674,9 +682,84 @@ impl Session {
             .flat_map(|phase| phase.divisions())
             .map(|division| division.data().matches().len())
             .sum();
+        let hints: String = self
+            .competition()
+            .phases()
+            .keys()
+            .filter_map(|phase| self.to_pair_hint(*phase))
+            .collect();
         Ok(format!(
-            "competition started, {scheduled} match(es) scheduled"
+            "competition started, {scheduled} match(es) scheduled{hints}"
         ))
+    }
+
+    /// A line saying which round of the phase `phase` can be paired now, if one can.
+    fn to_pair_hint(&self, phase: PhaseId) -> Option<String> {
+        let to_pair = self.session.rounds_to_pair(phase);
+        let round = to_pair.first()?.round;
+        let number = self.phase_number(phase);
+        Some(format!(
+            "\nround {round} of phase {number} can be paired now: `pair --phase {number}`"
+        ))
+    }
+
+    /// The number of the phase `phase`, from 1.
+    fn phase_number(&self, phase: PhaseId) -> usize {
+        self.competition()
+            .phases()
+            .get_index_of(&phase)
+            .map_or(0, |index| index + 1)
+    }
+
+    /// Pairs the next round of the division `division` of the phase `phase`, or of every division
+    /// of it with a round to pair.
+    fn pair(&mut self, phase: PhaseId, division: Option<usize>) -> Result<String, Error> {
+        let to_pair: Vec<_> = self
+            .session
+            .rounds_to_pair(phase)
+            .into_iter()
+            .filter(|to_pair| division.is_none_or(|division| to_pair.division.division == division))
+            .collect();
+        if to_pair.is_empty() {
+            return Err(Error::NothingToPair);
+        }
+        let several = self.phase(phase)?.divisions().len() > 1;
+        let mut lines = Vec::new();
+        for to_pair in to_pair {
+            let paired = self.session.pair_round(to_pair.division)?;
+            let of = if several {
+                format!(" of division {}", division_letter(paired.division.division))
+            } else {
+                String::new()
+            };
+            let left_out = if to_pair.absent.is_empty() {
+                String::new()
+            } else {
+                let names: Vec<_> = to_pair
+                    .absent
+                    .iter()
+                    .map(|team| {
+                        team.iter()
+                            .map(|entrant| entrant.name.clone().unwrap_or_default())
+                            .collect::<Vec<_>>()
+                            .join(" & ")
+                    })
+                    .collect();
+                format!(", without {}", names.join(", "))
+            };
+            lines.push(if paired.matches == 0 {
+                format!(
+                    "round {}{of}: no pairing fits, so the phase ends here",
+                    paired.round
+                )
+            } else {
+                format!(
+                    "round {}{of} paired, {} match(es) scheduled{left_out}",
+                    paired.round, paired.matches
+                )
+            });
+        }
+        Ok(lines.join("\n"))
     }
 
     /// Starts the phase of the number `phase`.
@@ -973,6 +1056,8 @@ impl Session {
         let new_matches = reported.new_matches;
         if new_matches > 0 {
             write!(output, "\n{new_matches} new match(es) scheduled").unwrap();
+        } else if let Some(hint) = self.to_pair_hint(phase) {
+            output.push_str(&hint);
         } else if reported.winners.is_some() {
             output.push_str("\nall matches are finished");
         } else if reported.finished_phase {
@@ -2441,6 +2526,40 @@ mod tests {
         assert!(matches!(
             result,
             Err(Error::Report(ReportError::AlreadyFinished))
+        ));
+    }
+
+    #[test]
+    fn a_swiss_round_is_played_once_paired() {
+        let mut session = Session::new(MemoryStorage::default());
+        output(&mut session, "add Alice Bob Carol Dave");
+        output(&mut session, "add-phase dutch-system rounds=2");
+
+        assert_eq!(
+            output(&mut session, "start"),
+            "competition started, 0 match(es) scheduled\nround 1 of phase 1 can be paired now: \
+             `pair --phase 1`"
+        );
+
+        assert!(matches!(
+            execute(&mut session, "report 1 a"),
+            Err(Error::UnknownMatch(_))
+        ));
+        assert_eq!(
+            output(&mut session, "pair"),
+            "round 1 paired, 2 match(es) scheduled"
+        );
+        output(&mut session, "report 1 a");
+        let reported = output(&mut session, "report 2 a");
+        assert!(
+            reported.ends_with("\nround 2 of phase 1 can be paired now: `pair --phase 1`"),
+            "{reported}"
+        );
+        output(&mut session, "pair");
+
+        assert!(matches!(
+            execute(&mut session, "pair"),
+            Err(Error::NothingToPair)
         ));
     }
 

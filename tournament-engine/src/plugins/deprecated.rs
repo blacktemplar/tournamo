@@ -5,7 +5,11 @@
 //! never changed, only dropped once old enough.
 
 pub mod double_elimination_v1;
+pub mod dutch_v1;
 pub mod monster_dyp_v1;
+pub mod monster_dyp_v2;
 
 pub use double_elimination_v1::DoubleEliminationV1;
+pub use dutch_v1::DutchV1;
 pub use monster_dyp_v1::MonsterDypV1;
+pub use monster_dyp_v2::MonsterDypV2;

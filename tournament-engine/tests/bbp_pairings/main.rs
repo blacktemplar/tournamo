@@ -33,8 +33,8 @@ use rand::{RngExt, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use request::{completed, initial_colour};
 use serde::{Deserialize, Serialize};
 use tournament_engine::{
-    Bye, CompetitionStateMachine, Decision, DivisionView, EntrantId, Match, MatchResult,
-    ResultReason, Score, Sides,
+    Bye, CompetitionStateMachine, Decision, DivisionData, DivisionView, EntrantId, Match,
+    MatchResult, ResultReason, Score, Sides,
     plugin_factory::{Plugin, PluginType, downcast_ref},
     plugins::phase_format::{Dutch, GivenRounds, Pairings, PhaseFormat, Schedule},
     trf::{
@@ -248,22 +248,36 @@ fn any_history_comes_back_from_its_competition() {
 }
 
 /// A probe of what a format sees when asked to pair: a bye for every ranking not absent from the
-/// round after the last one scheduled, and nothing once every given round is.
+/// round after the last one scheduled.
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(id = "test::present", label = "present")]
 struct Present;
 
-#[typetag::serde(name = <Present as PluginType>::ID)]
-impl PhaseFormat for Present {
-    fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
-        let data = phase.data();
-        let round = data
-            .matches()
+impl Present {
+    /// The round after the last one scheduled.
+    fn round_after_last(data: &DivisionData) -> NonZeroU32 {
+        data.matches()
             .values()
             .map(Match::round)
             .chain(data.byes().values().map(Bye::round))
             .max()
-            .map_or(NonZeroU32::MIN, |round| round.saturating_add(1));
+            .map_or(NonZeroU32::MIN, |round| round.saturating_add(1))
+    }
+}
+
+#[typetag::serde(name = <Present as PluginType>::ID)]
+impl PhaseFormat for Present {
+    fn pairs_when_asked(&self) -> bool {
+        true
+    }
+
+    fn next_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        Some(Self::round_after_last(phase))
+    }
+
+    fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
+        let data = phase.data();
+        let round = Self::round_after_last(data);
         Schedule {
             matches: Vec::new(),
             byes: data
@@ -277,17 +291,14 @@ impl PhaseFormat for Present {
 }
 
 #[test]
-fn a_format_pairs_each_round_after_the_first_knowing_who_is_absent_from_it() {
+fn a_format_pairs_each_round_knowing_who_is_absent_from_it() {
     let (_, text) = WITH_UNPLAYED[2];
     let history = history(text);
     let machine = competition_of(&history, Box::new(Present));
     let division = convert::division(machine.current());
     let given = downcast_ref::<GivenRounds, _>(division.format()).unwrap();
     let mut asked = 0;
-    for (number, (round, answer)) in (1..)
-        .zip(history.rounds.iter().zip(given.answers()))
-        .skip(1)
-    {
+    for (number, (round, answer)) in (1..).zip(history.rounds.iter().zip(given.answers())) {
         let round_number = NonZeroU32::new(number).unwrap();
         let present: HashSet<EntrantId> = answer.round(round_number).byes.into_iter().collect();
         let expected: HashSet<EntrantId> = history
@@ -303,7 +314,7 @@ fn a_format_pairs_each_round_after_the_first_knowing_who_is_absent_from_it() {
         assert_eq!(present, expected, "round {number}");
         asked += usize::from(expected.len() < history.players.len());
     }
-    assert!(asked > 0, "a round after the first has a player absent");
+    assert!(asked > 0, "a round has a player absent");
 }
 
 /// What the Dutch system knows of each player after a tournament with games not played is what
@@ -325,22 +336,17 @@ fn the_pairing_state_after_every_tournament_is_that_of_bbp_pairings() {
 fn every_round_of_every_fixture_is_paired_as_bbp_pairings_did() {
     for (name, text) in FIXTURES {
         let history = history(text);
-        let comparison = compare(name, &history, Box::new(dutch_of(&history)));
-        assert_eq!(comparison.compared, history.rounds.len(), "{name}");
+        let compared = compare(name, &history, Box::new(dutch_of(&history)));
+        assert_eq!(compared, history.rounds.len(), "{name}");
     }
 }
 
-/// Round 1 with a player absent from it is not compared, see [`compare`].
 #[test]
 fn every_round_of_the_corpus_sample_is_paired_as_it_was() {
     for (name, text) in CORPUS_SAMPLE {
         let history = history(text);
-        let comparison = compare(name, &history, Box::new(dutch_of(&history)));
-        assert_eq!(
-            comparison.compared + comparison.skipped,
-            history.rounds.len(),
-            "{name}"
-        );
+        let compared = compare(name, &history, Box::new(dutch_of(&history)));
+        assert_eq!(compared, history.rounds.len(), "{name}");
     }
 }
 
@@ -493,7 +499,6 @@ mod with_binary {
     use super::*;
     use crate::{
         convert::{describe, pairings_of},
-        directions::Comparison,
         harness::{BbpPairings, Config},
         request::Request,
     };
@@ -601,9 +606,6 @@ mod with_binary {
         paired: usize,
         /// Rounds for which neither finds a valid pairing.
         neither: usize,
-        /// Rounds 1 with a player absent, which a competition pairs before anyone can be marked
-        /// absent.
-        skipped: usize,
     }
 
     /// Compares what the Dutch system pairs the round after an arbitrary competition with, one of
@@ -619,10 +621,6 @@ mod with_binary {
             let round = history.rounds.len() + 1;
             let machine = competition_for(&history, &absent, Box::new(dutch_of(&history)));
             let request = Request::cut(machine.current(), round);
-            if round == 1 && !request.absent.is_empty() {
-                total.lock().unwrap().skipped += 1;
-                return;
-            }
             let ours = next_round_of(&history, &absent);
             let file = request.to_trf();
             let request_text = || file.write().unwrap().replace('\r', "\n");
@@ -768,16 +766,14 @@ mod with_binary {
                     continue;
                 };
                 let name = format!("{name}-seed-{seed}");
-                let comparison = compare(&name, &history, Box::new(dutch_of(&history)));
-                assert!(comparison.skipped <= 1, "{name}: {comparison:?}");
-                let rounds = comparison.compared + comparison.skipped;
-                assert_eq!(rounds, history.rounds.len(), "{name}");
+                let compared = compare(&name, &history, Box::new(dutch_of(&history)));
+                assert_eq!(compared, history.rounds.len(), "{name}");
             }
         }
     }
 
-    /// The colours of every pair of the tournaments bbpPairings generates, forfeits included, are
-    /// those the colour allocation gives them.
+    /// The colours of every pair of the tournaments bbpPairings generates, forfeits, byes asked
+    /// for and retirements included, are those the colour allocation gives them.
     #[test]
     fn every_pair_of_its_tournaments_has_the_colours_it_gave() {
         let Some(bbp) = BbpPairings::from_env("colours") else {
@@ -785,7 +781,6 @@ mod with_binary {
         };
         let mut checked = 0;
         for (name, config) in fast_configs() {
-            let config = config.all_present();
             for seed in 0..12 {
                 if let Some(history) = generated(&bbp, name, &config, seed) {
                     checked += check_colours(&format!("{name}-seed-{seed}"), &history);
@@ -841,7 +836,7 @@ mod with_binary {
         let configs: Vec<(u32, u64)> = (0..10)
             .flat_map(|index| (0..250).map(move |seed| (index, seed)))
             .collect();
-        let total = Mutex::new(Comparison::default());
+        let compared = AtomicUsize::new(0);
         in_parallel(&configs, |&(index, seed)| {
             let config = Config {
                 players: Some(7 + index * 6),
@@ -853,15 +848,14 @@ mod with_binary {
             };
             let name = format!("full-{index}-seed-{seed}");
             if let Some(history) = generated(&bbp, &name, &config, seed) {
-                let comparison = compare(&name, &history, Box::new(dutch_of(&history)));
-                let mut total = total.lock().unwrap();
-                total.compared += comparison.compared;
-                total.skipped += comparison.skipped;
+                let rounds = compare(&name, &history, Box::new(dutch_of(&history)));
+                assert_eq!(rounds, history.rounds.len(), "{name}");
+                compared.fetch_add(rounds, Ordering::Relaxed);
             }
         });
-        let total = total.into_inner().unwrap();
-        eprintln!("direction 1: {total:?}");
-        assert!(total.compared > 18000 && total.skipped < 100, "{total:?}");
+        let compared = compared.into_inner();
+        eprintln!("direction 1: {compared} rounds compared");
+        assert!(compared > 18000, "{compared}");
 
         // the round after arbitrary competitions
         let states: Vec<u64> = (1000..31_000).collect();
@@ -904,7 +898,7 @@ mod with_binary {
             return;
         };
         let ours: Vec<_> = corpus.iter().filter(|t| t.is_ours()).collect();
-        let total = Mutex::new(Comparison::default());
+        let compared = AtomicUsize::new(0);
         in_parallel(&ours, |tournament| {
             let name = &tournament.name;
             let file =
@@ -918,13 +912,15 @@ mod with_binary {
                 "{name}: bbpPairings pairs it otherwise"
             );
             let history = history(&tournament.trf);
-            let comparison = compare(name, &history, Box::new(dutch_of(&history)));
-            let mut total = total.lock().unwrap();
-            total.compared += comparison.compared;
-            total.skipped += comparison.skipped;
+            let rounds = compare(name, &history, Box::new(dutch_of(&history)));
+            assert_eq!(rounds, history.rounds.len(), "{name}: every round compared");
+            compared.fetch_add(rounds, Ordering::Relaxed);
         });
-        let total = total.into_inner().unwrap();
-        eprintln!("the corpus: {} tournaments, {total:?}", ours.len());
+        let compared = compared.into_inner();
+        eprintln!(
+            "the corpus: {} tournaments, {compared} rounds compared",
+            ours.len()
+        );
         assert!(ours.len() > 2500, "{} tournaments", ours.len());
     }
 
@@ -966,9 +962,9 @@ mod with_binary {
             };
             let history = generated(&bbp, &name, &config, seed)
                 .unwrap_or_else(|| panic!("{name}: bbpPairings pairs every round"));
-            let comparison = compare(&name, &history, Box::new(dutch_of(&history)));
-            assert!(comparison.skipped <= 1, "{name}: {comparison:?}");
-            compared.fetch_add(comparison.compared, Ordering::Relaxed);
+            let rounds = compare(&name, &history, Box::new(dutch_of(&history)));
+            assert_eq!(rounds, history.rounds.len(), "{name}");
+            compared.fetch_add(rounds, Ordering::Relaxed);
         });
         let compared = compared.into_inner();
         eprintln!("large tournaments: {compared} rounds compared");

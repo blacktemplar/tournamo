@@ -19,6 +19,7 @@ pub mod add_phase;
 pub mod correct_match_result;
 pub mod entry_meta;
 pub mod mark_absent;
+pub mod pair_round;
 pub mod remove_entrant;
 pub mod report_match_result;
 pub mod set_competition_seed;
@@ -32,6 +33,7 @@ pub use add_phase::{AddPhase, AddPhaseError};
 pub use correct_match_result::{CorrectMatchResult, CorrectMatchResultError};
 pub use entry_meta::{EntryMeta, Timestamp};
 pub use mark_absent::{MarkAbsent, MarkAbsentError};
+pub use pair_round::{PairRound, PairRoundError};
 pub use remove_entrant::{RemoveEntrant, RemoveEntrantError};
 pub use report_match_result::{ReportMatchResult, ReportMatchResultError};
 pub use set_competition_seed::SetCompetitionSeed;
@@ -68,6 +70,7 @@ pub enum CompetitionTransition {
     MarkAbsent(MarkAbsent),
     WithdrawEntrant(WithdrawEntrant),
     AddLateEntrant(AddLateEntrant),
+    PairRound(PairRound),
 }
 
 /// `$body` with `$transition` bound to the transition `$self`, a `CompetitionTransition`, holds,
@@ -86,6 +89,7 @@ macro_rules! with_transition {
             Self::MarkAbsent($transition) => $body,
             Self::WithdrawEntrant($transition) => $body,
             Self::AddLateEntrant($transition) => $body,
+            Self::PairRound($transition) => $body,
         }
     };
 }
@@ -121,7 +125,8 @@ from_transitions!(
     CorrectMatchResult,
     MarkAbsent,
     WithdrawEntrant,
-    AddLateEntrant
+    AddLateEntrant,
+    PairRound
 );
 
 /// The state machine of a competition, driven by transitions that can be persisted, each entry of
@@ -1147,9 +1152,9 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
             }
             _ => None,
         };
-        // as `StateMachine` replays its log, but with `change` made, and skipping each report that
-        // does not apply rather than stopping there: the matches it would have scheduled are
-        // missing then, so the reports depending on it are skipped as well
+        // as `StateMachine` replays its log, but with `change` made, and skipping each report or
+        // pairing of a round that does not apply rather than stopping there: the matches it would
+        // have scheduled are missing then, so the reports depending on it are skipped as well
         let mut competition = Competition::default();
         let mut conflicts = Vec::new();
         for entry in self.log() {
@@ -1172,6 +1177,9 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
                 continue;
             }
             if let Err(error) = transition.check_applicable(&competition) {
+                if let CompetitionTransition::PairRound(_) = transition {
+                    continue;
+                }
                 let (CompetitionTransition::ReportMatchResult(report)
                 | CompetitionTransition::CorrectMatchResult(CorrectMatchResult(report))) =
                     transition

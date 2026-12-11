@@ -19,9 +19,9 @@ use tournament_engine::{
     Absence, AbsenceKind, AddEntrant, AddLateEntrant, AddPhase, Annotated, Competition,
     CompetitionStateMachine, CompetitionStateMachineExt, CorrectMatchResult, Decision,
     EnteredValue, Entrant, EntrantId, EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult,
-    Part, Phase, PhaseId, PhasePluginsBuilder, RemoveEntrant, ReportMatchResult, ResultReason,
-    Score, Seed, SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition, StartPhase,
-    Timestamp, TypeMapValue, WithdrawEntrant,
+    PairRound, Part, Phase, PhaseId, PhasePluginsBuilder, RemoveEntrant, ReportMatchResult,
+    ResultReason, Score, Seed, SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition,
+    StartPhase, Timestamp, TypeMapValue, WithdrawEntrant,
     plugins::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
@@ -548,6 +548,56 @@ fn a_late_entrant_is_saved_under_its_pinned_tag() {
     assert_current_is(&binary_round_trip(&machine), machine.current());
 }
 
+/// A round paired when asked is saved with the phase, the division and the round under its pinned
+/// tag.
+#[test]
+fn a_round_paired_is_saved_under_its_pinned_tag() {
+    let mut machine = CompetitionStateMachine::default();
+    for entrant in 0..4 {
+        machine
+            .apply_new(
+                AddEntrant::new(Entrant::new(entrant_id(entrant))).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
+    let plugins = PhasePluginsBuilder::new()
+        .format(MonsterDyp::new(3).swiss())
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+        .build()
+        .unwrap();
+    machine
+        .apply_new(
+            AddPhase::new(phase_id(), plugins).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    machine
+        .apply_new(StartCompetition::default().into(), EntryMeta::default())
+        .unwrap();
+    let paired = machine
+        .apply_new(
+            PairRound::new(phase_id(), 0, NonZeroU32::MIN).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+
+    let log = serialized_log(&machine);
+    let entry = log
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["id"] == json!(paired))
+        .unwrap();
+    assert_eq!(
+        entry["kind"]["Apply"],
+        json!({ "PairRound": { "phase_id": phase_id(), "division": 0, "round": 1 } })
+    );
+    assert_current_is(&round_trip(&machine), machine.current());
+    assert_current_is(&binary_round_trip(&machine), machine.current());
+}
+
 /// A forfeit is saved as its result with the engine's reason, a double forfeit as a result of its
 /// own.
 #[test]
@@ -887,17 +937,17 @@ fn the_monster_dyp_is_serialized_under_its_id_and_version() {
 
     assert_eq!(
         serde_json::to_value(format).unwrap()["type"],
-        "tournament_engine::monster_dyp@2"
+        "tournament_engine::monster_dyp@3"
     );
 }
 
 #[test]
-fn the_dutch_system_is_serialized_under_its_id() {
+fn the_dutch_system_is_serialized_under_its_id_and_version() {
     let format: Box<dyn PhaseFormat> = Box::new(Dutch::new(7, None));
 
     assert_eq!(
         serde_json::to_value(format).unwrap()["type"],
-        "tournament_engine::dutch"
+        "tournament_engine::dutch@2"
     );
 }
 

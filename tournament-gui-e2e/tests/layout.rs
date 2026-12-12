@@ -202,6 +202,28 @@ async fn a_cross_table_scrolls_inside_its_card_on_a_phone() {
     .await;
 }
 
+/// The matches of eight groups are filtered by buttons that wrap on a phone, rather than widening
+/// the page.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_filter_of_eight_groups_fits_a_phone() {
+    run_in_new_competition(async |gui| {
+        gui.paste_entrant_names(
+            "Alice\nBob\nCarol\nDave\nErin\nFrank\nGrace\nHeidi\nIvan\nJudy\nKim\nLeo\nMia\nNed\n\
+             Olga\nPaul",
+        )
+        .await?;
+        gui.choose_format("Round robin").await?;
+        gui.enter("divisions", "8").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+
+        gui.page.resize(360, 740).await?;
+        gui.page.expect_no_sideways_scroll().await
+    })
+    .await;
+}
+
 /// A double elimination of 6 has byes, and a loser bracket whose rounds alternate between
 /// dropping losers in and halving.
 #[tokio::test]

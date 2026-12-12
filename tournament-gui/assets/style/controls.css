@@ -210,6 +210,17 @@ input::placeholder {
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 
+/* the groups to filter the matches by wrap, rather than widening the page, where there are more
+ * than a phone's width takes, e.g. eight; a line below joining the one above */
+.segmented.divisions {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.segmented.divisions button {
+  margin-bottom: -1px;
+}
+
 /* a switch (role="switch", e.g. "Ratings"): a track with a knob, on in the accent, rather than a
  * box that reads as a checkbox; its label a control's height, so that it is easy to hit */
 label:has(> input[role="switch"]) {

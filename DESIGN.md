@@ -3297,17 +3297,27 @@ the same overview as a large one.
   the keyboard's focus, and in the list opened, at the option chosen until
   another is under the pointer or the focus, which is how a touch screen sees
   it. A number not taken says why at once, which is enough.
-- **A match is a card**: its number above ("Match 3", with the letter of its
-  group), since a number between the names read as a score; below it the two
-  sides, each name centred above its button, draw in the middle, columns
-  aligned by subgrid; one per line,
-  since a list is read to find who plays whom. With a result it shrinks to one
-  row in place (number, sides with a dash between, result), so a round is
-  mostly what is left to play without cards moving.
-  Finished matches share the columns of the list (subgrid), so their pairings
-  line up whatever their scores, as in a table; where the list is narrower
-  than 40rem, the scores of the games of a best of give way to the games won
-  (`3–1`), still read out.
+- **A match to play is a line where the list has room** (34rem, a laptop's
+  column beside the standings): its number, side A beside the button of its
+  win, the draw, B's button beside side B, then any other result as `…`
+  (named in full), so that a round of 20 matches fits about a screen rather
+  than three. The open lines share a template of their own, not the columns
+  of the finished ones, whose results and icons at the end would leave the
+  names too little room; a name breaks only between words there. **Where the
+  list is narrower, it is a card**: its number above ("Match 3", with the
+  letter of its group), since a number between the names read as a score;
+  below it the two sides, each name centred above its button, draw in the
+  middle; on a phone the sides stacked, each beside its button, any other
+  result beside the draw. A match whose values are entered in its row is a
+  card at every width. One match per line, since a list is read to find who
+  plays whom. With a result it shrinks to one row in place (number, sides with
+  a dash between, result, then editing and reopening as quiet icons, the
+  pencil and the bracket's arrow back), so a round is mostly what is left to
+  play. Finished matches share the columns of the list (subgrid), so their
+  pairings line up whatever their scores, as in a table, the dash in the
+  column of the draws to play; where the list is narrower than 40rem, the
+  scores of the games of a best of give way to the games won (`3–1`), still
+  read out.
 - **Names are never cut or shrunk**, they wrap: a cut name may no longer tell
   two entrants apart, and reporting for the wrong one is the worst mistake
   possible. So result buttons say only "Wins", named "Alice wins" by
@@ -3328,8 +3338,11 @@ the same overview as a large one.
   what is chosen is tinted and bold, not colour alone. Animations end at once
   under `prefers-reduced-motion`.
 
-Rejected: a match on one line (cramped); several cards per line (less room for
-names, numbers run across and down); a draggable split (rarely found, hard to
+Rejected: a match to play on one line at every width (cramped on a phone, and
+beside the standings before they had the width of the screen); several cards
+per line (less room for names, numbers run across and down); a density chosen
+by the operator or by the size of the event (one more setting, and the room is
+what decides); a draggable split (rarely found, hard to
 make accessible); sticky add-phase buttons (covered the focused field).
 
 ### Offline and installing

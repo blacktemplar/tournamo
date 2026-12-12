@@ -2,7 +2,7 @@
 
 ## Ein falsch eingetragenes Ergebnis
 
-*Ändern* beim Spiel öffnet sein Ergebnis, sodass nur zu ändern ist, was falsch
+Der Stift beim Spiel (*Ergebnis ändern*) öffnet sein Ergebnis, sodass nur zu ändern ist, was falsch
 war. Die danach gemeldeten Ergebnisse bleiben, solange sie noch passen, z. B. im
 K.-o.-System, solange dieselbe Seite gewonnen hat.
 
@@ -17,7 +17,7 @@ begonnen), lehnt Tournamo ab und nennt die Spiele, die im Weg sind. Dann:
 - Oder zuerst die Ergebnisse zurücknehmen, die im Weg sind, und dann dieses
   korrigieren.
 
-**Wieder öffnen** nimmt das Ergebnis zurück, um es neu einzutragen; das Spiel ist
+Der Pfeil zurück daneben (**Spiel wieder öffnen**) nimmt das Ergebnis zurück, um es neu einzutragen; das Spiel ist
 wieder offen.
 
 ## Rückgängig und Wiederherstellen

@@ -60,7 +60,7 @@ help-running-start = Start. The matches are scheduled, and the entrants are fixe
 help-running-results = Report the results: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” below the matches, so that absences still count for it.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
-help-trouble-mistakes = A result entered wrongly is changed with Edit by its match. Where later results are in the way, Correct anyway changes this match alone; Reopen takes the result back.
+help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where later results are in the way, Correct anyway changes this match alone; the arrow back beside the pencil reopens the match.
 help-trouble-undo = Undo takes back what was done since the competition was opened, the start too. Starting again draws the same: what is drawn is fixed when the competition is created.
 help-trouble-people = Someone missing rounds is marked absent under “Absences” by the matches; someone leaving for good is withdrawn under “Entrants”; someone arriving after the start is added under “Late entrant” by the matches, where the phase takes them.
 help-formats = Formats and standings
@@ -455,7 +455,6 @@ double-forfeit = Both forfeited
 won-by-forfeit = { $team } won by forfeit
 # a result and the scores it was reported with; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
-reopen = Reopen
 reopen-match = Reopen match { $number }
 # the result of a match whose match format enters more than who won, e.g. a score, in a dialog
 open-result = Enter result
@@ -469,7 +468,6 @@ forfeit-none = None, played
 forfeit-by = { $team } did not turn up
 forfeit-both = Neither turned up
 # the button opening the dialog to correct the result of a finished match
-edit-result = Edit
 edit-result-of = Edit result of match { $number }
 # the button of that dialog replacing the result
 save-result = Save

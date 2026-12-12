@@ -110,6 +110,12 @@ pub enum Shown {
 pub struct RoundsView {
     /// Every round, in order, see [`Session::rounds`](crate::session::Session::rounds).
     pub rounds: Vec<RoundSummary>,
+    /// The rounds to pair now, of the divisions shown, see
+    /// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
+    pub to_pair: Vec<RoundToPair>,
+    /// The rounds that can be unpaired now, of the divisions shown, see
+    /// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
+    pub to_unpair: Vec<RoundOf>,
     /// The round shown when the operator chose none: the first with a match without a result, or
     /// else the last.
     pub current: NonZeroU32,
@@ -745,14 +751,26 @@ pub struct SourceProgress {
 pub enum Open {
     /// It has not started.
     NotStarted,
-    /// It has several divisions, ordered so: those with matches scheduled without a result, each
-    /// by its index with how many it has, in the order of the divisions.
+    /// It has several divisions, ordered so: those with something left, each by its index with
+    /// what it has left, in the order of the divisions.
     Divisions {
         order: DivisionOrder,
-        open: Vec<(usize, usize)>,
+        open: Vec<(usize, Left)>,
     },
     /// It has one division: its matches scheduled without a result, by number.
     Matches(Vec<OpenMatch>),
+    /// It has one division, whose every match is finished, and the round it pairs next when
+    /// asked, see [`Session::pair_round`](crate::session::Session::pair_round).
+    Round(NonZeroU32),
+}
+
+/// What a division of a phase not finished has left to play, see [`Open::Divisions`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Left {
+    /// This many matches scheduled without a result.
+    Matches(usize),
+    /// Every match is finished, and it pairs this round next when asked.
+    Round(NonZeroU32),
 }
 
 /// A match scheduled without a result, see [`Open::Matches`].
@@ -895,6 +913,9 @@ pub struct Reported {
     /// [`Session::competition_winners`](crate::session::Session::competition_winners) says;
     /// `None` before.
     pub winners: Option<Vec<Vec<EntrantRow>>>,
+    /// The round the division of the match can pair now, if the result finished the round before
+    /// it, see [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
+    pub to_pair: Option<NonZeroU32>,
 }
 
 /// What undoing a result led to.
@@ -966,6 +987,54 @@ pub enum Action {
     /// An entrant arriving late added to a phase, see
     /// [`Session::add_late_entrant`](crate::session::Session::add_late_entrant).
     AddLateEntrant(EntrantRow),
+    /// A round of a division paired, see
+    /// [`Session::pair_round`](crate::session::Session::pair_round).
+    PairRound(DivisionRef, NonZeroU32),
+    /// The pairing of a round of a division undone, see
+    /// [`Session::unpair_round`](crate::session::Session::unpair_round).
+    UnpairRound(DivisionRef, NonZeroU32),
+}
+
+/// The round a division pairs next when asked, see
+/// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct RoundToPair {
+    pub division: DivisionRef,
+    pub round: NonZeroU32,
+    /// The teams absent from the round, which it is paired without, in the order of the names of
+    /// their entrants.
+    pub absent: Vec<Vec<EntrantRow>>,
+}
+
+/// Rounds paired that a change would no longer fit, all of one phase, e.g. the round after a
+/// result to undo: unpairing them comes first, see
+/// [`Session::unpair_round`](crate::session::Session::unpair_round).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PairedRounds {
+    pub phase: PhaseName,
+    /// How the divisions of the phase relate, which they are named by.
+    pub order: DivisionOrder,
+    /// Whether the phase has several divisions, so that each round names its own.
+    pub several: bool,
+    /// The rounds, each of a division (by index), in the order they were paired; at least one.
+    pub rounds: Vec<(usize, NonZeroU32)>,
+}
+
+/// A round of a division, e.g. one that can be unpaired, see
+/// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RoundOf {
+    pub division: DivisionRef,
+    pub round: NonZeroU32,
+}
+
+/// A round paired, see [`Session::pair_round`](crate::session::Session::pair_round).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PairedRound {
+    pub division: DivisionRef,
+    pub round: NonZeroU32,
+    /// How many matches it has: none where the format found no pairing.
+    pub matches: usize,
 }
 
 /// How an entrant arriving late joins a running phase, see

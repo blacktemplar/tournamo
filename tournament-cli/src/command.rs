@@ -115,6 +115,28 @@ pub enum Command {
         #[arg(required = true, num_args = 1..)]
         entry: Vec<Reported>,
     },
+    /// Pair the next round of a phase that pairs round by round when asked, e.g. the Swiss system,
+    /// once the round before is finished, round 1 included
+    Pair {
+        /// The number of the phase, by default the only running one
+        #[arg(long)]
+        phase: Option<NonZeroUsize>,
+        /// Only pair the round of this division of the phase, by its letter, e.g. `b`; by default
+        /// that of every division with a round to pair
+        #[arg(long, value_parser = division)]
+        division: Option<usize>,
+    },
+    /// Undo the pairing of the latest round paired with `pair`, while none of its matches has a
+    /// result, e.g. to mark someone absent from it first
+    Unpair {
+        /// The number of the phase, by default the only running one
+        #[arg(long)]
+        phase: Option<NonZeroUsize>,
+        /// Only unpair the round of this division of the phase, by its letter, e.g. `b`; by
+        /// default that of every division whose latest round has no result
+        #[arg(long, value_parser = division)]
+        division: Option<usize>,
+    },
     /// Undo the result reported for a match, which may be any reported match rather than only the
     /// one reported last
     UndoReport {

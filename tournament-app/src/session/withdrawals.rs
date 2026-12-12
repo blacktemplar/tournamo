@@ -74,6 +74,9 @@ impl Session {
         };
         match self.conflicting_numbers(Change::Undo(target)) {
             Ok(numbers) if !numbers.is_empty() => WithdrawError::DependedOnBy(numbers),
+            Ok(_) => self
+                .conflicting_pairings(Change::Undo(target))
+                .map_or(WithdrawError::DependedOn, WithdrawError::PairedAfter),
             Err(ConflictsError::Other(entry, _)) => self
                 .started_by(entry)
                 .map_or(WithdrawError::DependedOn, WithdrawError::PhaseStarted),

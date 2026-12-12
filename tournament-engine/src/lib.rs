@@ -24,7 +24,7 @@ pub use plugins::PhasePluginsBuilder;
 pub use score::Score;
 pub use transitions::{
     AddEntrant, AddLateEntrant, AddPhase, CompetitionStateMachine, CompetitionStateMachineExt,
-    CompetitionTransition, CorrectMatchResult, EntryMeta, MarkAbsent, RemoveEntrant,
+    CompetitionTransition, CorrectMatchResult, EntryMeta, MarkAbsent, PairRound, RemoveEntrant,
     ReportMatchResult, SetCompetitionSeed, StartCompetition, StartPhase, Timestamp,
     WithdrawEntrant,
 };

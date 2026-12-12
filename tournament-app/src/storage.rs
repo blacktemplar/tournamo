@@ -66,11 +66,11 @@ impl Listing {
 pub enum Progress {
     /// Not started yet.
     Setup { entrants: usize },
-    /// Started, with matches without a result.
+    /// Started, with matches without a result, or a round to pair.
     Playing {
-        /// The first round with a match without a result.
+        /// The first round with a match without a result, else the round to pair.
         round: NonZeroU32,
-        /// The matches of that round without a result.
+        /// The matches of that round without a result, none for a round to pair.
         open: usize,
     },
     /// Started, and every match scheduled has a result, as stored before the winners were; a

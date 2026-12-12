@@ -18,7 +18,9 @@ zu lassen als *Runden gegen denselben Gegner*, soweit sie einen Weg dafür finde
 - **Alle Runden zu Beginn** (die Vorgabe): Jede Runde wird gelost, wenn die
   Phase beginnt.
 - **Gegner nach Punkten**, wie im Schweizer System: Jede Runde wird gelost,
-  sobald die davor fertig ist, und Teams spielen gegen Teams mit gleich vielen
+  wenn du es verlangst (*Runde 1 auslosen*, und jede nächste, sobald jedes
+  Spiel der Runde davor ein Ergebnis hat, siehe
+  [Eine Runde auslosen](../../running/results.md#eine-runde-auslosen)), und Teams spielen gegen Teams mit gleich vielen
   Punkten zusammen, soweit die Grenzen für Gegner es zulassen; von denen mit
   gleich vielen Freilosen setzen die mit den wenigsten Punkten aus.
 
@@ -49,8 +51,8 @@ mit ihm.
 
 Nach Punkten gelost, spielt ein Nachzügler ab der nächsten gelosten Runde mit,
 und die zuvor gelosten Runden zählen für ihn als abwesend oder als das gewählte
-Freilos. Die nächste Runde wird gelost, sobald das letzte Ergebnis der Runde
-davor eintrifft; ein vorher hinzugefügter Nachzügler spielt sie also schon mit.
+Freilos. Ein Nachzügler, der vor *Runde auslosen* hinzugefügt wird, spielt die
+Runde schon mit.
 Zu Beginn gelost, lassen die Runden keinen Platz, und kein Nachzügler kann
 dazukommen.
 

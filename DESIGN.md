@@ -575,6 +575,8 @@ missing ranking has a bye, was knocked out or is not scheduled yet.
   schedule what follows, so the division asks it again at once, until it
   schedules a match or reaches no bye. A schedule with a match does not ask
   again: the format knew of its byes, and the match's result will.
+  A format pairing when asked offers the next round to pair instead (see
+  [Pairing when asked](#pairing-when-asked)).
 - `WinsDrawsLosses` counts byes (not as matches played); `PointsCalculator`
   scores them with `points_for_bye`.
 
@@ -667,12 +669,12 @@ rated below, at random by lot), the ranks from there on moving back by one.
 Then the format fits them in (`PhaseFormat::take_late_entrant`), returning a
 `Replan`: open matches and byes dropped, matches and byes added. By default
 nothing: a format pairing round by round (the Monster DYP in the Swiss system,
-later the Dutch system) pairs them from the next round on, and where a format
-leaves them out of rounds paired so far they are absent as the kind given from
-each run of them (`DivisionData::missed`, kept apart from the absences the operator
-takes back or changes), with a bye of that kind in each; until the operator
-pairs the next round (#140), that is the round after the one being played only
-while one of its results is still open. A bye dropped that had counted
+the Dutch system) pairs them from the next round it pairs on (see
+[Pairing when asked](#pairing-when-asked): one joining before the operator
+pairs a round plays it), and where a format leaves them out of rounds paired so
+far they are absent as the kind given from each run of them
+(`DivisionData::missed`, kept apart from the absences the operator takes back or
+changes), with a bye of that kind in each. A bye dropped that had counted
 recounts the division. They have the lot after every other and no place of the
 registration, so no phase taking places of it shifts; they are placed by their
 phase as anyone else, and withdraw as anyone else. Taken back by undoing the
@@ -736,6 +738,60 @@ ranking (gets metrics and a rank); inferring byes from gaps; the format stating
 a bye's worth (the points calculator's concern); a default no-op hook; counting
 a bye when scheduled (a round robin's odd field led with future byes); hiding
 unreached byes only in the standings (metrics stay wrong).
+
+## Pairing when asked
+
+A format pairing each round on the standings of the rounds before it (the
+Dutch system, a Monster DYP by points) pairs a round only when the operator
+asks for it, round 1 included, since a round paired cannot take absences, byes
+asked for or late entrants any more. The format declares it
+(`PhaseFormat::pairs_when_asked`), and its division schedules nothing for it on
+its own, neither at the start nor after a result. Once every match of the
+division has a result, `Division::round_to_pair` names the round the format
+pairs next (`PhaseFormat::next_round`; none once the last round is paired),
+and `PairRound` (phase, division, round) pairs it: one transition per division,
+so groups finish their rounds apart. Before it the round is prepared: absences
+and byes asked for, withdrawals and late entrants all take effect in it. Undoing
+it unpairs the round. A phase is not finished while a division has a round to
+pair. A round of byes alone (nobody left to pair) is followed by the next round
+to pair; a round no pairing fits pairs nothing and ends the phase (the Dutch
+system keeps the round, `unpaired`, so that it is not offered again).
+
+`PairRound` applies only to the round to pair, so a change that would leave a
+pairing in the log on another round is refused, as one leaving a result
+without its match is: a result of the round before a round paired is not
+undone, nor an absence or withdrawal taken back that it was paired on, until
+the round is unpaired. The dry run of a change names the pairings in its way
+next to the results (`Conflicting::Pairing`, see
+[Undoing a change by what it did](#undoing-a-change-by-what-it-did)).
+Unpairing is an action of its own, not only undo
+(`CompetitionStateMachineExt::unpair_round`, the app's `unpair_round`, the
+CLI's `unpair`, the GUI's *Unpair round N* while no match of the round has a
+result): an undo entry of the division's latest `PairRound`, refused while a
+result depends on it. A late entrant joins as before: a round paired before
+they joined leaves them out, unpairing it or not.
+
+**The log always holds the pairings.** Whether a round is paired by the
+operator or as soon as it can be is no setting of the format or the
+competition: every round is a `PairRound` in the log, however it came to be
+appended, so a convenience pairing on its own (a preference of the screen, a
+competition run without an operator) would change nothing saved. For now the
+operator always asks (the CLI's `pair`, the GUI's *Pair round N*); where such a
+convenience belongs, and how other programs do it, is open. Saved phases of the
+versions pairing on their own (the Dutch system 1, the Monster DYP 2) hold no
+`PairRound` and keep pairing as they were played, as plugins of their own (see
+[Versions of a plugin](#versions-of-a-plugin)): the Dutch system 2 and the
+Monster DYP 3 pair when asked.
+
+Rejected: one transition for every division of a phase (a group waiting for
+another); a field of the format saying whether it pairs on its own (the log
+would differ by a convenience); a hidden flag of saved phases set by a
+converter instead of new versions (see *Versions of a plugin*); refusing a
+`PairRound` that pairs nothing once its round is not the one to pair, so that
+undoing a result of the round before unpairs the round after it on the way (a
+side effect the operator would not see, and an entry without effect left in
+the log); unpairing by undo alone (the undo of a session reaches only its own
+latest actions, and none after reloading).
 
 ## The draw of a Monster DYP
 
@@ -1976,7 +2032,9 @@ in the engine because it knows the shape of the log.
 The same holds for removing a phase (`remove_phase`, the undo of its
 `AddPhase`) and undoing the start of a phase (`unstart_phase`, the undo of its
 `StartPhase`, or of the `StartCompetition` for a phase fed by the registration
-alone, which unstarts the competition with every phase started with it). Every
+alone, which unstarts the competition with every phase started with it), and
+for unpairing a round (`unpair_round`, the undo of the division's latest
+`PairRound`; see [Pairing when asked](#pairing-when-asked)). Every
 action has a way back of its own, since the session's undo is gone after a
 reload: undoing a start is refused while a phase it would unstart has a result
 or a phase taking entrants from it has started, which the operator takes back
@@ -2160,14 +2218,15 @@ metrics, byes and points take the path they take in the app
    generates holds its pairing of every round given the rounds before it. Read
    into a competition (TRF → Competition: an `AddEntrant` per starting number,
    an `AddPhase`, `StartCompetition` ordering the entrants by starting number in
-   tiers of one, a `ReportMatchResult` per game), its phase asks the format
+   tiers of one, a `PairRound` per round, a `ReportMatchResult` per game), its
+   phase asks the format
    compared to pair each round and compares the answer with the file's round:
    the same pairs, the same colours (side A white), the same bye.
 2. **Our tournaments, checked by bbpPairings.** A seeded generator of results
    (the higher-rated side wins more often, as the Elo rating predicts, and a
    share of the games is drawn) plays whole competitions of the format, in
    three of four with games forfeited by one side or both, and, before each
-   round after the first is paired, players marked absent from it (with a bye
+   round is paired, round 1 included, players marked absent from it (with a bye
    asked for or without), withdrawing and joining late, which
    go through Competition → TRF (rounds by `Match::round`, side A white, byes
    as `U`, starting numbers in the order of `initial_unique_rank`) to `-c`.
@@ -2177,7 +2236,8 @@ A competition's matches come only from its format, so the rounds of a file are
 played by **`GivenRounds`** (`plugins::phase_format`, behind `test-util`): a
 generic phase format holding the given rounds (matches as sides of entrants,
 side A first, and byes; by entrant, since ranking ids exist only once the
-phase starts) and an inner format. Each time a round is complete, it asks the
+phase starts) and an inner format. Each time it pairs a round (when asked, as
+its inner format does), it asks the
 inner format what it would schedule from exactly that division and keeps the
 answer (`GivenRounds::answers`), then schedules the given round; after them it
 stops, or lets the inner format go on. Everything else of `PhaseFormat` is the
@@ -2195,11 +2255,9 @@ round (#4).
 A round the format compared schedules nothing for is paired otherwise. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other
 than for the pairing-allocated bye is marked absent (`MarkAbsent`) from the
-round before it is paired, i.e. before the last result that leads to it, that
-of the last round before it with a result (a round without one, of byes alone,
-leads to the next as soon as it is paired), so that the format compared pairs
-it without them (a round paired at the start, round 1 and any after rounds
-without a result only, once it is), with the bye they asked for (`F`, `H`, `Z`) or none (a blank
+round before it is paired (`PairRound`, appended for each round once it is the
+round to pair), so that the format compared pairs it without them, with the bye
+they asked for (`F`, `H`, `Z`) or none (a blank
 round), scored by every kind of points TRF has; a game not rated takes a
 test match format declaring its reason. Every test reading or writing a TRF
 file goes through a competition (TRF → Competition → TRF): bbpPairings' own
@@ -2215,11 +2273,7 @@ without them is played with as many rounds as it has and the colour
 bbpPairings infers from round 1, so that it comes back with them. The phase
 gives sides roles (side A white), and a forfeit whose colours were never drawn
 is scheduled `WithoutRoles` (see [Roles of the sides](#roles-of-the-sides)), so
-that it comes back without colours. Round 1 with a player absent from it is not
-compared: a competition pairs round 1 at the start, before anyone can be
-marked absent from it (the checks of the colours keep everyone present instead,
-by bbpPairings' generator without byes asked for and retirements; it takes no
-rate of 0, and the largest, 2147483647, means never). bbpPairings refuses gaps
+that it comes back without colours. bbpPairings refuses gaps
 in the starting numbers, which a test pins. A round paired otherwise saves the
 request in `target/tmp/bbp-mismatches/`, named by tournament and round: what
 the competition compared played before the round, with its number of rounds
@@ -2974,6 +3028,13 @@ answer already.
   it fits and the field says what Enter does (`Session::read_entered`). Result
   buttons move the focus to the next match without a result, so it never falls
   back to the page's start.
+- **A round to pair is a button below the round** (*Pair round N*, per
+  division, naming who is absent from it), where a format pairs when asked
+  (see [Pairing when asked](#pairing-when-asked)), and so is unpairing the
+  latest round while none of its matches has a result (*Unpair round N*, under
+  that round or the matches playable now); the absences are open before
+  it, round 1 included, and the list of competitions says the round is to pair
+  (`Progress::Playing` with no match open, which older versions read too).
 - **What an action did is announced** in a live region, kept as data and said
   when shown, so it follows a language change.
 - **Undoing the start asks first** (`Session::next_undo`): it leaves play for the
@@ -3173,14 +3234,18 @@ The page is a PWA (files in `tournament-gui/public/`, copied next to
   debug symbols otherwise) with the `wasm-release` profile (`opt-level = "s"`,
   LTO, one codegen unit), at about the speed of `release`; `"z"` is smaller but
   much slower. CI keeps the wasm within a budget (`tournament-gui/check-size.sh`,
-  1.8 MB with gzip): a guard against a change making it much larger, not a
+  1.9 MB with gzip): a guard against a change making it much larger, not a
   target, since the page is installed once and cached; a page for visitors,
   who load it once, would need a budget of its own. Raised from 1.5 MB, from
-  1.6 MB and from 1.7 MB as the page grew by its features (the Monster DYP's
-  draw by about 17 KB, absences and late entrants by about 37 KB each, FIDE's
-  tie-breaks for rounds not played and their modifiers by about 28 KB, with no
-  new dependency), in steps of 100 KB, keeping room for a few more without
-  letting through a large new dependency.
+  1.6 MB, from 1.7 MB and from 1.8 MB as the page grew by its features (the
+  Monster DYP's draw by about 17 KB, absences and late entrants by about 37 KB
+  each, FIDE's tie-breaks for rounds not played and their modifiers by about
+  28 KB, pairing rounds when asked by about 59 KB, nearly all of it the frozen
+  copies of the Dutch system 1 and the Monster DYP 2 that saved phases replay
+  with, with no new dependency), in steps of 100 KB, keeping room for a few more
+  without letting through a large new dependency. Frozen copies of released
+  plugins (see [Versions of a plugin](#versions-of-a-plugin)) are a cost the
+  page keeps paying until their version is dropped.
 
 Rejected: precaching a build-time list (dx makes none); network first for
 assets (waits on a bad venue connection, and content-named assets never go

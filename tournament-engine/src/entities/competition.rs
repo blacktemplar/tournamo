@@ -496,6 +496,15 @@ impl Competition {
             .mark_absent(absence, &mut self.highest_number);
     }
 
+    /// Pairs round `round` of the division `division` of the phase `phase_id`, see
+    /// [`Phase::pair_round`].
+    pub(crate) fn pair_round(&mut self, phase_id: PhaseId, division: usize, round: NonZeroU32) {
+        self.phases
+            .get_mut(&phase_id)
+            .expect("the phase exists")
+            .pair_round(division, round, &mut self.highest_number);
+    }
+
     /// Corrects the finished match `match_id` of the phase `phase_id` in place, see
     /// [`Phase::correct_match`].
     pub(crate) fn correct_match(&mut self, phase_id: PhaseId, match_id: MatchId, entered: Part) {

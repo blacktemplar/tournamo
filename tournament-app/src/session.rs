@@ -17,7 +17,7 @@ use tournament_engine::{
     EntryMeta, Match, MatchId, Part, Phase, PhaseId, Seed, SetCompetitionSeed, Source,
     StartCompetition, Timestamp,
     plugins::{match_format::Template, teams::Teams},
-    transitions::{Change, ConflictsError},
+    transitions::{Change, Conflicting, ConflictsError},
     undoable_state_machine::{SessionHistory, StateMachineError, TransitionError},
     uuid::Uuid,
     vec1::Vec1,
@@ -29,7 +29,7 @@ use crate::{
     i18n::Language,
     people::People,
     storage::CompetitionKey,
-    view::{Actions, DivisionRef, MatchesOf, Plugin},
+    view::{Actions, DivisionRef, MatchesOf, PairedRounds, Plugin},
 };
 
 /// The name of a competition imported from a file that names it by nothing but spaces, and whose
@@ -326,9 +326,7 @@ impl Session {
                     .iter()
                     .filter(|conflict| conflict.phase_id == phase.id())
                     .filter_map(|conflict| {
-                        let (_, _, r#match) =
-                            self.match_of(conflict.phase_id, conflict.match_id)?;
-                        Some(views::number(r#match))
+                        self.conflicting_number(conflict.phase_id, conflict.what)
                     })
                     .collect();
                 numbers.sort_unstable();
@@ -348,13 +346,43 @@ impl Session {
             .machine
             .conflicts_of(change)?
             .iter()
-            .filter_map(|conflict| {
-                let (_, _, r#match) = self.match_of(conflict.phase_id, conflict.match_id)?;
-                Some(views::number(r#match))
-            })
+            .filter_map(|conflict| self.conflicting_number(conflict.phase_id, conflict.what))
             .collect();
         numbers.sort_unstable();
         Ok(numbers)
+    }
+
+    /// The number of the match whose result conflicts as `what` says, if it is about a result.
+    fn conflicting_number(&self, phase: PhaseId, what: Conflicting) -> Option<usize> {
+        let Conflicting::Result(match_id) = what else {
+            return None;
+        };
+        let (_, _, r#match) = self.match_of(phase, match_id)?;
+        Some(views::number(r#match))
+    }
+
+    /// The rounds paired that would no longer apply if `change` were made, those of the first
+    /// phase with any; `None` if there are none, or they cannot be told.
+    fn conflicting_pairings(&self, change: Change<'_>) -> Option<PairedRounds> {
+        let conflicts = self.machine.conflicts_of(change).ok()?;
+        let phase = conflicts.iter().find_map(|conflict| {
+            matches!(conflict.what, Conflicting::Pairing { .. }).then_some(conflict.phase_id)
+        })?;
+        let rounds = conflicts
+            .iter()
+            .filter(|conflict| conflict.phase_id == phase)
+            .filter_map(|conflict| match conflict.what {
+                Conflicting::Pairing { division, round } => Some((division, round)),
+                Conflicting::Result(_) => None,
+            })
+            .collect();
+        let phase = self.phase(phase)?;
+        Some(PairedRounds {
+            phase: self.phase_name(phase),
+            order: phase.plugins().draw().order(),
+            several: phase.divisions().len() > 1,
+            rounds,
+        })
     }
 
     /// The phase `id`, whether started or not.
@@ -469,6 +497,7 @@ pub use basic::{Dyp, MatchFormats};
 pub(crate) use phase::completed;
 pub use template::{BasedOn, RemovedPhase};
 mod report;
+mod rounds;
 mod scale;
 mod storage;
 #[cfg(test)]

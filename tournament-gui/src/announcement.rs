@@ -4,7 +4,9 @@
 
 use tournament_app::{
     i18n::Translator,
-    view::{AbsenceRow, Action, Edited, EntrantRow, PhaseName, Reopened, Reported},
+    view::{
+        AbsenceRow, Action, Edited, EntrantRow, PairedRound, PhaseName, Reopened, Reported, RoundOf,
+    },
 };
 
 use crate::{
@@ -60,6 +62,13 @@ pub enum Announcement {
     /// [`Session::add_late_entrant`](tournament_app::session::Session::add_late_entrant), with the
     /// heading of the division they joined where the phase has several.
     JoinedLate(EntrantRow, Option<String>),
+    /// A round paired, see [`Session::pair_round`](tournament_app::session::Session::pair_round),
+    /// with the heading of its division where the phase has several.
+    PairedRound(PairedRound, Option<String>),
+    /// The pairing of a round undone, see
+    /// [`Session::unpair_round`](tournament_app::session::Session::unpair_round), with the heading
+    /// of its division where the phase has several.
+    UnpairedRound(RoundOf, Option<String>),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -124,6 +133,9 @@ impl Announcement {
                 if reported.new_matches > 0 {
                     sentences.push(t!(tr, "announce-new-matches", count = reported.new_matches));
                 }
+                if let Some(round) = reported.to_pair {
+                    sentences.push(t!(tr, "announce-round-to-pair", round = round.get()));
+                }
                 if reported.finished_phase && reported.winners.is_none() {
                     sentences.push(tr.get("announce-phase-finished"));
                 }
@@ -186,6 +198,29 @@ impl Announcement {
                 tr,
                 "announce-joined-late-in",
                 name = entrant(joined),
+                division = division.as_str()
+            ),
+            Self::PairedRound(paired, heading) => {
+                let round = paired.round.get();
+                match (paired.matches, heading) {
+                    (0, _) => t!(tr, "announce-no-pairing", round = round),
+                    (count, None) => t!(tr, "announce-paired", round = round, count = count),
+                    (count, Some(division)) => t!(
+                        tr,
+                        "announce-paired-in",
+                        round = round,
+                        division = division.as_str(),
+                        count = count
+                    ),
+                }
+            }
+            Self::UnpairedRound(unpaired, None) => {
+                t!(tr, "announce-unpaired", round = unpaired.round.get())
+            }
+            Self::UnpairedRound(unpaired, Some(division)) => t!(
+                tr,
+                "announce-unpaired-in",
+                round = unpaired.round.get(),
                 division = division.as_str()
             ),
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
@@ -264,6 +299,8 @@ fn action_text(tr: &Translator, action: &Action) -> String {
             name = team_name(tr, &row.entrants),
             rounds = rounds_text(tr, row),
         ),
+        Action::PairRound(_, round) => t!(tr, "action-pair-round", round = round.get()),
+        Action::UnpairRound(_, round) => t!(tr, "action-unpair-round", round = round.get()),
         Action::AddLateEntrant(joined) => t!(
             tr,
             "action-add-late-entrant",

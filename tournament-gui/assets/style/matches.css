@@ -523,6 +523,16 @@
   color: var(--text-muted);
 }
 
+/* the button pairing the next round, and who it is paired without */
+.pair-round {
+  margin-block-start: var(--space-4);
+}
+
+.pair-round p {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+}
+
 /* the division of the match, where the phase has several: its letter after the number */
 .match .division-tag {
   margin-inline-start: var(--space-2);

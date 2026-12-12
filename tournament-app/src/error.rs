@@ -18,7 +18,7 @@ use crate::{
     file::Format,
     i18n::{Arg, Message, Text, english},
     result_form::ScoresRefused,
-    view::{EntrantRow, Open, PhaseName, Plugin, division_letter},
+    view::{EntrantRow, Left, Open, PairedRounds, PhaseName, Plugin, division_letter},
 };
 
 /// Why an entrant was not added.
@@ -179,6 +179,9 @@ pub enum EditPhaseError {
     Sources(#[from] SourcesError),
     /// A phase that takes entrants from this one has started; undoing its start allows the edit.
     PhaseStarted(PhaseName),
+    /// The edited phase does not fit these rounds paired, e.g. one more than it plays; unpairing
+    /// them allows the edit.
+    PairedAfter(PairedRounds),
     /// The edited phase does not fit another change made after the phase was added.
     DoesNotFit(TransitionError),
 }
@@ -439,6 +442,8 @@ pub enum UndoReportError {
     /// A phase taking entrants from the phase of the match has started; undoing its start allows
     /// the undo.
     PhaseStarted(PhaseName),
+    /// The round after the match is paired; unpairing it allows the undo.
+    PairedAfter(PairedRounds),
 }
 
 /// Why a result was not edited, see
@@ -504,6 +509,9 @@ pub enum AbsenceError {
     DependedOnBy(Vec<usize>),
     /// A later result depends on the absence as it is.
     DependedOn,
+    /// These rounds were paired with the absence as it is, and would no longer apply without it,
+    /// e.g. since a match of the round before was forfeited for it; unpairing them comes first.
+    PairedAfter(PairedRounds),
     /// A phase taking entrants from the phase has started; undoing its start allows the change.
     PhaseStarted(PhaseName),
     /// The engine refused for a reason this crate does not know.
@@ -540,6 +548,9 @@ pub enum WithdrawError {
     DependedOnBy(Vec<usize>),
     /// A later change depends on the withdrawal.
     DependedOn,
+    /// These rounds were paired after the withdrawal, and would no longer apply without it;
+    /// unpairing them comes first.
+    PairedAfter(PairedRounds),
     /// A phase that started with a field the withdrawal changed; undoing its start allows it.
     PhaseStarted(PhaseName),
     /// The engine refused for a reason this crate does not know.
@@ -553,6 +564,32 @@ fn listed(numbers: &[usize]) -> String {
         .map(usize::to_string)
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// Why a round was not paired, see [`Session::pair_round`](crate::session::Session::pair_round).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum PairError {
+    /// The division has no round to pair now: a match of it is left to play, it paired its last
+    /// round, or its format pairs on its own.
+    NothingToPair,
+    /// The engine refused for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
+/// Why a round was not unpaired, see
+/// [`Session::unpair_round`](crate::session::Session::unpair_round).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum UnpairError {
+    /// The division paired no round when asked, e.g. since its format pairs on its own.
+    NothingToUnpair,
+    /// The results of the matches of these numbers (see
+    /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
+    /// the pairing, those of the round first of all; they have to be undone first.
+    DependedOnBy(Vec<usize>),
+    /// A later change depends on the pairing.
+    DependedOn,
 }
 
 /// Why [`Session::undo`](crate::session::Session::undo) undid nothing.
@@ -914,18 +951,30 @@ fn waiting_for(phase: &PhaseName, open: &Open) -> Text {
         Open::NotStarted => return Text::new("waiting-not-started").with("phase", phase.clone()),
         Open::Divisions { order, open } => Arg::List(
             open.iter()
-                .map(|&(division, count)| {
-                    match order {
-                        DivisionOrder::Parallel => Text::new("waiting-in-group"),
-                        DivisionOrder::Levels => {
-                            Text::new("waiting-in-level").with("format", phase.format)
+                .map(|&(division, left)| {
+                    let text = match (order, left) {
+                        (DivisionOrder::Parallel, Left::Matches(count)) => {
+                            Text::new("waiting-in-group").with("count", count)
                         }
-                    }
-                    .with("division", division_letter(division))
-                    .with("count", count)
+                        (DivisionOrder::Levels, Left::Matches(count)) => {
+                            Text::new("waiting-in-level").with("count", count)
+                        }
+                        (DivisionOrder::Parallel, Left::Round(round)) => {
+                            Text::new("waiting-round-in-group").with("round", round)
+                        }
+                        (DivisionOrder::Levels, Left::Round(round)) => {
+                            Text::new("waiting-round-in-level").with("round", round)
+                        }
+                    };
+                    let text = match order {
+                        DivisionOrder::Parallel => text,
+                        DivisionOrder::Levels => text.with("format", phase.format),
+                    };
+                    text.with("division", division_letter(division))
                 })
                 .collect(),
         ),
+        Open::Round(round) => Text::new("waiting-round").with("round", *round).into(),
         Open::Matches(matches) if matches.len() > MATCHES_NAMED => Text::new("waiting-matches")
             .with("count", matches.len())
             .into(),
@@ -1016,6 +1065,7 @@ impl Message for EditPhaseError {
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
+            Self::PairedAfter(paired) => paired_after(paired),
             Self::DoesNotFit(error) => {
                 Text::new("error-phase-change-does-not-fit").with("reason", error.to_string())
             }
@@ -1150,6 +1200,7 @@ impl Message for UndoReportError {
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
+            Self::PairedAfter(paired) => paired_after(paired),
         }
     }
 }
@@ -1197,6 +1248,7 @@ impl Message for AbsenceError {
                 .with("count", numbers.len())
                 .with("numbers", listed(numbers)),
             Self::DependedOn => Text::new("error-absence-depended-on"),
+            Self::PairedAfter(paired) => paired_after(paired),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
@@ -1226,9 +1278,55 @@ impl Message for WithdrawError {
                 .with("count", numbers.len())
                 .with("numbers", listed(numbers)),
             Self::DependedOn => Text::new("error-withdrawal-depended-on"),
+            Self::PairedAfter(paired) => paired_after(paired),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
+impl Message for UnpairError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NothingToUnpair => Text::new("error-nothing-to-unpair"),
+            Self::DependedOnBy(numbers) => Text::new("error-pairing-depended-on-by")
+                .with("count", numbers.len())
+                .with("numbers", listed(numbers)),
+            Self::DependedOn => Text::new("error-pairing-depended-on"),
+        }
+    }
+}
+
+/// What a refusal for `paired` says: which rounds are paired, to be unpaired first.
+fn paired_after(paired: &PairedRounds) -> Text {
+    let rounds: Vec<Text> = paired
+        .rounds
+        .iter()
+        .map(|&(division, round)| {
+            if !paired.several {
+                return Text::new("waiting-round").with("round", round);
+            }
+            match paired.order {
+                DivisionOrder::Parallel => Text::new("waiting-round-in-group"),
+                DivisionOrder::Levels => {
+                    Text::new("waiting-round-in-level").with("format", paired.phase.format)
+                }
+            }
+            .with("round", round)
+            .with("division", division_letter(division))
+        })
+        .collect();
+    Text::new("error-round-paired-after")
+        .with("count", rounds.len())
+        .with("rounds", Arg::List(rounds))
+}
+
+impl Message for PairError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NothingToPair => Text::new("error-nothing-to-pair"),
             Self::Rejected(error) => rejected(error),
         }
     }

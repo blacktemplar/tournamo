@@ -12,7 +12,8 @@ fn every_format_adds_a_phase_with_the_answers_it_offers() {
     assert!(formats.iter().any(|format| format.id == RoundRobin::ID));
 
     for format in formats {
-        let started = Given::new().format(format.id).started();
+        let mut started = Given::new().format(format.id).started();
+        pair(&mut started);
 
         assert!(!started.rounds(started.all()).is_empty(), "{format:?}");
     }

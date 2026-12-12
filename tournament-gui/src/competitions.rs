@@ -386,6 +386,7 @@ async fn delete(
 fn progress_text(tr: &Translator, progress: &Progress) -> String {
     match progress {
         Progress::Setup { entrants } => t!(tr, "progress-setup", entrants = *entrants),
+        Progress::Playing { round, open: 0 } => t!(tr, "progress-to-pair", round = round.get()),
         Progress::Playing { round, open } => {
             t!(tr, "progress-playing", round = round.get(), open = *open)
         }

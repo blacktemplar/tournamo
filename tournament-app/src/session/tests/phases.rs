@@ -690,6 +690,31 @@ fn a_phase_waiting_for_a_knockout_names_the_matches_left() {
     );
 }
 
+/// A phase waiting for a Swiss whose next round is not paired yet names that round.
+#[test]
+fn a_phase_waiting_for_a_round_to_pair_names_it() {
+    let mut session = with_final(
+        Given::new()
+            .format(tournament_engine::plugins::phase_format::Dutch::ID)
+            .added(),
+    );
+    session.start().unwrap();
+    let (swiss, last) = (phase(&session, 1), phase(&session, 2));
+
+    assert_eq!(
+        session.start_phase_refusal(last).unwrap().to_string(),
+        "the phase can start once its entrants are known: 1 · Dutch system still has round 1 to \
+         play"
+    );
+    session.pair_round(DivisionRef::first(swiss)).unwrap();
+    play_out(&mut session, swiss);
+    assert_eq!(
+        session.start_phase_refusal(last).unwrap().to_string(),
+        "the phase can start once its entrants are known: 1 · Dutch system still has round 2 to \
+         play"
+    );
+}
+
 /// A phase waiting for a phase not started says so.
 #[test]
 fn a_phase_waiting_for_a_phase_not_started_says_so() {

@@ -7,13 +7,17 @@ die Farben wechseln. Seite A eines Spiels hat Weiß.
 
 ## Wie die Runden gepaart werden
 
-- **Runde 1** wird gepaart, wenn die Phase beginnt, in der Reihenfolge, in der
+- **Jede Runde wird gepaart, wenn du es verlangst**: *Runde 1 auslosen* unter
+  den Spielen, sobald die Phase begonnen hat, und *Runde 2 auslosen* und so
+  weiter, sobald jedes Spiel der Runde davor ein Ergebnis hat (siehe
+  [Eine Runde auslosen](../../running/results.md#eine-runde-auslosen)). Bis dahin
+  zählen Abwesenheiten, beantragte Freilose und Nachzügler für sie noch.
+- **Runde 1** wird in der Reihenfolge gepaart, in der
   die Phase ihre Teilnehmer setzt (nach Wertungszahl, wo sie eine haben): die
   obere Hälfte gegen die untere, der Erste gegen den Ersten der unteren Hälfte
   und so weiter. Die Farben wechseln von Brett zu Brett; der Erste bekommt die
   Farbe von *Weiß für den Ersten der Setzliste* oder eine ausgeloste.
-- **Jede weitere Runde** wird gepaart, sobald die davor fertig ist, nach den
-  Regeln des Holländischen Systems: Die Spieler werden in Punktgruppen gepaart,
+- **Jede weitere Runde** wird nach den Regeln des Holländischen Systems: Die Spieler werden in Punktgruppen gepaart,
   von der höchsten Punktzahl abwärts, so viele wie möglich innerhalb ihrer
   Gruppe, die übrigen rücken in die nächste ab; von den Paarungen, die das
   zulassen, wird die genommen, die die Farben ausgleicht und vermeidet, dass
@@ -69,9 +73,9 @@ herausnehmen: Sein Spiel ist kampflos verloren.
 **Nachzügler:** Spielt ab der nächsten gepaarten Runde mit, die Runden davor zählen wie gewählt.
 
 Ein Nachzügler wird ab der nächsten gepaarten Runde mitgepaart, und die zuvor
-gepaarten Runden zählen für ihn als abwesend oder als das gewählte Freilos. Die
-nächste Runde wird gepaart, sobald das letzte Ergebnis der Runde davor
-eintrifft; ein vorher hinzugefügter Nachzügler spielt sie also schon mit.
+gepaarten Runden zählen für ihn als abwesend oder als das gewählte Freilos. Ein
+Nachzügler, der vor *Runde auslosen* hinzugefügt wird, spielt die Runde schon
+mit.
 
 ## Ein Ergebnis korrigieren
 

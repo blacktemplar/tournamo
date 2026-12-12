@@ -29,7 +29,7 @@ use tournament_app::{
     result_form::{Forfeit, ResultForm},
     session::Session,
     storage::{MemoryStorage, Storage as _},
-    view::{DivisionRef, MatchesOf},
+    view::{DivisionRef, MatchRow, MatchesOf},
 };
 use tournament_engine::{
     AbsenceKind, Competition, EnteredValue, MatchResult, PhaseId, Sides, Table, Team,
@@ -703,7 +703,7 @@ fn forfeits(session: &mut Session) {
 
 /// Reports the first playable match of the phase `phase` as decided by `forfeit`.
 fn report_forfeit(session: &mut Session, phase: PhaseId, forfeit: Forfeit) {
-    let open = session.playable(MatchesOf::phase(phase))[0].id;
+    let open = next_playable(session, phase).unwrap().id;
     let mut form = session.result_form(phase, open).unwrap();
     form.set_forfeit(Some(forfeit));
     session.report_form(&form).unwrap();
@@ -998,11 +998,22 @@ fn phases_of<const N: usize>(session: &Session) -> [PhaseId; N] {
     ids.try_into().unwrap()
 }
 
+/// The first playable match of the phase `phase`, its next round paired first if it has none
+/// left while one is to pair.
+fn next_playable(session: &mut Session, phase: PhaseId) -> Option<MatchRow> {
+    if session.playable(MatchesOf::phase(phase)).is_empty() {
+        for to_pair in session.rounds_to_pair(phase) {
+            session.pair_round(to_pair.division).unwrap();
+        }
+    }
+    session.playable(MatchesOf::phase(phase)).into_iter().next()
+}
+
 /// Reports up to `matches` of the playable matches of the phase `phase`, one at a time, with
-/// `results` in turn.
+/// `results` in turn, each round paired once the one before is finished.
 fn play_phase(session: &mut Session, phase: PhaseId, results: &[MatchResult], matches: usize) {
     for result in results.iter().cycle().take(matches) {
-        let Some(row) = session.playable(MatchesOf::phase(phase)).into_iter().next() else {
+        let Some(row) = next_playable(session, phase) else {
             return;
         };
         session.report(phase, row.id, *result).unwrap();
@@ -1010,10 +1021,11 @@ fn play_phase(session: &mut Session, phase: PhaseId, results: &[MatchResult], ma
 }
 
 /// Reports up to `matches` of the playable matches, one at a time, with the scores of `played` in
-/// turn, each the scores of a match or of its games.
+/// turn, each the scores of a match or of its games, each round paired once the one before is
+/// finished.
 fn play_scores(session: &mut Session, played: &[&[(u16, u16)]], matches: usize) {
     for scores in played.iter().cycle().take(matches) {
-        let Some(row) = session.playable(session.all()).into_iter().next() else {
+        let Some(row) = next_playable(session, session.first()) else {
             return;
         };
         let mut form = session.result_form(session.first(), row.id).unwrap();
@@ -1045,10 +1057,11 @@ fn add_phase(session: &mut Session, format: &str) {
     session.add_phase(&PhaseForm::new(draft)).unwrap();
 }
 
-/// Reports up to `matches` of the playable matches, one at a time, with `results` in turn.
+/// Reports up to `matches` of the playable matches, one at a time, with `results` in turn, each
+/// round paired once the one before is finished.
 fn play(session: &mut Session, results: &[MatchResult], matches: usize) {
     for result in results.iter().cycle().take(matches) {
-        let Some(row) = session.playable(session.all()).into_iter().next() else {
+        let Some(row) = next_playable(session, session.first()) else {
             return;
         };
         session.report(session.first(), row.id, *result).unwrap();

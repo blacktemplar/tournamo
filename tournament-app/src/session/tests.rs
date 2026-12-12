@@ -61,6 +61,7 @@ mod match_format;
 mod phase;
 mod phases;
 mod report;
+mod rounds;
 mod scale;
 mod storage;
 mod teams;
@@ -259,6 +260,13 @@ fn names(entrants: &[EntrantRow]) -> Vec<&str> {
         .iter()
         .map(|entrant| entrant.name.as_deref().unwrap())
         .collect()
+}
+
+/// Pairs the round each division of the first phase pairs next, if any.
+fn pair(session: &mut Session) {
+    for to_pair in session.rounds_to_pair(session.first()) {
+        session.pair_round(to_pair.division).unwrap();
+    }
 }
 
 /// Every match of the phase, round by round.

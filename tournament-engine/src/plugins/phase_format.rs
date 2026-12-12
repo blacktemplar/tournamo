@@ -33,8 +33,9 @@ pub trait PhaseFormat: Plugin + DynClone {
     /// The matches and byes to schedule next, given everything the phase has played so far. Empty
     /// if there is nothing to schedule, which is how a finished phase is reported.
     ///
-    /// Called when the phase starts and again after every reported match result. Scheduling a bye
-    /// does not lead to another call.
+    /// Called when the phase starts and again after every reported match result, or, for a format
+    /// [pairing when asked](Self::pairs_when_asked), only when asked to pair a round. Scheduling a
+    /// bye does not lead to another call.
     ///
     /// `phase` holds the data of the phase and, when asked for, its standings, which count every
     /// result reported so far and every bye reached. A format reading a metric, from the standings
@@ -61,6 +62,26 @@ pub trait PhaseFormat: Plugin + DynClone {
     /// [`RoundOfFirstLoss`]: super::metrics_calculator::round_of_first_loss::RoundOfFirstLoss
     /// [`Annotated::with_annotation`]: crate::entities::Annotated::with_annotation
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule;
+
+    /// Whether this format pairs round by round, each round only when asked to (see
+    /// [`PairRound`](crate::PairRound)), round 1 included, rather than on its own when the phase
+    /// starts and after every result: so that before a round is paired, who is absent from it or
+    /// joins late can be said. [`Self::next_round`] says which round it pairs next.
+    ///
+    /// By default not.
+    fn pairs_when_asked(&self) -> bool {
+        false
+    }
+
+    /// The round this format [pairs when asked](Self::pairs_when_asked) next in `phase`, whose
+    /// every match is finished: `None` once it has paired its last round, or where it pairs nothing
+    /// more, e.g. with too few rankings.
+    ///
+    /// By default `None`, for a format scheduling on its own.
+    fn next_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        let _ = phase;
+        None
+    }
 
     /// The fewest entrants this format schedules matches for, 2 unless it says otherwise; with
     /// fewer, it schedules none. The start is not refused for it, so that a log started with fewer

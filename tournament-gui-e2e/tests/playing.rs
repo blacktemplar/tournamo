@@ -925,6 +925,85 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
     .await;
 }
 
+/// A Swiss system pairs each round once asked, round 1 too, without who is absent from it, and
+/// undo unpairs it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_swiss_round_is_paired_when_asked() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave", "Eve"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Dutch system").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+        gui.expect_matches(&[]).await?;
+
+        gui.mark_absent("Eve", "1", Some("1"), "absent").await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_no_dialog().await?;
+        gui.page
+            .expect_texts(
+                By::Css(".pair-round p"),
+                &["Paired without the absent: Eve."],
+            )
+            .await?;
+        gui.page.check_accessibility().await?;
+        gui.click("Pair round 1").await?;
+        gui.expect_announcement("Round 1 is paired: 2 matches to play.")
+            .await?;
+        gui.expect_matches(&["1", "2"]).await?;
+
+        gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
+            .await?;
+        gui.click("Pair round 2").await?;
+        gui.expect_matches(&["3", "4"]).await?;
+        gui.click("Undo").await?;
+        gui.expect_announcement("Undone: pairing round 2.").await?;
+        gui.page
+            .expect_texts(By::Css(".pair-round button"), &["Pair round 2"])
+            .await
+    })
+    .await;
+}
+
+/// A result of the round before a round paired is reopened only once that round is unpaired,
+/// which its button does while none of its matches has a result.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Dutch system").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+        gui.click("Pair round 1").await?;
+        gui.expect_matches(&["1", "2"]).await?;
+        gui.page
+            .expect_texts(By::Css(".pair-round button"), &["Unpair round 1"])
+            .await?;
+        gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
+            .await?;
+        gui.click("Pair round 2").await?;
+        gui.expect_matches(&["3", "4"]).await?;
+
+        gui.choose_round("Round 1").await?;
+        gui.click_labelled("Reopen match 1").await?;
+        gui.expect_error("Round 2 is paired after this; unpair it first.")
+            .await?;
+        gui.choose_round("Round 2 (2 open)").await?;
+        gui.click("Unpair round 2").await?;
+        gui.expect_announcement("Round 2 is unpaired, to pair again.")
+            .await?;
+        gui.page.check_accessibility().await?;
+        gui.click_labelled("Reopen match 1").await?;
+        gui.expect_announcement("Match 1 is open again.").await
+    })
+    .await;
+}
+
 /// An entrant who leaves is withdrawn under the entrants: they lose their matches left by
 /// forfeit, and the standings say so, until the withdrawal is taken back.
 #[tokio::test]
@@ -966,6 +1045,7 @@ async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
         gui.toggle("Opponents by points").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
+        gui.click("Pair round 1").await?;
 
         gui.add_late_entrant("Eve", "1500", Some("half-point bye"))
             .await?;

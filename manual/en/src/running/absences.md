@@ -17,9 +17,11 @@ until a round or to the end, and *As* what:
   sides where both are absent. A team loses where any of its members is absent.
 - A match already played stays as it is: a round played cannot be covered.
 - A round not drawn yet is drawn without them, where the format draws round by
-  round; they get the bye asked for, or are marked absent in it.
+  round; they get the bye asked for, or are marked absent in it. Such a format
+  draws a round when you ask for it, so an absence from round 1 is marked after
+  the start, before *Pair round 1*; the button names who is absent.
 - A round with too few present for a single match is drawn as byes alone, and
-  the next round is drawn right after it.
+  the next round can be drawn right after it.
 
 ## Changing or taking it back
 

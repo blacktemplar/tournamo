@@ -33,9 +33,10 @@ use crate::{
 /// The Dutch system, pairing round by round: each round the players of the same score as far as
 /// possible, none twice against the same opponent, with colours alternating.
 ///
-/// The first round pairs the players by their initial order, the top half against the bottom half,
-/// the last of an odd number with the bye; each later one, once the round before is finished, by
-/// the criteria of the Dutch system ([`pair`]), leaving out the players absent from it.
+/// Every round is paired when asked to (see [`PairRound`](crate::PairRound)), once the round before
+/// is finished, leaving out the players absent from it: the first one by their initial order, the
+/// top half against the bottom half, the last of an odd number with the bye; each later one by the
+/// criteria of the Dutch system ([`pair`]).
 ///
 /// Colours count as its field `colours` says, by default where the phase gives sides roles
 /// ([`PhasePlugins::sides_have_roles`](crate::PhasePlugins::sides_have_roles)), as it suggests;
@@ -44,6 +45,7 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::dutch",
+    version = 2,
     label = "Dutch system",
     description = "the Swiss system of FIDE's rules for chess: every round, players of the same \
                    score meet, nobody twice against the same opponent, with colours alternating",
@@ -75,6 +77,10 @@ pub struct Dutch {
         level = expert
     )]
     colours: Option<bool>,
+    /// The round asked for in which no pairing fitted the players, after which nothing is paired.
+    #[serde(default)]
+    #[plugin(skip)]
+    unpaired: Option<NonZeroU32>,
 }
 
 impl Dutch {
@@ -88,6 +94,7 @@ impl Dutch {
             rounds,
             top_white,
             colours: None,
+            unpaired: None,
         }
     }
 
@@ -131,20 +138,45 @@ impl Dutch {
         }
     }
 
-    /// The first round: the rankings by their initial order, the top half against the bottom
-    /// half, the last of an odd number with the bye.
+    /// The round after the last one paired, unless that was the last of the phase.
+    fn round_after_last(&self, data: &DivisionData) -> Option<NonZeroU32> {
+        // matches and byes are kept in the order they were scheduled in
+        let last = [
+            data.matches().values().next_back().map(Match::round),
+            data.byes().values().next_back().map(Bye::round),
+        ]
+        .into_iter()
+        .flatten()
+        .max();
+        match last {
+            None => Some(NonZeroU32::MIN),
+            Some(last) if last.get() >= self.rounds => None,
+            Some(last) => Some(last.saturating_add(1)),
+        }
+    }
+
+    /// The first round: the rankings not absent from it by their initial order, the top half
+    /// against the bottom half, the last of an odd number with the bye; the byes of the absences
+    /// if nobody is present.
     fn first_round(&self, view: &DivisionView<'_>) -> Schedule {
         let data = view.data();
         let round = NonZeroU32::MIN;
         let state = PairingState::of(view, round);
         let initial = self.initial_colour(data);
-        // the rankings are ordered by their initial unique ranks; nobody is absent yet from the
-        // first round, which is paired when the division starts
+        // the rankings are ordered by their initial unique ranks; numbered as bbpPairings numbers
+        // them, without those absent, who took part in no pairing before
         let mut present: Vec<_> = state
             .players()
+            .filter(|(ranking, _)| data.absence_of(*ranking, round).is_none())
             .zip(NonZeroU32::MIN..)
             .map(|((ranking, state), number)| (ranking, Paired { state, number }))
             .collect();
+        if present.is_empty() {
+            return Schedule {
+                matches: Vec::new(),
+                byes: data.absence_byes(round),
+            };
+        }
         let mut schedule = Schedule::default();
         if present.len() % 2 == 1 {
             let (last, _) = present.pop().expect("an odd number");
@@ -163,30 +195,12 @@ impl Dutch {
         schedule
     }
 
-    /// The round after the last one, once that is finished and if it is not the last of the phase:
-    /// the players not absent from it paired by the criteria of the Dutch system, side A playing
-    /// white; the byes of the absences if nobody is present. Nothing if no pairing fits them.
-    fn next_round(&self, view: &DivisionView<'_>) -> Schedule {
+    /// Round `round`, a later one than the first: the players not absent from it paired by the
+    /// criteria of the Dutch system, side A playing white; the byes of the absences if nobody is
+    /// present. Nothing if no pairing fits them.
+    fn later_round(&self, view: &DivisionView<'_>, round: NonZeroU32) -> Schedule {
         let data = view.data();
-        // matches and byes are kept in the order they were scheduled in
-        let last = [
-            data.matches().values().next_back().map(Match::round),
-            data.byes().values().next_back().map(Bye::round),
-        ]
-        .into_iter()
-        .flatten()
-        .max()
-        .expect("a round was scheduled");
-        let finished = data
-            .matches()
-            .values()
-            .rev()
-            .take_while(|r#match| r#match.round() == last)
-            .all(Match::is_finished);
-        if last.get() >= self.rounds || !finished {
-            return Schedule::default();
-        }
-        let round = last.saturating_add(1);
+        let last = NonZeroU32::new(round.get() - 1).expect("a round after the first");
         let state = PairingState::of(view, round);
         let absent = |ranking: RankingId| data.absence_of(ranking, round).is_some();
         // numbered as bbpPairings numbers them: a player absent from the round takes a number only
@@ -288,14 +302,32 @@ impl PhaseFormat for Dutch {
         }
     }
 
-    /// The first round when the division starts, each later one once the round before is
-    /// finished, side A playing white.
+    /// The round after the last one paired, side A playing white.
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
-        if phase.data().has_schedule() {
-            self.next_round(phase)
-        } else {
+        let Some(round) = self.next_round(phase.data()) else {
+            return Schedule::default();
+        };
+        let schedule = if round == NonZeroU32::MIN {
             self.first_round(phase)
+        } else {
+            self.later_round(phase, round)
+        };
+        if schedule.matches.is_empty() && schedule.byes.is_empty() {
+            self.unpaired = Some(round);
         }
+        schedule
+    }
+
+    /// Every round, so that who is absent from it or joins late can be said before it is paired.
+    fn pairs_when_asked(&self) -> bool {
+        true
+    }
+
+    /// The round after the last one paired, unless that was the last of the phase, or no pairing
+    /// fitted the players when it was asked for.
+    fn next_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        self.round_after_last(phase)
+            .filter(|round| self.unpaired != Some(*round))
     }
 
     /// Any correction: the pairings made after it stay as they are, as FIDE's rules keep them.

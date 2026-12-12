@@ -22,7 +22,7 @@ use super::{
 use crate::{
     error::{RemovePhaseError, StartPhaseError, Tie, UnstartPhaseError},
     view::{
-        Advance, Advancing, CompetitionRanking, DivisionOverview, DivisionRef, Medal, Open,
+        Advance, Advancing, CompetitionRanking, DivisionOverview, DivisionRef, Left, Medal, Open,
         OpenMatch, PhaseName, PhaseOverview, PhaseState, PlacedRow, Plugin, SourceProgress,
         SourceRow,
     },
@@ -540,7 +540,10 @@ fn open_in(phase: &Phase) -> Open {
             })
             .collect();
         open.sort_by_key(|r#match| r#match.number);
-        return Open::Matches(open);
+        return match division.round_to_pair() {
+            Some(round) if open.is_empty() => Open::Round(round),
+            _ => Open::Matches(open),
+        };
     }
     Open::Divisions {
         order: phase.plugins().draw().order(),
@@ -548,8 +551,13 @@ fn open_in(phase: &Phase) -> Open {
             .divisions()
             .iter()
             .enumerate()
-            .map(|(index, division)| (index, open_matches(division).count()))
-            .filter(|(_, open)| *open > 0)
+            .filter_map(|(index, division)| {
+                let left = match open_matches(division).count() {
+                    0 => Left::Round(division.round_to_pair()?),
+                    open => Left::Matches(open),
+                };
+                Some((index, left))
+            })
             .collect(),
     }
 }

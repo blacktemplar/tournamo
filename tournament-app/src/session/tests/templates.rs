@@ -210,8 +210,18 @@ fn every_template_plays_through() {
             if !session.competition().phases()[&phase].is_started() {
                 session.start_phase(phase).unwrap();
             }
-            while let Some(row) = session.playable(MatchesOf::phase(phase)).first().cloned() {
-                session.report(phase, row.id, MatchResult::AWins).unwrap();
+            loop {
+                if let Some(row) = session.playable(MatchesOf::phase(phase)).first().cloned() {
+                    session.report(phase, row.id, MatchResult::AWins).unwrap();
+                    continue;
+                }
+                let to_pair = session.rounds_to_pair(phase);
+                if to_pair.is_empty() {
+                    break;
+                }
+                for round in to_pair {
+                    session.pair_round(round.division).unwrap();
+                }
             }
         }
         assert!(session.ranking().is_final, "{}", template.id);

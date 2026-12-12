@@ -11,6 +11,18 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Changed
 
+- **A Swiss system pairs each round when asked.** The Dutch system and a
+  Monster DYP drawn by points no longer pair a round on their own: *Pair round
+  N* under the matches (the CLI's `pair`) pairs it, round 1 included, once the
+  round before has every result. Until then the round can be prepared, so
+  absences and byes asked for, withdrawals and entrants joining late count in
+  it, also in round 1; who is absent is named next to the button. *Unpair round
+  N* (the CLI's `unpair`) takes a pairing back while none of its matches has a
+  result; a result of the round before is reopened only then. The list of
+  competitions says "Round N to pair" meanwhile.
+  Competitions saved with 0.6.0 and earlier keep pairing on their own until
+  their phase is edited, which updates it to pairing when asked.
+
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

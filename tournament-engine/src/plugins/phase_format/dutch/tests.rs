@@ -9,8 +9,17 @@ use crate::{
     },
 };
 
-/// A division of `players` started with `format` by colours, with a seed of `seed`.
+/// A division of `players` started with `format` by colours, with a seed of `seed`, its first
+/// round paired.
 fn started(format: Dutch, players: u32, seed: u8) -> Division {
+    let mut division = unpaired(format, players, seed);
+    division.pair_next_round();
+    division
+}
+
+/// A division of `players` started with `format` by colours, with a seed of `seed`, nothing
+/// paired yet.
+fn unpaired(format: Dutch, players: u32, seed: u8) -> Division {
     let mut division = DivisionBuilder::new()
         .format(format)
         .sides_have_roles(true)
@@ -102,12 +111,23 @@ fn the_colour_of_the_top_player_is_drawn_by_lot_from_the_seed() {
 }
 
 #[test]
-fn each_round_is_paired_once_the_round_before_is_finished() {
+fn nothing_is_paired_until_asked() {
+    let division = unpaired(Dutch::new(3, Some(true)), 4, 0);
+
+    assert!(!division.data().has_schedule());
+    assert_eq!(division.round_to_pair(), NonZeroU32::new(1));
+}
+
+#[test]
+fn each_round_is_paired_when_asked_once_the_round_before_is_finished() {
     let mut division = started(Dutch::new(3, Some(true)), 4, 0);
     assert_eq!(pairings(&division), (vec![(1, 3), (4, 2)], vec![]));
     finish(&mut division, 1);
-    assert_eq!(round(&division, 2), (vec![], vec![]));
+    assert_eq!(division.round_to_pair(), None, "a match is left to play");
     finish(&mut division, 0);
+    assert_eq!(round(&division, 2), (vec![], vec![]));
+    assert_eq!(division.round_to_pair(), NonZeroU32::new(2));
+    division.pair_next_round();
     // the winners 1 and 4 meet, both had white: the higher ranked gets their preference first
     assert_eq!(round(&division, 2), (vec![(4, 1), (2, 3)], vec![]));
 }
@@ -116,9 +136,11 @@ fn each_round_is_paired_once_the_round_before_is_finished() {
 fn nothing_is_paired_after_the_last_round() {
     let mut division = started(Dutch::new(2, Some(true)), 4, 0);
     finish(&mut division, 0);
+    division.pair_next_round();
     finish(&mut division, 0);
+
     assert_eq!(division.data().matches().len(), 4);
-    assert!(division.data().matches().values().all(Match::is_finished));
+    assert_eq!(division.round_to_pair(), None);
 }
 
 #[test]
@@ -130,10 +152,43 @@ fn a_player_absent_from_a_round_is_left_out_of_it() {
     let calculators = division.plugins().metrics().clone();
     division.mark_absent(absence, calculators, &mut 2);
     finish(&mut division, 0);
+    division.pair_next_round();
     // of the losers 2 and 3, the lower ranked gets the bye
     assert_eq!(round(&division, 2), (vec![(2, 1)], vec![3]));
     finish(&mut division, 0);
+    division.pair_next_round();
     assert_eq!(round(&division, 3).0.len(), 2);
+}
+
+#[test]
+fn a_player_absent_from_the_first_round_is_left_out_of_it() {
+    let mut division = unpaired(Dutch::new(3, Some(true)), 5, 0);
+    let second = *division.data().rankings().keys().nth(1).unwrap();
+    let absence = Absence::new(second, NonZeroU32::MIN, None, AbsenceKind::HalfPointBye);
+    let calculators = division.plugins().metrics().clone();
+    division.mark_absent(absence, calculators, &mut 0);
+
+    division.pair_next_round();
+
+    // numbered 1, 3, 4, 5 in the order of their ranks, the top half against the bottom half
+    assert_eq!(pairings(&division), (vec![(1, 4), (5, 3)], vec![]));
+    let bye = division.data().byes().values().next().unwrap();
+    assert_eq!(
+        (bye.ranking(), bye.kind()),
+        (second, ByeKind::Absence(AbsenceKind::HalfPointBye))
+    );
+}
+
+#[test]
+fn a_round_no_pairing_fits_ends_the_phase() {
+    // two players meet in round 1 and may not meet again
+    let mut division = started(Dutch::new(3, Some(true)), 2, 0);
+    finish(&mut division, 0);
+
+    division.pair_next_round();
+
+    assert_eq!(division.data().matches().len(), 1);
+    assert_eq!(division.round_to_pair(), None);
 }
 
 #[test]

@@ -378,7 +378,7 @@ impl Session {
             .filter(|conflict| conflict.phase_id == phase)
             .filter_map(|conflict| match conflict.what {
                 Conflicting::Pairing { division, round } => Some((division, round)),
-                Conflicting::Result(_) => None,
+                Conflicting::Result(_) | Conflicting::Change { .. } => None,
             })
             .collect();
         let phase = self.phase(phase)?;

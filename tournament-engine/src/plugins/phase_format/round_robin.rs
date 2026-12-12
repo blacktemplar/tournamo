@@ -14,6 +14,7 @@ use crate::{
         },
         phase_format::{PhaseFormat, PhaseSuggestions, Replan, Schedule},
     },
+    transitions::AddedMatch,
 };
 
 mod circle;
@@ -83,6 +84,11 @@ impl PhaseFormat for RoundRobin {
     /// Every round is scheduled at the start, whatever the results.
     fn accepts_correction(&self, _: &DivisionData, _: &Match, _: &Part) -> bool {
         true
+    }
+
+    /// Matches of one ranking against another: every round is scheduled at the start.
+    fn accepts_changed_matches(&self, _: &DivisionData, added: &[AddedMatch]) -> bool {
+        added.iter().all(|added| added.has_sides_of(1))
     }
 
     fn accepts_double_forfeits(&self) -> bool {

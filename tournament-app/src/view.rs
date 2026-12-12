@@ -13,6 +13,7 @@ use tournament_engine::{
         metrics_calculator::Cell,
         phase_format::Stage,
     },
+    vec1::Vec1,
 };
 use unicode_normalization::{UnicodeNormalization as _, char::is_combining_mark};
 
@@ -993,6 +994,10 @@ pub enum Action {
     /// The pairing of a round of a division undone, see
     /// [`Session::unpair_round`](crate::session::Session::unpair_round).
     UnpairRound(DivisionRef, NonZeroU32),
+    /// The matches of a round of a division changed by hand, see
+    /// [`Session::change_round`](crate::session::Session::change_round): the earliest round the
+    /// change touches.
+    ChangeRound(DivisionRef, NonZeroU32),
 }
 
 /// The round a division pairs next when asked, see
@@ -1026,6 +1031,52 @@ pub struct PairedRounds {
 pub struct RoundOf {
     pub division: DivisionRef,
     pub round: NonZeroU32,
+}
+
+/// The matches and byes of a round as the operator has them, see
+/// [`Session::change_round`](crate::session::Session::change_round): its open matches and its
+/// open catch-ups (see [`MatchRow::catch_up`]), each side by its entrants, side A first, and the
+/// teams its format left with a bye, each by an entrant of it. Matches with a result and byes of
+/// absences are no part of it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RoundPairing {
+    pub matches: Vec<Sides<Vec1<EntrantId>>>,
+    pub catch_ups: Vec<Sides<Vec1<EntrantId>>>,
+    pub byes: Vec<EntrantId>,
+}
+
+impl RoundPairing {
+    /// Swaps the teams `a` and `b`, each by its entrants as
+    /// [`Session::phase_teams`](crate::session::Session::phase_teams) lists them: each takes the
+    /// other's places, in a match, on a side, in a catch-up or with a bye; within the same match
+    /// they change sides. Returns whether both have a place in it, else it changes nothing.
+    pub fn swap(&mut self, a: &[EntrantId], b: &[EntrantId]) -> bool {
+        let has = |team: &[EntrantId], pairing: &Self| {
+            pairing
+                .matches
+                .iter()
+                .chain(&pairing.catch_ups)
+                .flat_map(|sides| sides.a.iter().chain(sides.b.iter()))
+                .chain(&pairing.byes)
+                .any(|entrant| team.contains(entrant))
+        };
+        if a.len() != b.len() || !has(a, self) || !has(b, self) {
+            return false;
+        }
+        let swapped = |entrant: &mut EntrantId| {
+            if let Some(index) = a.iter().position(|of| of == entrant) {
+                *entrant = b[index];
+            } else if let Some(index) = b.iter().position(|of| of == entrant) {
+                *entrant = a[index];
+            }
+        };
+        for sides in self.matches.iter_mut().chain(&mut self.catch_ups) {
+            sides.a.iter_mut().for_each(swapped);
+            sides.b.iter_mut().for_each(swapped);
+        }
+        self.byes.iter_mut().for_each(swapped);
+        true
+    }
 }
 
 /// A round paired, see [`Session::pair_round`](crate::session::Session::pair_round).

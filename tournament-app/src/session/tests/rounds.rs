@@ -1,11 +1,16 @@
-use tournament_engine::{AbsenceKind, plugins::phase_format::Dutch};
+use tournament_engine::{
+    AbsenceKind,
+    plugins::phase_format::{Dutch, SingleElimination},
+    uuid::Uuid,
+    vec1::vec1,
+};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    error::{PairError, UnpairError},
-    view::{RoundOf, RoundToPair},
+    error::{ChangeRoundError, PairError, UnpairError},
+    view::{RoundOf, RoundPairing, RoundToPair},
 };
 
 /// A Swiss of the Dutch system among Alice, Bob, Carol and Dave, started, no round paired.
@@ -238,5 +243,350 @@ fn a_format_scheduling_on_its_own_has_no_round_to_unpair() {
     assert!(matches!(
         session.unpair_round(DivisionRef::first(phase)),
         Err(UnpairError::NothingToUnpair)
+    ));
+}
+
+/// Round 1 of the only division of the first phase.
+fn first_round(session: &Session) -> RoundOf {
+    RoundOf {
+        division: DivisionRef::first(session.first()),
+        round: round(1),
+    }
+}
+
+/// The names of the open matches of round 1, side A first, and of the teams with a bye there.
+fn paired(session: &Session) -> (Vec<[String; 2]>, Vec<String>) {
+    let pairing = session.round_pairing(first_round(session)).unwrap();
+    let name = |id: &EntrantId| {
+        session
+            .entrants()
+            .into_iter()
+            .find(|row| row.id == *id)
+            .unwrap()
+            .name
+            .unwrap()
+    };
+    let matches = pairing
+        .matches
+        .iter()
+        .map(|sides| [name(&sides.a[0]), name(&sides.b[0])])
+        .collect();
+    (matches, pairing.byes.iter().map(name).collect())
+}
+
+/// The pairing of `matches` (names, side A first) and `byes` (names).
+fn pairing_of(session: &Session, matches: &[[&str; 2]], byes: &[&str]) -> RoundPairing {
+    RoundPairing {
+        matches: matches
+            .iter()
+            .map(|[a, b]| Sides::new(vec1![id_of(session, a)], vec1![id_of(session, b)]))
+            .collect(),
+        byes: byes.iter().map(|name| id_of(session, name)).collect(),
+        ..RoundPairing::default()
+    }
+}
+
+/// The names of `paired` as `pairing_of` takes them.
+fn as_strs(paired: &[[String; 2]]) -> Vec<[&str; 2]> {
+    paired
+        .iter()
+        .map(|[a, b]| [a.as_str(), b.as_str()])
+        .collect()
+}
+
+#[test]
+fn the_matches_of_a_round_are_changed_by_hand() {
+    let mut session = swiss();
+    pair(&mut session);
+    let of = first_round(&session);
+    let (before, _) = paired(&session);
+    let [[a, b], [c, d]] = [&before[0], &before[1]];
+    let swapped = [[a.as_str(), d.as_str()], [c.as_str(), b.as_str()]];
+
+    session
+        .change_round(of, &pairing_of(&session, &swapped, &[]))
+        .unwrap();
+
+    assert_eq!(as_strs(&paired(&session).0), swapped);
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::ChangeRound(of.division, of.round)
+    );
+    assert_eq!(paired(&session).0, before);
+}
+
+#[test]
+fn a_bye_is_given_to_another_team_by_hand() {
+    let mut session = Given::new()
+        .format(Dutch::ID)
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
+        .started();
+    pair(&mut session);
+    let (matches, byes) = paired(&session);
+    let resting = byes[0].as_str();
+    let [a, b] = [matches[0][0].as_str(), matches[0][1].as_str()];
+    let mut changed = as_strs(&matches);
+    changed[0] = [resting, b];
+
+    session
+        .change_round(first_round(&session), &pairing_of(&session, &changed, &[a]))
+        .unwrap();
+
+    let (mut after, byes) = paired(&session);
+    after.sort();
+    let mut expected: Vec<[String; 2]> = changed
+        .iter()
+        .map(|[a, b]| [(*a).to_owned(), (*b).to_owned()])
+        .collect();
+    expected.sort();
+    assert_eq!((after, byes), (expected, vec![a.to_owned()]));
+}
+
+#[test]
+fn a_match_with_a_result_stays_as_it_is() {
+    let mut session = swiss();
+    pair(&mut session);
+    let phase = session.first();
+    let reported = matches(&session)[0].clone();
+    session
+        .report(phase, reported.id, MatchResult::AWins)
+        .unwrap();
+    let (open, _) = paired(&session);
+    assert_eq!(open.len(), 1, "only the open match is changed");
+    let [[a, b]] = [&open[0]];
+    let winner = names(&reported.a)[0];
+
+    session
+        .change_round(
+            first_round(&session),
+            &pairing_of(&session, &[[b.as_str(), a.as_str()]], &[]),
+        )
+        .unwrap();
+    assert_eq!(paired(&session).0, [[b.clone(), a.clone()]]);
+
+    let refused = session.change_round(
+        first_round(&session),
+        &pairing_of(&session, &[[a.as_str(), winner]], &[]),
+    );
+    assert!(matches!(
+        refused,
+        Err(ChangeRoundError::Twice(team)) if names(&team) == [winner]
+    ));
+}
+
+#[test]
+fn a_change_leaves_every_team_one_match_or_bye() {
+    let mut session = swiss();
+    pair(&mut session);
+    let of = first_round(&session);
+    let (before, _) = paired(&session);
+    let [[a, b], [c, d]] = [&before[0], &before[1]];
+
+    let twice = session.change_round(
+        of,
+        &pairing_of(
+            &session,
+            &[[a.as_str(), b.as_str()], [a.as_str(), c.as_str()]],
+            &[],
+        ),
+    );
+    assert!(matches!(
+        twice,
+        Err(ChangeRoundError::Twice(team)) if names(&team) == [a.as_str()]
+    ));
+    let left_out =
+        session.change_round(of, &pairing_of(&session, &[[a.as_str(), b.as_str()]], &[]));
+    // the first of them in the order of the division
+    assert!(matches!(
+        left_out,
+        Err(ChangeRoundError::LeftOut(team))
+            if names(&team) == [c.as_str()] || names(&team) == [d.as_str()]
+    ));
+    let unchanged = session.change_round(of, &pairing_of(&session, &as_strs(&before), &[]));
+    assert!(matches!(unchanged, Err(ChangeRoundError::Unchanged)));
+}
+
+#[test]
+fn a_knockout_takes_no_change_of_its_matches() {
+    let mut session = Given::new().format(SingleElimination::ID).started();
+    let (before, _) = paired(&session);
+    let [[a, b], [c, d]] = [&before[0], &before[1]];
+    let swapped = [[a.as_str(), d.as_str()], [c.as_str(), b.as_str()]];
+
+    let refused = session.change_round(first_round(&session), &pairing_of(&session, &swapped, &[]));
+
+    assert!(matches!(refused, Err(ChangeRoundError::NotChangeable)));
+}
+
+#[test]
+fn unpairing_a_round_changed_takes_the_change_back_too() {
+    let mut session = swiss();
+    pair(&mut session);
+    let of = first_round(&session);
+    let (before, _) = paired(&session);
+    let [[a, b], [c, d]] = [&before[0], &before[1]];
+    let swapped = [[a.as_str(), d.as_str()], [c.as_str(), b.as_str()]];
+    session
+        .change_round(of, &pairing_of(&session, &swapped, &[]))
+        .unwrap();
+
+    session.unpair_round(of.division).unwrap();
+    assert!(matches(&session).is_empty());
+
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::UnpairRound(of.division, of.round)
+    );
+    assert_eq!(as_strs(&paired(&session).0), swapped);
+}
+
+#[test]
+fn two_teams_swapped_trade_their_places_in_the_round() {
+    let mut session = Given::new()
+        .format(Dutch::ID)
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
+        .started();
+    pair(&mut session);
+    let (matches, byes) = paired(&session);
+    let [[a, b], [x, c]] = [&matches[0], &matches[1]];
+    let resting = &byes[0];
+    let team = |name: &str| [id_of(&session, name)];
+    let (a_id, b_id, c_id, resting_id) = (team(a), team(b), team(c), team(resting));
+    let mut pairing = session.round_pairing(first_round(&session)).unwrap();
+
+    assert!(pairing.swap(&a_id, &resting_id), "a match and a bye");
+    assert!(pairing.swap(&a_id, &c_id), "a bye and a match");
+    assert!(pairing.swap(&resting_id, &b_id), "the sides of a match");
+    assert!(!pairing.swap(&a_id, &[EntrantId::new(Uuid::nil())]));
+    session
+        .change_round(first_round(&session), &pairing)
+        .unwrap();
+
+    let after = paired(&session);
+    assert_eq!(
+        after,
+        (
+            vec![[b.clone(), resting.clone()], [x.clone(), a.clone()]],
+            vec![c.clone()]
+        )
+    );
+}
+
+/// A round robin of six that Zoe joined after seven results, with catch-ups, and a round with an
+/// open catch-up of hers.
+fn caught_up() -> (Session, RoundOf) {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Eve", "Frank"])
+        .started();
+    let phase = session.first();
+    for row in matches(&session).into_iter().take(7) {
+        session.report(phase, row.id, MatchResult::AWins).unwrap();
+    }
+    session
+        .add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent)
+        .unwrap();
+    let open = matches(&session)
+        .into_iter()
+        .find(|row| row.catch_up && row.result.is_none())
+        .unwrap();
+    let of = RoundOf {
+        division: DivisionRef::first(phase),
+        round: open.round,
+    };
+    (session, of)
+}
+
+/// The index of Zoe's catch-up in `pairing`, with her opponent.
+fn zoes_catch_up(session: &Session, pairing: &RoundPairing) -> (usize, EntrantId) {
+    let zoe = id_of(session, "Zoe");
+    let index = pairing
+        .catch_ups
+        .iter()
+        .position(|sides| sides.a.contains(&zoe) || sides.b.contains(&zoe))
+        .unwrap();
+    let sides = &pairing.catch_ups[index];
+    let opponent = if sides.a.contains(&zoe) {
+        sides.b[0]
+    } else {
+        sides.a[0]
+    };
+    (index, opponent)
+}
+
+/// The entrants without a catch-up in the round `of`.
+fn uncaught(session: &Session, of: RoundOf) -> Vec<EntrantId> {
+    let caught: Vec<EntrantId> = matches(session)
+        .into_iter()
+        .filter(|row| row.round == of.round && row.catch_up)
+        .flat_map(|row| row.a.into_iter().chain(row.b))
+        .map(|entrant| entrant.id)
+        .collect();
+    session
+        .entrants()
+        .into_iter()
+        .map(|row| row.id)
+        .filter(|id| !caught.contains(id))
+        .collect()
+}
+
+#[test]
+fn a_catch_up_gets_another_opponent_by_hand() {
+    let (mut session, of) = caught_up();
+    let zoe = id_of(&session, "Zoe");
+    let mut pairing = session.round_pairing(of).unwrap();
+    let (index, opponent) = zoes_catch_up(&session, &pairing);
+    let other = uncaught(&session, of)[0];
+    assert_ne!(other, opponent);
+    pairing.catch_ups[index] = Sides::new(vec1![zoe], vec1![other]);
+
+    session.change_round(of, &pairing).unwrap();
+
+    let changed = session.round_pairing(of).unwrap();
+    assert!(
+        changed
+            .catch_ups
+            .contains(&Sides::new(vec1![zoe], vec1![other]))
+    );
+}
+
+#[test]
+fn a_catch_up_removed_by_hand_leaves_a_bye() {
+    let (mut session, of) = caught_up();
+    let mut pairing = session.round_pairing(of).unwrap();
+    let (index, _) = zoes_catch_up(&session, &pairing);
+    pairing.catch_ups.remove(index);
+
+    session.change_round(of, &pairing).unwrap();
+
+    let changed = session.round_pairing(of).unwrap();
+    assert!(changed.byes.contains(&id_of(&session, "Zoe")));
+    assert_eq!(changed.catch_ups.len(), pairing.catch_ups.len());
+}
+
+#[test]
+fn a_catch_up_is_added_only_in_place_of_one() {
+    let (mut session, of) = caught_up();
+    let mut pairing = session.round_pairing(of).unwrap();
+    // two who do not play each other in the round, which would make it a match there already
+    let free = uncaught(&session, of);
+    let rows = matches(&session);
+    let meet = |a: EntrantId, b: EntrantId| {
+        rows.iter().any(|row| {
+            let ids: Vec<_> = row
+                .a
+                .iter()
+                .chain(&row.b)
+                .map(|entrant| entrant.id)
+                .collect();
+            row.round == of.round && ids.contains(&a) && ids.contains(&b)
+        })
+    };
+    let a = free[0];
+    let b = *free[1..].iter().find(|b| !meet(a, **b)).unwrap();
+    pairing.catch_ups.push(Sides::new(vec1![a], vec1![b]));
+
+    assert!(matches!(
+        session.change_round(of, &pairing),
+        Err(ChangeRoundError::NewCatchUp)
     ));
 }

@@ -16,8 +16,8 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tournament_engine::{
-    Absence, AbsenceKind, AddEntrant, AddLateEntrant, AddPhase, Annotated, Competition,
-    CompetitionStateMachine, CompetitionStateMachineExt, CorrectMatchResult, Decision,
+    Absence, AbsenceKind, AddEntrant, AddLateEntrant, AddPhase, Annotated, ChangeMatches,
+    Competition, CompetitionStateMachine, CompetitionStateMachineExt, CorrectMatchResult, Decision,
     EnteredValue, Entrant, EntrantId, EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult,
     PairRound, Part, Phase, PhaseId, PhasePluginsBuilder, RemoveEntrant, ReportMatchResult,
     ResultReason, Score, Seed, SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition,
@@ -29,11 +29,14 @@ use tournament_engine::{
             Points, PointsByRoundCalculator, PointsCalculator, PointsPerMatchCalculator,
             RoundOfFirstLossCalculator, WinsDrawsLossesCalculator,
         },
-        phase_format::{DoubleElimination, Dutch, MonsterDyp, PhaseFormat, SingleElimination},
+        phase_format::{
+            DoubleElimination, Dutch, MonsterDyp, PhaseFormat, RoundRobin, SingleElimination,
+        },
         ranker::SliceRanker,
         seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder, Seeding},
         teams::{BestWithWorst, Keep, RandomPairs, Split, Teams},
     },
+    transitions::AddedMatch,
     undoable_state_machine::{LogEntry, LogEntryKind, SessionHistory, TransitionId},
     uuid::Uuid,
 };
@@ -593,6 +596,83 @@ fn a_round_paired_is_saved_under_its_pinned_tag() {
     assert_eq!(
         entry["kind"]["Apply"],
         json!({ "PairRound": { "phase_id": phase_id(), "division": 0, "round": 1 } })
+    );
+    assert_current_is(&round_trip(&machine), machine.current());
+    assert_current_is(&binary_round_trip(&machine), machine.current());
+}
+
+/// A change of matches is saved with the phase, the division, the matches and byes dropped by id,
+/// and those added by their rankings and round, under its pinned tag.
+#[test]
+fn a_change_of_matches_is_saved_under_its_pinned_tag() {
+    let mut machine = CompetitionStateMachine::default();
+    for entrant in 0..5 {
+        machine
+            .apply_new(
+                AddEntrant::new(Entrant::new(entrant_id(entrant))).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
+    let plugins = PhasePluginsBuilder::new()
+        .format(RoundRobin)
+        .build()
+        .unwrap();
+    machine
+        .apply_new(
+            AddPhase::new(phase_id(), plugins).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    machine
+        .apply_new(StartCompetition::default().into(), EntryMeta::default())
+        .unwrap();
+    let data = machine.current().phases()[&phase_id()].divisions()[0].data();
+    let r#match = data
+        .matches()
+        .values()
+        .find(|r#match| r#match.round() == NonZeroU32::MIN)
+        .unwrap();
+    let bye = data
+        .byes()
+        .values()
+        .find(|bye| bye.round() == NonZeroU32::MIN)
+        .unwrap();
+    let (a, b, resting) = (r#match.team_a()[0], r#match.team_b()[0], bye.ranking());
+    let change = ChangeMatches::new(phase_id(), 0)
+        .dropping(r#match.id())
+        .dropping_bye(bye.id())
+        .adding(AddedMatch {
+            sides: Sides::new(vec1![a], vec1![resting]),
+            round: NonZeroU32::MIN,
+            without_roles: true,
+            catch_up: false,
+        })
+        .adding_bye(b, NonZeroU32::MIN);
+    let (match_id, bye_id) = (r#match.id(), bye.id());
+    let changed = machine
+        .apply_new(change.into(), EntryMeta::default())
+        .unwrap();
+
+    let log = serialized_log(&machine);
+    let entry = log
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["id"] == json!(changed))
+        .unwrap();
+    assert_eq!(
+        entry["kind"]["Apply"],
+        json!({ "ChangeMatches": {
+            "phase_id": phase_id(),
+            "division": 0,
+            "dropped_matches": [match_id],
+            "dropped_byes": [bye_id],
+            "added_matches": [
+                { "sides": { "a": [a], "b": [resting] }, "round": 1, "without_roles": true, "catch_up": false }
+            ],
+            "added_byes": [{ "ranking": b, "round": 1 }],
+        } })
     );
     assert_current_is(&round_trip(&machine), machine.current());
     assert_current_is(&binary_round_trip(&machine), machine.current());

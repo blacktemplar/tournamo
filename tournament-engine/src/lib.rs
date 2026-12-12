@@ -23,10 +23,10 @@ pub use plugins::PhasePlugins;
 pub use plugins::PhasePluginsBuilder;
 pub use score::Score;
 pub use transitions::{
-    AddEntrant, AddLateEntrant, AddPhase, CompetitionStateMachine, CompetitionStateMachineExt,
-    CompetitionTransition, CorrectMatchResult, EntryMeta, MarkAbsent, PairRound, RemoveEntrant,
-    ReportMatchResult, SetCompetitionSeed, StartCompetition, StartPhase, Timestamp,
-    WithdrawEntrant,
+    AddEntrant, AddLateEntrant, AddPhase, ChangeMatches, CompetitionStateMachine,
+    CompetitionStateMachineExt, CompetitionTransition, CorrectMatchResult, EntryMeta, MarkAbsent,
+    PairRound, RemoveEntrant, ReportMatchResult, SetCompetitionSeed, StartCompetition, StartPhase,
+    Timestamp, WithdrawEntrant,
 };
 pub use type_map::{TypeMap, TypeMapValue};
 // the crates the API of this one is written in, so that a user does not have to depend on them

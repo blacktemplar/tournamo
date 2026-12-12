@@ -578,6 +578,7 @@ announce-joined-late-in = { $name } kommt als Nachzügler dazu, in { $division }
 action-add-late-entrant = Hinzufügen des Nachzüglers { $name }
 action-pair-round = Auslosen von Runde { $round }
 action-unpair-round = Zurücknehmen der Auslosung von Runde { $round }
+action-change-round = Ändern der Spiele von Runde { $round }
 ## Names
 
 no-name = (ohne Namen)

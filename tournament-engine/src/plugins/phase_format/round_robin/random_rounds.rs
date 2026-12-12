@@ -19,6 +19,7 @@ use crate::{
             PhaseFormat, PhaseSuggestions, Replan, Schedule, round_robin::circle::Circle,
         },
     },
+    transitions::AddedMatch,
 };
 
 /// Randomly chosen rounds of a round robin, all scheduled at once.
@@ -107,6 +108,11 @@ impl PhaseFormat for RandomRounds {
             circle.schedule_round(rotation, round, &mut schedule);
         }
         schedule
+    }
+
+    /// Matches of one ranking against another: every round is drawn at the start.
+    fn accepts_changed_matches(&self, _: &DivisionData, added: &[AddedMatch]) -> bool {
+        added.iter().all(|added| added.has_sides_of(1))
     }
 
     fn accepts_double_forfeits(&self) -> bool {

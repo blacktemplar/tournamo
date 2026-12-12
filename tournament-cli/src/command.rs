@@ -137,6 +137,19 @@ pub enum Command {
         #[arg(long, value_parser = division)]
         division: Option<usize>,
     },
+    /// Swap two teams in a round, each named by an entrant: each takes the other's match, side,
+    /// catch-up or bye the format left, and in the same match they change sides; matches with a
+    /// result stay as they are
+    Swap {
+        first: String,
+        second: String,
+        /// The round, by default the first in which both have an open match or such a bye
+        #[arg(long)]
+        round: Option<NonZeroU32>,
+        /// The number of the phase, by default the only running one
+        #[arg(long)]
+        phase: Option<NonZeroUsize>,
+    },
     /// Undo the result reported for a match, which may be any reported match rather than only the
     /// one reported last
     UndoReport {

@@ -505,6 +505,14 @@ impl Competition {
             .pair_round(division, round, &mut self.highest_number);
     }
 
+    /// Changes the matches of a division by hand as `change` says, see [`Phase::change_matches`].
+    pub(crate) fn change_matches(&mut self, change: &crate::ChangeMatches) {
+        self.phases
+            .get_mut(&change.phase_id())
+            .expect("the phase exists")
+            .change_matches(change, &mut self.highest_number);
+    }
+
     /// Corrects the finished match `match_id` of the phase `phase_id` in place, see
     /// [`Phase::correct_match`].
     pub(crate) fn correct_match(&mut self, phase_id: PhaseId, match_id: MatchId, entered: Part) {

@@ -18,6 +18,7 @@ use crate::{
         },
         phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
     },
+    transitions::AddedMatch,
 };
 
 mod pairing;
@@ -531,6 +532,12 @@ impl PhaseFormat for MonsterDyp {
             return None;
         }
         self.round_after_last(data)
+    }
+
+    /// Matches of two against two: every round is drawn on the rounds before it, or all at the
+    /// start.
+    fn accepts_changed_matches(&self, _: &DivisionData, added: &[AddedMatch]) -> bool {
+        added.iter().all(|added| added.has_sides_of(2))
     }
 
     fn accepts_double_forfeits(&self) -> bool {

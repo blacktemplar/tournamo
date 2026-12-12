@@ -1,6 +1,7 @@
 use tournament_engine::{
     AbsenceKind,
     plugins::phase_format::{Dutch, SingleElimination},
+    uuid::Uuid,
     vec1::vec1,
 };
 #[cfg(target_arch = "wasm32")]
@@ -436,4 +437,36 @@ fn unpairing_a_round_changed_takes_the_change_back_too() {
         Action::UnpairRound(of.division, of.round)
     );
     assert_eq!(as_strs(&paired(&session).0), swapped);
+}
+
+#[test]
+fn two_teams_swapped_trade_their_places_in_the_round() {
+    let mut session = Given::new()
+        .format(Dutch::ID)
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
+        .started();
+    pair(&mut session);
+    let (matches, byes) = paired(&session);
+    let [[a, b], [x, c]] = [&matches[0], &matches[1]];
+    let resting = &byes[0];
+    let team = |name: &str| [id_of(&session, name)];
+    let (a_id, b_id, c_id, resting_id) = (team(a), team(b), team(c), team(resting));
+    let mut pairing = session.round_pairing(first_round(&session)).unwrap();
+
+    assert!(pairing.swap(&a_id, &resting_id), "a match and a bye");
+    assert!(pairing.swap(&a_id, &c_id), "a bye and a match");
+    assert!(pairing.swap(&resting_id, &b_id), "the sides of a match");
+    assert!(!pairing.swap(&a_id, &[EntrantId::new(Uuid::nil())]));
+    session
+        .change_round(first_round(&session), &pairing)
+        .unwrap();
+
+    let after = paired(&session);
+    assert_eq!(
+        after,
+        (
+            vec![[b.clone(), resting.clone()], [x.clone(), a.clone()]],
+            vec![c.clone()]
+        )
+    );
 }

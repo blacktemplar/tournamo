@@ -98,6 +98,14 @@ pub enum Error {
     #[error(transparent)]
     Unpair(#[from] app_error::UnpairError),
     #[error(transparent)]
+    ChangeRound(#[from] app_error::ChangeRoundError),
+    #[error("{0:?} plays in no team of the phase")]
+    NotInPhase(String),
+    #[error("{0:?} and {1:?} have an open match or a bye together in no round")]
+    NothingToSwap(String, String),
+    #[error("{0:?} and {1:?} do not both have an open match or a bye in round {2}")]
+    NothingToSwapIn(String, String, NonZeroU32),
+    #[error(transparent)]
     Start(#[from] app_error::StartError),
     #[error(transparent)]
     StartPhase(#[from] app_error::StartPhaseError),
@@ -317,6 +325,12 @@ impl Session {
             Command::Unpair { phase, division } => {
                 self.unpair(self.played_phase(phase)?, division)?
             }
+            Command::Swap {
+                first,
+                second,
+                round,
+                phase,
+            } => self.swap(self.played_phase(phase)?, &first, &second, round)?,
             Command::UndoReport { phase, number } => {
                 self.undo_report(self.played_phase(phase)?, number)?
             }
@@ -748,6 +762,75 @@ impl Session {
             ));
         }
         Ok(lines.join("\n"))
+    }
+
+    /// Swaps the teams of the entrants named `first` and `second` in the round `round` of the phase
+    /// `phase`, or else in the first round in which both have an open match or a bye the format
+    /// left.
+    fn swap(
+        &mut self,
+        phase: PhaseId,
+        first: &str,
+        second: &str,
+        round: Option<NonZeroU32>,
+    ) -> Result<String, Error> {
+        let team = |name: &str| -> Result<Vec<EntrantId>, Error> {
+            let entrant = self
+                .entrant_named(name)
+                .ok_or_else(|| Error::UnknownEntrant(name.to_owned()))?
+                .id();
+            self.session
+                .phase_teams(phase)
+                .into_iter()
+                .find(|team| team.iter().any(|row| row.id == entrant))
+                .map(|team| team.into_iter().map(|row| row.id).collect())
+                .ok_or_else(|| Error::NotInPhase(name.to_owned()))
+        };
+        let (a, b) = (team(first)?, team(second)?);
+        let divisions = self.phase(phase)?.divisions();
+        let several = divisions.len() > 1;
+        let last = divisions
+            .iter()
+            .flat_map(|division| {
+                let data = division.data();
+                data.matches()
+                    .values()
+                    .map(Match::round)
+                    .chain(data.byes().values().map(|bye| bye.round()))
+            })
+            .max();
+        let rounds: Vec<_> = match round {
+            Some(round) => vec![round],
+            None => (1..=last.map_or(0, NonZeroU32::get))
+                .filter_map(NonZeroU32::new)
+                .collect(),
+        };
+        let found = rounds.into_iter().find_map(|round| {
+            (0..divisions.len()).find_map(|division| {
+                let of = view::RoundOf {
+                    division: DivisionRef { phase, division },
+                    round,
+                };
+                let mut pairing = self.session.round_pairing(of)?;
+                pairing.swap(&a, &b).then_some((of, pairing))
+            })
+        });
+        let Some((of, pairing)) = found else {
+            return Err(match round {
+                Some(round) => Error::NothingToSwapIn(first.to_owned(), second.to_owned(), round),
+                None => Error::NothingToSwap(first.to_owned(), second.to_owned()),
+            });
+        };
+        self.session.change_round(of, &pairing)?;
+        let in_division = if several {
+            format!(" of division {}", division_letter(of.division.division))
+        } else {
+            String::new()
+        };
+        Ok(format!(
+            "{first} and {second} are swapped in round {}{in_division}",
+            of.round
+        ))
     }
 
     /// Pairs the next round of the division `division` of the phase `phase`, or of every division
@@ -2625,6 +2708,60 @@ mod tests {
             "round 2 is unpaired, to pair again with `pair`"
         );
         output(&mut session, "undo-report 1");
+    }
+
+    #[test]
+    fn two_entrants_are_swapped_in_their_round() {
+        let mut session = Session::new(MemoryStorage::default());
+        output(&mut session, "add Alice Bob Carol Dave");
+        output(&mut session, "add-phase dutch-system rounds=2");
+        output(&mut session, "start");
+        output(&mut session, "pair");
+        let paired = output(&mut session, "matches");
+
+        assert_eq!(
+            output(&mut session, "swap Alice Bob"),
+            "Alice and Bob are swapped in round 1"
+        );
+        let swapped = output(&mut session, "matches");
+        assert_ne!(swapped, paired);
+        output(&mut session, "swap Bob Alice");
+        // the matches added are numbered anew, after those kept
+        let unnumbered = |matches: &str| -> Vec<String> {
+            let mut lines: Vec<_> = matches
+                .lines()
+                .skip(HEADER_LINES)
+                .map(|line| line.split_once(' ').unwrap().1.to_owned())
+                .collect();
+            lines.sort();
+            lines
+        };
+        assert_eq!(
+            unnumbered(&output(&mut session, "matches")),
+            unnumbered(&paired)
+        );
+        output(&mut session, "undo");
+        assert_eq!(output(&mut session, "matches"), swapped);
+    }
+
+    #[test]
+    fn a_swap_is_refused_where_it_does_not_fit() {
+        let mut session = started("single-elimination");
+
+        assert_eq!(
+            execute(&mut session, "swap Alice Bob")
+                .unwrap_err()
+                .to_string(),
+            "the format of this phase takes no such change of its matches"
+        );
+        assert!(matches!(
+            execute(&mut session, "swap Alice Nobody"),
+            Err(Error::UnknownEntrant(_))
+        ));
+        assert!(matches!(
+            execute(&mut session, "swap Alice Bob --round 2"),
+            Err(Error::NothingToSwapIn(..))
+        ));
     }
 
     #[test]

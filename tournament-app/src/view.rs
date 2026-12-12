@@ -1043,6 +1043,39 @@ pub struct RoundPairing {
     pub byes: Vec<EntrantId>,
 }
 
+impl RoundPairing {
+    /// Swaps the teams `a` and `b`, each by its entrants as
+    /// [`Session::phase_teams`](crate::session::Session::phase_teams) lists them: each takes the
+    /// other's place, in a match, on a side or with a bye; within the same match they change
+    /// sides. Returns whether both have a place in it, else it changes nothing.
+    pub fn swap(&mut self, a: &[EntrantId], b: &[EntrantId]) -> bool {
+        let has = |team: &[EntrantId], pairing: &Self| {
+            pairing
+                .matches
+                .iter()
+                .flat_map(|sides| sides.a.iter().chain(sides.b.iter()))
+                .chain(&pairing.byes)
+                .any(|entrant| team.contains(entrant))
+        };
+        if a.len() != b.len() || !has(a, self) || !has(b, self) {
+            return false;
+        }
+        let swapped = |entrant: &mut EntrantId| {
+            if let Some(index) = a.iter().position(|of| of == entrant) {
+                *entrant = b[index];
+            } else if let Some(index) = b.iter().position(|of| of == entrant) {
+                *entrant = a[index];
+            }
+        };
+        for sides in &mut self.matches {
+            sides.a.iter_mut().for_each(swapped);
+            sides.b.iter_mut().for_each(swapped);
+        }
+        self.byes.iter_mut().for_each(swapped);
+        true
+    }
+}
+
 /// A round paired, see [`Session::pair_round`](crate::session::Session::pair_round).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PairedRound {

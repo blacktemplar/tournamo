@@ -418,10 +418,25 @@ async fn a_competition_replaying_otherwise_than_it_was_played_says_so() {
                     "This competition may have been played otherwise than it now shows.",
                     "This version of Tournamo replays what was done into other matches, results \
                      or ranks than were stored, in 1 · Round robin. What was stored is kept with \
-                     the competition; export it to keep a copy, e.g. for a bug report.",
+                     the competition; export it to keep a copy.",
+                    "This should never happen. Please report it on GitHub, with the exported file \
+                     attached if you can share it: it holds the names entered. Report it on \
+                     GitHub",
                 ],
             )
             .await?;
+        let report = gui
+            .page
+            .query(By::LinkText("Report it on GitHub"))
+            .first()
+            .await?
+            .attr("href")
+            .await?
+            .unwrap();
+        assert!(
+            report.starts_with("https://github.com/blacktemplar/tournamo/issues/new?title="),
+            "{report}"
+        );
         gui.page.check_accessibility().await?;
         gui.page
             .query(By::Css(".played-otherwise button"))

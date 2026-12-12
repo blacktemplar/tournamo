@@ -33,8 +33,9 @@ gespielt wurde. Sollte es doch einmal anders herauskommen, mit anderen Spielen,
 Ergebnissen oder Rängen, sagt das Turnier es beim Öffnen und nennt die Phasen,
 die abweichen: Es wurde womöglich anders gespielt, als es jetzt angezeigt wird.
 Was gespeichert war, bleibt beim Turnier, auch in jedem Export; exportiere es,
-um eine Kopie zu behalten, z. B. für einen Fehlerbericht. *Nur behalten, was es
-jetzt zeigt* gibt es auf.
+um eine Kopie zu behalten. Das sollte nie passieren: Der Hinweis verlinkt dazu,
+es auf GitHub zu melden, wo die exportierte Datei hilft, wenn du die Namen darin
+teilen kannst. *Nur behalten, was es jetzt zeigt* gibt es auf.
 
 Ein Turnier, das sich gar nicht mehr durchspielen lässt, öffnet sich nicht, aber
 was davon gespeichert ist, lässt sich noch exportieren, dort oder aus der Liste

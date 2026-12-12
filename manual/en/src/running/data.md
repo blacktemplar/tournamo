@@ -31,8 +31,9 @@ A newer version of Tournamo plays a competition through again as it was played.
 Should it ever come out otherwise, with other matches, results or ranks, the
 competition says so on opening, naming the phases that differ: it may have been
 played otherwise than it now shows. What was stored is kept with it, also in
-every export; export it to keep a copy, e.g. for a bug report. *Keep only what
-it now shows* lets go of it.
+every export; export it to keep a copy. This should never happen: the notice
+links to reporting it on GitHub, where the exported file helps, if you can share
+the names it holds. *Keep only what it now shows* lets go of it.
 
 A competition that cannot be played through at all does not open, but what is
 stored of it can still be exported, there or from the list of competitions.

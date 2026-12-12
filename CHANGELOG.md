@@ -9,6 +9,16 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ## [Unreleased]
 
+### Added
+
+- **A competition played otherwise than stored says so.** Should a newer
+  version play a stored or imported competition through into other matches,
+  results or ranks than it was stored with, it names the phases that differ on
+  opening. What was stored is kept with the competition, in the browser and in
+  every export (as the file's `played`, which earlier versions ignore), until
+  *Keep only what it now shows*. A competition that cannot be played through at
+  all offers to export what is stored of it where it fails to open.
+
 ### Changed
 
 - **A Swiss system pairs each round when asked.** The Dutch system and a

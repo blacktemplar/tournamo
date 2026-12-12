@@ -1880,6 +1880,17 @@ holds the rank and unique rank of every ranking and the order of the standings,
 as when they were stored: a division computes them when it is written, and reads
 but drops them when it is read (see [Metrics](#metrics-plugin-produced-ranking-data)).
 
+Loading or importing compares the two, phase by phase, on what a replay must
+keep: the matches with their results and byes (annotations left out, since a
+later version may add one, and the stored competition read and written again,
+so that a field it adds is in both) and the ranks as stored (a division sorts
+them anew when read). Where a phase differs, the operator is told, naming it,
+and the competition as stored is kept as the file's `played` next to the
+replay, with the number of entries of the log it was played with, until the
+operator lets go of it: every save and export holds it, and later loads compare
+it with the replay of that many entries, so that a fix bringing back how it was
+played ends the notice. Holding it did not raise the format either.
+
 Rejected: every version of every behaviour for ever (unbounded, and keeps old bugs);
 only the competition (no undo, no history); a smaller, display-only archive
 instead of the competition (cannot be continued from or compared with a

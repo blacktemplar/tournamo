@@ -52,7 +52,7 @@ use crate::{
     competitions::Competitions,
     help::Help,
     i18n::t,
-    notices::Notices,
+    notices::{Notices, PlayedOtherwise},
     theme::Theme,
 };
 

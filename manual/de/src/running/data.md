@@ -26,6 +26,20 @@ Nummer dazu, z. B. „Cup (2)“. Die Datei hält alles, was getan wurde, das de
 Import noch einmal durchspielt, und die Namen; zum Lesen ist sie nicht gedacht.
 Dateien älterer Versionen von Tournamo lassen sich immer importieren.
 
+## Anders gespielt als gespeichert
+
+Eine neuere Version von Tournamo spielt ein Turnier so noch einmal durch, wie es
+gespielt wurde. Sollte es doch einmal anders herauskommen, mit anderen Spielen,
+Ergebnissen oder Rängen, sagt das Turnier es beim Öffnen und nennt die Phasen,
+die abweichen: Es wurde womöglich anders gespielt, als es jetzt angezeigt wird.
+Was gespeichert war, bleibt beim Turnier, auch in jedem Export; exportiere es,
+um eine Kopie zu behalten, z. B. für einen Fehlerbericht. *Nur behalten, was es
+jetzt zeigt* gibt es auf.
+
+Ein Turnier, das sich gar nicht mehr durchspielen lässt, öffnet sich nicht, aber
+was davon gespeichert ist, lässt sich noch exportieren, dort oder aus der Liste
+der Turniere.
+
 ## Mehrere Tabs
 
 Ein Turnier, das in mehreren Tabs offen ist, lässt sich jeweils in einem davon

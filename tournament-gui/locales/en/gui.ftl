@@ -29,6 +29,10 @@ not-persisted = For example in a private window, or when it runs short of space.
 # shown while the browser offers to install the page
 not-persisted-install = Installed as an app, the page is usually allowed to keep them.
 export-this-competition = Export this competition
+played-otherwise-summary = This competition may have been played otherwise than it now shows.
+played-otherwise = This version of Tournamo replays what was done into other matches, results or ranks than were stored, in { $phases }. What was stored is kept with the competition; export it to keep a copy, e.g. for a bug report.
+played-otherwise-forget = Keep only what it now shows
+not-opened-export = What is stored of it can still be exported, e.g. for a bug report or a later version.
 install = Install the app
 # hides the warning for good
 dont-show-again = Don’t show again

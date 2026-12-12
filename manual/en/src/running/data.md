@@ -25,6 +25,18 @@ everything that was done, which the import plays through again, and the names;
 it is not meant to be read. Files of older versions of Tournamo can always be
 imported.
 
+## Played otherwise than stored
+
+A newer version of Tournamo plays a competition through again as it was played.
+Should it ever come out otherwise, with other matches, results or ranks, the
+competition says so on opening, naming the phases that differ: it may have been
+played otherwise than it now shows. What was stored is kept with it, also in
+every export; export it to keep a copy, e.g. for a bug report. *Keep only what
+it now shows* lets go of it.
+
+A competition that cannot be played through at all does not open, but what is
+stored of it can still be exported, there or from the list of competitions.
+
 ## Several tabs
 
 A competition open in several tabs can be changed in one of them at a time. The

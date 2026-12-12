@@ -260,6 +260,13 @@ pub trait Message {
     fn text(&self) -> Text;
 }
 
+/// What cannot happen says nothing, for an action that is never refused.
+impl Message for std::convert::Infallible {
+    fn text(&self) -> Text {
+        match *self {}
+    }
+}
+
 /// What is translated of a plugin, in a language that has it. Each is an attribute of the Fluent
 /// message `plugin-<id>`, with each `::` of the id replaced by `-`:
 ///

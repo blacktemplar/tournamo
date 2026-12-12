@@ -60,6 +60,7 @@ mod late_entrants;
 mod match_format;
 mod phase;
 mod phases;
+mod played;
 mod report;
 mod rounds;
 mod scale;

@@ -107,9 +107,13 @@ pub struct Session {
     people_changes: usize,
     /// [`Self::changes`] when the session was last saved, loaded or caught up.
     saved_changes: usize,
-    /// Whether the storage holds the competition the log replays into, which it does not if
-    /// nothing is saved yet or it was saved by a version that did not store it.
-    competition_saved: bool,
+    /// Whether the stored record is as a save would write it, but for the changes since: not if
+    /// nothing is saved yet, it was saved by a version that did not store the competition the log
+    /// replays into, or how it was played was forgotten since.
+    record_saved: bool,
+    /// How the competition was played, where its log replays otherwise, see
+    /// [`Self::played_otherwise`].
+    played: Option<storage::PlayedOtherwise>,
     /// The language the operator types numbers in, see [`Self::set_language`].
     language: Language,
     /// The clock dating the entries the session appends to the log, see [`Self::meta`].
@@ -157,7 +161,8 @@ impl Session {
             undone_reports: HashMap::new(),
             people_changes: 0,
             saved_changes: 0,
-            competition_saved: false,
+            record_saved: false,
+            played: None,
             language: Language::default(),
             clock: clock::now,
         }

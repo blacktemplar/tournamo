@@ -1,5 +1,6 @@
 //! A competition as a file, to keep a copy of it or to move it elsewhere: the JSON of its
-//! [`Format`], its name, its log, its people and the competition the log replays into. The CLI
+//! [`Format`], its name, its log, its people, the competition the log replays into and, where that
+//! differs, the competition as it was played ([`Played`]). The CLI
 //! saves the same, without the name, so each opens the other's files. A storage holds it too,
 //! without the name, which the listing holds.
 //!
@@ -16,7 +17,10 @@ use serde::{
 };
 use serde_json::Value;
 
-pub use self::convert::upgrade_competition;
+pub use self::{
+    convert::upgrade_competition,
+    played::{Played, phases_played_otherwise},
+};
 use crate::{error::ImportError, storage::Stored};
 
 /// The version of the format of a file, its `"format"`, raised with every change of what is saved
@@ -85,9 +89,13 @@ pub struct File<L, P, C = IgnoredAny> {
     /// replay it. Missing in files of older versions, which ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub competition: Option<C>,
+    /// The competition as it was played, where a later version replays the log otherwise. Missing
+    /// where it replays as played, and in files of older versions, which ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub played: Option<Played>,
 }
 
-impl<L: DeserializeOwned, P: DeserializeOwned> File<L, P> {
+impl<L: DeserializeOwned, P: DeserializeOwned, C: DeserializeOwned + Default> File<L, P, C> {
     /// The file whose JSON is `file`, read as of [`Format::CURRENT`]: a file of an older format is
     /// converted first.
     ///
@@ -205,6 +213,7 @@ pub(crate) fn to_json<L: Serialize, P: Serialize, C: Serialize>(file: &File<L, P
 }
 
 mod convert;
+mod played;
 
 #[cfg(test)]
 mod tests {

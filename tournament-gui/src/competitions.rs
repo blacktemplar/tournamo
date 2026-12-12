@@ -165,8 +165,8 @@ pub fn Competitions() -> Element {
                                     aria_label: t!(tr, "export-competition", name = &*listing.name),
                                     title: t!(tr, "export-competition", name = &*listing.name),
                                     onclick: {
-                                        let (key, name) = (listing.key, listing.name.clone());
-                                        move |_| export(page, key, name.clone())
+                                        let key = listing.key;
+                                        move |_| export_stored(page, key)
                                     },
                                     icons::Export {}
                                 }
@@ -304,10 +304,7 @@ fn AskDialog(asked: Signal<Option<Ask>>, changed: Signal<u32>, listings: Vec<Lis
                         // what the description advises, without leaving the dialog
                         button {
                             r#type: "button",
-                            onclick: {
-                                let name = current.clone();
-                                move |_| export(page, key, name.clone())
-                            },
+                            onclick: move |_| export_stored(page, key),
                             {tr.get("export")}
                         }
                         button {
@@ -451,16 +448,16 @@ fn store(mut page: Page, mut session: Session) {
     });
 }
 
-/// Has the browser download the file of the competition `key`, named `name`, as it is stored,
-/// whether or not it still loads.
-fn export(mut page: Page, key: CompetitionKey, name: String) {
+/// Has the browser download the file of the competition `key` as it is stored, whether or not it
+/// still loads.
+pub fn export_stored(mut page: Page, key: CompetitionKey) {
     page.error.set(None);
     let Some(storage) = page.storage.peek().clone() else {
         return;
     };
     spawn(async move {
         match storage.read(key).await {
-            Ok(Some(stored)) => download(page, &name, &stored.export()),
+            Ok(Some(stored)) => download(page, &stored.name, &stored.export()),
             Ok(None) => page
                 .error
                 .set(Some(Text::new("error-competition-not-found"))),

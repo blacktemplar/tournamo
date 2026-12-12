@@ -52,7 +52,7 @@ use crate::{
     competitions::Competitions,
     help::Help,
     i18n::t,
-    notices::Notices,
+    notices::{Notices, PlayedOtherwise},
     theme::Theme,
 };
 
@@ -85,7 +85,7 @@ const STYLES: [Asset; 18] = [
 const DATABASE: &str = "tournamo";
 
 /// Where the source code is.
-const REPOSITORY: &str = "https://github.com/blacktemplar/tournamo";
+pub const REPOSITORY: &str = "https://github.com/blacktemplar/tournamo";
 
 /// The fragment of the URL naming the help.
 const HELP: &str = "help";

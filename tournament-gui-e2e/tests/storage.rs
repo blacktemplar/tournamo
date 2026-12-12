@@ -372,6 +372,11 @@ async fn a_competition_that_no_longer_loads_is_still_exported() {
                 "why the competition does not load",
             )
             .await?;
+        gui.click("Export this competition").await?;
+        let file = gui.page.expect_download("Cup.json").await?;
+        let file = std::fs::read_to_string(file).unwrap();
+        assert!(file.contains("Alice") && file.contains("unknown"));
+        gui.page.check_accessibility().await?;
         gui.follow("All competitions").await?;
         gui.click_labelled("Export Cup").await?;
         let file = gui.page.expect_download("Cup.json").await?;
@@ -382,12 +387,91 @@ async fn a_competition_that_no_longer_loads_is_still_exported() {
     .await;
 }
 
+/// After an update, say, a log may replay into other ranks than it was played with: the operator
+/// is told, and what was stored is kept until they say otherwise.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_competition_replaying_otherwise_than_it_was_played_says_so() {
+    run_in_new_competition(async |gui| {
+        gui.add_entrant("Alice").await?;
+        gui.add_entrant("Bob").await?;
+        gui.choose_format("Round robin").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+        gui.click_labelled("Bob wins").await?;
+        gui.expect_results(&["Bob won"]).await?;
+        gui.follow("All competitions").await?;
+        change_stored(
+            &gui,
+            "file.competition.phases[0].divisions[0].data.ranking_ids_ordered_by_unique_rank\
+             .reverse();",
+        )
+        .await?;
+
+        gui.open_competition(COMPETITION).await?;
+
+        let notice = By::Css(".played-otherwise p");
+        gui.page
+            .expect_texts(
+                notice.clone(),
+                &[
+                    "This competition may have been played otherwise than it now shows.",
+                    "This version of Tournamo replays what was done into other matches, results \
+                     or ranks than were stored, in 1 · Round robin. What was stored is kept with \
+                     the competition; export it to keep a copy.",
+                    "This should never happen. Please report it on GitHub, with the exported file \
+                     attached if you can share it: it holds the names entered. Report it on \
+                     GitHub",
+                ],
+            )
+            .await?;
+        let report = gui
+            .page
+            .query(By::LinkText("Report it on GitHub"))
+            .first()
+            .await?
+            .attr("href")
+            .await?
+            .unwrap();
+        assert!(
+            report.starts_with("https://github.com/blacktemplar/tournamo/issues/new?title="),
+            "{report}"
+        );
+        gui.page.check_accessibility().await?;
+        gui.page
+            .query(By::Css(".played-otherwise button"))
+            .first()
+            .await?
+            .click()
+            .await?;
+        let file = gui.page.expect_download("Cup.json").await?;
+        assert!(
+            std::fs::read_to_string(file)
+                .unwrap()
+                .contains("\"played\"")
+        );
+        gui.click("Keep only what it now shows").await?;
+        gui.page.expect_texts(notice.clone(), &[]).await?;
+        gui.page.reload().await?;
+        gui.expect_open(COMPETITION).await?;
+        gui.expect_results(&["Bob won"]).await?;
+        gui.page.expect_texts(notice, &[]).await
+    })
+    .await;
+}
+
 /// Appends an entry no page knows to the log of the only competition stored.
 async fn append_unknown_entry(gui: &Gui) -> WebDriverResult<()> {
+    change_stored(gui, "file.log.push({ unknown: true });").await
+}
+
+/// Changes the file of the only competition stored by `script`, JavaScript changing `file`.
+async fn change_stored(gui: &Gui, script: &str) -> WebDriverResult<()> {
     gui.driver
         .execute_async(
             r#"
             const done = arguments[arguments.length - 1];
+            const change = new Function("file", arguments[0]);
             const request = indexedDB.open("tournamo");
             request.onsuccess = () => {
                 const database = request.result;
@@ -396,7 +480,7 @@ async fn append_unknown_entry(gui: &Gui) -> WebDriverResult<()> {
                 saves.openCursor().onsuccess = (event) => {
                     const cursor = event.target.result;
                     const file = JSON.parse(cursor.value);
-                    file.log.push({ unknown: true });
+                    change(file);
                     cursor.update(JSON.stringify(file));
                 };
                 transaction.oncomplete = () => {
@@ -405,7 +489,7 @@ async fn append_unknown_entry(gui: &Gui) -> WebDriverResult<()> {
                 };
             };
             "#,
-            Vec::new(),
+            vec![serde_json::Value::from(script)],
         )
         .await?;
     Ok(())

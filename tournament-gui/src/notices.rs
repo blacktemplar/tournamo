@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 use tournament_app::i18n::{Text, Translator};
 
-use crate::{Page, install};
+use crate::{Page, REPOSITORY, i18n::t, install};
 
 /// Where the browser remembers that the operator does not want to see the warning again.
 const WARNING_DISMISSED: &str = "tournamo.storage-warning-dismissed";
@@ -46,6 +46,58 @@ pub fn use_cleared_on_language_change(
             error.set(None);
         }
     });
+}
+
+/// That the log of the competition replays otherwise than the competition stored with it was
+/// played, in `phases`, see [`Session::played_otherwise`]: what was stored is kept, which `export`
+/// exports, and which `forget` forgets where `can_forget`, i.e. in the tab changing the
+/// competition.
+///
+/// [`Session::played_otherwise`]: tournament_app::session::Session::played_otherwise
+#[component]
+pub fn PlayedOtherwise(
+    phases: String,
+    export: EventHandler,
+    forget: EventHandler,
+    can_forget: bool,
+) -> Element {
+    let page = use_context::<Page>();
+    let tr = page.translator.read();
+    rsx! {
+        div { class: "warning played-otherwise", role: "status",
+            p { strong { {tr.get("played-otherwise-summary")} } }
+            p { {t!(tr, "played-otherwise", phases = phases)} }
+            p {
+                {tr.get("played-otherwise-report")}
+                " "
+                // in a tab of its own, so that the notice stays
+                a { href: report_url(), target: "_blank", rel: "noopener",
+                    {tr.get("played-otherwise-report-link")}
+                }
+            }
+            div { class: "warning-buttons",
+                button { onclick: move |_| export(()), {tr.get("export-this-competition")} }
+                if can_forget {
+                    button { onclick: move |_| forget(()), {tr.get("played-otherwise-forget")} }
+                }
+            }
+        }
+    }
+}
+
+/// Where an operator reports a competition played otherwise: a new issue of the repository, its
+/// title and the version filled in, nothing of the competition.
+fn report_url() -> String {
+    let encoded = |text: &str| String::from(js_sys::encode_uri_component(text));
+    format!(
+        "{REPOSITORY}/issues/new?title={}&body={}",
+        encoded("A competition replays otherwise than it was played"),
+        encoded(&format!(
+            "Version: {}\n\nWhat happened before (e.g. an update), and the exported file if \
+             you can share it:\n",
+            env!("CARGO_PKG_VERSION")
+        )),
+    )
 }
 
 /// The [detail](Text::detail) of an error, folded away, for whoever looks into it. It is not part

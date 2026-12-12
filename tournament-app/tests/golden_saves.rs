@@ -32,7 +32,7 @@ use tournament_app::{
     view::{DivisionRef, MatchRow, MatchesOf},
 };
 use tournament_engine::{
-    AbsenceKind, Competition, EnteredValue, MatchResult, PhaseId, Sides, Table, Team,
+    AbsenceKind, EnteredValue, MatchResult, PhaseId, Sides, Table, Team,
     plugins::{
         draw::Blocks,
         match_format::{BestOf, Scored},
@@ -153,29 +153,24 @@ fn every_golden_save_replays_as_it_was_played() {
         let session = Session::import(file, "", &[])
             .unwrap_or_else(|error| panic!("{save} does not load: {error}"));
 
-        let replayed = serde_json::to_value(session.competition()).unwrap();
+        let differing =
+            file::phases_played_otherwise(&converted(file, competition), session.competition());
         assert!(
-            played_in(&replayed) == played_in(&as_read(file, competition)),
-            "{save} replays into other matches or results than it was played with"
+            differing.is_empty(),
+            "{save} replays otherwise than it was played in {differing:?}"
+        );
+        assert_eq!(
+            session.played_otherwise(),
+            None,
+            "{save} is said to replay otherwise"
         );
         let saved: Value = serde_json::from_str(competition).unwrap();
-        assert!(
-            ranks_in(&replayed) == ranks_in(&converted(file, competition)),
-            "{save} replays into other ranks than it was saved with"
-        );
         let file: Value = serde_json::from_str(file).unwrap();
         assert!(
             file.get("competition").is_none_or(|held| *held == saved),
             "{save} holds another competition than it was saved as"
         );
     }
-}
-
-/// The competition saved with `file` as this version reads it and would save it: one of an older
-/// format is converted first, as the competition in `file` would be.
-fn as_read(file: &str, competition: &str) -> Value {
-    let competition: Competition = serde_json::from_value(converted(file, competition)).unwrap();
-    serde_json::to_value(competition).unwrap()
 }
 
 /// The competition saved with `file` in the layout of the current format, as it was written
@@ -187,59 +182,6 @@ fn converted(file: &str, competition: &str) -> Value {
     let mut competition = serde_json::from_str(competition).unwrap();
     file::upgrade_competition(&mut competition, format);
     competition
-}
-
-/// What was played in a serialized competition: per division its matches with their results and
-/// its byes, each without the annotations its format attached.
-fn played_in(competition: &Value) -> Vec<Value> {
-    let without_annotations = |mut entity: Value, annotations: &str| {
-        if let Some(Value::Array(attached)) = entity.pointer_mut(annotations) {
-            attached.clear();
-        }
-        entity
-    };
-    competition["phases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .flat_map(|phase| phase["divisions"].as_array().unwrap())
-        .map(|division| {
-            let data = &division["data"];
-            let entities = |of: &str, annotations: &'static str| -> Vec<Value> {
-                data[of]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|entity| without_annotations(entity.clone(), annotations))
-                    .collect()
-            };
-            serde_json::json!([
-                entities("matches", "/contest/annotations"),
-                entities("byes", "/annotations")
-            ])
-        })
-        .collect()
-}
-
-/// What a serialized competition says of the ranks in the divisions of its phases: per division
-/// the order of the rankings and the ranks of each.
-fn ranks_in(competition: &Value) -> Vec<Value> {
-    competition["phases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .flat_map(|phase| phase["divisions"].as_array().unwrap())
-        .map(|division| {
-            let data = &division["data"];
-            let rankings: Vec<_> = data["rankings"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|r| (&r["id"], &r["rank"], &r["unique_rank"]))
-                .collect();
-            serde_json::json!([data["ranking_ids_ordered_by_unique_rank"], rankings])
-        })
-        .collect()
 }
 
 /// Saves of versions that did not store the competition get the one their log replays into when

@@ -5,7 +5,7 @@
 //! channel [`SAVED`]. Another tab shows it read-only, catches up whenever told, and takes over
 //! once the lock is released, e.g. when the tab changing it is closed.
 
-use std::{cell::RefCell, num::NonZeroUsize, rc::Rc};
+use std::{cell::RefCell, convert::Infallible, num::NonZeroUsize, rc::Rc};
 
 use dioxus::{core::spawn_forever, prelude::*};
 use futures_util::{
@@ -27,13 +27,16 @@ use tournament_browser::{
 use tournament_engine::{PhaseId, plugin_factory::schema::Level};
 
 use crate::{
-    Notices, Page,
+    Notices, Page, PlayedOtherwise,
     announcement::Announcement,
     bracket::Bracket,
     capitalized,
+    competitions::export_stored,
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     cross_table::CrossTable,
-    download, go_to,
+    download,
+    focus::focus_later,
+    go_to,
     i18n::t,
     icons,
     phase::{PendingPhase, PhaseSummary},
@@ -221,7 +224,10 @@ impl PartialEq for Loaded {
 #[derive(Clone, PartialEq)]
 enum Opening {
     Loading,
-    Failed,
+    /// Not opened; whether something is stored, which can still be exported.
+    Failed {
+        stored: bool,
+    },
     Loaded(Loaded),
 }
 
@@ -244,7 +250,8 @@ pub fn Competition(competition: CompetitionKey) -> Element {
             ))))))),
             Err(error) => {
                 page.error.set(Some(error.text()));
-                opening.set(Opening::Failed);
+                let stored = !matches!(error, LoadError::NotFound | LoadError::Storage(_));
+                opening.set(Opening::Failed { stored });
             }
         }
     });
@@ -260,6 +267,14 @@ pub fn Competition(competition: CompetitionKey) -> Element {
                 Notices {}
                 if opening == Opening::Loading {
                     p { {tr.get("opening")} }
+                }
+                if opening == (Opening::Failed { stored: true }) {
+                    p { {tr.get("not-opened-export")} }
+                    p {
+                        button { onclick: move |_| export_stored(page, competition),
+                            {tr.get("export-this-competition")}
+                        }
+                    }
                 }
                 p {
                     a { href: "#", {tr.get("all-competitions")} }
@@ -359,6 +374,13 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
         let session = ctx.session.peek();
         download(page, session.name(), &session.export());
     };
+    let played_otherwise = ctx.session.read().played_otherwise().map(|phases| {
+        phases
+            .iter()
+            .map(|phase| tr.phase_name(phase))
+            .collect::<Vec<_>>()
+            .join(", ")
+    });
     rsx! {
         // in the bar the header starts
         nav { class: "bar bar-actions", aria_label: tr.get("competition-actions"),
@@ -411,6 +433,21 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
         // everything else may say
         main { tabindex: "-1", aria_busy: page.persisted.read().is_none().then_some("true"),
             Notices { export: move |()| export() }
+            if let Some(phases) = played_otherwise {
+                PlayedOtherwise {
+                    phases,
+                    export: move |()| export(),
+                    can_forget: changes,
+                    forget: move |()| {
+                        ctx.act(|session| {
+                            session.forget_played();
+                            Ok::<_, Infallible>(())
+                        });
+                        // the button is gone with the notice
+                        focus_later(&["main"]);
+                    },
+                }
+            }
             if !changes {
                 p { class: "notice", role: "status", {tr.get(READ_ONLY)} }
             }

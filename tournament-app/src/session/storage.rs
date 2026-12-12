@@ -2,6 +2,8 @@
 
 use std::fmt::Display;
 
+use serde::de::IgnoredAny;
+use serde_json::Value;
 use tournament_engine::{
     Competition, CompetitionStateMachine, CompetitionTransition, EntryMeta, map::IdAble as _,
     undoable_state_machine::LogEntry, uuid::Uuid,
@@ -10,16 +12,18 @@ use tournament_engine::{
 use super::{Session, UNNAMED, cut};
 use crate::{
     error::{ImportError, LoadError},
-    file::{self, File},
+    file::{self, File, Played, phases_played_otherwise},
     i18n::Language,
     people::{People, Person},
     storage::{CompetitionKey, Listing, Save, Storage, Stored},
+    view::PhaseName,
 };
 
 impl Session {
     /// Opens the competition stored in `storage` under `key`. The session has done nothing yet, so
     /// there is nothing to undo. If a version that did not store the competition the log replays
-    /// into saved it last, that is unsaved.
+    /// into saved it last, that is unsaved. If the log replays otherwise than the competition
+    /// stored with it was played, see [`Self::played_otherwise`].
     ///
     /// # Errors
     /// Returns an error if nothing is stored under `key`, the storage cannot be read, or what is
@@ -29,11 +33,14 @@ impl Session {
         key: CompetitionKey,
     ) -> Result<Self, LoadError<S::Error>> {
         let stored = read(storage, key).await?;
-        let file = Record::read(&stored.record)?;
+        let file = Record::<Value>::read(&stored.record)?;
         let machine = CompetitionStateMachine::build(file.log).map_err(LoadError::Replay)?;
+        let record_saved = file.competition.is_some();
+        let played = PlayedOtherwise::of(&machine, file.competition, file.played);
         Ok(Self {
             saved_changes: machine.log().len(),
-            competition_saved: file.competition.is_some(),
+            record_saved,
+            played,
             language: Language::default(),
             ..Self::open(key, stored.name, machine, file.people)
         })
@@ -59,7 +66,8 @@ impl Session {
 
     /// Catches up with `stored`, what a storage holds of this session's competition: appends the
     /// entries of its log after those of the session's, each as [`Self::load`] would have
-    /// replayed it, and takes the people as stored. Returns how many entries it appended. They are
+    /// replayed it, and takes the people as stored, and how it was played, see
+    /// [`Self::played_otherwise`]. Returns how many entries it appended. They are
     /// no actions of this session, which undoes and redoes its own as before, see [`Self::undo`];
     /// the forms of the matches whose report it undid start out empty again. [`Self::catch_up`]
     /// reads and catches up in one; reading apart lets a GUI hold no borrow of the session while
@@ -83,9 +91,10 @@ impl Session {
             self.changes() == self.saved_changes,
             "a session catches up only with nothing unsaved"
         );
-        let file = Record::read(&stored.record)?;
+        let file = Record::<IgnoredAny>::read(&stored.record)?;
         self.people = file.people;
-        self.competition_saved = file.competition.is_some();
+        self.record_saved = file.competition.is_some();
+        let played = file.played;
         let entries = file.log.into_iter().skip(self.machine.log().len());
         let appended = entries.len();
         // another session may have reported and reopened again the matches whose report this
@@ -97,23 +106,54 @@ impl Session {
             self.machine.apply(entry).map_err(LoadError::Replay)?;
             self.saved_changes = self.changes();
         }
+        if played.as_ref() != self.played.as_ref().map(|kept| &kept.played) {
+            self.played = PlayedOtherwise::of(&self.machine, None, played);
+        }
         Ok(appended)
     }
 
     /// Opens the already decoded file as a competition named `name`, with no undo history.
-    /// Nothing is saved yet; the caller chooses its storage and when to save it.
-    pub fn from_file(file: File<CompetitionStateMachine, People>, name: impl Into<String>) -> Self {
+    /// Nothing is saved yet; the caller chooses its storage and when to save it. If its log
+    /// replays otherwise than the competition in it was played, see [`Self::played_otherwise`].
+    pub fn from_file(
+        file: File<CompetitionStateMachine, People, Value>,
+        name: impl Into<String>,
+    ) -> Self {
         let File {
             log: machine,
             people,
+            competition,
+            played,
             ..
         } = file;
-        Self::open(
-            CompetitionKey::new(Uuid::new_v4()),
-            name.into(),
-            machine,
-            people,
-        )
+        let played = PlayedOtherwise::of(&machine, competition, played);
+        Self {
+            played,
+            ..Self::open(
+                CompetitionKey::new(Uuid::new_v4()),
+                name.into(),
+                machine,
+                people,
+            )
+        }
+    }
+
+    /// The phases whose matches, results or ranks the log replays otherwise than the competition
+    /// stored with it was played, e.g. by a version that drew other pairings: the competition may
+    /// have been played otherwise than it now shows. `None` where the log replays as played.
+    ///
+    /// The competition as it was played is kept in every save and export until
+    /// [`Self::forget_played`], so that nothing of it is lost.
+    pub fn played_otherwise(&self) -> Option<&[PhaseName]> {
+        self.played.as_ref().map(|kept| &*kept.phases)
+    }
+
+    /// Forgets the competition as it was played (see [`Self::played_otherwise`]): the next save
+    /// stores the competition the log replays into alone, as the competition. Nothing to undo.
+    pub fn forget_played(&mut self) {
+        if self.played.take().is_some() {
+            self.record_saved = false;
+        }
     }
 
     /// The competition's file data, borrowing its log, people and competition. Its optional name
@@ -125,13 +165,15 @@ impl Session {
             log: &self.machine,
             people: &self.people,
             competition: Some(self.machine.current()),
+            played: self.played.as_ref().map(|kept| kept.played.clone()),
         }
     }
 
-    /// Whether the storage lacks anything: a change since the last save, or the competition the log
-    /// replays into, see [`Self::load`].
+    /// Whether the storage is not as a save would leave it: it lacks a change since the last save
+    /// or the competition the log replays into (see [`Self::load`]), or holds how the competition
+    /// was played after [`Self::forget_played`].
     pub fn has_unsaved_changes(&self) -> bool {
-        self.changes() != self.saved_changes || !self.competition_saved
+        self.changes() != self.saved_changes || !self.record_saved
     }
 
     /// The competition as it is to be saved, to be written to a storage and then handed to
@@ -164,7 +206,7 @@ impl Session {
             "the save must be of this session's competition"
         );
         self.saved_changes = self.saved_changes.max(save.changes);
-        self.competition_saved = true;
+        self.record_saved = true;
     }
 
     /// Writes the competition to `storage`.
@@ -179,7 +221,8 @@ impl Session {
         Ok(())
     }
 
-    /// The competition as a file, with its name, log and people, see [`crate::file`].
+    /// The competition as a file, with its name, log and people, and how it was played where the
+    /// log replays otherwise, see [`crate::file`].
     pub fn export(&self) -> String {
         file::to_json(&self.file())
     }
@@ -190,13 +233,14 @@ impl Session {
     /// of its people are, followed by the first number from 2 on in
     /// parentheses that makes it a name none of `stored` has, if one has it, e.g. `"Cup (2)"`. It
     /// is stored under a key of its own, so that importing a file twice makes two competitions;
-    /// nothing of it is saved yet.
+    /// nothing of it is saved yet. If its log replays otherwise than the competition in it was
+    /// played, see [`Self::played_otherwise`].
     ///
     /// # Errors
     /// Returns an error if `file` is no competition's file, one of a newer version, or one whose
     /// log does not replay, see [`ImportError`].
     pub fn import(file: &str, name: &str, stored: &[Listing]) -> Result<Self, ImportError> {
-        let file = File::<CompetitionStateMachine, People>::read(file)?;
+        let file = File::<CompetitionStateMachine, People, Value>::read(file)?;
         // a blank name, which the list could not show, is no name; nor is a blank file name
         let name = [file.name.as_deref(), Some(name)]
             .into_iter()
@@ -235,5 +279,51 @@ async fn read<S: Storage>(storage: &S, key: CompetitionKey) -> Result<Stored, Lo
         .ok_or(LoadError::NotFound)
 }
 
-/// A stored record as a session reads it: the entries of its log, not replayed yet.
-type Record = File<Vec<LogEntry<CompetitionTransition, EntryMeta>>, People>;
+/// A stored record as a session reads it: the entries of its log, not replayed yet, and the
+/// competition stored with it as `C`.
+type Record<C> = File<Vec<LogEntry<CompetitionTransition, EntryMeta>>, People, C>;
+
+/// The competition as it was played, where the log replays otherwise, and the phases that differ.
+#[derive(Debug, Clone)]
+pub(super) struct PlayedOtherwise {
+    played: Played,
+    phases: Vec<PhaseName>,
+}
+
+impl PlayedOtherwise {
+    /// How the competition `machine` replays was played, if otherwise: as `played` says, which a
+    /// session kept before, or else as `competition`, what was stored with the log, says.
+    fn of(
+        machine: &CompetitionStateMachine,
+        competition: Option<Value>,
+        played: Option<Played>,
+    ) -> Option<Self> {
+        let log = machine.log();
+        let (played, phases) = match played {
+            Some(played) if played.entries < log.len() => {
+                // the log as it was played with; it replayed then, so it does now, unless damaged
+                let replayed = serde_json::to_value(&log[..played.entries])
+                    .ok()
+                    .and_then(|log| serde_json::from_value::<CompetitionStateMachine>(log).ok());
+                let replayed = replayed.as_ref().unwrap_or(machine).current();
+                let phases = phases_played_otherwise(&played.competition, replayed);
+                (played, phases)
+            }
+            Some(played) => {
+                let phases = phases_played_otherwise(&played.competition, machine.current());
+                (played, phases)
+            }
+            None => {
+                let competition = competition?;
+                let phases = phases_played_otherwise(&competition, machine.current());
+                let played = Played {
+                    entries: log.len(),
+                    competition,
+                };
+                (played, phases)
+            }
+        };
+        // a later version may replay it as it was played again
+        (!phases.is_empty()).then_some(Self { played, phases })
+    }
+}

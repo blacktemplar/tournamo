@@ -314,6 +314,7 @@ fn old_record(
         log: entries.iter().map(value).collect::<Result<Vec<_>, _>>()?,
         people: people.iter().map(value).collect::<Result<Vec<_>, _>>()?,
         competition: replayed.map(value).transpose()?,
+        played: None,
     };
     Ok(serde_json::to_string(&file).expect("a file serializes as JSON"))
 }

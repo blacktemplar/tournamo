@@ -60,8 +60,8 @@ const _: () = assert!(
 );
 
 /// Brings `file`, the JSON of a file of the format `from`, to [`Format::CURRENT`]: every entry of
-/// its `"log"`, every one of its `"people"` and its `"competition"`, if any, and sets its
-/// `"format"`.
+/// its `"log"`, every one of its `"people"`, its `"competition"` and that it was `"played"` as, if
+/// any, and sets its `"format"`.
 pub(crate) fn upgrade(file: &mut Value, from: Format) {
     for converter in converters(from) {
         if let Some(Value::Array(log)) = file.get_mut("log") {
@@ -72,6 +72,9 @@ pub(crate) fn upgrade(file: &mut Value, from: Format) {
         }
         if let Some(competition) = file.get_mut("competition") {
             (converter.competition)(competition);
+        }
+        if let Some(played) = file.pointer_mut("/played/competition") {
+            (converter.competition)(played);
         }
     }
     if let Some(file) = file.as_object_mut() {
@@ -1009,6 +1012,23 @@ mod tests {
             file["competition"]["phases"][0]["plugins"]["match_format"],
             json!({ "type": "tournament_engine::winner_only", "value": null })
         );
+    }
+
+    #[test]
+    fn the_competition_as_played_is_converted_with_the_one_replayed() {
+        let competition = competition_of(json!({}));
+        let mut file = json!({
+            "log": [],
+            "people": [],
+            "competition": competition,
+            "played": { "entries": 1, "competition": competition },
+        });
+
+        upgrade(&mut file, Format::FIRST);
+
+        assert_ne!(file["competition"], competition);
+        assert_eq!(file["played"]["competition"], file["competition"]);
+        assert_eq!(file["played"]["entries"], 1);
     }
 
     #[test]

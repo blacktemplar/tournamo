@@ -45,6 +45,9 @@ body {
 /* the page: the bar on top (the header, and after it the competition's actions), then the screen,
  * then the footer */
 #main {
+  /* how wide the page's content is at most, which the bar lines its content up with */
+  --page-width: 90rem;
+
   display: grid;
   /* its width, `cqw`, without the scroll bar's, for the bar to line up with the page */
   container-type: inline-size;
@@ -62,9 +65,15 @@ body {
   grid-column: 1;
 }
 
+/* a competition once started uses the whole screen, so that an organizer sees as much of it as
+ * fits: more matches, the standings without scrolling sideways, the groups side by side */
+#main:has(> main.full) {
+  --page-width: 100cqw;
+}
+
 main {
   width: 100%;
-  max-width: 90rem;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: var(--space-4);
 }

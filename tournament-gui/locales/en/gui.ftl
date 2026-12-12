@@ -168,7 +168,6 @@ lines-not-added = { $count ->
         [one] This line was not added; the others were:
        *[other] These { $count } lines were not added; the others were:
     }
-remove = Remove
 remove-entrant = Remove { $name }
 rename-entrant = Rename { $name }
 ratings = Ratings

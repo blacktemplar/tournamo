@@ -140,6 +140,19 @@ td.name {
   white-space: normal;
 }
 
+/* where the table has room, a name keeps its line, which reads better than names broken over two
+ * lines; the names wrap only where the metrics would otherwise be out of sight, e.g. on a phone */
+.scroll:has(> .standing-list) {
+  container-type: inline-size;
+}
+
+@container (width >= 30rem) {
+  .standing-list .name {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
 /* in the standings, the rank stays in sight with the name, at a width of its own that the name
  * is placed after */
 .standing-list .rank {

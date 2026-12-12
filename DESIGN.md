@@ -3260,7 +3260,12 @@ points of byes only in the total (the row would not add up).
 ### Layout
 
 For laptops and tablets, and small events on a phone alone; typically 20–40
-entrants, but any number and format.
+entrants, but any number and format, and screens up to a wide desktop's, where
+an organizer of a large event wants to see as much of it as fits. **Density
+follows the room, not the size of the event**: what is shown is the same at
+every size, laid out more densely where a list or column has room (container
+queries), so that no mode needs choosing and a small event on a big screen gets
+the same overview as a large one.
 
 - **One sticky bar on top**: back to the list, the competition's name, its
   actions (undo, redo, export; icons only on narrow screens), and the view
@@ -3271,8 +3276,19 @@ entrants, but any number and format.
   and below 60rem buttons choose which is shown (the other hidden by CSS only).
   How the phase is played, the bracket and the cross table are views of the
   switch at every width, since below the standings they were out of sight.
+- **Once started, the whole width**: the setup, the list of competitions and
+  the help keep a width for reading (90rem, 48rem), a competition being played
+  uses the screen (`main.full`, `--page-width`, which the bar lines up with),
+  since its matches, standings and bracket are what grows with the event. From
+  100rem the standings take three fifths, their metrics and groups being what
+  needs the room; the groups' standings stand side by side where their column
+  has room for several (24rem each), so that eight groups are seen at once.
+  Names in the standings keep their line where the table has room (30rem),
+  wrapping only where the metrics would otherwise be out of sight.
 - **The entrants grow with the page** (no inner scroll box), the field below
-  them keeping the focus.
+  them keeping the focus; a line each (number, name, seed, rating, renaming and
+  removing as icons, in columns that line up), the controls below the name only
+  where the list is narrower than 22rem, so that 40 entrants are not 80 lines.
 - **What can be clicked looks like a button**: bordered, 44px where the pointer
   is coarse; one primary action per card.
 - **A form shows its fields, little else**: what a field is, the numbers it

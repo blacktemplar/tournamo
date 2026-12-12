@@ -142,7 +142,6 @@ lines-not-added = { $count ->
         [one] Diese Zeile wurde nicht hinzugefügt, die anderen schon:
        *[other] Diese { $count } Zeilen wurden nicht hinzugefügt, die anderen schon:
     }
-remove = Entfernen
 remove-entrant = { $name } entfernen
 rename-entrant = { $name } umbenennen
 ratings = Wertungszahlen

@@ -41,8 +41,13 @@
   }
 
   /* one column, each card whole on a page where it fits */
-  .columns {
+  .columns,
+  .division-standings {
     display: block;
+  }
+
+  .division-standings > .card + .card {
+    margin-top: var(--space-4);
   }
 
   .card {

@@ -431,7 +431,11 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
         }
         // busy until the browser says whether it keeps what is stored, which the warning above
         // everything else may say
-        main { tabindex: "-1", aria_busy: page.persisted.read().is_none().then_some("true"),
+        // once started, as wide as the screen, so that an organizer sees as much of it as fits
+        main {
+            class: if started { "full" },
+            tabindex: "-1",
+            aria_busy: page.persisted.read().is_none().then_some("true"),
             Notices { export: move |()| export() }
             if let Some(phases) = played_otherwise {
                 PlayedOtherwise {

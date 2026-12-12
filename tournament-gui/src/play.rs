@@ -937,11 +937,14 @@ pub fn Standings() -> Element {
         // above the standings rather than above the matches, which it would push down below the
         // tap that finished them
         PhaseFinished {}
-        for (division , heading) in divisions {
-            DivisionStandings {
-                key: "{division.division}",
-                division,
-                heading,
+        // side by side where the column has room for several, so that the groups are seen at once
+        div { class: "division-standings",
+            for (division , heading) in divisions {
+                DivisionStandings {
+                    key: "{division.division}",
+                    division,
+                    heading,
+                }
             }
         }
         for compared in compared {

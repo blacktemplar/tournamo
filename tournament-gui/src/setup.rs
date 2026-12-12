@@ -373,8 +373,9 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
                     // the entrants are fixed once the competition has started
                     if !started {
                     button {
-                        class: "small quiet remove",
+                        class: "small quiet icon-only remove",
                         aria_label: t!(tr, "remove-entrant", name = name.as_str()),
+                        title: t!(tr, "remove-entrant", name = name.as_str()),
                         disabled: !actions.remove_entrant,
                         onclick: move |_| {
                             let id = removed.id;
@@ -386,7 +387,7 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
                                 focus_later(&[&next, "#entrant-name"]);
                             }
                         },
-                        {tr.get("remove")}
+                        icons::Trash {}
                     }
                     }
                 }

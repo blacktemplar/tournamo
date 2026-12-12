@@ -8,8 +8,8 @@
   display: flex;
   height: var(--bar-height);
   align-items: center;
-  /* its content where the page's is, which `main` centres at most 90rem wide */
-  padding: var(--space-1) max(var(--space-4), calc((100cqw - 90rem) / 2 + var(--space-4)));
+  /* its content where the page's is, which `main` centres at most `--page-width` wide */
+  padding: var(--space-1) max(var(--space-4), calc((100cqw - var(--page-width)) / 2 + var(--space-4)));
   border-bottom: 1px solid var(--border);
   background: var(--bar);
   gap: var(--space-2);

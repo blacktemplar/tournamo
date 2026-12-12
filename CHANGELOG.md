@@ -33,6 +33,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   Competitions saved with 0.6.0 and earlier keep pairing on their own until
   their phase is edited, which updates it to pairing when asked.
 
+- **More of a competition at once on a big screen.** Once started, a
+  competition uses the whole width of the screen; the standings of the groups
+  stand side by side where there is room, and names in the standings and the
+  ranking no longer break over two lines where the table has room for them.
+  Each entrant of the setup takes one line, removing it is the bin icon.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

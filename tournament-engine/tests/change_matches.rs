@@ -123,6 +123,7 @@ fn one_against_one(a: RankingId, b: RankingId, round: NonZeroU32) -> AddedMatch 
         sides: Sides::new(vec1![a], vec1![b]),
         round,
         without_roles: false,
+        catch_up: false,
     }
 }
 
@@ -332,9 +333,9 @@ fn a_bye_of_an_absence_is_kept() {
     ));
 }
 
-/// A catch-up goes with the entrant who joined late: it is not changed.
-#[test]
-fn a_catch_up_is_kept() {
+/// A round robin of six that a seventh joined late after seven results, with catch-ups: the
+/// competition and the ranking of the late entrant.
+fn caught_up() -> (CompetitionStateMachine, RankingId) {
     let mut machine = started(6, PhasePluginsBuilder::new().format(RoundRobin));
     let ids: Vec<_> = division(&machine)
         .data()
@@ -348,26 +349,144 @@ fn a_catch_up_is_kept() {
             ReportMatchResult::new(phase_id(), *id, MatchResult::AWins),
         );
     }
+    let late = EntrantId::new(Uuid::from_u128(6));
     apply(
         &mut machine,
-        AddLateEntrant::new(
-            Entrant::new(EntrantId::new(Uuid::from_u128(6))),
-            phase_id(),
-            None,
-            AbsenceKind::Absent,
-        ),
+        AddLateEntrant::new(Entrant::new(late), phase_id(), None, AbsenceKind::Absent),
     );
-    let catch_up = division(&machine)
+    let ranking = division(&machine)
+        .data()
+        .rankings()
+        .values()
+        .find(|ranking| ranking.entrants().contains(&late))
+        .unwrap()
+        .id();
+    (machine, ranking)
+}
+
+/// An open catch-up of `late`, with the opponent.
+fn catch_up_of(machine: &CompetitionStateMachine, late: RankingId) -> (&Match, RankingId) {
+    let catch_up = division(machine)
         .data()
         .matches()
         .values()
         .find(|r#match| r#match.is_catch_up() && !r#match.is_finished())
         .unwrap();
+    let opponent = *catch_up.rankings().find(|r| **r != late).unwrap();
+    (catch_up, opponent)
+}
 
-    let change = ChangeMatches::new(phase_id(), 0).dropping(catch_up.id());
+fn catch_up(a: RankingId, b: RankingId, round: NonZeroU32) -> AddedMatch {
+    AddedMatch {
+        catch_up: true,
+        ..one_against_one(a, b, round)
+    }
+}
+
+/// The late entrant's catch-up gets another opponent, who has no catch-up in its round.
+#[test]
+fn a_catch_up_gets_another_opponent() {
+    let (mut machine, late) = caught_up();
+    let (old, opponent) = catch_up_of(&machine, late);
+    let (old_id, round) = (old.id(), old.round());
+    let data = division(&machine).data();
+    let other = *data
+        .rankings()
+        .keys()
+        .find(|ranking| {
+            ![late, opponent].contains(ranking)
+                && !data.matches().values().any(|m| {
+                    m.round() == round && m.is_catch_up() && m.rankings().any(|r| r == *ranking)
+                })
+        })
+        .unwrap();
+
+    apply(
+        &mut machine,
+        ChangeMatches::new(phase_id(), 0)
+            .dropping(old_id)
+            .adding(catch_up(late, other, round)),
+    );
+
+    let new = matches_in(&machine, round.get())
+        .into_iter()
+        .find(|m| m.rankings().any(|r| *r == late))
+        .unwrap();
+    assert!(new.is_catch_up());
+    assert!(new.rankings().any(|r| *r == other));
+}
+
+/// A catch-up dropped leaves the late entrant with nothing in its round unless it gets something
+/// else there, e.g. a bye; the opponent keeps its match.
+#[test]
+fn a_catch_up_dropped_leaves_its_late_entrant_a_bye() {
+    let (mut machine, late) = caught_up();
+    let (old, _) = catch_up_of(&machine, late);
+    let (old_id, round) = (old.id(), old.round());
+
+    let dropped = ChangeMatches::new(phase_id(), 0).dropping(old_id);
     assert!(matches!(
-        refusal(&machine, &change),
-        ChangeMatchesError::CatchUp(id) if id == catch_up.id()
+        refusal(&machine, &dropped),
+        ChangeMatchesError::LeftOut(ranking, at) if ranking == late && at == round
+    ));
+
+    apply(&mut machine, dropped.adding_bye(late, round));
+    let data = division(&machine).data();
+    assert!(!data.matches().contains_key(&old_id));
+    assert!(
+        data.byes()
+            .values()
+            .any(|bye| bye.ranking() == late && bye.round() == round)
+    );
+}
+
+/// A catch-up is added only in place of one dropped of the same ranking, so that nobody else plays
+/// twice in a round.
+#[test]
+fn a_catch_up_replaces_one_dropped() {
+    let (machine, late) = caught_up();
+    let (old, opponent) = catch_up_of(&machine, late);
+    let round = old.round();
+    let data = division(&machine).data();
+    let [first, second] = [0, 1].map(|index| {
+        *data
+            .rankings()
+            .keys()
+            .filter(|ranking| ![late, opponent].contains(ranking))
+            .nth(index)
+            .unwrap()
+    });
+
+    let new = ChangeMatches::new(phase_id(), 0).adding(catch_up(first, second, round));
+    assert!(matches!(
+        refusal(&machine, &new),
+        ChangeMatchesError::NewCatchUp(at) if at == round
+    ));
+    let unrelated = ChangeMatches::new(phase_id(), 0)
+        .dropping(old.id())
+        .adding_bye(late, round)
+        .adding(catch_up(first, second, round));
+    assert!(matches!(
+        refusal(&machine, &unrelated),
+        ChangeMatchesError::NewCatchUp(_)
+    ));
+}
+
+/// The same match is added once.
+#[test]
+fn a_match_is_added_once() {
+    let machine = swiss(4);
+    let ids: Vec<_> = matches_in(&machine, 1).iter().map(|m| m.id()).collect();
+    let first = &division(&machine).data().matches()[&ids[0]];
+    let (a, b) = (first.team_a()[0], first.team_b()[0]);
+
+    let twice = ChangeMatches::new(phase_id(), 0)
+        .dropping(ids[0])
+        .adding(one_against_one(a, b, round(1)))
+        .adding(one_against_one(a, b, round(1)));
+    assert!(matches!(
+        refusal(&machine, &twice),
+        ChangeMatchesError::MatchTwice(at) if at == round(1)
     ));
 }
 
@@ -403,6 +522,7 @@ fn a_format_says_which_changes_it_takes() {
             ),
             round: round(1),
             without_roles: false,
+            catch_up: false,
         })
         .adding(AddedMatch {
             sides: Sides::new(
@@ -411,6 +531,7 @@ fn a_format_says_which_changes_it_takes() {
             ),
             round: round(1),
             without_roles: false,
+            catch_up: false,
         });
     assert!(matches!(
         refusal(&monster, &one_against_one_change(&monster)),

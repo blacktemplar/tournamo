@@ -58,6 +58,8 @@ error-round-not-paired = Runde { $round } ist noch nicht ausgelost
 error-round-unchanged = die Spiele der Runde bleiben, wie sie sind
 error-round-twice = { $name } hätte in der Runde zwei Spiele oder Freilose
 error-round-left-out = { $name } hätte in der Runde weder Spiel noch Freilos
+error-round-new-catch-up = ein Nachholspiel kann nur an die Stelle eines Nachholspiels eines seiner Teilnehmer treten, damit nur, wer später dazukam, zweimal in einer Runde spielt
+error-round-match-twice = dieses Spiel ist schon in der Runde
 error-round-paired-after = { $count ->
         [one] { $rounds } ist danach ausgelost worden; nimm zuerst ihre Auslosung zurück
        *[other] { $rounds } sind danach ausgelost worden; nimm zuerst ihre Auslosung zurück

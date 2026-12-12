@@ -282,6 +282,7 @@ fn pairing_of(session: &Session, matches: &[[&str; 2]], byes: &[&str]) -> RoundP
             .map(|[a, b]| Sides::new(vec1![id_of(session, a)], vec1![id_of(session, b)]))
             .collect(),
         byes: byes.iter().map(|name| id_of(session, name)).collect(),
+        ..RoundPairing::default()
     }
 }
 
@@ -469,4 +470,123 @@ fn two_teams_swapped_trade_their_places_in_the_round() {
             vec![c.clone()]
         )
     );
+}
+
+/// A round robin of six that Zoe joined after seven results, with catch-ups, and a round with an
+/// open catch-up of hers.
+fn caught_up() -> (Session, RoundOf) {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Eve", "Frank"])
+        .started();
+    let phase = session.first();
+    for row in matches(&session).into_iter().take(7) {
+        session.report(phase, row.id, MatchResult::AWins).unwrap();
+    }
+    session
+        .add_late_entrant(phase, "Zoe", "", AbsenceKind::Absent)
+        .unwrap();
+    let open = matches(&session)
+        .into_iter()
+        .find(|row| row.catch_up && row.result.is_none())
+        .unwrap();
+    let of = RoundOf {
+        division: DivisionRef::first(phase),
+        round: open.round,
+    };
+    (session, of)
+}
+
+/// The index of Zoe's catch-up in `pairing`, with her opponent.
+fn zoes_catch_up(session: &Session, pairing: &RoundPairing) -> (usize, EntrantId) {
+    let zoe = id_of(session, "Zoe");
+    let index = pairing
+        .catch_ups
+        .iter()
+        .position(|sides| sides.a.contains(&zoe) || sides.b.contains(&zoe))
+        .unwrap();
+    let sides = &pairing.catch_ups[index];
+    let opponent = if sides.a.contains(&zoe) {
+        sides.b[0]
+    } else {
+        sides.a[0]
+    };
+    (index, opponent)
+}
+
+/// The entrants without a catch-up in the round `of`.
+fn uncaught(session: &Session, of: RoundOf) -> Vec<EntrantId> {
+    let caught: Vec<EntrantId> = matches(session)
+        .into_iter()
+        .filter(|row| row.round == of.round && row.catch_up)
+        .flat_map(|row| row.a.into_iter().chain(row.b))
+        .map(|entrant| entrant.id)
+        .collect();
+    session
+        .entrants()
+        .into_iter()
+        .map(|row| row.id)
+        .filter(|id| !caught.contains(id))
+        .collect()
+}
+
+#[test]
+fn a_catch_up_gets_another_opponent_by_hand() {
+    let (mut session, of) = caught_up();
+    let zoe = id_of(&session, "Zoe");
+    let mut pairing = session.round_pairing(of).unwrap();
+    let (index, opponent) = zoes_catch_up(&session, &pairing);
+    let other = uncaught(&session, of)[0];
+    assert_ne!(other, opponent);
+    pairing.catch_ups[index] = Sides::new(vec1![zoe], vec1![other]);
+
+    session.change_round(of, &pairing).unwrap();
+
+    let changed = session.round_pairing(of).unwrap();
+    assert!(
+        changed
+            .catch_ups
+            .contains(&Sides::new(vec1![zoe], vec1![other]))
+    );
+}
+
+#[test]
+fn a_catch_up_removed_by_hand_leaves_a_bye() {
+    let (mut session, of) = caught_up();
+    let mut pairing = session.round_pairing(of).unwrap();
+    let (index, _) = zoes_catch_up(&session, &pairing);
+    pairing.catch_ups.remove(index);
+
+    session.change_round(of, &pairing).unwrap();
+
+    let changed = session.round_pairing(of).unwrap();
+    assert!(changed.byes.contains(&id_of(&session, "Zoe")));
+    assert_eq!(changed.catch_ups.len(), pairing.catch_ups.len());
+}
+
+#[test]
+fn a_catch_up_is_added_only_in_place_of_one() {
+    let (mut session, of) = caught_up();
+    let mut pairing = session.round_pairing(of).unwrap();
+    // two who do not play each other in the round, which would make it a match there already
+    let free = uncaught(&session, of);
+    let rows = matches(&session);
+    let meet = |a: EntrantId, b: EntrantId| {
+        rows.iter().any(|row| {
+            let ids: Vec<_> = row
+                .a
+                .iter()
+                .chain(&row.b)
+                .map(|entrant| entrant.id)
+                .collect();
+            row.round == of.round && ids.contains(&a) && ids.contains(&b)
+        })
+    };
+    let a = free[0];
+    let b = *free[1..].iter().find(|b| !meet(a, **b)).unwrap();
+    pairing.catch_ups.push(Sides::new(vec1![a], vec1![b]));
+
+    assert!(matches!(
+        session.change_round(of, &pairing),
+        Err(ChangeRoundError::NewCatchUp)
+    ));
 }

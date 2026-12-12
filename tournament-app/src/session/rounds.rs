@@ -143,7 +143,7 @@ impl Session {
 }
 
 impl Session {
-    /// The open matches and the byes its format left of the round `of`, as
+    /// The open matches, the open catch-ups and the byes its format left of the round `of`, as
     /// [`Self::change_round`] changes them: in the order they were scheduled. `None` if the phase
     /// has not started or has no such division.
     pub fn round_pairing(&self, of: RoundOf) -> Option<RoundPairing> {
@@ -157,15 +157,20 @@ impl Session {
             )
             .expect("a ranking has an entrant")
         };
-        Some(RoundPairing {
-            matches: data
-                .matches()
+        let open = |catch_up: bool| {
+            data.matches()
                 .values()
-                .filter(|r#match| {
-                    r#match.round() == of.round && !r#match.is_finished() && !r#match.is_catch_up()
+                .filter(move |r#match| {
+                    r#match.round() == of.round
+                        && !r#match.is_finished()
+                        && r#match.is_catch_up() == catch_up
                 })
                 .map(|r#match| Sides::new(entrants(r#match.team_a()), entrants(r#match.team_b())))
-                .collect(),
+                .collect()
+        };
+        Some(RoundPairing {
+            matches: open(false),
+            catch_ups: open(true),
             byes: data
                 .byes()
                 .values()
@@ -176,15 +181,19 @@ impl Session {
     }
 
     /// Changes the matches of the round `of` by hand to `pairing` (see [`Self::round_pairing`]):
-    /// its open matches not in it are dropped, as are the byes its format left that are not, and
-    /// the matches and byes of it that are new are added. The round keeps its matches with a
-    /// result, its catch-ups and the byes of absences, and every team has one match or bye in it
-    /// after the change, as before. Undo changes it back.
+    /// its open matches and catch-ups not in it are dropped, as are the byes its format left that
+    /// are not, and the matches, catch-ups and byes of it that are new are added. The round keeps
+    /// its matches with a result and the byes of absences. Every team has one match or bye in it
+    /// after the change, and at most one catch-up; a catch-up is added only in place of one of the
+    /// same team dropped, e.g. to give the team that joined late another opponent. A team whose
+    /// open catch-up was its only match in the round, which `pairing` leaves out, gets a bye. Undo
+    /// changes it back.
     ///
     /// # Errors
     /// Returns an error if the phase has not started, an entrant plays in no team of the division,
-    /// the format takes no such change, the round is not paired yet, nothing changes, or a team
-    /// would have two matches or byes in the round, or none.
+    /// the format takes no such change, the round is not paired yet, nothing changes, a team would
+    /// have two matches or byes in the round, two catch-ups, or none of them, or a catch-up added
+    /// replaces none or is a match the round has already.
     pub fn change_round(
         &mut self,
         of: RoundOf,
@@ -221,13 +230,17 @@ impl Session {
             ChangeRefusal::Unchanged => ChangeRoundError::Unchanged,
             ChangeRefusal::Twice(ranking) => ChangeRoundError::Twice(team(ranking)?),
             ChangeRefusal::LeftOut(ranking) => ChangeRoundError::LeftOut(team(ranking)?),
+            ChangeRefusal::NewCatchUp => ChangeRoundError::NewCatchUp,
+            ChangeRefusal::MatchTwice => ChangeRoundError::MatchTwice,
         })
     }
 }
 
-/// The change of the matches of `data`, the division of `of`, that makes the open matches and the
-/// byes its format left of the round `of` those of `pairing`, refused if `pairing` names a team,
-/// whose entrants `team` gives, twice.
+/// The change of the matches of `data`, the division of `of`, that makes the open matches, the
+/// open catch-ups and the byes its format left of the round `of` those of `pairing`, a bye added
+/// for each team whose only match there was a catch-up dropped that `pairing` leaves out; refused
+/// if `pairing` names a team, whose entrants `team` gives, twice among the matches and byes or
+/// among the catch-ups.
 fn round_change(
     data: &DivisionData,
     of: RoundOf,
@@ -251,46 +264,62 @@ fn round_change(
         }
         Ok(Vec1::try_from_vec(rankings).expect("a side has an entrant"))
     };
-    let matches = pairing
-        .matches
-        .iter()
-        .map(|sides| Ok(Sides::new(side(&sides.a)?, side(&sides.b)?)))
-        .collect::<Result<Vec<_>, ChangeRoundError>>()?;
+    let sides_of = |matches: &[Sides<Vec1<EntrantId>>]| {
+        matches
+            .iter()
+            .map(|sides| Ok(Sides::new(side(&sides.a)?, side(&sides.b)?)))
+            .collect::<Result<Vec<_>, ChangeRoundError>>()
+    };
+    let matches = sides_of(&pairing.matches)?;
+    let catch_ups = sides_of(&pairing.catch_ups)?;
     let byes = pairing
         .byes
         .iter()
         .map(ranking_of)
         .collect::<Result<Vec<_>, _>>()?;
-    let mut named: Vec<RankingId> = Vec::new();
-    let all = matches
-        .iter()
-        .flat_map(|sides| sides.a.iter().chain(sides.b.iter()))
-        .chain(&byes);
-    for ranking in all {
-        if named.contains(ranking) {
-            return Err(ChangeRoundError::Twice(team(*ranking)));
+    let rankings = |matches: &[Sides<Vec1<RankingId>>]| -> Vec<RankingId> {
+        matches
+            .iter()
+            .flat_map(|sides| sides.a.iter().chain(sides.b.iter()))
+            .copied()
+            .collect()
+    };
+    let slots: Vec<_> = rankings(&matches).into_iter().chain(byes.clone()).collect();
+    for layer in [&slots, &rankings(&catch_ups)] {
+        for (index, ranking) in layer.iter().enumerate() {
+            if layer[..index].contains(ranking) {
+                return Err(ChangeRoundError::Twice(team(*ranking)));
+            }
         }
-        named.push(*ranking);
     }
     let mut change = ChangeMatches::new(of.division.phase, of.division.division);
-    let open = data.matches().values().filter(|r#match| {
-        r#match.round() == of.round && !r#match.is_finished() && !r#match.is_catch_up()
-    });
-    let mut kept = Vec::new();
-    for r#match in open {
-        let sides = Sides::new(r#match.team_a().clone(), r#match.team_b().clone());
-        if matches.contains(&sides) {
-            kept.push(sides);
-        } else {
-            change = change.dropping(r#match.id());
-        }
-    }
-    for sides in matches.into_iter().filter(|sides| !kept.contains(sides)) {
-        change = change.adding(AddedMatch {
-            sides,
-            round: of.round,
-            without_roles: false,
+    let mut dropped_catch_ups = Vec::new();
+    for (catch_up, wanted) in [(false, matches), (true, catch_ups.clone())] {
+        let open = data.matches().values().filter(|r#match| {
+            r#match.round() == of.round
+                && !r#match.is_finished()
+                && r#match.is_catch_up() == catch_up
         });
+        let mut kept = Vec::new();
+        for r#match in open {
+            let sides = Sides::new(r#match.team_a().clone(), r#match.team_b().clone());
+            if wanted.contains(&sides) {
+                kept.push(sides);
+            } else {
+                change = change.dropping(r#match.id());
+                if catch_up {
+                    dropped_catch_ups.push(r#match);
+                }
+            }
+        }
+        for sides in wanted.into_iter().filter(|sides| !kept.contains(sides)) {
+            change = change.adding(AddedMatch {
+                sides,
+                round: of.round,
+                without_roles: false,
+                catch_up,
+            });
+        }
     }
     let left = data
         .byes()
@@ -306,6 +335,27 @@ fn round_change(
     }
     for ranking in byes.into_iter().filter(|ranking| !kept.contains(ranking)) {
         change = change.adding_bye(ranking, of.round);
+    }
+    // a team left with nothing by a catch-up dropped, e.g. one that joined late, gets a bye; what
+    // else it has in the round is a match with a result or the bye of an absence, the rest being
+    // in `pairing`
+    let named: Vec<_> = slots.into_iter().chain(rankings(&catch_ups)).collect();
+    let mut resting: Vec<RankingId> = Vec::new();
+    for ranking in dropped_catch_ups
+        .iter()
+        .flat_map(|r#match| r#match.rankings())
+    {
+        let has_other = data.matches().values().any(|r#match| {
+            r#match.round() == of.round
+                && r#match.is_finished()
+                && r#match.rankings().any(|r| r == ranking)
+        }) || data.byes().values().any(|bye| {
+            bye.round() == of.round && bye.ranking() == *ranking && bye.kind() != ByeKind::Allocated
+        });
+        if !has_other && !named.contains(ranking) && !resting.contains(ranking) {
+            resting.push(*ranking);
+            change = change.adding_bye(*ranking, of.round);
+        }
     }
     Ok(change)
 }

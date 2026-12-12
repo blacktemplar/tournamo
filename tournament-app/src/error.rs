@@ -610,10 +610,15 @@ pub enum ChangeRoundError {
     /// The matches and byes given are those of the round already.
     Unchanged,
     /// This team would have two matches or byes in the round, e.g. since it has a result or an
-    /// absence there.
+    /// absence there, or two catch-ups.
     Twice(Vec<EntrantRow>),
-    /// This team would have no match or bye in the round.
+    /// This team would have no match, catch-up or bye in the round.
     LeftOut(Vec<EntrantRow>),
+    /// A catch-up would be added that takes the place of no catch-up of one of its teams, which
+    /// would let a team play twice in the round that did not join late.
+    NewCatchUp,
+    /// A match would be added that the round has already, e.g. a catch-up next to the same match.
+    MatchTwice,
     /// The engine refused for a reason this crate does not know.
     Rejected(TransitionError),
 }
@@ -717,6 +722,8 @@ pub(crate) enum ChangeRefusal {
     Unchanged,
     Twice(RankingId),
     LeftOut(RankingId),
+    NewCatchUp,
+    MatchTwice,
 }
 
 /// Why the engine refused an absence, see [`Refusal::Absence`].
@@ -834,13 +841,18 @@ impl Refusal {
                 engine::ChangeMatchesError::LeftOut(ranking, _) => {
                     Some(Self::Change(ChangeRefusal::LeftOut(*ranking)))
                 }
+                engine::ChangeMatchesError::NewCatchUp(_) => {
+                    Some(Self::Change(ChangeRefusal::NewCatchUp))
+                }
+                engine::ChangeMatchesError::MatchTwice(_) => {
+                    Some(Self::Change(ChangeRefusal::MatchTwice))
+                }
                 // the session drops only open matches and byes the format left, and adds only
                 // rankings of the division
                 engine::ChangeMatchesError::PhaseDoesNotExist
                 | engine::ChangeMatchesError::DivisionDoesNotExist
                 | engine::ChangeMatchesError::MatchDoesNotExist(_)
                 | engine::ChangeMatchesError::MatchFinished(_)
-                | engine::ChangeMatchesError::CatchUp(_)
                 | engine::ChangeMatchesError::ByeDoesNotExist(_)
                 | engine::ChangeMatchesError::ByeOfAbsence(_)
                 | engine::ChangeMatchesError::RankingDoesNotExist(_) => None,
@@ -1415,6 +1427,8 @@ impl Message for ChangeRoundError {
             Self::LeftOut(team) => {
                 Text::new("error-round-left-out").with("name", names(std::slice::from_ref(team)))
             }
+            Self::NewCatchUp => Text::new("error-round-new-catch-up"),
+            Self::MatchTwice => Text::new("error-round-match-twice"),
             Self::Rejected(error) => rejected(error),
         }
     }

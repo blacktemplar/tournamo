@@ -71,6 +71,8 @@ error-round-not-paired = round { $round } is not paired yet
 error-round-unchanged = the matches of the round stay as they are
 error-round-twice = { $name } would have two matches or byes in the round
 error-round-left-out = { $name } would have no match or bye in the round
+error-round-new-catch-up = a catch-up can only take the place of a catch-up of one of its entrants, so that only who joined late plays twice in a round
+error-round-match-twice = this match is in the round already
 # $rounds: the rounds as the waiting-round… messages name them
 error-round-paired-after = { $count ->
         [one] { $rounds } is paired after this; unpair it first

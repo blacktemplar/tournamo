@@ -646,6 +646,7 @@ fn a_change_of_matches_is_saved_under_its_pinned_tag() {
             sides: Sides::new(vec1![a], vec1![resting]),
             round: NonZeroU32::MIN,
             without_roles: true,
+            catch_up: false,
         })
         .adding_bye(b, NonZeroU32::MIN);
     let (match_id, bye_id) = (r#match.id(), bye.id());
@@ -668,7 +669,7 @@ fn a_change_of_matches_is_saved_under_its_pinned_tag() {
             "dropped_matches": [match_id],
             "dropped_byes": [bye_id],
             "added_matches": [
-                { "sides": { "a": [a], "b": [resting] }, "round": 1, "without_roles": true }
+                { "sides": { "a": [a], "b": [resting] }, "round": 1, "without_roles": true, "catch_up": false }
             ],
             "added_byes": [{ "ranking": b, "round": 1 }],
         } })

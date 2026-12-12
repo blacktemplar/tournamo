@@ -806,10 +806,18 @@ which stays as the format paired it, so a replay never asks the format again
 for a round changed by hand.
 
 - **One rule for every round touched:** after the change each ranking has at
-  most one match or bye there (a catch-up apart), and every ranking that had
-  one still has one. A finished match is never dropped (its result stays,
-  also for a round changed around it), nor a catch-up (it goes with its late
-  entrant), nor the bye of an absence (it goes with the absence).
+  most one match or bye there and at most one catch-up, and every ranking that
+  had any of them still has one. A finished match is never dropped (its result
+  stays, also for a round changed around it), nor the bye of an absence (it
+  goes with the absence).
+- **Catch-ups are a layer of their own.** A catch-up is the only match of the
+  late entrant in its round but an extra one of its opponent, so it is added
+  only in place of a catch-up dropped in its round that shares a ranking with
+  it: the late entrant gets another opponent, or plays a match of its own, or
+  has a bye, and playing twice in a round stays the late entrant's exception.
+  Dropping it alone would leave the late entrant nothing in the round, which
+  the rule refuses; the app gives it a bye then. A match added is none the
+  round has already (a catch-up next to the same match would have its id).
 - **The format says whether it takes a change**
   (`PhaseFormat::accepts_changed_matches`, no by default): it schedules on from
   the matches as changed, so only a format deriving what it schedules from the
@@ -837,8 +845,9 @@ Rejected: a pairing given to `PairRound`, replacing its entry to change a round
 recomputes what it applies to); the round as it should be instead of a delta
 (a replay would depend on which matches are open then, e.g. after a result
 before it was undone); transitions of their own for a swap, a move and a bye
-(one delta covers them all); changing catch-ups (a ranking playing twice in a
-round is what only a late entrant gets).
+(one delta covers them all); catch-ups kept as they are (the late entrant
+could not get another opponent, nor be spared a match that cannot be played);
+catch-ups added freely (anyone could play twice in a round).
 
 ## The draw of a Monster DYP
 

@@ -24,11 +24,18 @@ use crate::{
 /// bye dropped that had counted has the metrics of the division calculated anew. Undoing it
 /// restores the matches and byes as they were.
 ///
+/// Catch-ups ([`Match::is_catch_up`](crate::Match::is_catch_up)) are changed as well, as a layer
+/// of their own: a catch-up is added only in place of one dropped in its round that shares a
+/// ranking with it, so that playing twice in a round stays the exception of a ranking joining late
+/// (its catch-up gets another opponent, or becomes a match of its own, or the ranking a bye).
+///
 /// Applying it fails with a [`ChangeMatchesError`] unless it changes something, every match
-/// dropped is open and no catch-up, every bye dropped is one the format left (not that of an
-/// absence), everything added is in a round paired already, of rankings of the division, and,
-/// after the change, every round it touches has each ranking in at most one match or bye (a
-/// catch-up apart) and every ranking that had one there before still in one.
+/// dropped is open, every bye dropped is one the format left (not that of an absence),
+/// everything added is in a round paired already, of rankings of the division and no match there
+/// already, every catch-up
+/// added takes the place of one dropped as said, and, after the change, every round it touches
+/// has each ranking in at most one match or bye and at most one catch-up, and every ranking that
+/// had a match, catch-up or bye there before still in one.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChangeMatches {
     phase_id: PhaseId,
@@ -48,6 +55,9 @@ pub struct AddedMatch {
     /// before its colours were drawn: it is annotated [`WithoutRoles`].
     #[serde(default)]
     pub without_roles: bool,
+    /// Whether it is a catch-up, see [`ChangeMatches`].
+    #[serde(default)]
+    pub catch_up: bool,
 }
 
 /// A bye a [`ChangeMatches`] adds: one of a ranking left without a match, as the format leaves
@@ -66,7 +76,10 @@ impl AddedMatch {
 
     /// The match as its division schedules it.
     pub(crate) fn scheduled(&self) -> NewMatch {
-        let new = NewMatch::new(self.sides.a.clone(), self.sides.b.clone(), self.round);
+        let mut new = NewMatch::new(self.sides.a.clone(), self.sides.b.clone(), self.round);
+        if self.catch_up {
+            new = new.as_catch_up();
+        }
         if self.without_roles {
             new.with_annotation(WithoutRoles)
         } else {
@@ -179,9 +192,6 @@ impl ChangeMatches {
             if r#match.is_finished() {
                 return Err(E::MatchFinished(*id));
             }
-            if r#match.is_catch_up() {
-                return Err(E::CatchUp(*id));
-            }
         }
         for id in &self.dropped_byes {
             let bye = data.byes().get(id).ok_or(E::ByeDoesNotExist(*id))?;
@@ -209,50 +219,100 @@ impl ChangeMatches {
                 return Err(E::RoundNotPaired(round));
             }
         }
-        // how many matches (catch-ups apart) and byes each ranking has in each round touched,
-        // before and after
+        // a match added is no match kept or added already: the same rankings, sides and round
+        let mut ids: Vec<MatchId> = data
+            .matches()
+            .keys()
+            .filter(|id| !self.dropped_matches.contains(id))
+            .copied()
+            .collect();
+        for added in &self.added_matches {
+            let id = added.scheduled().id();
+            if ids.contains(&id) {
+                return Err(E::MatchTwice(added.round));
+            }
+            ids.push(id);
+        }
+        // a catch-up added takes the place of one dropped in its round, sharing a ranking
+        for added in self.added_matches.iter().filter(|added| added.catch_up) {
+            let replaces = self.dropped_matches.iter().any(|id| {
+                let dropped = &data.matches()[id];
+                dropped.is_catch_up()
+                    && dropped.round() == added.round
+                    && dropped
+                        .rankings()
+                        .any(|ranking| added.rankings().any(|r| r == *ranking))
+            });
+            if !replaces {
+                return Err(E::NewCatchUp(added.round));
+            }
+        }
+        // how many matches and byes (the slot) and catch-ups each ranking has in each round
+        // touched, before and after
+        #[derive(Default, Clone, Copy)]
+        struct Held {
+            slots: usize,
+            catch_ups: usize,
+        }
+        impl Held {
+            fn count(&mut self, catch_up: bool) {
+                if catch_up {
+                    self.catch_ups += 1;
+                } else {
+                    self.slots += 1;
+                }
+            }
+
+            fn any(self) -> bool {
+                self.slots + self.catch_ups > 0
+            }
+        }
         for round in self.rounds(data) {
-            let mut before: HashMap<RankingId, usize> = HashMap::new();
-            let mut after: HashMap<RankingId, usize> = HashMap::new();
+            let mut before: HashMap<RankingId, Held> = HashMap::new();
+            let mut after: HashMap<RankingId, Held> = HashMap::new();
             for r#match in data.matches().values() {
-                if r#match.round() != round || r#match.is_catch_up() {
+                if r#match.round() != round {
                     continue;
                 }
                 let kept = !self.dropped_matches.contains(&r#match.id());
                 for ranking in r#match.rankings() {
-                    *before.entry(*ranking).or_default() += 1;
+                    before
+                        .entry(*ranking)
+                        .or_default()
+                        .count(r#match.is_catch_up());
                     if kept {
-                        *after.entry(*ranking).or_default() += 1;
+                        after
+                            .entry(*ranking)
+                            .or_default()
+                            .count(r#match.is_catch_up());
                     }
                 }
             }
             for bye in data.byes().values().filter(|bye| bye.round() == round) {
-                *before.entry(bye.ranking()).or_default() += 1;
+                before.entry(bye.ranking()).or_default().count(false);
                 if !self.dropped_byes.contains(&bye.id()) {
-                    *after.entry(bye.ranking()).or_default() += 1;
+                    after.entry(bye.ranking()).or_default().count(false);
                 }
             }
-            let added = self
+            for added in self
                 .added_matches
                 .iter()
                 .filter(|added| added.round == round)
-                .flat_map(AddedMatch::rankings)
-                .chain(
-                    self.added_byes
-                        .iter()
-                        .filter(|added| added.round == round)
-                        .map(|added| added.ranking),
-                );
-            for ranking in added {
-                *after.entry(ranking).or_default() += 1;
+            {
+                for ranking in added.rankings() {
+                    after.entry(ranking).or_default().count(added.catch_up);
+                }
+            }
+            for added in self.added_byes.iter().filter(|added| added.round == round) {
+                after.entry(added.ranking).or_default().count(false);
             }
             // in the order of the rankings, so that the error does not depend on a hash map's
             for ranking in data.rankings().keys() {
-                let after = after.get(ranking).copied().unwrap_or(0);
-                if after > 1 {
+                let held = after.get(ranking).copied().unwrap_or_default();
+                if held.slots > 1 || held.catch_ups > 1 {
                     return Err(E::Twice(*ranking, round));
                 }
-                if after == 0 && before.contains_key(ranking) {
+                if !held.any() && before.get(ranking).is_some_and(|held| held.any()) {
                     return Err(E::LeftOut(*ranking, round));
                 }
             }
@@ -281,9 +341,14 @@ pub enum ChangeMatchesError {
     /// A match dropped has a result.
     #[error("match is finished")]
     MatchFinished(MatchId),
-    /// A match dropped is a catch-up of a ranking that joined late, which a change keeps.
-    #[error("match is a catch-up")]
-    CatchUp(MatchId),
+    /// A match is added to the round that the division has already, or that is added twice, e.g.
+    /// as a catch-up next to the same match.
+    #[error("a match added to round {0} is there already")]
+    MatchTwice(NonZeroU32),
+    /// A catch-up is added to the round without taking the place of a catch-up dropped there that
+    /// shares a ranking with it.
+    #[error("a catch-up added to round {0} replaces none")]
+    NewCatchUp(NonZeroU32),
     #[error("bye does not exist")]
     ByeDoesNotExist(ByeId),
     /// A bye dropped is that of an absence, which goes with the absence.
@@ -295,10 +360,12 @@ pub enum ChangeMatchesError {
     /// A match or a bye is added to a round without any yet.
     #[error("round {0} is not paired")]
     RoundNotPaired(NonZeroU32),
-    /// After the change, the ranking would have more than one match or bye in the round.
+    /// After the change, the ranking would have more than one match or bye in the round, or more
+    /// than one catch-up.
     #[error("the ranking would play round {1} twice")]
     Twice(RankingId, NonZeroU32),
-    /// After the change, the ranking would have no match or bye in the round it had one in.
+    /// After the change, the ranking would have no match, catch-up or bye in the round it had one
+    /// in.
     #[error("the ranking would have nothing in round {1}")]
     LeftOut(RankingId, NonZeroU32),
 }

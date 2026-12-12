@@ -137,9 +137,9 @@ pub enum Command {
         #[arg(long, value_parser = division)]
         division: Option<usize>,
     },
-    /// Swap two teams in a round, each named by an entrant: each takes the other's match, side or
-    /// bye the format left, and in the same match they change sides; matches with a result stay as
-    /// they are
+    /// Swap two teams in a round, each named by an entrant: each takes the other's match, side,
+    /// catch-up or bye the format left, and in the same match they change sides; matches with a
+    /// result stay as they are
     Swap {
         first: String,
         second: String,

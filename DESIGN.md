@@ -1866,9 +1866,9 @@ formatting for nothing the program needs).
 
 A log replays only as long as every transition and plugin behaves as it did:
 a changed pairing leaves later results naming matches that no longer exist, a
-fixed metric changes the standings of a finished competition. Keeping every
-version of every behaviour is not sustainable, and not wanted where an old one
-was a bug. So a file holds the competition its log replayed into next to the
+fixed metric changes the standings of a finished competition. Every
+behaviour is kept for two years after it was replaced (see
+[How long saves keep playing](#how-long-saves-keep-playing)), not for ever. So a file holds the competition its log replayed into next to the
 log, and so does the browser's storage (which stores the file), for a version that can no longer
 replay it to show it read-only instead (*planned*), and to tell a replay that
 comes out otherwise. The log stays what
@@ -1880,7 +1880,7 @@ holds the rank and unique rank of every ranking and the order of the standings,
 as when they were stored: a division computes them when it is written, and reads
 but drops them when it is read (see [Metrics](#metrics-plugin-produced-ranking-data)).
 
-Rejected: every version of every transition (unbounded, and keeps old bugs);
+Rejected: every version of every behaviour for ever (unbounded, and keeps old bugs);
 only the competition (no undo, no history); a smaller, display-only archive
 instead of the competition (cannot be continued from or compared with a
 replay).
@@ -1947,7 +1947,8 @@ the matches, where results reported do not fit the new version, which the
 dry run of the edit finds (see
 [Changing a phase after it was added](#changing-a-phase-after-it-was-added)).
 
-Dropping a version once it is old (*planned*): the log keeps the original
+Dropping a version once it is old, two years after its successor was released
+at the earliest (*planned*, see [How long saves keep playing](#how-long-saves-keep-playing)): the log keeps the original
 `AddPhase` even after an update, and the competition next to it holds the
 version too, so deleting its type would break every competition that ever used
 it. Dropping it is a converter instead (see [Golden saves](#golden-saves)),
@@ -1976,9 +1977,10 @@ version must load them, replay each as it was played (the same matches with
 the same results, ranked alike) and still show it. The competition it replays
 into need not be identical to the one saved: it may hold what a later version
 adds, e.g. an annotation a format now attaches to its matches, and is saved
-with the next change. Saves are never rewritten: a failing one is either a
-bug, or a deliberate change of how old competitions are played or ranked,
-which drops the save and goes into `CHANGELOG.md`.
+with the next change. Saves are never rewritten: a failing one is a bug,
+unless what it was played with was dropped (see
+[How long saves keep playing](#how-long-saves-keep-playing)), which drops the
+save and goes into `CHANGELOG.md`.
 
 The serialized competition is the expected result: its matches, results and
 ranks, compared as JSON since `Competition` has no `PartialEq`, so a test also
@@ -2004,6 +2006,41 @@ writes.
 Rejected: typed readers per changed type (each repeats all its fields, and
 they live in the engine), a crate for versioned structs (keeps every old
 struct).
+
+### How long saves keep playing
+
+A competition saved by a released version replays as it was played (see
+[Golden saves](#golden-saves)) for at least two years after the release that
+replaced how it was played: a behaviour no release adds any more may be
+dropped two years after the first release without it at the earliest, so every
+competition still played with it is at least two years old by then.
+
+This holds for every change, not only of plugins. A change that would replay
+saved logs differently goes the way of [Versions of a plugin](#versions-of-a-plugin):
+nothing where they still replay as played, else a default in what is saved
+(a field of a transition, phase or competition whose `#[serde(default)]` is
+the old behaviour, which new ones are given the new one), else a converter of
+the file format; only where none of these keeps them playing, the old
+behaviour is kept next to the new one, chosen by what the save holds, as a
+version of a plugin is. That covers the engine's own code (scheduling, byes,
+numbering, ties broken by lot, the checks of the transitions) and its
+dependencies: an upgrade that changes the values a seeded generator draws
+(`rand`'s `StdRng` and its sampling are not stable across its minor versions)
+is such a change.
+
+A change found to have broken saved competitions after its release is a bug:
+the fix restores how competitions saved before it are played. Competitions
+continued with the release in between may hold entries of either behaviour;
+the competition stored next to each log shows which one it was played with
+(see [The competition next to its log](#the-competition-next-to-its-log)).
+
+Dropping a behaviour is a converter to its successor; a log that then no longer
+replays is shown read-only from the competition stored next to it (*planned*).
+
+Rejected: keeping every behaviour for ever (unbounded, and every frozen copy
+of a plugin is paid for by the page's size, see [Offline and installing](#offline-and-installing));
+promising only what golden saves cover (a save of a behaviour nobody scripted
+would break unnoticed and unannounced).
 
 ## Progression as an undoable state machine
 

@@ -236,6 +236,7 @@ pub fn EntrantsDialog() -> Element {
     rsx! {
         button {
             id: "entrants-button",
+            class: "quiet",
             r#type: "button",
             onclick: move |_| open.set(true),
             icons::Pencil {}

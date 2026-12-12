@@ -3271,6 +3271,9 @@ the same overview as a large one.
   actions (undo, redo, export; icons only on narrow screens), and the view
   switch below it, so undo is always at hand; `scroll-padding-top` keeps
   keyboard targets clear. The language and theme are in the footer.
+- **Going somewhere apart from changing something**: after the start, the
+  links to the phases and the ranking stand on the left of their line, the
+  entrants and adding a phase, quiet as the bar's actions, at its end.
 - **Cards in columns where there is room**: the setup's entrants beside the
   phase from 64rem, stacked below; after the start matches beside standings,
   and below 60rem buttons choose which is shown (the other hidden by CSS only).

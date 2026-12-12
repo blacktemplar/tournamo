@@ -49,10 +49,17 @@
   font-weight: 600;
 }
 
+/* the entrants and adding a phase, at the end of the links' line, apart from them, quiet as the
+ * buttons of the bar, since they change the competition rather than going somewhere in it */
 .phase-links-add {
   display: flex;
   flex-wrap: wrap;
+  justify-content: end;
+  margin-left: auto;
   gap: var(--space-2);
+}
+
+main > .phase-links-add {
   margin-bottom: var(--space-4);
 }
 

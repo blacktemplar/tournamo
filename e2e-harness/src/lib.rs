@@ -231,13 +231,45 @@ struct ChromeDriver {
 impl ChromeDriver {
     /// The line chromedriver writes once it listens, before the port and a full stop.
     const STARTED: &str = "ChromeDriver was started successfully on port ";
+    /// The end of the line chromedriver writes before it exits because its port is taken.
+    const PORT_TAKEN: &str = "port not available. Exiting...";
+    /// How often a chromedriver is started whose port turned out to be taken.
+    const ATTEMPTS: usize = 5;
 
     /// Starts `binary`, and waits until it listens.
     ///
     /// # Panics
     /// Panics if it cannot be started, or exits or takes [`STARTUP`] before it listens.
     async fn start(binary: OsString) -> Self {
-        let mut process = tokio::process::Command::new(&binary)
+        // with `--port=0` chromedriver listens on a port the system picks for IPv4, then on the
+        // same port for IPv6, where something else may hold it ("IPv6 port not available.
+        // Exiting..."): a chromedriver started anew gets another port
+        let mut output = Vec::new();
+        for _ in 0..Self::ATTEMPTS {
+            match Self::try_start(&binary).await {
+                Ok(started) => return started,
+                Err(said) => {
+                    let taken = said.iter().any(|line| line.ends_with(Self::PORT_TAKEN));
+                    output = said;
+                    if !taken {
+                        break;
+                    }
+                }
+            }
+        }
+        panic!(
+            "{} exited without saying its port, after saying:\n{}",
+            binary.display(),
+            output.join("\n")
+        )
+    }
+
+    /// Starts `binary` once: the started chromedriver, or what it said before it exited.
+    ///
+    /// # Panics
+    /// Panics if it cannot be started, or takes [`STARTUP`] before it listens or exits.
+    async fn try_start(binary: &OsString) -> Result<Self, Vec<String>> {
+        let mut process = tokio::process::Command::new(binary)
             .arg("--port=0")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -245,23 +277,27 @@ impl ChromeDriver {
             .spawn()
             .unwrap_or_else(|error| panic!("cannot start {}: {error}", binary.display()));
         let mut lines = BufReader::new(process.stdout.take().unwrap()).lines();
+        let mut said = Vec::new();
         let port = tokio::time::timeout(STARTUP, async {
             while let Some(line) = lines.next_line().await.expect("chromedriver's output") {
                 if let Some(port) = line.strip_prefix(Self::STARTED) {
                     return port.trim_end_matches('.').parse::<u16>().ok();
                 }
+                said.push(line);
             }
             None
         })
         .await
-        .unwrap_or_else(|_| panic!("{} did not start in {STARTUP:?}", binary.display()))
-        .unwrap_or_else(|| panic!("{} exited without saying its port", binary.display()));
+        .unwrap_or_else(|_| panic!("{} did not start in {STARTUP:?}", binary.display()));
+        let Some(port) = port else {
+            return Err(said);
+        };
         // the rest of its output read, so that it never waits for room in the pipe
         tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
-        Self {
+        Ok(Self {
             process,
             url: format!("http://127.0.0.1:{port}"),
-        }
+        })
     }
 
     /// Stops the chromedriver, once its session has ended.

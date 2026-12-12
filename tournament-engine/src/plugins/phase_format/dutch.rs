@@ -28,6 +28,7 @@ use crate::{
         },
         phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
     },
+    transitions::AddedMatch,
 };
 
 /// The Dutch system, pairing round by round: each round the players of the same score as far as
@@ -333,6 +334,11 @@ impl PhaseFormat for Dutch {
     /// Any correction: the pairings made after it stay as they are, as FIDE's rules keep them.
     fn accepts_correction(&self, _: &DivisionData, _: &Match, _: &Part) -> bool {
         true
+    }
+
+    /// Matches of one player against another: every round is paired on the rounds before it.
+    fn accepts_changed_matches(&self, _: &DivisionData, added: &[AddedMatch]) -> bool {
+        added.iter().all(|added| added.has_sides_of(1))
     }
 
     fn accepts_double_forfeits(&self) -> bool {

@@ -13,6 +13,7 @@ use crate::{
         facts::NoDraws,
         metrics_calculator::{MorePoints, MorePointsPerMatch},
     },
+    transitions::change_matches::AddedMatch,
     type_map::TypeMap,
 };
 
@@ -154,6 +155,20 @@ pub trait PhaseFormat: Plugin + DynClone {
     fn accepts_correction(&self, phase: &DivisionData, r#match: &Match, corrected: &Part) -> bool {
         let _ = phase;
         r#match.result() == corrected.decision().map(Decision::result)
+    }
+
+    /// Whether the operator may change the matches of `phase` by hand to have `added` as well (see
+    /// [`ChangeMatches`](crate::ChangeMatches)), open matches and byes of it dropped: the format
+    /// then schedules on from the matches as changed, so it has to derive what it schedules from
+    /// the division alone, as one pairing round by round on the results or one scheduling every
+    /// round at the start does, not keep something of its own a change would contradict, as a
+    /// knockout keeps its bracket. It may refuse matches it would never schedule, e.g. of another
+    /// number of rankings per side.
+    ///
+    /// By default not.
+    fn accepts_changed_matches(&self, phase: &DivisionData, added: &[AddedMatch]) -> bool {
+        let _ = (phase, added);
+        false
     }
 
     /// Whether a match may be lost by both sides, as a [`MatchResult::DoubleForfeit`]. A format

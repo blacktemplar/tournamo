@@ -801,6 +801,64 @@ impl Division {
         new_match_ids
     }
 
+    /// Changes the matches of this division by hand as `change` says (see
+    /// [`ChangeMatches`](crate::ChangeMatches)): its matches and byes dropped, then its new ones
+    /// added, the matches numbered after `highest` (see [`Self::start`]); the metrics calculated
+    /// anew by `calculators`, as configured for the phase, where a bye counted is dropped. A bye
+    /// added, or one whose ranking no longer has an open match before it, counts once reached.
+    ///
+    /// # Panics
+    /// Panics if a match or bye dropped does not exist; with debug assertions, if what is added
+    /// does not fit, which [`ChangeMatches`](crate::ChangeMatches) checks.
+    pub(crate) fn change_matches(
+        &mut self,
+        change: &crate::ChangeMatches,
+        calculators: DependencyOrderedSet<dyn MetricsCalculator>,
+        highest: &mut u32,
+    ) {
+        for match_id in change.dropped_matches() {
+            self.data
+                .matches
+                .remove(match_id)
+                .expect("a match dropped exists");
+        }
+        let mut recount = false;
+        for bye_id in change.dropped_byes() {
+            let dropped = self.data.byes.remove(bye_id).expect("a bye dropped exists");
+            recount |= dropped.reached;
+        }
+        if recount {
+            self.recount(calculators);
+        }
+        let reserved = self
+            .format()
+            .highest_number()
+            .map_or(0, |number| number.get().saturating_add(self.number_base));
+        let matches = change
+            .added_matches()
+            .iter()
+            .map(crate::transitions::AddedMatch::scheduled)
+            .collect();
+        let matches = DivisionData::number(matches, self.number_base, reserved, highest);
+        let byes = change
+            .added_byes()
+            .iter()
+            .map(|added| Bye::new(added.ranking, added.round))
+            .collect_vec();
+        self.data.debug_check(&matches, &byes);
+        self.data.matches.extend(matches);
+        self.data.byes.extend(byes);
+        // the byes added, and those a match dropped held back
+        let unreached = self
+            .data
+            .byes
+            .values()
+            .filter(|bye| !bye.reached)
+            .map(Bye::id)
+            .collect_vec();
+        self.reach_byes(unreached);
+    }
+
     /// Marks `absence` as [`Self::mark_absent`] says, as what `marked` says it is.
     fn absent(
         &mut self,

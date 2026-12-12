@@ -748,6 +748,7 @@ announce-joined-late-in = { $name } joins late, in { $division }.
 action-add-late-entrant = adding { $name } late
 action-pair-round = pairing round { $round }
 action-unpair-round = unpairing round { $round }
+action-change-round = changing the matches of round { $round }
 ## Names
 
 # an entrant without a name, e.g. of a competition entered elsewhere

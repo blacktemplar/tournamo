@@ -993,6 +993,9 @@ pub enum Action {
     /// The pairing of a round of a division undone, see
     /// [`Session::unpair_round`](crate::session::Session::unpair_round).
     UnpairRound(DivisionRef, NonZeroU32),
+    /// The matches of a division changed by hand, see
+    /// [`ChangeMatches`](tournament_engine::ChangeMatches): the earliest round the change touches.
+    ChangeRound(DivisionRef, NonZeroU32),
 }
 
 /// The round a division pairs next when asked, see

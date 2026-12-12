@@ -793,6 +793,53 @@ side effect the operator would not see, and an entry without effect left in
 the log); unpairing by undo alone (the undo of a session reaches only its own
 latest actions, and none after reloading).
 
+## Changing matches by hand
+
+The operator changes the matches of a division by hand (`ChangeMatches`, #4):
+open matches and byes the format left dropped, matches and byes added, in
+rounds paired already, e.g. two players of a round swapped, a match moved to
+another round of a round robin, or the bye given to someone else. The log
+holds what changed, as a delta: the matches and byes dropped by id, those
+added by their rankings and round (a match may be added `WithoutRoles`, see
+[Roles of the sides](#roles-of-the-sides)). It is appended after the pairing,
+which stays as the format paired it, so a replay never asks the format again
+for a round changed by hand.
+
+- **One rule for every round touched:** after the change each ranking has at
+  most one match or bye there (a catch-up apart), and every ranking that had
+  one still has one. A finished match is never dropped (its result stays,
+  also for a round changed around it), nor a catch-up (it goes with its late
+  entrant), nor the bye of an absence (it goes with the absence).
+- **The format says whether it takes a change**
+  (`PhaseFormat::accepts_changed_matches`, no by default): it schedules on from
+  the matches as changed, so only a format deriving what it schedules from the
+  division takes one, as the Dutch system and the Monster DYP do, pairing each
+  round on the rounds before it, and the round robin and random rounds,
+  scheduling every round at the start; a late entrant is fitted into the rounds
+  as changed. A knockout keeps its bracket, which a change would contradict. A
+  format may refuse matches it would never schedule: of one ranking against
+  one, or of two against two for the Monster DYP.
+- **The matches added are numbered after every match**, as scheduled matches
+  are; a bye dropped that had counted recalculates the metrics of the division
+  (`Division::recount`), a bye added counts once reached.
+- **Unpairing a round takes back the changes of its division's matches since
+  its pairing** (`CompetitionStateMachineExt::unpair_round`), in the same
+  action: they apply only to the round as paired. The dry run of a change names
+  a change of matches in its way (`Conflicting::Change`) next to results and
+  pairings.
+
+Not yet: setting a round the format paired nothing in (the Dutch system finding
+no pairing, which an imported history may need, #128): a change adds only to
+rounds paired already.
+
+Rejected: a pairing given to `PairRound`, replacing its entry to change a round
+(the round would be the format's pairing no more, and replacing an entry
+recomputes what it applies to); the round as it should be instead of a delta
+(a replay would depend on which matches are open then, e.g. after a result
+before it was undone); transitions of their own for a swap, a move and a bye
+(one delta covers them all); changing catch-ups (a ranking playing twice in a
+round is what only a late entrant gets).
+
 ## The draw of a Monster DYP
 
 A Monster DYP draws partners and opponents anew every round. Its draw stays
@@ -1106,7 +1153,7 @@ unless its own field says otherwise; nothing else that is played depends on it. 
 have roles). A match whose sides have no roles although its phase gives them
 some, as a game forfeited before its colours were drawn, which a file of
 another program may hold, is annotated `WithoutRoles` by whoever schedules it
-(`GivenRounds` from its pairings, later the match override of #4);
+(`GivenRounds` from its pairings, a change of matches by hand: `ChangeMatches`);
 `Division::sides_have_roles` answers for a match.
 
 Rejected: asking the format (`PhaseFormat::sides_have_roles`), since the same
@@ -2298,7 +2345,7 @@ that were thrown away. It is a test plugin, kept out of the catalog, not a way
 to import a tournament: a production plugin would freeze the whole history in
 a phase's configuration and become something saved files depend on. The app's
 TRF import logs the pairings as given instead, by changing the matches of a
-round (#4).
+round (see [Changing matches by hand](#changing-matches-by-hand)).
 
 A round the format compared schedules nothing for is paired otherwise. A tournament's unplayed games are converted
 too: forfeits and double forfeits are reported, and a player not paired other

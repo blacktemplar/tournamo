@@ -107,6 +107,18 @@ impl Session {
         }
     }
 
+    /// Whether the log entry `id` undoes the pairing of a round.
+    fn unpairs(&self, id: TransitionId) -> bool {
+        let Some(LogEntryKind::Undo(target)) = self.machine.entry(id).map(|entry| entry.kind())
+        else {
+            return false;
+        };
+        matches!(
+            self.applied(*target),
+            Some(CompetitionTransition::PairRound(_))
+        )
+    }
+
     /// The action of this session whose entries in the log are `ids`, oldest first, as the
     /// competition shows it now: done, or about to be undone or redone, or just undone or redone.
     ///
@@ -115,6 +127,9 @@ impl Session {
     fn action_of(&self, ids: &[TransitionId]) -> Action {
         match ids {
             [id] => self.action_of_entry(*id),
+            // unpairing a round undoes the changes of its matches, newest first, then its pairing:
+            // it is shown as the unpairing
+            [.., last] if self.unpairs(*last) => self.action_of_entry(*last),
             // reopening a corrected match undoes its corrections, newest first, then its report: it
             // is shown as it was before, corrected last
             [first, ..]
@@ -221,6 +236,19 @@ impl Session {
                         division: paired.division(),
                     },
                     paired.round(),
+                ),
+                CompetitionTransition::ChangeMatches(change) => Action::ChangeRound(
+                    DivisionRef {
+                        phase: change.phase_id(),
+                        division: change.division(),
+                    },
+                    change
+                        .added_matches()
+                        .iter()
+                        .map(|added| added.round)
+                        .chain(change.added_byes().iter().map(|added| added.round))
+                        .min()
+                        .expect("a change adds a match or a bye"),
                 ),
             },
             LogEntryKind::Replace { target, with } => match with {

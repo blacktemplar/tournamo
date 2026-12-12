@@ -18,6 +18,7 @@ use crate::{
 pub mod add_entrant;
 pub mod add_late_entrant;
 pub mod add_phase;
+pub mod change_matches;
 pub mod correct_match_result;
 pub mod entry_meta;
 pub mod mark_absent;
@@ -32,6 +33,7 @@ pub mod withdraw_entrant;
 pub use add_entrant::{AddEntrant, AddEntrantError};
 pub use add_late_entrant::{AddLateEntrant, AddLateEntrantError};
 pub use add_phase::{AddPhase, AddPhaseError};
+pub use change_matches::{AddedBye, AddedMatch, ChangeMatches, ChangeMatchesError};
 pub use correct_match_result::{CorrectMatchResult, CorrectMatchResultError};
 pub use entry_meta::{EntryMeta, Timestamp};
 pub use mark_absent::{MarkAbsent, MarkAbsentError};
@@ -73,6 +75,7 @@ pub enum CompetitionTransition {
     WithdrawEntrant(WithdrawEntrant),
     AddLateEntrant(AddLateEntrant),
     PairRound(PairRound),
+    ChangeMatches(ChangeMatches),
 }
 
 /// `$body` with `$transition` bound to the transition `$self`, a `CompetitionTransition`, holds,
@@ -92,6 +95,7 @@ macro_rules! with_transition {
             Self::WithdrawEntrant($transition) => $body,
             Self::AddLateEntrant($transition) => $body,
             Self::PairRound($transition) => $body,
+            Self::ChangeMatches($transition) => $body,
         }
     };
 }
@@ -128,7 +132,8 @@ from_transitions!(
     MarkAbsent,
     WithdrawEntrant,
     AddLateEntrant,
-    PairRound
+    PairRound,
+    ChangeMatches
 );
 
 /// The state machine of a competition, driven by transitions that can be persisted, each entry of
@@ -304,8 +309,8 @@ pub enum Change<'a> {
     },
 }
 
-/// A reported result or a pairing of a round that would no longer apply after a [`Change`]: the
-/// one the log entry `entry` made in the phase `phase_id`.
+/// A reported result, a pairing of a round or a change of matches that would no longer apply after
+/// a [`Change`]: the one the log entry `entry` made in the phase `phase_id`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Conflict {
     pub entry: TransitionId,
@@ -320,6 +325,8 @@ pub enum Conflicting {
     Result(MatchId),
     /// The pairing of a round of a division (by index), see [`PairRound`].
     Pairing { division: usize, round: NonZeroU32 },
+    /// A change of the matches of a division (by index), see [`ChangeMatches`].
+    Change { division: usize },
 }
 
 /// Why the conflicts of a [`Change`] cannot be listed.
@@ -329,9 +336,12 @@ pub enum ConflictsError {
     #[error("the entry to change is not in effect")]
     NotInEffect,
     /// The transition the [`LogEntryKind::Apply`] with this id runs, or the one a
-    /// [`Change::Replace`] runs in its place, would not apply, and reports no result and pairs no
-    /// round.
-    #[error("a change that reports no result and pairs no round would no longer apply")]
+    /// [`Change::Replace`] runs in its place, would not apply, and reports no result, pairs no
+    /// round and changes no matches.
+    #[error(
+        "a change that reports no result, pairs no round and changes no matches would no longer \
+         apply"
+    )]
     Other(TransitionId, #[source] TransitionError),
 }
 
@@ -742,7 +752,9 @@ pub trait CompetitionStateMachineExt {
     /// `phase_id` paired when asked, its [`PairRound`] in effect (see [`Self::paired_by`]), as an
     /// action of the session of `history`, and returns the id of the undo entry appended for that
     /// with the round. The matches and byes of the round go, and the round is the one to pair
-    /// again. Undoing that action pairs it again.
+    /// again; every change of the division's matches since ([`ChangeMatches`]), which applies only
+    /// to the round as paired, is undone with it, in the same action. Undoing that action pairs it
+    /// again, changed as it was.
     ///
     /// # Errors
     /// Returns [`UnpairRoundError::NotPaired`] if no pairing of the division is in effect, and
@@ -770,11 +782,12 @@ pub trait CompetitionStateMachineExt {
     /// [`Self::reconfigure_phase`] replaces. `None` if there is none.
     fn added_by(&self, phase_id: PhaseId) -> Option<TransitionId>;
 
-    /// The reported results and pairings of rounds that would no longer apply if `change` were
-    /// made, in log order: each result whose match the changed competition does not schedule, has
-    /// finished already or does not accept the result for, each pairing of a round that is not
-    /// the round to pair then (see [`PairRound`]), and every result or pairing that depends on one
-    /// of those. Empty if the change would be accepted. The log and the competition are not
+    /// The reported results, pairings of rounds and changes of matches that would no longer apply
+    /// if `change` were made, in log order: each result whose match the changed competition does
+    /// not schedule, has finished already or does not accept the result for, each pairing of a
+    /// round that is not the round to pair then (see [`PairRound`]), each change of matches
+    /// ([`ChangeMatches`]) that does not fit them then, and every one of those that depends on
+    /// another. Empty if the change would be accepted. The log and the competition are not
     /// changed.
     ///
     /// Listing them replays the log, as making the change does, so it is meant for after a change
@@ -782,8 +795,8 @@ pub trait CompetitionStateMachineExt {
     ///
     /// # Errors
     /// Returns [`ConflictsError::NotInEffect`] if `change` targets no [`LogEntryKind::Apply`] in
-    /// effect, and [`ConflictsError::Other`] if a transition reporting no result and pairing no
-    /// round would not apply, such as the one `change` replaces with.
+    /// effect, and [`ConflictsError::Other`] if a transition reporting no result, pairing no round
+    /// and changing no matches would not apply, such as the one `change` replaces with.
     ///
     /// # Examples
     /// ```
@@ -1170,8 +1183,26 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
         let (target, round) = self
             .paired_by(phase_id, division)
             .ok_or(UnpairRoundError::NotPaired)?;
+        // the changes of the division's matches since, latest first, which apply only to the round
+        // as paired
+        let changes: Vec<_> = self
+            .rev_in_effect_applied()
+            .take_while(|(id, _)| *id != target)
+            .filter_map(|(id, transition)| {
+                matches!(
+                    transition,
+                    CompetitionTransition::ChangeMatches(change)
+                        if (change.phase_id(), change.division()) == (phase_id, division)
+                )
+                .then_some(id)
+            })
+            .collect();
         let id = TransitionId::new();
-        history.apply(self, LogEntry::new(id, LogEntryKind::Undo(target), meta))?;
+        let undos = changes
+            .into_iter()
+            .map(|change| LogEntry::new(TransitionId::new(), LogEntryKind::Undo(change), meta))
+            .chain([LogEntry::new(id, LogEntryKind::Undo(target), meta)]);
+        history.apply_all(self, undos)?;
         Ok((id, round))
     }
 
@@ -1228,10 +1259,10 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
             }
             _ => None,
         };
-        // as `StateMachine` replays its log, but with `change` made, and skipping each report or
-        // pairing of a round that does not apply rather than stopping there: the matches it would
-        // have scheduled are missing then, so the reports and pairings depending on it are
-        // skipped as well
+        // as `StateMachine` replays its log, but with `change` made, and skipping each report,
+        // pairing of a round or change of matches that does not apply rather than stopping there:
+        // the matches it would have scheduled are missing then, so the reports, pairings and
+        // changes depending on it are skipped as well
         let mut competition = Competition::default();
         let mut conflicts = Vec::new();
         for entry in self.log() {
@@ -1264,6 +1295,12 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
                         Conflicting::Pairing {
                             division: paired.division(),
                             round: paired.round(),
+                        },
+                    ),
+                    CompetitionTransition::ChangeMatches(change) => (
+                        change.phase_id(),
+                        Conflicting::Change {
+                            division: change.division(),
                         },
                     ),
                     _ => return Err(ConflictsError::Other(entry.id(), error)),

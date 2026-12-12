@@ -524,6 +524,17 @@ impl Phase {
         self.divisions[division].pair_round(round, highest);
     }
 
+    /// Changes the matches of the division `change` names as it says, see
+    /// [`Division::change_matches`], its metrics calculated anew where needed by the calculators as
+    /// configured for the phase.
+    ///
+    /// # Panics
+    /// Panics if there is no such division.
+    pub(crate) fn change_matches(&mut self, change: &crate::ChangeMatches, highest: &mut u32) {
+        let calculators = self.plugins.metrics().clone();
+        self.divisions[change.division()].change_matches(change, calculators, highest);
+    }
+
     /// Corrects the finished match `match_id` in place, see [`Division::correct`], its division's
     /// metrics calculated anew by the calculators as configured for the phase.
     ///

@@ -8,6 +8,7 @@ use crate::{
     Annotated, EntrantId, RankingId, Sides, WithoutRoles,
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
     plugins::phase_format::{Bracket, PhaseFormat, PhaseSuggestions, Schedule, Stage},
+    transitions::AddedMatch,
     type_map::TypeMap,
 };
 
@@ -287,6 +288,10 @@ impl PhaseFormat for GivenRounds {
 
     fn accepts_correction(&self, phase: &DivisionData, r#match: &Match, corrected: &Part) -> bool {
         self.inner.accepts_correction(phase, r#match, corrected)
+    }
+
+    fn accepts_changed_matches(&self, phase: &DivisionData, added: &[AddedMatch]) -> bool {
+        self.inner.accepts_changed_matches(phase, added)
     }
 
     fn accepts_double_forfeits(&self) -> bool {

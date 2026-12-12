@@ -301,6 +301,7 @@ fn action_text(tr: &Translator, action: &Action) -> String {
         ),
         Action::PairRound(_, round) => t!(tr, "action-pair-round", round = round.get()),
         Action::UnpairRound(_, round) => t!(tr, "action-unpair-round", round = round.get()),
+        Action::ChangeRound(_, round) => t!(tr, "action-change-round", round = round.get()),
         Action::AddLateEntrant(joined) => t!(
             tr,
             "action-add-late-entrant",

@@ -4,6 +4,8 @@
 //!
 //! Chrome is driven by the chromedriver matching it, which is downloaded and cached in the user's
 //! cache directory, unless the environment variable `E2E_CHROMEDRIVER` names one to use instead.
+//! Each test starts a chromedriver of its own; one that `E2E_CHROMEDRIVER` names picks its port
+//! itself, which tests running at the same time cannot get mixed up over.
 //! With `E2E_NO_SANDBOX` set to anything but `0`, Chrome runs without its sandbox, for a container
 //! that may not create the user namespaces the sandbox needs.
 //!
@@ -17,10 +19,12 @@
 //! of a [`Page`].
 
 use std::{
+    ffi::OsString,
     fmt::Debug,
     fs, io,
     panic::{self, AssertUnwindSafe},
     path::{Path, PathBuf},
+    process::Stdio,
     sync::{Arc, Mutex, OnceLock},
     time::{Duration, Instant},
 };
@@ -37,14 +41,19 @@ use thirtyfour::{
     common::command::{Command, ExtensionCommand},
     error::{WebDriverError, WebDriverErrorInner, WebDriverResult},
     extensions::query::{ElementPollerWithTimeout, ElementQuery, ElementQueryable},
-    manager::BrowserKind,
     stringmatch::Needle,
     testing::{
         Artifact, FailureArtifactCollector, FailureArtifactConfig, FailureArtifacts,
         run_browser_test,
     },
 };
-use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
+use tokio::{
+    io::{AsyncBufReadExt, BufReader},
+    net::TcpListener,
+    process::Child,
+    sync::oneshot,
+    task::JoinHandle,
+};
 use tower_http::services::ServeDir;
 
 /// How long a query waits for what it looks for, and how often it looks.
@@ -132,11 +141,19 @@ pub async fn run(site: Site, test: impl AsyncFnOnce(Page) -> WebDriverResult<()>
             serde_json::json!({ "beforeUnload": "ignore" }),
         )
         .unwrap();
-    let mut session = WebDriver::managed(capabilities)
-        .poller(Arc::new(ElementPollerWithTimeout::new(TIMEOUT, INTERVAL)));
-    if let Some(chromedriver) = std::env::var_os("E2E_CHROMEDRIVER") {
-        session = session.driver_binary(BrowserKind::Chrome, chromedriver);
-    }
+    let poller = Arc::new(ElementPollerWithTimeout::new(TIMEOUT, INTERVAL));
+    let chromedriver = match std::env::var_os("E2E_CHROMEDRIVER") {
+        Some(binary) => Some(ChromeDriver::start(binary).await),
+        None => None,
+    };
+    let session = match &chromedriver {
+        Some(chromedriver) => {
+            WebDriver::builder(&chromedriver.url, capabilities)
+                .poller(poller)
+                .await
+        }
+        None => WebDriver::managed(capabilities).poller(poller).await,
+    };
     let failures = failures();
     // what is saved there is always of the last run
     if let Err(error) = fs::remove_dir_all(&failures)
@@ -144,7 +161,7 @@ pub async fn run(site: Site, test: impl AsyncFnOnce(Page) -> WebDriverResult<()>
     {
         panic!("cannot remove {}: {error}", failures.display());
     }
-    let result = run_browser_test(session, |driver| async move {
+    let result = run_browser_test(std::future::ready(session), |driver| async move {
         // reading the browser log empties it, so it is read once below, for the check of errors and
         // for the report alike
         let mut config = FailureArtifactConfig::default();
@@ -191,8 +208,66 @@ pub async fn run(site: Site, test: impl AsyncFnOnce(Page) -> WebDriverResult<()>
     .await;
     // the browser is gone now
     drop(profile);
+    if let Some(chromedriver) = chromedriver {
+        chromedriver.stop().await;
+    }
     if let Err(error) = result {
         panic!("{error}");
+    }
+}
+
+/// A chromedriver of the test's own, which picks its port itself (`--port=0`) and says which.
+///
+/// thirtyfour's manager rather picks a free port, releases it and starts the chromedriver on it,
+/// which is ready once something answers there. When two tests running at once pick the same port,
+/// the second chromedriver exits, and its test runs on the first one's, until that test ends and
+/// stops it: "error sending request …; browser cleanup also failed". So the manager is only used
+/// to download a chromedriver, when `E2E_CHROMEDRIVER` names none.
+struct ChromeDriver {
+    process: Child,
+    url: String,
+}
+
+impl ChromeDriver {
+    /// The line chromedriver writes once it listens, before the port and a full stop.
+    const STARTED: &str = "ChromeDriver was started successfully on port ";
+
+    /// Starts `binary`, and waits until it listens.
+    ///
+    /// # Panics
+    /// Panics if it cannot be started, or exits or takes [`STARTUP`] before it listens.
+    async fn start(binary: OsString) -> Self {
+        let mut process = tokio::process::Command::new(&binary)
+            .arg("--port=0")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap_or_else(|error| panic!("cannot start {}: {error}", binary.display()));
+        let mut lines = BufReader::new(process.stdout.take().unwrap()).lines();
+        let port = tokio::time::timeout(STARTUP, async {
+            while let Some(line) = lines.next_line().await.expect("chromedriver's output") {
+                if let Some(port) = line.strip_prefix(Self::STARTED) {
+                    return port.trim_end_matches('.').parse::<u16>().ok();
+                }
+            }
+            None
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{} did not start in {STARTUP:?}", binary.display()))
+        .unwrap_or_else(|| panic!("{} exited without saying its port", binary.display()));
+        // the rest of its output read, so that it never waits for room in the pipe
+        tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
+        Self {
+            process,
+            url: format!("http://127.0.0.1:{port}"),
+        }
+    }
+
+    /// Stops the chromedriver, once its session has ended.
+    async fn stop(mut self) {
+        // fails only if it has exited already
+        let _ = self.process.kill().await;
     }
 }
 

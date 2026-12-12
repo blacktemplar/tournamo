@@ -144,6 +144,8 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: dioxus-cli@0.7.10
+      # the wasm-opt of the release build, downloaded more reliably than by dx
+      - run: .github/install-wasm-opt.sh
       - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
         with:
           extra-args: --all-files --stage manual wasm-size
@@ -219,6 +221,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: dioxus-cli@0.7.10,mdbook@0.5.4
+      - run: .github/install-wasm-opt.sh
       # the manual next to the GUI, at blacktemplar.github.io/tournamo/manual/, which the GUI's
       # service worker leaves alone: dx copies it from public/
       - run: manual/build.sh tournament-gui/public/manual

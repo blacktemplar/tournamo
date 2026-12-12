@@ -9,6 +9,7 @@ use std::{fmt::Display, num::NonZeroU32};
 use plugin_factory::{config::ConfigError, draft::Issue};
 use thiserror::Error;
 use tournament_engine::{
+    RankingId,
     plugins::{draw::DivisionOrder, template::TemplateError},
     transitions::{self as engine, CompetitionAlreadyStarted},
     undoable_state_machine::{StateMachineError, TransitionError},
@@ -592,6 +593,31 @@ pub enum UnpairError {
     DependedOn,
 }
 
+/// Why the matches of a round were not changed, see
+/// [`Session::change_round`](crate::session::Session::change_round).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum ChangeRoundError {
+    /// The phase has not started, or has no such division.
+    NotStarted,
+    /// An entrant named plays in no team of the division.
+    UnknownEntrant,
+    /// The format of the phase takes no change of its matches, e.g. a knockout keeping its
+    /// bracket, or none of matches of these sides, e.g. a Monster DYP of one against one.
+    NotChangeable,
+    /// The round has no match or bye yet.
+    NotPaired(NonZeroU32),
+    /// The matches and byes given are those of the round already.
+    Unchanged,
+    /// This team would have two matches or byes in the round, e.g. since it has a result or an
+    /// absence there.
+    Twice(Vec<EntrantRow>),
+    /// This team would have no match or bye in the round.
+    LeftOut(Vec<EntrantRow>),
+    /// The engine refused for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
 /// Why [`Session::undo`](crate::session::Session::undo) undid nothing.
 #[derive(Debug, Error)]
 #[error("{}", english(self))]
@@ -679,6 +705,18 @@ pub(crate) enum Refusal {
     Absence(AbsenceRefusal),
     /// A withdrawal of an entrant withdrawn already.
     AlreadyWithdrawn,
+    /// A change of matches that does not apply, as [`ChangeRoundError`] says.
+    Change(ChangeRefusal),
+}
+
+/// Why the engine refused a change of matches, see [`Refusal::Change`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ChangeRefusal {
+    NotAccepted,
+    NotPaired(NonZeroU32),
+    Unchanged,
+    Twice(RankingId),
+    LeftOut(RankingId),
 }
 
 /// Why the engine refused an absence, see [`Refusal::Absence`].
@@ -777,6 +815,35 @@ impl Refusal {
                     engine::ReportMatchResultError::DoubleForfeitNotAllowed,
                 ) => Some(Self::Absence(AbsenceRefusal::DoubleForfeitNotAllowed)),
                 engine::MarkAbsentError::Forfeit(_) => None,
+            };
+        }
+        if let Some(error) = error.downcast_ref() {
+            return match error {
+                engine::ChangeMatchesError::NotAccepted => {
+                    Some(Self::Change(ChangeRefusal::NotAccepted))
+                }
+                engine::ChangeMatchesError::RoundNotPaired(round) => {
+                    Some(Self::Change(ChangeRefusal::NotPaired(*round)))
+                }
+                engine::ChangeMatchesError::Unchanged => {
+                    Some(Self::Change(ChangeRefusal::Unchanged))
+                }
+                engine::ChangeMatchesError::Twice(ranking, _) => {
+                    Some(Self::Change(ChangeRefusal::Twice(*ranking)))
+                }
+                engine::ChangeMatchesError::LeftOut(ranking, _) => {
+                    Some(Self::Change(ChangeRefusal::LeftOut(*ranking)))
+                }
+                // the session drops only open matches and byes the format left, and adds only
+                // rankings of the division
+                engine::ChangeMatchesError::PhaseDoesNotExist
+                | engine::ChangeMatchesError::DivisionDoesNotExist
+                | engine::ChangeMatchesError::MatchDoesNotExist(_)
+                | engine::ChangeMatchesError::MatchFinished(_)
+                | engine::ChangeMatchesError::CatchUp(_)
+                | engine::ChangeMatchesError::ByeDoesNotExist(_)
+                | engine::ChangeMatchesError::ByeOfAbsence(_)
+                | engine::ChangeMatchesError::RankingDoesNotExist(_) => None,
             };
         }
         match error.downcast_ref() {
@@ -1327,6 +1394,27 @@ impl Message for PairError {
     fn text(&self) -> Text {
         match self {
             Self::NothingToPair => Text::new("error-nothing-to-pair"),
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
+impl Message for ChangeRoundError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NotStarted => Text::new("error-phase-not-started"),
+            Self::UnknownEntrant => Text::new("error-round-unknown-entrant"),
+            Self::NotChangeable => Text::new("error-round-not-changeable"),
+            Self::NotPaired(round) => {
+                Text::new("error-round-not-paired").with("round", round.get())
+            }
+            Self::Unchanged => Text::new("error-round-unchanged"),
+            Self::Twice(team) => {
+                Text::new("error-round-twice").with("name", names(std::slice::from_ref(team)))
+            }
+            Self::LeftOut(team) => {
+                Text::new("error-round-left-out").with("name", names(std::slice::from_ref(team)))
+            }
             Self::Rejected(error) => rejected(error),
         }
     }

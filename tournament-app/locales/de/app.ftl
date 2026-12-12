@@ -52,6 +52,12 @@ error-pairing-depended-on-by = { $count ->
        *[other] die Ergebnisse der Spiele { $numbers } hängen von dieser Auslosung ab; öffne diese Spiele zuerst wieder
     }
 error-pairing-depended-on = eine spätere Änderung hängt von dieser Auslosung ab
+error-round-unknown-entrant = ein genannter Teilnehmer spielt in keinem Team dieser Runde
+error-round-not-changeable = der Modus dieser Phase lässt diese Änderung ihrer Spiele nicht zu
+error-round-not-paired = Runde { $round } ist noch nicht ausgelost
+error-round-unchanged = die Spiele der Runde bleiben, wie sie sind
+error-round-twice = { $name } hätte in der Runde zwei Spiele oder Freilose
+error-round-left-out = { $name } hätte in der Runde weder Spiel noch Freilos
 error-round-paired-after = { $count ->
         [one] { $rounds } ist danach ausgelost worden; nimm zuerst ihre Auslosung zurück
        *[other] { $rounds } sind danach ausgelost worden; nimm zuerst ihre Auslosung zurück

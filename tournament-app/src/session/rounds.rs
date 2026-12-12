@@ -1,14 +1,17 @@
-//! Pairing the next round of a phase whose format pairs round by round when asked.
+//! Pairing the next round of a phase whose format pairs round by round when asked, and changing
+//! the matches of a round by hand.
 
 use tournament_engine::{
-    CompetitionStateMachineExt as _, PairRound, PhaseId,
-    transitions::{Change, UnpairRoundError},
+    ByeKind, ChangeMatches, CompetitionStateMachineExt as _, DivisionData, EntrantId, PairRound,
+    PhaseId, RankingId, Sides,
+    transitions::{AddedMatch, Change, UnpairRoundError},
+    vec1::Vec1,
 };
 
 use super::{Session, refused, views};
 use crate::{
-    error::{PairError, UnpairError},
-    view::{DivisionRef, PairedRound, RoundOf, RoundToPair},
+    error::{ChangeRefusal, ChangeRoundError, PairError, Refusal, UnpairError},
+    view::{DivisionRef, EntrantRow, PairedRound, RoundOf, RoundPairing, RoundToPair},
 };
 
 impl Session {
@@ -137,4 +140,172 @@ impl Session {
             _ => UnpairError::DependedOn,
         }
     }
+}
+
+impl Session {
+    /// The open matches and the byes its format left of the round `of`, as
+    /// [`Self::change_round`] changes them: in the order they were scheduled. `None` if the phase
+    /// has not started or has no such division.
+    pub fn round_pairing(&self, of: RoundOf) -> Option<RoundPairing> {
+        let data = self.division(of.division)?.data();
+        let entrants = |rankings: &Vec1<RankingId>| {
+            Vec1::try_from_vec(
+                rankings
+                    .iter()
+                    .flat_map(|ranking| data.rankings()[ranking].entrants().iter().copied())
+                    .collect(),
+            )
+            .expect("a ranking has an entrant")
+        };
+        Some(RoundPairing {
+            matches: data
+                .matches()
+                .values()
+                .filter(|r#match| {
+                    r#match.round() == of.round && !r#match.is_finished() && !r#match.is_catch_up()
+                })
+                .map(|r#match| Sides::new(entrants(r#match.team_a()), entrants(r#match.team_b())))
+                .collect(),
+            byes: data
+                .byes()
+                .values()
+                .filter(|bye| bye.round() == of.round && bye.kind() == ByeKind::Allocated)
+                .map(|bye| data.rankings()[&bye.ranking()].entrants()[0])
+                .collect(),
+        })
+    }
+
+    /// Changes the matches of the round `of` by hand to `pairing` (see [`Self::round_pairing`]):
+    /// its open matches not in it are dropped, as are the byes its format left that are not, and
+    /// the matches and byes of it that are new are added. The round keeps its matches with a
+    /// result, its catch-ups and the byes of absences, and every team has one match or bye in it
+    /// after the change, as before. Undo changes it back.
+    ///
+    /// # Errors
+    /// Returns an error if the phase has not started, an entrant plays in no team of the division,
+    /// the format takes no such change, the round is not paired yet, nothing changes, or a team
+    /// would have two matches or byes in the round, or none.
+    pub fn change_round(
+        &mut self,
+        of: RoundOf,
+        pairing: &RoundPairing,
+    ) -> Result<(), ChangeRoundError> {
+        let data = self
+            .division(of.division)
+            .ok_or(ChangeRoundError::NotStarted)?
+            .data();
+        let change = round_change(data, of, pairing, |ranking| self.team(data, &[ranking]))?;
+        let meta = self.meta();
+        self.history
+            .apply_new(&mut self.machine, change.into(), meta)
+            .map_err(|error| {
+                refused(error, ChangeRoundError::Rejected, |refusal| {
+                    self.change_refusal(of, refusal)
+                })
+            })?;
+        Ok(())
+    }
+
+    /// What `refusal` of a change of the round `of` says, if it is one.
+    fn change_refusal(&self, of: RoundOf, refusal: Refusal) -> Option<ChangeRoundError> {
+        let Refusal::Change(refusal) = refusal else {
+            return None;
+        };
+        let team = |ranking| {
+            let data = self.division(of.division)?.data();
+            Some(self.team(data, &[ranking]))
+        };
+        Some(match refusal {
+            ChangeRefusal::NotAccepted => ChangeRoundError::NotChangeable,
+            ChangeRefusal::NotPaired(round) => ChangeRoundError::NotPaired(round),
+            ChangeRefusal::Unchanged => ChangeRoundError::Unchanged,
+            ChangeRefusal::Twice(ranking) => ChangeRoundError::Twice(team(ranking)?),
+            ChangeRefusal::LeftOut(ranking) => ChangeRoundError::LeftOut(team(ranking)?),
+        })
+    }
+}
+
+/// The change of the matches of `data`, the division of `of`, that makes the open matches and the
+/// byes its format left of the round `of` those of `pairing`, refused if `pairing` names a team,
+/// whose entrants `team` gives, twice.
+fn round_change(
+    data: &DivisionData,
+    of: RoundOf,
+    pairing: &RoundPairing,
+    team: impl Fn(RankingId) -> Vec<EntrantRow>,
+) -> Result<ChangeMatches, ChangeRoundError> {
+    let ranking_of = |entrant: &EntrantId| {
+        data.rankings()
+            .values()
+            .find(|ranking| ranking.entrants().contains(entrant))
+            .map(|ranking| ranking.id())
+            .ok_or(ChangeRoundError::UnknownEntrant)
+    };
+    let side = |entrants: &Vec1<EntrantId>| -> Result<Vec1<RankingId>, ChangeRoundError> {
+        let mut rankings: Vec<RankingId> = Vec::new();
+        for entrant in entrants {
+            let ranking = ranking_of(entrant)?;
+            if !rankings.contains(&ranking) {
+                rankings.push(ranking);
+            }
+        }
+        Ok(Vec1::try_from_vec(rankings).expect("a side has an entrant"))
+    };
+    let matches = pairing
+        .matches
+        .iter()
+        .map(|sides| Ok(Sides::new(side(&sides.a)?, side(&sides.b)?)))
+        .collect::<Result<Vec<_>, ChangeRoundError>>()?;
+    let byes = pairing
+        .byes
+        .iter()
+        .map(ranking_of)
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut named: Vec<RankingId> = Vec::new();
+    let all = matches
+        .iter()
+        .flat_map(|sides| sides.a.iter().chain(sides.b.iter()))
+        .chain(&byes);
+    for ranking in all {
+        if named.contains(ranking) {
+            return Err(ChangeRoundError::Twice(team(*ranking)));
+        }
+        named.push(*ranking);
+    }
+    let mut change = ChangeMatches::new(of.division.phase, of.division.division);
+    let open = data.matches().values().filter(|r#match| {
+        r#match.round() == of.round && !r#match.is_finished() && !r#match.is_catch_up()
+    });
+    let mut kept = Vec::new();
+    for r#match in open {
+        let sides = Sides::new(r#match.team_a().clone(), r#match.team_b().clone());
+        if matches.contains(&sides) {
+            kept.push(sides);
+        } else {
+            change = change.dropping(r#match.id());
+        }
+    }
+    for sides in matches.into_iter().filter(|sides| !kept.contains(sides)) {
+        change = change.adding(AddedMatch {
+            sides,
+            round: of.round,
+            without_roles: false,
+        });
+    }
+    let left = data
+        .byes()
+        .values()
+        .filter(|bye| bye.round() == of.round && bye.kind() == ByeKind::Allocated);
+    let mut kept = Vec::new();
+    for bye in left {
+        if byes.contains(&bye.ranking()) {
+            kept.push(bye.ranking());
+        } else {
+            change = change.dropping_bye(bye.id());
+        }
+    }
+    for ranking in byes.into_iter().filter(|ranking| !kept.contains(ranking)) {
+        change = change.adding_bye(ranking, of.round);
+    }
+    Ok(change)
 }

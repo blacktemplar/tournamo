@@ -65,6 +65,12 @@ error-pairing-depended-on-by = { $count ->
        *[other] the results of matches { $numbers } depend on this pairing; reopen those matches first
     }
 error-pairing-depended-on = a later change depends on this pairing
+error-round-unknown-entrant = an entrant named plays in no team of this round
+error-round-not-changeable = the format of this phase takes no such change of its matches
+error-round-not-paired = round { $round } is not paired yet
+error-round-unchanged = the matches of the round stay as they are
+error-round-twice = { $name } would have two matches or byes in the round
+error-round-left-out = { $name } would have no match or bye in the round
 # $rounds: the rounds as the waiting-round… messages name them
 error-round-paired-after = { $count ->
         [one] { $rounds } is paired after this; unpair it first

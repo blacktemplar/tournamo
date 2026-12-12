@@ -13,6 +13,7 @@ use tournament_engine::{
         metrics_calculator::Cell,
         phase_format::Stage,
     },
+    vec1::Vec1,
 };
 use unicode_normalization::{UnicodeNormalization as _, char::is_combining_mark};
 
@@ -993,8 +994,9 @@ pub enum Action {
     /// The pairing of a round of a division undone, see
     /// [`Session::unpair_round`](crate::session::Session::unpair_round).
     UnpairRound(DivisionRef, NonZeroU32),
-    /// The matches of a division changed by hand, see
-    /// [`ChangeMatches`](tournament_engine::ChangeMatches): the earliest round the change touches.
+    /// The matches of a round of a division changed by hand, see
+    /// [`Session::change_round`](crate::session::Session::change_round): the earliest round the
+    /// change touches.
     ChangeRound(DivisionRef, NonZeroU32),
 }
 
@@ -1029,6 +1031,16 @@ pub struct PairedRounds {
 pub struct RoundOf {
     pub division: DivisionRef,
     pub round: NonZeroU32,
+}
+
+/// The matches and byes of a round as the operator has them, see
+/// [`Session::change_round`](crate::session::Session::change_round): its open matches, each
+/// side by its entrants, side A first, and the teams its format left with a bye, each by an
+/// entrant of it. Matches with a result, catch-ups and byes of absences are no part of it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RoundPairing {
+    pub matches: Vec<Sides<Vec1<EntrantId>>>,
+    pub byes: Vec<EntrantId>,
 }
 
 /// A round paired, see [`Session::pair_round`](crate::session::Session::pair_round).

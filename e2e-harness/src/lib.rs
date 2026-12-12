@@ -475,13 +475,7 @@ async fn axe_source() -> &'static str {
     let source = match tokio::fs::read_to_string(&cache).await {
         Ok(source) if sha256(&source) == AXE_SHA256 => source,
         _ => {
-            let source = reqwest::get(AXE_URL)
-                .await
-                .and_then(reqwest::Response::error_for_status)
-                .unwrap_or_else(|error| panic!("cannot download axe-core from {AXE_URL}: {error}"))
-                .text()
-                .await
-                .unwrap_or_else(|error| panic!("cannot download axe-core from {AXE_URL}: {error}"));
+            let source = download_axe().await;
             assert_eq!(
                 sha256(&source),
                 AXE_SHA256,
@@ -503,6 +497,46 @@ async fn axe_source() -> &'static str {
         }
     };
     SOURCE.get_or_init(|| source)
+}
+
+/// Downloads axe-core, trying again a few times after a failure, as a request to the CDN now and
+/// then fails on CI's runners.
+///
+/// # Panics
+/// Panics with every failure if no attempt succeeds.
+async fn download_axe() -> String {
+    const ATTEMPTS: u32 = 5;
+    let mut failures = Vec::new();
+    for attempt in 1..=ATTEMPTS {
+        let downloaded = async {
+            reqwest::get(AXE_URL)
+                .await?
+                .error_for_status()?
+                .text()
+                .await
+        }
+        .await;
+        match downloaded {
+            Ok(source) => return source,
+            Err(error) => {
+                // reqwest's `Display` leaves out why, e.g. which connection failed how
+                let mut why = error.to_string();
+                let mut source = std::error::Error::source(&error);
+                while let Some(cause) = source {
+                    why.push_str(&format!(": {cause}"));
+                    source = cause.source();
+                }
+                failures.push(why);
+            }
+        }
+        if attempt < ATTEMPTS {
+            tokio::time::sleep(Duration::from_secs(1 << attempt)).await;
+        }
+    }
+    panic!(
+        "cannot download axe-core from {AXE_URL}:\n{}",
+        failures.join("\n")
+    );
 }
 
 fn sha256(text: &str) -> String {

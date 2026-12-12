@@ -95,6 +95,12 @@ jobs:
           restore-keys: trunk-
       # the chromedriver of the runner image, which matches its Chrome, rather than one the tests
       # would download
+      # axe-core, which the e2e harness downloads from a CDN otherwise
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/tournament-e2e
+          key: e2e-${{ hashFiles('e2e-harness/src/lib.rs') }}
+          restore-keys: e2e-
       - run: echo "E2E_CHROMEDRIVER=$CHROMEWEBDRIVER/chromedriver" >> "$GITHUB_ENV"
       - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
         with:
@@ -122,6 +128,12 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: dioxus-cli@0.7.10
+      # axe-core, which the e2e harness downloads from a CDN otherwise
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/tournament-e2e
+          key: e2e-${{ hashFiles('e2e-harness/src/lib.rs') }}
+          restore-keys: e2e-
       - run: echo "E2E_CHROMEDRIVER=$CHROMEWEBDRIVER/chromedriver" >> "$GITHUB_ENV"
       - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
         with:

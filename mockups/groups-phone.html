@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A phase's groups on a phone · Tournamo mock-up</title>
+<link rel="stylesheet" href="mock.css">
+<style></style>
+</head>
+<body>
+<div class="phone">
+<header class="topbar">
+  <span class="btn quiet icon-only"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
+  <div class="switcher"><span class="name">Open · Groups <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="phase" style="color:var(--text-muted)">8 groups · round 2 of 3</span></div>
+  <div class="actions"><span class="btn quiet icon-only"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span></div>
+</header>
+<nav class="tabs" style="overflow-x:auto;white-space:nowrap"><a href="#" aria-current="page">Standings</a><a href="#">Cross table</a><a href="#">Rounds</a><a href="#">Players</a></nav>
+<main class="page" style="display:grid;gap:var(--s3);align-content:start">
+  <div style="display:flex;gap:var(--s2);overflow-x:auto;padding-bottom:var(--s1)"><span class="btn" style="min-width:2.75rem;justify-content:center">A</span><span class="btn" style="min-width:2.75rem;justify-content:center">B</span><span class="btn primary" style="min-width:2.75rem;justify-content:center">C</span><span class="btn" style="min-width:2.75rem;justify-content:center">D</span><span class="btn" style="min-width:2.75rem;justify-content:center">E</span><span class="btn" style="min-width:2.75rem;justify-content:center">F</span><span class="btn" style="min-width:2.75rem;justify-content:center">G</span><span class="btn" style="min-width:2.75rem;justify-content:center">H</span><span class="btn quiet" style="white-space:nowrap">All</span></div>
+  <section class="card" style="padding:var(--s3) var(--s4)"><div class="card-head" style="margin-bottom:var(--s2)"><h3>Group C</h3><span class="xs muted">1 open</span></div><table><thead><tr><th>#</th><th class="name">Name</th><th>Pts</th><th>Diff</th><th>W-D-L</th></tr></thead><tbody><tr><td class='rank'>1</td><td class='name'>Ivan Wagner</td><td><b>4</b></td><td>+5</td><td>2-0-0</td></tr><tr class=cut><td class='rank'>2</td><td class='name'>Judy Leitner</td><td><b>3</b></td><td>+2</td><td>1-1-0</td></tr><tr><td class='rank'>3</td><td class='name'>Mallory Weber</td><td><b>1</b></td><td>-3</td><td>0-1-1</td></tr><tr><td class='rank'>4</td><td class='name'>Niaj Steiner</td><td><b>0</b></td><td>-4</td><td>0-0-2</td></tr></tbody></table></section>
+  <div class="small muted" style="text-align:center"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> swipe for group B or D <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></div>
+</main>
+<nav class="bottom-tabs">
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Overview</span></a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Matches <span class="xs" style="background:var(--accent);color:var(--on-accent);border-radius:1rem;padding:0 .35rem">14</span></span></a>
+  <a href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M9 10v10"/></svg><span>Competitions</span></a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14a6 6 0 013.5 6"/></svg><span>Entrants</span></a>
+</nav>
+</div>
+<div class="note" style="left:1rem;top:12.5rem;max-width:21rem">One group at a time, picked by its letter (or swiped); the choice is kept for the phase's other views, so Rounds then shows group C's matches.</div>
+
+</body>
+</html>

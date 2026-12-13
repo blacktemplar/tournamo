@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview on a phone · Tournamo mock-up</title>
+<link rel="stylesheet" href="mock.css">
+<style></style>
+</head>
+<body>
+<div class="phone">
+<header class="topbar">
+  <span class="btn quiet icon-only"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+  <div class="switcher"><span class="name">Regional Cup</span><span class="phase">Overview <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div>
+  <div class="actions"><span class="btn quiet icon-only"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></span><span class="btn quiet icon-only"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></span></div>
+</header>
+<main class="page" style="display:grid;gap:var(--s3);align-content:start">
+  <section class="card" style="padding:var(--s4)">
+    <div style="display:flex;gap:var(--s2);align-items:center;margin-bottom:var(--s2)"><span class="chip live"><span class="dot"></span>Running</span><h3>Group phase</h3></div>
+    <div class="small muted" style="margin-bottom:var(--s3)">Round 3 of 3 · 7 of 48 matches open</div>
+    <div class="progress" style="margin-bottom:var(--s4)"><span style="width:85%"></span></div>
+    <span class="btn primary lg" style="width:100%"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg> Enter results</span>
+  </section>
+  <section class="card" style="padding:var(--s4)">
+    <h3 style="margin-bottom:var(--s3)">Needs you now</h3>
+    <div style="display:grid;gap:var(--s3)">
+      <div style="display:flex;gap:var(--s2);align-items:center"><div style="flex:1"><b class="small">Group D, match 23</b><div class="xs muted">the last of the group</div></div><span class="btn">Enter</span></div>
+      <div style="display:flex;gap:var(--s2);align-items:center"><div style="flex:1"><b class="small">Knockout can start</b><div class="xs muted">once 7 matches are played</div></div><span class="btn" style="opacity:.55">Start</span></div>
+    </div>
+  </section>
+  <section class="card" style="padding:var(--s4)">
+    <div style="display:flex;gap:var(--s2);align-items:center"><span class="state"><span class="ring"></span></span><h3>Knockout</h3><span class="muted small" style="margin-left:auto">waits</span></div>
+  </section>
+</main>
+<nav class="bottom-tabs" style="grid-template-columns:repeat(4,1fr)">
+  <a href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Overview</a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14a6 6 0 013.5 6"/></svg>Entrants</a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Phases</a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Ranking</a>
+</nav>
+</div>
+<div class="note" style="left:.5rem;bottom:5rem;max-width:16rem">At the competition's level the bottom tabs are its pages; inside a phase, the phase's views (see the matches).</div>
+
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone: settings · Tournamo mock-up</title>
+<link rel="stylesheet" href="mock.css">
+<style></style>
+</head>
+<body>
+<div class="phone">
+<header class="topbar">
+  <span class="btn quiet icon-only"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
+  <div class="switcher"><span class="name">Groups </span><span class="phase" style="color:var(--text-muted)">Open · round 2 of 3</span></div>
+  <div class="actions"><span class="btn quiet icon-only"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span></div>
+</header>
+<nav class="tabs" style="overflow-x:auto;white-space:nowrap;scrollbar-width:none"><a href="#">Cross table</a><a href="#">Rounds</a><a href="#">Players</a><a href="#" aria-current=page>Settings</a></nav>
+<main class="page" style="display:grid;gap:var(--s3);align-content:start">
+<div class="toolbar"><span class="segmented"><span class="on">Basic</span><span>Advanced</span><span>Expert</span></span></div>
+  <section class="card" style="padding:var(--s3) var(--s4)"><h3>Phase</h3><div style="display:grid;gap:var(--s1);padding:var(--s2) 0"><label class="small" style="font-weight:600">Name</label><span class="select" style="justify-content:space-between">Groups <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div><div style="display:grid;gap:var(--s1);padding:var(--s2) 0"><label class="small" style="font-weight:600">Format</label><span class="select" style="justify-content:space-between">Round robin <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div><div style="display:grid;gap:var(--s1);padding:var(--s2) 0"><label class="small" style="font-weight:600">Groups</label><span class="select" style="justify-content:space-between">8 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div></section>
+  <section class="card" style="padding:var(--s3) var(--s4)"><h3>How a match is played</h3><div style="display:grid;gap:var(--s1);padding:var(--s2) 0"><label class="small" style="font-weight:600">Match format <span class="chip accent">changed</span></label><span class="select" style="justify-content:space-between">Best of 3 games to 21 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></div></section>
+  <div style="position:sticky;bottom:0;display:flex;gap:var(--s2);justify-content:end;padding:var(--s2) 0;background:var(--bg)"><span class="btn quiet">Discard</span><span class="btn primary">Save</span></div>
+</main>
+<nav class="bottom-tabs">
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Overview</span></a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Matches <span class="xs" style="background:var(--accent);color:var(--on-accent);border-radius:1rem;padding:0 .35rem">14</span></span></a>
+  <a href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M9 10v10"/></svg><span>Competitions</span></a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14a6 6 0 013.5 6"/></svg><span>Entrants</span></a>
+</nav>
+</div>
+
+<div class="note" style="left:1rem;top:9.5rem;max-width:21rem">Tabs that do not fit scroll sideways; Settings is the last.</div>
+</body>
+</html>

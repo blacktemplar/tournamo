@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow: a player's phone · Tournamo mock-up</title>
+<link rel="stylesheet" href="mock.css">
+<style></style>
+</head>
+<body>
+<div class="phone">
+<header class="topbar">
+  <div class="switcher"><span class="name">City Open</span><span class="phase" style="color:var(--text-muted)">Swiss · round 4 of 7</span></div>
+  <div class="actions"><span class="btn quiet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg> Judy</span></div>
+</header>
+<main class="page" style="display:grid;gap:var(--s3);align-content:start">
+  <section class="card" style="padding:var(--s5);background:var(--accent);color:var(--on-accent)">
+    <div class="xs" style="opacity:.85;font-weight:650;letter-spacing:.04em;text-transform:uppercase">Your next match · now</div>
+    <div style="font-size:var(--fs-2xl);font-weight:700;line-height:1.15;margin:var(--s2) 0">vs Mallory Weber</div>
+    <div class="small" style="opacity:.9">Match 69 · round 4 · you play white</div>
+  </section>
+  <section class="card" style="padding:var(--s4);display:grid;grid-template-columns:repeat(3,1fr);text-align:center">
+    <div><div style="font-size:var(--fs-xl);font-weight:700">7th</div><div class="xs muted">place</div></div>
+    <div><div style="font-size:var(--fs-xl);font-weight:700">2</div><div class="xs muted">points</div></div>
+    <div><div style="font-size:var(--fs-xl);font-weight:700">2-0-1</div><div class="xs muted">won-drawn-lost</div></div>
+  </section>
+  <section class="card" style="padding:var(--s3) var(--s4)">
+    <div class="section-label" style="margin-top:0">Your results</div>
+    <div class="phone-match done" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="xs muted">R1</span><span>Trent Pichler</span><b>won</b></div><div class="phone-match done" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="xs muted">R2</span><span>Olivia Eder</span><b>lost</b></div><div class="phone-match done" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="xs muted">R3</span><span>Mallory Weber</span><b>won</b></div>
+  </section>
+  <section class="card" style="padding:var(--s3)">
+    <div class="section-label" style="margin:0 var(--s1) var(--s1)">Standings</div>
+    <table><tbody>
+      <tr><td class="rank">5</td><td class="name">Carol Schmid</td><td><b>3</b></td></tr>
+      <tr><td class="rank">6</td><td class="name">Ivan Wagner</td><td><b>3</b></td></tr>
+      <tr class="me"><td class="rank">7</td><td class="name">Judy Leitner</td><td><b>3</b></td></tr>
+      <tr><td class="rank">8</td><td class="name">Rupert Hofer</td><td><b>3</b></td></tr>
+    </tbody></table>
+    <div class="small" style="padding:var(--s2) var(--s1) 0;color:var(--accent);font-weight:600">All standings</div>
+  </section>
+</main>
+<nav class="bottom-tabs">
+  <a href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>Me</a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Matches</a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 10h18M9 10v10"/></svg>Standings</a>
+  <a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h5v6h5M4 19h5v-6M14 11h6"/></svg>Bracket</a>
+</nav>
+</div>
+<div class="note" style="left:.5rem;top:15.6rem;max-width:14rem">A player picks their name once; the phone remembers it. Everything else is the organiser's views, read-only, with them highlighted.</div>
+
+</body>
+</html>

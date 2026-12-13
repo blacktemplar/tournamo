@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The floor: matches of every phase · Tournamo mock-up</title>
+<link rel="stylesheet" href="mock.css">
+<style></style>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar" aria-label="Tournament">
+  <a class="back" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> All tournaments</a>
+  <div class="competition"><h1>Spring Open</h1><div class="small muted">96 entrants · 2 competitions · 6 courts</div></div>
+  <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Overview</a>
+  <a class="nav-item" href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Matches<span class="meta">14 ready</span></a>
+  <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14a6 6 0 013.5 6"/></svg>Entrants<span class="meta">96</span></a>
+  <div class="nav-label">Open · 64</div>
+  <a class="nav-item" href="#" style="padding-left:var(--s5)"><span class="state"><span class="live"></span></span>Groups<span class="meta">Round 2/3</span></a>
+  <a class="nav-item" href="#" style="padding-left:var(--s5)"><span class="state"><span class="ring"></span></span>Knockout<span class="meta">waits</span></a>
+  <a class="nav-item" href="#" style="padding-left:var(--s5)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Ranking</a>
+  <div class="nav-label">Seniors · 32</div>
+  <a class="nav-item" href="#" style="padding-left:var(--s5)"><span class="state"><span class="live"></span></span>Swiss<span class="meta">Round 4/5</span></a>
+  <a class="nav-item" href="#" style="padding-left:var(--s5)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>Ranking</a>
+  <a class="nav-item add" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add competition</a>
+  <div class="bottom">
+    <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg> Display for players</a>
+    <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Export</a>
+  </div>
+</nav>
+<div class="content">
+<header class="topbar">
+  <div class="title"><h2>Matches</h2><span class="muted">of every running phase</span></div>
+  <div class="actions"><span class="btn quiet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg> Undo</span><span class="btn quiet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg> Redo</span></div>
+</header>
+<main class="page" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(16rem,1fr);gap:var(--s5);align-items:start">
+  <section class="card">
+    <div class="toolbar">
+      <span class="segmented"><span class="on">Ready · 14</span><span>All open · 52</span></span>
+      <span class="select"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg> All phases and groups <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+      <span class="entry" style="margin:0;flex:1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg> Type a result <kbd>/</kbd></span>
+    </div>
+    <div style="display:flex;gap:var(--s3);align-items:center;padding:var(--s3);border-radius:var(--radius);background:var(--accent-subtle);margin-top:var(--s3)">
+      <span class="chip accent">Due</span><span style="flex:1"><b>Seniors · Swiss</b> · round 5 can be paired once round 4 is finished (3 open)</span><span class="btn" style="opacity:.55">Pair round 5</span>
+    </div>
+    <div class="section-label" style="display:flex;gap:var(--s2);align-items:baseline;margin-top:var(--s4)"><span style="color:var(--text)">On court</span><span style="font-weight:400;text-transform:none;letter-spacing:0">3</span></div>
+    <ul class="matches"><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">31</span><span class="a">Alice Huber</span><span class="btn win" style="grid-column:3">Wins</span><span class="btn win" style="grid-column:5">Wins</span><span class="b">Xavier Schmid</span><span class="end"><span class="chip live" style="justify-self:end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg> Court 1 · 14:05</span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Open · Group C · round 2</span></li><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">47</span><span class="a">Bob Mayer</span><span class="btn win" style="grid-column:3">Wins</span><span class="btn win" style="grid-column:5">Wins</span><span class="b">Yasmin Müller</span><span class="end"><span class="chip live" style="justify-self:end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg> Court 2 · 14:12</span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Seniors · Swiss · round 4</span></li><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">33</span><span class="a">Carol Schmid</span><span class="btn win" style="grid-column:3">Wins</span><span class="btn win" style="grid-column:5">Wins</span><span class="b">Zoe Berger</span><span class="end"><span class="chip live" style="justify-self:end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg> Court 4 · 14:20</span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Open · Group E · round 2</span></li></ul>
+    <div class="section-label" style="display:flex;gap:var(--s2);align-items:baseline;margin-top:var(--s4)"><span style="color:var(--text)">Ready</span><span style="font-weight:400;text-transform:none;letter-spacing:0">most urgent first: who has the most still to play</span></div>
+    <ul class="matches"><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">34</span><span class="a">Dave Müller</span><span class="dash" style="grid-column:4;color:var(--text-muted)">–</span><span class="b">Aaron Schwarz</span><span class="end"><span class="btn" style="justify-self:end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg> To court <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Open · Group F (5 teams), round 2 of 5 · <b>Dave Müller has 4 matches left</b></span></li><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">35</span><span class="a">Erin Berger</span><span class="dash" style="grid-column:4;color:var(--text-muted)">–</span><span class="b">Beatrix Moser</span><span class="end"><span class="btn" style="justify-self:end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg> To court <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Open · Group G (5 teams), round 2 of 5 · <b>4 matches left each</b></span></li><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">49</span><span class="a">Frank Schwarz</span><span class="dash" style="grid-column:4;color:var(--text-muted)">–</span><span class="b">Cedric Fischer</span><span class="end"><span class="btn" style="justify-self:end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg> To court <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Seniors · Swiss, round 4 · <b>round 5 waits for 3 matches</b></span></li><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">50</span><span class="a">Grace Moser</span><span class="dash" style="grid-column:4;color:var(--text-muted)">–</span><span class="b">Uma Fuchs</span><span class="end"><span class="chip warn" style="justify-self:end">Uma Fuchs on court 2</span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Seniors · Swiss · round 4</span></li><li class="match" style="grid-template-columns:2rem minmax(0,1fr) auto auto auto minmax(0,1fr) 12rem;row-gap:0"><span class="no">36</span><span class="a">Heidi Fischer</span><span class="dash" style="grid-column:4;color:var(--text-muted)">–</span><span class="b">Daphne Wagner</span><span class="end"><span class="btn" style="justify-self:end"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14M3 12h18"/></svg> To court <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span><span class="xs muted" style="grid-column:1/-1;padding-left:2.5rem">Open · Group H (4 teams), round 2 of 3 · 2 matches left each, rested 25 min</span></li></ul>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Courts</h2><span class="muted small">2 free</span></div>
+    <div style="display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--border)"><b style="width:4.5rem">Court 1</b><span class="small" style="flex:1">Match 31 · since 14:05</span></div><div style="display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--border)"><b style="width:4.5rem">Court 2</b><span class="small" style="flex:1">Match 47 · since 14:12</span></div><div style="display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--border)"><b style="width:4.5rem">Court 3</b><span class="small" style="flex:1"><span class="muted">free</span></span><span class="btn">Next: 34</span></div><div style="display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--border)"><b style="width:4.5rem">Court 4</b><span class="small" style="flex:1">Match 33 · since 14:20</span></div><div style="display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--border)"><b style="width:4.5rem">Court 5</b><span class="small" style="flex:1"><span class="muted">free</span></span><span class="btn">Next: 35</span></div><div style="display:flex;gap:var(--s3);align-items:center;padding:var(--s2) 0;border-bottom:1px solid var(--border)"><b style="width:4.5rem">Court 6</b><span class="small" style="flex:1"><span class="muted">closed</span></span></div>
+    <div class="small muted" style="margin-top:var(--s3)">A free court offers the next ready match whose players are free.</div>
+  </section>
+</main>
+</div>
+</div>
+<div class="note" style="left:17rem;top:6.3rem;max-width:15rem">The floor: open matches of every running phase in one list; a filter narrows it to a phase or a group.</div>
+<div class="note" style="left:52rem;top:12rem;max-width:17rem">What a phase needs (pair a round, start the next phase) shows here too, where the organiser is.</div>
+<div class="note" style="left:43rem;top:30rem;max-width:16rem">A match whose player is still on court elsewhere waits, said in its line.</div>
+<div class="note" style="right:1rem;top:31rem;max-width:16rem">Courts, once there are any (a later feature): without them a ready match has its result buttons, as now.</div>
+
+</body>
+</html>

@@ -3260,19 +3260,38 @@ points of byes only in the total (the row would not add up).
 ### Layout
 
 For laptops and tablets, and small events on a phone alone; typically 20–40
-entrants, but any number and format.
+entrants, but any number and format, and screens up to a wide desktop's, where
+an organizer of a large event wants to see as much of it as fits. **Density
+follows the room, not the size of the event**: what is shown is the same at
+every size, laid out more densely where a list or column has room (container
+queries), so that no mode needs choosing and a small event on a big screen gets
+the same overview as a large one.
 
 - **One sticky bar on top**: back to the list, the competition's name, its
   actions (undo, redo, export; icons only on narrow screens), and the view
   switch below it, so undo is always at hand; `scroll-padding-top` keeps
   keyboard targets clear. The language and theme are in the footer.
+- **Going somewhere apart from changing something**: after the start, the
+  links to the phases and the ranking stand on the left of their line, the
+  entrants and adding a phase, quiet as the bar's actions, at its end.
 - **Cards in columns where there is room**: the setup's entrants beside the
   phase from 64rem, stacked below; after the start matches beside standings,
   and below 60rem buttons choose which is shown (the other hidden by CSS only).
   How the phase is played, the bracket and the cross table are views of the
   switch at every width, since below the standings they were out of sight.
+- **Once started, the whole width**: the setup, the list of competitions and
+  the help keep a width for reading (90rem, 48rem), a competition being played
+  uses the screen (`main.full`, `--page-width`, which the bar lines up with),
+  since its matches, standings and bracket are what grows with the event. From
+  100rem the standings take three fifths, their metrics and groups being what
+  needs the room; the groups' standings stand side by side where their column
+  has room for several (24rem each), so that eight groups are seen at once.
+  Names in the standings keep their line where the table has room (30rem),
+  wrapping only where the metrics would otherwise be out of sight.
 - **The entrants grow with the page** (no inner scroll box), the field below
-  them keeping the focus.
+  them keeping the focus; a line each (number, name, seed, rating, renaming and
+  removing as icons, in columns that line up), the controls below the name only
+  where the list is narrower than 22rem, so that 40 entrants are not 80 lines.
 - **What can be clicked looks like a button**: bordered, 44px where the pointer
   is coarse; one primary action per card.
 - **A form shows its fields, little else**: what a field is, the numbers it
@@ -3281,17 +3300,27 @@ entrants, but any number and format.
   the keyboard's focus, and in the list opened, at the option chosen until
   another is under the pointer or the focus, which is how a touch screen sees
   it. A number not taken says why at once, which is enough.
-- **A match is a card**: its number above ("Match 3", with the letter of its
-  group), since a number between the names read as a score; below it the two
-  sides, each name centred above its button, draw in the middle, columns
-  aligned by subgrid; one per line,
-  since a list is read to find who plays whom. With a result it shrinks to one
-  row in place (number, sides with a dash between, result), so a round is
-  mostly what is left to play without cards moving.
-  Finished matches share the columns of the list (subgrid), so their pairings
-  line up whatever their scores, as in a table; where the list is narrower
-  than 40rem, the scores of the games of a best of give way to the games won
-  (`3–1`), still read out.
+- **A match to play is a line where the list has room** (34rem, a laptop's
+  column beside the standings): its number, side A beside the button of its
+  win, the draw, B's button beside side B, then any other result as `…`
+  (named in full), so that a round of 20 matches fits about a screen rather
+  than three. The open lines share a template of their own, not the columns
+  of the finished ones, whose results and icons at the end would leave the
+  names too little room; a name breaks only between words there. **Where the
+  list is narrower, it is a card**: its number above ("Match 3", with the
+  letter of its group), since a number between the names read as a score;
+  below it the two sides, each name centred above its button, draw in the
+  middle; on a phone the sides stacked, each beside its button, any other
+  result beside the draw. A match whose values are entered in its row is a
+  card at every width. One match per line, since a list is read to find who
+  plays whom. With a result it shrinks to one row in place (number, sides with
+  a dash between, result, then editing and reopening as quiet icons, the
+  pencil and the bracket's arrow back), so a round is mostly what is left to
+  play. Finished matches share the columns of the list (subgrid), so their
+  pairings line up whatever their scores, as in a table, the dash in the
+  column of the draws to play; where the list is narrower than 40rem, the
+  scores of the games of a best of give way to the games won (`3–1`), still
+  read out.
 - **Names are never cut or shrunk**, they wrap: a cut name may no longer tell
   two entrants apart, and reporting for the wrong one is the worst mistake
   possible. So result buttons say only "Wins", named "Alice wins" by
@@ -3312,8 +3341,11 @@ entrants, but any number and format.
   what is chosen is tinted and bold, not colour alone. Animations end at once
   under `prefers-reduced-motion`.
 
-Rejected: a match on one line (cramped); several cards per line (less room for
-names, numbers run across and down); a draggable split (rarely found, hard to
+Rejected: a match to play on one line at every width (cramped on a phone, and
+beside the standings before they had the width of the screen); several cards
+per line (less room for names, numbers run across and down); a density chosen
+by the operator or by the size of the event (one more setting, and the room is
+what decides); a draggable split (rarely found, hard to
 make accessible); sticky add-phase buttons (covered the focused field).
 
 ### Offline and installing

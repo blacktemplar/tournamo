@@ -45,7 +45,7 @@ help-running-start = Starte. Die Spiele werden angesetzt, und die Teilnehmer ste
 help-running-results = Melde die Ergebnisse: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ unter den Spielen verlangst, damit Abwesenheiten noch für sie zählen.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
 help-trouble = Wenn etwas schiefgeht
-help-trouble-mistakes = Ein falsch eingetragenes Ergebnis wird mit „Ändern“ bei seinem Spiel geändert. Wo spätere Ergebnisse im Weg sind, ändert „Trotzdem korrigieren“ nur dieses Spiel; „Wieder öffnen“ nimmt das Ergebnis zurück.
+help-trouble-mistakes = Ein falsch eingetragenes Ergebnis wird mit dem Stift bei seinem Spiel geändert. Wo spätere Ergebnisse im Weg sind, ändert „Trotzdem korrigieren“ nur dieses Spiel; der Pfeil zurück neben dem Stift öffnet das Spiel wieder.
 help-trouble-undo = Rückgängig nimmt zurück, was seit dem Öffnen des Turniers getan wurde, auch den Start. Ein neuer Start lost dasselbe: Was gelost wird, steht fest, sobald das Turnier angelegt ist.
 help-trouble-people = Wer Runden verpasst, wird unter „Abwesenheiten“ bei den Spielen als abwesend eingetragen; wer endgültig geht, wird unter „Teilnehmer“ zurückgezogen; wer nach dem Start kommt, wird unter „Nachzügler“ bei den Spielen hinzugefügt, wo die Phase ihn aufnimmt.
 help-formats = Formate und Tabelle
@@ -142,7 +142,6 @@ lines-not-added = { $count ->
         [one] Diese Zeile wurde nicht hinzugefügt, die anderen schon:
        *[other] Diese { $count } Zeilen wurden nicht hinzugefügt, die anderen schon:
     }
-remove = Entfernen
 remove-entrant = { $name } entfernen
 rename-entrant = { $name } umbenennen
 ratings = Wertungszahlen
@@ -356,7 +355,6 @@ double-forfeit = Beide nicht angetreten
 won-by-forfeit = { $team } hat kampflos gewonnen
 # a result and the scores it was reported with; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
-reopen = Wieder öffnen
 reopen-match = Spiel { $number } wieder öffnen
 open-result = Ergebnis eintragen
 open-result-of = Ergebnis eintragen: Spiel { $number }
@@ -366,7 +364,6 @@ forfeit = Kampflos
 forfeit-none = Nein, gespielt
 forfeit-by = { $team } nicht angetreten
 forfeit-both = Beide nicht angetreten
-edit-result = Ändern
 edit-result-of = Ergebnis ändern: Spiel { $number }
 save-result = Speichern
 correct-result = Trotzdem korrigieren

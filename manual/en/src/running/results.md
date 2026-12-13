@@ -14,7 +14,8 @@ several ways to report a result:
   `ali 21-17`. Below the field, Tournamo says which match it would report and
   how, before you confirm.
 - **In the bracket** of a knockout: choose the winner.
-- **In the dialog** (*Enter result* or *Other result…*): every value of the
+- **In the dialog** (*Enter result*, or *Other result…*, which is *…* where a
+  match takes one line): every value of the
   match format, and whether a side did not turn up (*Forfeit*).
 
 The standings follow every result.

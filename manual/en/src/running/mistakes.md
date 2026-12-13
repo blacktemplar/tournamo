@@ -2,7 +2,7 @@
 
 ## A result entered wrongly
 
-*Edit* by the match opens its result, so that only what was wrong needs
+The pencil by the match (*Edit result*) opens its result, so that only what was wrong needs
 changing. The results reported after it stay as long as they still fit, e.g. in
 a knockout as long as the same side won.
 
@@ -16,7 +16,7 @@ names the matches in the way. Then:
   correct a score.
 - Or take back the results in the way first, then correct this one.
 
-**Reopen** takes the result back, to be entered anew; the match is open again.
+The arrow back by it (**Reopen match**) takes the result back, to be entered anew; the match is open again.
 
 ## Undo and redo
 

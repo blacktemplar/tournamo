@@ -14,7 +14,8 @@ Ergebnis lässt sich auf mehrere Arten melden:
   nach einem Namen der des Siegers zuerst: `3 21-17 19-21`, `ali 21-17`. Unter
   dem Feld sagt Tournamo, welches Spiel es wie melden würde, bevor du bestätigst.
 - **Im Turnierbaum** eines K.-o.-Systems: den Sieger wählen.
-- **Im Dialog** (*Ergebnis eintragen* oder *Anderes Ergebnis …*): jeder Wert des
+- **Im Dialog** (*Ergebnis eintragen*, oder *Anderes Ergebnis …*, das *…* ist,
+  wo ein Spiel eine Zeile einnimmt): jeder Wert des
   Spielformats, und ob eine Seite nicht angetreten ist (*Kampflos*).
 
 Die Tabelle folgt jedem Ergebnis.

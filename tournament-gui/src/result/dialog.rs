@@ -21,6 +21,7 @@ use crate::{
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
+    icons,
     play::Focus,
     team_name,
 };
@@ -60,13 +61,14 @@ pub fn EnterResult(
         },
     );
     let more = from.is_some();
+    // what the button says, where it is no icon, and what it is named by
     let (label, aria_label) = if more {
         (
             "result-details",
             t!(tr, "result-details-of", number = row.number),
         )
     } else if edit {
-        ("edit-result", t!(tr, "edit-result-of", number = row.number))
+        ("", t!(tr, "edit-result-of", number = row.number))
     } else if other {
         (
             "other-result",
@@ -80,7 +82,8 @@ pub fn EnterResult(
     } else if other {
         "other-result quiet small"
     } else if edit {
-        "small"
+        // quiet, so that a list of finished matches is no column of outlines
+        "small quiet icon-only edit-result"
     } else {
         "enter-result"
     };
@@ -92,7 +95,8 @@ pub fn EnterResult(
             class,
             r#type: "button",
             disabled,
-            aria_label,
+            aria_label: aria_label.clone(),
+            title: (edit || other).then_some(aria_label),
             onmounted: move |event| {
                 // the focus goes to the buttons of the result, beside which this one is
                 if !more && !other {
@@ -115,7 +119,15 @@ pub fn EnterResult(
                     focus_later(&["#result-form input", "#result-form select"]);
                 }
             },
-            {tr.get(label)}
+            if edit {
+                icons::Pencil {}
+            } else if other {
+                // where the match is a row, its end has room for the ellipsis alone
+                span { class: "other-result-text", {tr.get(label)} }
+                span { class: "other-result-short", aria_hidden: "true", "…" }
+            } else {
+                {tr.get(label)}
+            }
         }
         Dialog {
             open: Some(view.is_some()),

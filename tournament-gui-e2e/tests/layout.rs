@@ -202,6 +202,28 @@ async fn a_cross_table_scrolls_inside_its_card_on_a_phone() {
     .await;
 }
 
+/// The matches of eight groups are filtered by buttons that wrap on a phone, rather than widening
+/// the page.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_filter_of_eight_groups_fits_a_phone() {
+    run_in_new_competition(async |gui| {
+        gui.paste_entrant_names(
+            "Alice\nBob\nCarol\nDave\nErin\nFrank\nGrace\nHeidi\nIvan\nJudy\nKim\nLeo\nMia\nNed\n\
+             Olga\nPaul",
+        )
+        .await?;
+        gui.choose_format("Round robin").await?;
+        gui.enter("divisions", "8").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
+
+        gui.page.resize(360, 740).await?;
+        gui.page.expect_no_sideways_scroll().await
+    })
+    .await;
+}
+
 /// A double elimination of 6 has byes, and a loser bracket whose rounds alternate between
 /// dropping losers in and halving.
 #[tokio::test]
@@ -395,31 +417,45 @@ async fn the_winner_of_a_match_stands_out_from_its_loser() {
     .await;
 }
 
-/// A match to play shows its number above the pairing, so that it reads as no score, and each
-/// name centred above its button, at every width where they stand side by side.
+/// A match to play is a line where the list has room for one: its number, then each name beside
+/// its button, the buttons between the names. Where it has not, it is a card showing its number
+/// above the pairing, so that it reads as no score, and each name centred above its button.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn a_match_to_play_shows_each_name_above_its_button() {
+async fn a_match_to_play_is_a_line_where_there_is_room_else_a_card() {
     run_in_new_competition(async |gui| {
         start_round_robin_of(&gui, &["Eve", "Bob"]).await?;
 
-        for width in [1280, 900, 600] {
+        for width in [1280, 900] {
             gui.page.resize(width, 900).await?;
             let label = gui.page.rects_of("#match-list .match-label").await?[0];
             let sides = gui.page.rects_of("#match-list .side").await?;
             let wins = gui.page.rects_of("#match-list .win").await?;
-            assert!(
-                label.bottom <= sides[0].top,
-                "the number above at {width}px"
-            );
             assert_eq!(sides.len(), 2);
-            for (side, win) in sides.iter().zip(&wins) {
-                let middle = (side.left + side.right - win.left - win.right) / 2.0;
+            for rect in sides.iter().chain(&wins) {
                 assert!(
-                    middle.abs() < 1.0,
-                    "{side:?} centred above {win:?} at {width}px"
+                    rect.top < label.bottom && label.top < rect.bottom,
+                    "{rect:?} on the line of the number at {width}px"
                 );
             }
+            assert!(
+                label.right <= sides[0].left,
+                "the number first at {width}px"
+            );
+            assert!(
+                sides[0].right <= wins[0].left && wins[1].right <= sides[1].left,
+                "each name beside its button at {width}px"
+            );
+        }
+
+        gui.page.resize(600, 900).await?;
+        let label = gui.page.rects_of("#match-list .match-label").await?[0];
+        let sides = gui.page.rects_of("#match-list .side").await?;
+        let wins = gui.page.rects_of("#match-list .win").await?;
+        assert!(label.bottom <= sides[0].top, "the number above");
+        for (side, win) in sides.iter().zip(&wins) {
+            let middle = (side.left + side.right - win.left - win.right) / 2.0;
+            assert!(middle.abs() < 1.0, "{side:?} centred above {win:?}");
         }
         Ok(())
     })

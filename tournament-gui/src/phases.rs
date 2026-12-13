@@ -70,9 +70,12 @@ pub fn PhaseLinks(competition: CompetitionKey, ranking: bool) -> Element {
                     }
                 }
             }
-            EntrantsDialog {}
-            if ctx.actions().add_phase {
-                AddPhaseDialog {}
+            // what changes the competition, apart from the links going somewhere in it
+            div { class: "phase-links-add",
+                EntrantsDialog {}
+                if ctx.actions().add_phase {
+                    AddPhaseDialog {}
+                }
             }
         }
     }

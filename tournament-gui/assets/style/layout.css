@@ -98,17 +98,20 @@
     display: none;
   }
 
-  /* up to four views on a phone: the matches, the standings, the bracket and the phase */
+  /* up to four views on a phone: the matches, the standings, the bracket and the phase; a scroll
+   * bar below them would cover the page, and they fit in English and German down to the narrowest
+   * phones, where a longer language still scrolls them by a swipe */
+  .view-switch {
+    scrollbar-width: none;
+  }
+
   .view-switch button {
     padding: 0 var(--space-2);
   }
 }
 
-/* the narrowest phones, where the scroll bar of the switch would cover the page */
+/* the narrowest phones */
 @media (width < 23rem) {
-  .view-switch {
-    scrollbar-width: none;
-  }
 
   .view-switch button {
     padding: 0 var(--space-1);
@@ -124,6 +127,35 @@
   .columns.play {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+}
+
+/* on a wide screen the standings get the larger part, their columns and groups being what grows;
+ * the matches keep the room of a line each */
+@media (width >= 100rem) {
+  .columns.play {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* the standings of the groups side by side where their column has room for several, each as wide
+ * as the table of a group with a few metrics; one below the other on a phone */
+.column:has(> .division-standings) {
+  container: standings / inline-size;
+}
+
+.division-standings {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+
+.division-standings > .card + .card {
+  margin-top: 0;
+}
+
+.division-standings + .card {
+  margin-top: var(--space-4);
 }
 
 /* Names are never cut: they wrap, even within a word. */

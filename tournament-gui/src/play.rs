@@ -837,16 +837,18 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
                 edit: true,
             }
             button {
-                class: "small",
+                class: "small quiet icon-only reopen",
                 disabled,
                 aria_label: t!(tr, "reopen-match", number = row.number),
+                title: t!(tr, "reopen-match", number = row.number),
                 onclick: move |_| {
                     if let Some(reopened) = ctx.act(move |session| session.undo_report(phase, id)) {
                         ctx.announce(Announcement::Reopened(reopened));
                         move_focus(focus, Focus::Report(id));
                     }
                 },
-                {tr.get("reopen")}
+                // as in the bracket
+                icons::Undo {}
             }
         }
         }
@@ -937,11 +939,14 @@ pub fn Standings() -> Element {
         // above the standings rather than above the matches, which it would push down below the
         // tap that finished them
         PhaseFinished {}
-        for (division , heading) in divisions {
-            DivisionStandings {
-                key: "{division.division}",
-                division,
-                heading,
+        // side by side where the column has room for several, so that the groups are seen at once
+        div { class: "division-standings",
+            for (division , heading) in divisions {
+                DivisionStandings {
+                    key: "{division.division}",
+                    division,
+                    heading,
+                }
             }
         }
         for compared in compared {

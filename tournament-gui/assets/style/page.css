@@ -39,7 +39,22 @@ body {
   background: var(--background);
   /* checkboxes and the like */
   accent-color: var(--accent);
-  font: 16px/1.5 system-ui, sans-serif;
+  font: 16px/1.5 var(--font);
+}
+
+/* headings a little tighter than the text, and counts and scores in figures of one width, so that
+ * they line up */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+table,
+.count,
+.nav-count {
+  font-variant-numeric: tabular-nums;
 }
 
 /* the page: the bar on top (the header, and after it the competition's actions), then the screen,
@@ -78,12 +93,12 @@ main.narrow {
 
 h2 {
   margin: 0 0 var(--space-3);
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
 }
 
 h3 {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 
 /* a way past what the keyboard would otherwise go through, shown only while it has the focus */

@@ -55,7 +55,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   choice stays while switching tabs. Each place has an address of its own, so
   a reload and the browser's back button keep it, and a phase reopens in the
   view seen last. After the start the entrants are corrected and withdrawn on
-  their page rather than in a dialog.
+  their page rather than in a dialog. Cards lift off the page by a shadow
+  rather than a border, and joined buttons, e.g. the groups, are rounded off.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

@@ -143,7 +143,7 @@
 }
 
 .phase-state.waiting {
-  color: var(--text-muted);
+  color: var(--waiting);
 }
 
 .phase-state.done {

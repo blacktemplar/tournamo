@@ -1,11 +1,25 @@
-/* The page's tokens. Every colour of the other stylesheets is one of them, each light and dark
- * (`light-dark()`), whichever `color-scheme` says: the system's, unless the operator chose one
- * (`data-theme` of `<html>`, see theme.rs). The accent is the navy of the icon. The pairs meet
- * WCAG AA in both: text 4.5:1 against what it is on, borders of controls and the focus ring 3:1. */
+/* The page's tokens, in two tiers. The brand tokens (`--brand-*`: the accent and its shades, the
+ * font, the roundness) are what a host's theme sets, in a stylesheet after this one; the semantic
+ * tokens the other stylesheets use are named by role and derived from them, or neutral. No rule
+ * names a colour. Every colour is light and dark (`light-dark()`), whichever `color-scheme` says:
+ * the system's, unless the operator chose one (`data-theme` of `<html>`, see theme.rs). The accent
+ * is the navy of the icon. The pairs meet WCAG AA in both: text 4.5:1 against what it is on,
+ * borders of controls, icons telling a state and the focus ring 3:1. */
 
 :root {
   color-scheme: light dark;
 
+  /* Brand: what a theme sets */
+  --brand-accent: light-dark(#1f4e79, #79b0e6);
+  --brand-accent-hover: light-dark(#173b5c, #9cc5ee);
+  --brand-on-accent: light-dark(#fff, #0b1a2a);
+  /* a tint of the accent, e.g. under what is chosen */
+  --brand-accent-subtle: light-dark(#e7eff7, #1f3a57);
+  --brand-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* the roundness of controls; cards are rounder by half */
+  --brand-radius: 0.5rem;
+
+  /* Semantic: what the stylesheets use */
   --text: light-dark(#1b1f24, #e6e8eb);
   --text-muted: light-dark(#57606a, #9aa4ae);
   /* the cards; in the dark lighter than the page by 1.2:1, so that they stand out from it */
@@ -19,11 +33,10 @@
   --border: light-dark(#d8dee4, #2f363d);
   --border-strong: light-dark(#848d97, #6b7681);
   /* navy would not stand out from the dark, so lighter there */
-  --accent: light-dark(#1f4e79, #79b0e6);
-  --accent-hover: light-dark(#173b5c, #9cc5ee);
-  --on-accent: light-dark(#fff, #0b1a2a);
-  /* a tint of the accent, e.g. under what is chosen */
-  --accent-subtle: light-dark(#e7eff7, #1f3a57);
+  --accent: var(--brand-accent);
+  --accent-hover: var(--brand-accent-hover);
+  --on-accent: var(--brand-on-accent);
+  --accent-subtle: var(--brand-accent-subtle);
   --focus: light-dark(#2f73d0, #58a6ff);
   --error: light-dark(#b42318, #ff8a80);
   --error-subtle: light-dark(#fef3f2, #2d1a1a);
@@ -33,8 +46,9 @@
   --on-error: light-dark(#fff, #2a0d0b);
   --warning: light-dark(#b54708, #e3a13b);
   --warning-subtle: light-dark(#fffaeb, #2a2113);
-  /* what runs now, e.g. a phase under way */
+  /* the states of a phase: under way, waiting for another */
   --live: light-dark(#15803d, #4ade80);
+  --waiting: var(--warning);
   /* the discs of the medals, under their rank, which tells them apart, so that they need not
    * stand out 3:1 and can have the medals' colours; the rank on them 4.5:1 in --on-medal */
   --gold: light-dark(#f2c230, #e0b84a);
@@ -42,6 +56,12 @@
   --bronze: light-dark(#d08a50, #d08a50);
   --on-medal: light-dark(#1b1f24, #1b1f24);
   --shadow: 0 1px 2px light-dark(rgb(16 24 40 / 6%), transparent);
+  /* cards lift off the page by a soft shadow in the light, which the dark does not show, so there
+   * by their lighter surface and a hairline */
+  --shadow-card:
+    0 1px 3px light-dark(rgb(16 24 40 / 8%), transparent),
+    0 4px 12px light-dark(rgb(16 24 40 / 4%), transparent);
+  --card-border: light-dark(transparent, #2f363d);
   /* at the edge where more of what scrolls sideways is out of sight */
   --scroll-shadow: light-dark(rgb(16 24 40 / 18%), rgb(0 0 0 / 70%));
 
@@ -50,15 +70,17 @@
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
-  --radius: 0.4rem;
-  --radius-card: 0.6rem;
+  --radius: var(--brand-radius);
+  --radius-card: calc(1.5 * var(--brand-radius));
+  --radius-pill: 999px;
+  --font: var(--brand-font);
   /* the height of a control, big enough to be tapped */
   --control: 2.75rem;
   --bar-height: 3.5rem;
   --sidebar-width: 16rem;
   --tab-bar-height: 3.5rem;
 
-  /* the sizes of text */
+  /* the sizes of text: 12, 14, 16, 20, 24, 32 px */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;

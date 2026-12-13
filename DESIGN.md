@@ -3352,6 +3352,17 @@ the same overview as a large one.
   Every pair meets WCAG AA (text 4.5:1, control borders and focus ring 3:1);
   what is chosen is tinted and bold, not colour alone. Animations end at once
   under `prefers-reduced-motion`.
+- **Tokens come in two tiers**: the brand (`--brand-*`: the accent and its
+  shades, the font, the roundness), which a host's theme would set in a
+  stylesheet of its own, and the semantic tokens the rules use, named by role
+  and derived from the brand or neutral. Sizes of text are a scale
+  (`--text-xs` to `--text-2xl`); cards lift off the page by a soft shadow in
+  the light and by a hairline in the dark, which shows no shadow; joined
+  buttons are a pill, unlike a single button; a phase's state is coloured too
+  (running green, waiting amber, done in the accent), its icon telling it
+  without colour. The stylesheets are not in cascade layers yet: the components' styles
+  (`src/components`, CSS modules) are unlayered and would then win over every
+  rule of the page that changes them; layers wait for themes.
 
 Rejected: one screen of a competition with the links to its phases on a line
 under the bar and the matches beside the standings (a large event's phases and

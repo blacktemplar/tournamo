@@ -110,7 +110,7 @@ async fn the_phase_says_how_long_it_takes() {
         ))
         .await?;
         gui.click("Start").await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.expect_phase_scale(None).await
     })
     .await;
@@ -466,7 +466,7 @@ async fn escape_closes_the_list_of_a_choice() {
 async fn escape_in_a_choice_of_the_dialog_leaves_the_dialog_open() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.click_labelled("Move more Sonneborn-Berger up").await?;
         gui.open_choice("format").await?;
@@ -490,7 +490,7 @@ async fn escape_in_a_choice_of_the_dialog_leaves_the_dialog_open() {
 async fn the_dialog_editing_a_phase_closes_beside_it_not_in_it() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
 
         gui.click_dialog_title().await?;
@@ -514,7 +514,7 @@ async fn the_dialog_editing_a_phase_closes_beside_it_not_in_it() {
 async fn the_dialog_editing_a_phase_asks_before_discarding_changes() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.click_labelled("Move more Sonneborn-Berger up").await?;
         gui.expect_focus_labelled("Move more Sonneborn-Berger up")
@@ -817,7 +817,7 @@ async fn a_tap_on_the_info_of_an_option_shows_its_description_without_choosing_i
 async fn what_is_said_about_a_field_at_the_right_of_the_dialog_shows_whole() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
 
         gui.hover_labelled("About weight of an opponent played to a draw")
@@ -838,8 +838,8 @@ async fn the_phase_is_edited_after_the_start_in_a_dialog() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.click_labelled("Alice wins").await?;
-        gui.click("Phase").await?;
-        gui.expect_view("Phase").await?;
+        gui.show_view("Settings").await?;
+        gui.expect_view("Settings").await?;
 
         gui.click("Edit phase").await?;
         // at the first field, rather than on what is said about it, which would cover the format's
@@ -870,7 +870,7 @@ async fn the_phase_is_edited_after_the_start_in_a_dialog() {
             "Sonneborn-Berger",
         ])
         .await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
         gui.expect_results(&["Alice won"]).await
     })
     .await;
@@ -884,7 +884,7 @@ async fn an_edit_a_result_does_not_fit_is_refused_in_the_dialog() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.click_labelled("Alice wins").await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
 
         gui.choose_format("Monster DYP").await?;
@@ -924,11 +924,11 @@ async fn a_knockout_changed_to_a_round_robin_keeps_its_first_results() {
         gui.choose_format("Single elimination").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
-        gui.click("Bracket").await?;
+        gui.show_view("Bracket").await?;
         gui.win_in_bracket("1").await?;
         gui.win_in_bracket("2").await?;
         gui.expect_bracket_waiting(&[]).await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
 
         // its ranking and scoring, as suggested, follow the new format
@@ -947,7 +947,7 @@ async fn a_knockout_changed_to_a_round_robin_keeps_its_first_results() {
             "Sonneborn-Berger",
         ])
         .await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
         gui.choose_round("Round 1").await?;
         gui.expect_finished(&["1", "2"]).await
     })
@@ -967,14 +967,14 @@ async fn the_round_chosen_stays_shown_after_the_phase_is_edited() {
         gui.click("Start").await?;
         gui.choose_round("Round 2 (2 open)").await?;
         gui.expect_matches(&["3", "4"]).await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
 
         gui.click_labelled("Move more Sonneborn-Berger up").await?;
         gui.click("Save changes").await?;
 
         gui.expect_no_dialog().await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
         gui.expect_matches(&["3", "4"]).await
     })
     .await;

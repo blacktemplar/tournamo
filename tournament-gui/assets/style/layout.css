@@ -42,11 +42,10 @@
   }
 }
 
-/* the matches, the standings or the bracket where there is room for one column only, else both
- * columns or the bracket, and only for a knockout */
-/* right below the bar, on the page's background, so that nothing shows between them while the page
- * scrolls under both; the room above it in the page's flow is its own; each view on one line, the
- * switch scrolling sideways rather than the page where they do not fit */
+/* the tabs of a started phase, right below the bar, on the page's background, so that nothing
+ * shows between them while the page scrolls under both; the room above it in the page's flow is
+ * its own; each view on one line, the tabs scrolling sideways rather than the page where they do
+ * not fit */
 .view-switch {
   position: sticky;
   z-index: 15;
@@ -54,94 +53,58 @@
   display: flex;
   overflow-x: auto;
   /* room for the focus ring, which the scrolling would cut off */
-  padding: var(--space-2) var(--space-1);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) var(--space-2);
+  padding: var(--space-1) var(--space-1) 0;
+  margin: 0 calc(-1 * var(--space-4)) var(--space-4);
+  padding-inline: var(--space-4);
   background: var(--background);
+  box-shadow: inset 0 -1px var(--border);
+  gap: var(--space-4);
+  scrollbar-width: none;
 }
 
 /* on a screen too low for both on top, e.g. a phone held sideways, only the bar stays, so that the
- * page keeps most of the height; the switch scrolls away with the page */
+ * page keeps most of the height; the tabs scroll away with the page */
 @media (max-height: 30rem) {
   .view-switch {
     position: static;
   }
 }
 
-/* tabs: on a line, the chosen one underlined in the accent, unlike the joined buttons of a card */
-.view-switch {
-  box-shadow: inset 0 -1px var(--border);
-}
-
-.view-switch button,
-.view-switch button:first-child,
-.view-switch button:last-child {
-  flex: 1 0 auto;
-  border: 0;
+/* a tab: its name, the one shown underlined in the accent */
+.view-switch a {
+  display: inline-flex;
+  min-height: var(--control);
+  flex: 0 0 auto;
+  align-items: center;
   border-bottom: 3px solid transparent;
-  margin-left: 0;
-  border-radius: 0;
-  background: transparent;
   color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.view-switch button[aria-pressed="true"],
-.view-switch button[aria-pressed="true"]:hover:not(:disabled) {
-  border-bottom-color: var(--accent);
-  background: transparent;
-  color: var(--accent);
+.view-switch a:hover {
+  color: var(--text);
 }
 
-@media (width < 60rem) {
-  .hidden-narrow,
-  .wide-only {
-    display: none;
-  }
-
-  /* up to four views on a phone: the matches, the standings, the bracket and the phase; a scroll
-   * bar below them would cover the page, and they fit in English and German down to the narrowest
-   * phones, where a longer language still scrolls them by a swipe */
-  .view-switch {
-    scrollbar-width: none;
-  }
-
-  .view-switch button {
-    padding: 0 var(--space-2);
-  }
+.view-switch a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
 }
 
 /* the narrowest phones */
 @media (width < 23rem) {
+  .view-switch {
+    gap: var(--space-3);
+  }
 
-  .view-switch button {
-    padding: 0 var(--space-1);
-    font-size: 0.875rem;
+  .view-switch a {
+    font-size: var(--text-sm);
   }
 }
 
-@media (width >= 60rem) {
-  .narrow-only {
-    display: none;
-  }
-
-  .columns.play {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-/* on a wide screen the standings get the larger part, their columns and groups being what grows;
- * the matches keep the room of a line each */
-@media (width >= 100rem) {
-  .columns.play {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-}
-
-/* the standings of the groups side by side where their column has room for several, each as wide
- * as the table of a group with a few metrics; one below the other on a phone */
-.column:has(> .division-standings) {
-  container: standings / inline-size;
-}
+/* the standings of the groups side by side where there is room for several, each as wide as the
+ * table of a group with a few metrics; one below the other on a phone */
 
 .division-standings {
   display: grid;

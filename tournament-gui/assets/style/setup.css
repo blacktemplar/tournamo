@@ -79,31 +79,31 @@
   grid-row: 3;
 }
 
-/* where the list is too narrow for a name's words beside the controls: the controls below it, to
- * the right */
+/* where the list is too narrow for a name's words beside the controls, the ratings' or those of a
+ * started competition: the controls below it, to the right */
 @container entrants (width < 22rem) {
-  #entrant-list.rated li {
+  #entrant-list:is(.rated, .started) li {
     grid-template-columns: 2em minmax(0, 1fr) repeat(5, auto);
   }
 
-  #entrant-list.rated .name {
+  #entrant-list:is(.rated, .started) .name {
     grid-column: 2 / -1;
   }
 
-  #entrant-list.rated .withdrawn-tag {
+  #entrant-list:is(.rated, .started) .withdrawn-tag {
     grid-column: 2;
     justify-self: start;
   }
 
-  #entrant-list.rated :is(.withdrawn-tag, .seed, .rating, .rename, .withdraw, .remove) {
+  #entrant-list:is(.rated, .started) :is(.withdrawn-tag, .seed, .rating, .rename, .withdraw, .remove) {
     grid-row: 2;
   }
 
-  #entrant-list.rated .rating-error {
+  #entrant-list:is(.rated, .started) .rating-error {
     grid-row: 3;
   }
 
-  #entrant-list.rated li > .error {
+  #entrant-list:is(.rated, .started) li > .error {
     grid-row: 4;
   }
 }

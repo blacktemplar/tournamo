@@ -1,6 +1,8 @@
 //! What is done before the start: entering the entrants, adding the phase, starting; and the
 //! names of the entrants corrected after it.
 
+use std::num::NonZeroUsize;
+
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::{Message as _, Text},
@@ -13,7 +15,6 @@ use wasm_bindgen::JsCast as _;
 use crate::{
     announcement::Announcement,
     competition::Ctx,
-    components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::focus_later,
     help,
     i18n::t,
@@ -21,6 +22,7 @@ use crate::{
     notices::use_cleared_on_language_change,
     phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary},
     phases::sources_text,
+    places::{Place, View, go_to_place},
     team_name,
 };
 
@@ -216,12 +218,11 @@ pub fn Entrants() -> Element {
     }
 }
 
-/// A button opening a dialog that lists the entrants, for a competition that has started: each
-/// is renamed in place, e.g. to correct a typo, which changes nothing else.
+/// The entrants of a competition that has started: each is renamed in place, e.g. to correct a
+/// typo, which changes nothing else, or withdrawn.
 #[component]
-pub fn EntrantsDialog() -> Element {
+pub fn EntrantList() -> Element {
     let ctx = use_context::<Ctx>();
-    let mut open = use_signal(|| false);
     let tr = ctx.translator.read();
     let entrants: Vec<_> = ctx
         .session
@@ -233,41 +234,19 @@ pub fn EntrantsDialog() -> Element {
             (entrant, name)
         })
         .collect();
+    let count = entrants.len();
     rsx! {
-        button {
-            id: "entrants-button",
-            class: "quiet",
-            r#type: "button",
-            onclick: move |_| open.set(true),
-            icons::Pencil {}
-            {tr.get("entrants")}
-        }
-        Dialog {
-            open: Some(open()),
-            on_open_change: move |is_open: bool| {
-                open.set(is_open);
-                if !is_open {
-                    focus_later(&["#entrants-button"]);
+        div { class: "narrow-page",
+            section { class: "card", aria_labelledby: "entrants",
+                h2 { id: "entrants", tabindex: "-1",
+                    {tr.get("entrants")}
+                    " "
+                    span { class: "count", "({count})" }
                 }
-            },
-            DialogTitle { {tr.get("entrants")} }
-            DialogDescription { {tr.get("entrants-after-start")} }
-            if open() {
-                div { class: "dialog-form",
-                    ol { id: "entrant-list",
-                        for (position, (row, name)) in entrants.into_iter().enumerate() {
-                            EntrantItem { key: "{row.id:?}", row, name, position, ratings: false }
-                        }
-                    }
-                    div { class: "dialog-buttons",
-                        button {
-                            r#type: "button",
-                            onclick: move |_| {
-                                open.set(false);
-                                focus_later(&["#entrants-button"]);
-                            },
-                            {tr.get("close")}
-                        }
+                p { class: "hint", {tr.get("entrants-after-start")} }
+                ol { id: "entrant-list", class: "started",
+                    for (position , (row , name)) in entrants.into_iter().enumerate() {
+                        EntrantItem { key: "{row.id:?}", row, name, position, ratings: false }
                     }
                 }
             }
@@ -673,8 +652,22 @@ pub fn Phases() -> Element {
                                 .flat_map(|phase| &phase.divisions)
                                 .map(|division| division.matches - division.played)
                                 .sum();
+                            // the setup is gone, and the matches of the first phase take its place
+                            let number = {
+                                let session = ctx.session.peek();
+                                session.shown_first().and_then(|shown| {
+                                    session.phases().iter().position(|phase| phase.id == shown)
+                                })
+                            };
+                            go_to_place(
+                                ctx,
+                                Place::Phase {
+                                    number: NonZeroUsize::new(number.map_or(1, |index| index + 1)),
+                                    view: Some(View::Rounds),
+                                    division: None,
+                                },
+                            );
                             ctx.announce(Announcement::Started(matches));
-                            // the setup is gone, and the matches take its place
                             focus_later(&["#matches"]);
                         }
                     },

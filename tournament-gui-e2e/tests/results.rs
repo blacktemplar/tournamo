@@ -403,11 +403,11 @@ async fn the_row_of_a_match_follows_the_phase_edited() {
         gui.enter_in_row("Score of Alice in Game 1, match 1", "21")
             .await?;
 
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.enter("match_format.games", "5").await?;
         gui.click("Save changes").await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
 
         for game in 1..=2 {
             gui.enter_in_row(&format!("Score of Alice in Game {game}, match 1"), "21")
@@ -569,7 +569,7 @@ async fn a_knockout_shows_the_score_in_its_bracket() {
         gui.enter_in_row("Score of Bob, match 1", "1").await?;
         gui.click_labelled("Report match 1").await?;
 
-        gui.click("Bracket").await?;
+        gui.show_view("Bracket").await?;
 
         gui.expect_bracket_scores_either_way("3–1").await?;
         gui.page.check_accessibility().await?;
@@ -657,7 +657,7 @@ async fn the_cross_table_shows_the_games_won_and_opens_the_details() {
     run_in_new_competition(async |gui| {
         start(&gui, "Best of games").await?;
         gui.enter_result("ali 21-17 19-21 21-15").await?;
-        gui.click("Cross table").await?;
+        gui.show_view("Cross table").await?;
 
         gui.expect_cross_table_row(1, &["same", "2–1\nwon, 2–1", "1"])
             .await?;

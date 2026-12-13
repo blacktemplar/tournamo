@@ -1,10 +1,22 @@
 # What a phase shows
 
-## Matches
+A competition has its places: its *Overview*, its *Entrants*, each of its
+phases and, once started, its *Ranking*. Where the screen has room they are
+listed on the left, each phase with how many of its matches are played; on a
+phone the bar at the bottom leads to the overview, the phases (straight to the
+only one) and the entrants, and the arrow on top of a phase back to the list of
+phases.
+
+A started phase shows its views as tabs: *Standings*, its *Bracket* or *Cross
+table* where it has one, *Rounds* and *Settings*. Where it is played in groups,
+the chips below the tabs show one group or *All*, in every view; the choice
+stays while switching tabs. A phase opens again in the view last seen of it.
+
+## Rounds
 
 The matches of a phase, either those *Playable now* (whose entrants have played
 every round before) or *By round*. Each entrant has at most one match playable
-at a time. Where a phase is played in groups, the list can show one group.
+at a time. Starting a phase opens it here.
 
 ## Standings
 
@@ -28,6 +40,11 @@ final, with the results. A winner can be chosen right in the bracket.
 A phase whose entrants meet in pairs, e.g. a round robin or random rounds,
 shows a cross table: every result of each entrant against each other, and their
 byes.
+
+## Settings
+
+How the phase is played, as set up; *Edit phase* changes it while the results
+played still fit (see [Fixing mistakes](mistakes.md)).
 
 ## Ranking
 

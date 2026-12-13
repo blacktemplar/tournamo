@@ -454,6 +454,7 @@ async fn a_competition_replaying_otherwise_than_it_was_played_says_so() {
         gui.page.expect_texts(notice.clone(), &[]).await?;
         gui.page.reload().await?;
         gui.expect_open(COMPETITION).await?;
+        gui.go_to("1 · Round robin").await?;
         gui.expect_results(&["Bob won"]).await?;
         gui.page.expect_texts(notice, &[]).await
     })

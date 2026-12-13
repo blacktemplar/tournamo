@@ -65,12 +65,6 @@ body {
   grid-column: 1;
 }
 
-/* a competition once started uses the whole screen, so that an organizer sees as much of it as
- * fits: more matches, the standings without scrolling sideways, the groups side by side */
-#main:has(> main.full) {
-  --page-width: 100cqw;
-}
-
 main {
   width: 100%;
   max-width: var(--page-width);

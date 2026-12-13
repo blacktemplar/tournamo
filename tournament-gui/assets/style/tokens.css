@@ -12,6 +12,8 @@
   --surface: light-dark(#fff, #21262d);
   --background: light-dark(#f3f5f7, #111418);
   --bar: light-dark(#fff, #161a1f);
+  /* the places of a competition beside the page, a shade off it */
+  --sidebar: light-dark(#f8f9fb, #161a1f);
   /* under what the pointer is on, and what is chosen without being the accent */
   --hover: light-dark(#eef1f4, #2d333b);
   --border: light-dark(#d8dee4, #2f363d);
@@ -31,6 +33,8 @@
   --on-error: light-dark(#fff, #2a0d0b);
   --warning: light-dark(#b54708, #e3a13b);
   --warning-subtle: light-dark(#fffaeb, #2a2113);
+  /* what runs now, e.g. a phase under way */
+  --live: light-dark(#15803d, #4ade80);
   /* the discs of the medals, under their rank, which tells them apart, so that they need not
    * stand out 3:1 and can have the medals' colours; the rank on them 4.5:1 in --on-medal */
   --gold: light-dark(#f2c230, #e0b84a);
@@ -51,6 +55,16 @@
   /* the height of a control, big enough to be tapped */
   --control: 2.75rem;
   --bar-height: 3.5rem;
+  --sidebar-width: 16rem;
+  --tab-bar-height: 3.5rem;
+
+  /* the sizes of text */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
 
   /* The components (src/components) in the colours of the page: each of their theme's variables
    * is one of the tokens, which follow the system themselves. */

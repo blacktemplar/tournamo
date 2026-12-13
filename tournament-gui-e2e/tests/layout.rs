@@ -13,7 +13,7 @@ async fn show_bracket(gui: &Gui, format: &str, names: &[&str]) -> WebDriverResul
     gui.choose_format(format).await?;
     gui.click("Add phase").await?;
     gui.click("Start").await?;
-    gui.click("Bracket").await?;
+    gui.show_view("Bracket").await?;
     // shown only after the click, which the measurements that follow must wait for
     gui.expect_view("Bracket").await
 }
@@ -52,13 +52,10 @@ async fn the_views_of_a_knockout_fit_a_phone_in_german() {
         gui.click("Phase hinzufügen").await?;
         gui.click("Starten").await?;
 
-        gui.click("Phase").await?;
-        gui.expect_view("Phase").await?;
+        gui.show_view("Einstellungen").await?;
+        gui.expect_view("Einstellungen").await?;
 
-        // those shown on a phone
-        gui.page
-            .expect_room_for_words(".view-switch button:not(.wide-only)")
-            .await?;
+        gui.page.expect_room_for_words(".view-switch a").await?;
         gui.page.expect_no_sideways_scroll().await
     })
     .await;
@@ -132,7 +129,7 @@ async fn finished_matches_line_up_whatever_their_scores() {
         gui.enter_result("2 21-5 6-21 5-21 21-5 23-21").await?;
         gui.choose_round("Round 1").await?;
 
-        for (width, games_shown) in [(1280, false), (900, true)] {
+        for (width, games_shown) in [(1280, true), (640, false)] {
             gui.page.resize(width, 900).await?;
             let between = gui.page.rects_of("#match-list .versus").await?;
             assert_eq!(between.len(), 2);
@@ -158,18 +155,17 @@ async fn finished_matches_line_up_whatever_their_scores() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_page_keeps_its_width_between_views() {
     run_in_new_competition(async |gui| {
-        gui.page.resize(1280, 1200).await?;
-        for number in 1..=16 {
+        for number in 1..=24 {
             gui.add_entrant(&format!("Player {number}")).await?;
         }
         gui.click("Add phase").await?;
         gui.click("Start").await?;
-        gui.expect_view("Matches & standings").await?;
+        gui.expect_view("Rounds").await?;
         let (scrolling, matches) = gui.page.scrolling_and_width().await?;
-        assert!(scrolling, "the matches of 16 scroll");
+        assert!(scrolling, "the matches of 24 scroll");
 
-        gui.click("Phase").await?;
-        gui.expect_view("Phase").await?;
+        gui.show_view("Settings").await?;
+        gui.expect_view("Settings").await?;
 
         let (scrolling, phase) = gui.page.scrolling_and_width().await?;
         assert!(!scrolling, "the phase does not scroll");
@@ -194,7 +190,7 @@ async fn a_cross_table_scrolls_inside_its_card_on_a_phone() {
         gui.click("Add phase").await?;
         gui.click("Start").await?;
 
-        gui.click("Cross table").await?;
+        gui.show_view("Cross table").await?;
         gui.expect_view("Cross table").await?;
 
         gui.page.expect_no_sideways_scroll().await
@@ -523,7 +519,7 @@ async fn the_standings_show_what_ranks_first_on_a_phone() {
         start_round_robin_of(&gui, &[LONG_NAME, "Bob", "Carol", "Dave"]).await?;
         gui.click_labelled("Bob wins").await?;
 
-        gui.click("Standings").await?;
+        gui.show_view("Standings").await?;
 
         gui.expect_standings_headers(&["Rank", "Name", "Points", "SB", "W-D-L", "Played"])
             .await?;
@@ -549,7 +545,7 @@ async fn the_standings_scroll_inside_their_card_on_a_phone() {
         gui.click("Phase hinzufügen").await?;
         gui.click("Starten").await?;
 
-        gui.click("Tabelle").await?;
+        gui.show_view("Tabelle").await?;
 
         gui.page.expect_no_sideways_scroll().await
     })
@@ -631,14 +627,14 @@ async fn the_bar_shows_its_labels_until_a_phone() {
     .await;
 }
 
-/// On a wide screen, the bar's content lines up with the page's below it.
+/// On a wide screen, the bar's content lines up with the page's below it, beside the sidebar.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_bar_lines_up_with_the_page_on_a_wide_screen() {
     run_in_new_competition(async |gui| {
         gui.page.resize(1920, 1000).await?;
 
-        let back = gui.page.rects_of(".bar .back").await?[0];
+        let back = gui.page.rects_of(".bar h1").await?[0];
         let actions = gui.page.rects_of(".bar-actions button").await?;
         let cards = gui.page.rects_of("main .card").await?;
 
@@ -751,14 +747,14 @@ async fn the_views_look_unlike_the_switch_within_a_card() {
         start_round_robin_of(&gui, &["Alice", "Bob", "Carol"]).await?;
         gui.show_by_round().await?;
 
-        let tab = ".view-switch [aria-pressed=true]";
+        let tab = ".view-switch [aria-current=page]";
         let switch = ".card .segmented [aria-pressed=true]";
         assert_eq!(gui.page.style_of(tab, "border-top-width").await?, "0px");
         assert_ne!(gui.page.style_of(tab, "border-bottom-width").await?, "0px");
         assert_ne!(gui.page.style_of(switch, "border-top-width").await?, "0px");
         let round = gui.page.rects_of("#round").await?[0];
         let round_radius = gui.page.style_of("#round", "border-radius").await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.expect_focus_on_choice("format").await?;
         // the button opening the choice of the format
@@ -872,23 +868,26 @@ async fn a_list_of_choices_opens_within_a_phone() {
     .await;
 }
 
-/// The page prints what it shows of the competition, the matches and the standings, without the
-/// bars and controls operating it.
+/// The page prints the view of the competition it shows, e.g. the standings, without the bars and
+/// controls operating it, nor the views it does not show.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_page_prints_the_competition_without_its_controls() {
     run_in_new_competition(async |gui| {
         start_round_robin_of(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
+        gui.show_view("Standings").await?;
 
         gui.page.emulate_print().await?;
 
         gui.expect_displayed(
-            &[".standing-list", ".match"],
+            &[".standing-list"],
             &[
                 "header.bar",
+                ".sidebar",
+                ".tab-bar",
                 "footer",
                 ".view-switch",
-                ".report .win",
+                ".match",
                 ".copy",
             ],
         )

@@ -243,6 +243,52 @@ pub fn GitHub() -> Element {
     }
 }
 
+/// The overview of a competition: a house.
+#[component]
+pub fn Home() -> Element {
+    rsx! {
+        Icon {
+            path { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" }
+            path {
+                d: concat!(
+                    "M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999",
+                    "A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+                ),
+            }
+        }
+    }
+}
+
+/// The entrants: people.
+#[component]
+pub fn Users() -> Element {
+    rsx! {
+        Icon {
+            path { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }
+            circle { cx: "9", cy: "7", r: "4" }
+            path { d: "M22 21v-2a4 4 0 0 0-3-3.87" }
+            path { d: "M16 3.13a4 4 0 0 1 0 7.75" }
+        }
+    }
+}
+
+/// The phases: layers one on the other.
+#[component]
+pub fn Layers() -> Element {
+    rsx! {
+        Icon {
+            path {
+                d: concat!(
+                    "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91",
+                    "a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z",
+                ),
+            }
+            path { d: "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" }
+            path { d: "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" }
+        }
+    }
+}
+
 /// A square icon of 24 units drawn by the strokes of `children`.
 #[component]
 fn Icon(children: Element) -> Element {

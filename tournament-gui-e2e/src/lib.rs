@@ -125,8 +125,10 @@ impl Gui {
 
     /// Follows the link whose text is `text`, e.g. `"All competitions"`.
     pub async fn follow(&self, text: &str) -> WebDriverResult<()> {
+        // e.g. the way back to all competitions in the bar on top, or in the sidebar
         self.page
             .query(By::LinkText(text))
+            .and_displayed()
             .first()
             .await?
             .click()
@@ -226,12 +228,15 @@ impl Gui {
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_open(&self, name: &str) -> WebDriverResult<()> {
-        self.page.expect_texts(By::Css("h1"), &[name]).await?;
-        // the screen of the competition, before or after the start, rather than that of opening it
+        // in the sidebar, or below the place in the bar where the screen is narrow
         self.page
-            .query(By::Css("#entrants, #matches"))
+            .query(By::Css(".competition-name"))
+            .and_displayed()
+            .with_text(name.to_owned())
             .first()
             .await?;
+        // the screen of the competition rather than that of opening it
+        self.page.query(By::Css("main.competition")).first().await?;
         self.page.query(By::Css(NOT_BUSY)).first().await?;
         Ok(())
     }
@@ -936,6 +941,7 @@ impl Gui {
         b: &str,
         label: &str,
     ) -> WebDriverResult<()> {
+        self.show_rounds().await?;
         let side = |name: &str| {
             format!(
                 "span[contains(@class, 'side')][{}='{name}']",
@@ -986,6 +992,7 @@ impl Gui {
     /// # Panics
     /// Panics if `order` names neither side of a match.
     pub async fn win_playable_in_order(&self, order: &[&str]) -> WebDriverResult<()> {
+        self.show_rounds().await?;
         let playable = self
             .page
             .query(By::XPath(
@@ -1073,6 +1080,8 @@ impl Gui {
             .and_enabled()
             .first()
             .await?;
+        // clear of the bars on top and at the bottom, which would take the taps
+        self.scroll_to_middle(&button).await?;
         self.driver
             .action_chain()
             .move_to_element_center(&button)
@@ -1780,17 +1789,47 @@ impl Gui {
             .await
     }
 
-    /// Goes to the phase or the ranking whose link under the bar says `text`.
-    pub async fn go_to_phase(&self, text: &str) -> WebDriverResult<()> {
-        let by = By::XPath(format!(
-            "//nav[contains(@class,'phase-links')]//a[{}='{text}']",
-            without_isolation_marks("normalize-space(span[last()])")
+    /// Goes to the place of the competition whose link says `text`: a phase, the ranking,
+    /// `"Overview"`, `"Entrants"` or `"Phases"` (their list); through the sidebar where the
+    /// screen has room for it, else through the bar at the bottom and, for a phase or the
+    /// ranking, the list of phases.
+    pub async fn go_to(&self, text: &str) -> WebDriverResult<()> {
+        let label = without_isolation_marks("normalize-space(span[contains(@class,'nav-label')])");
+        let in_sidebar = By::XPath(format!(
+            "//nav[contains(@class,'sidebar')]//a[{label}='{text}']"
         ));
+        if self
+            .driver
+            .find(By::Css(".sidebar"))
+            .await?
+            .is_displayed()
+            .await?
+        {
+            return self.click_link(in_sidebar).await;
+        }
+        let in_tab_bar = By::XPath(format!(
+            "//nav[contains(@class,'tab-bar')]//a[{label}='{text}']"
+        ));
+        if !self.driver.find_all(in_tab_bar.clone()).await?.is_empty() {
+            return self.click_link(in_tab_bar).await;
+        }
+        self.click_link(By::XPath(format!(
+            "//nav[contains(@class,'tab-bar')]//a[{label}='Phases']"
+        )))
+        .await?;
+        self.click_link(By::XPath(format!(
+            "//ul[contains(@class,'phase-list')]//a[{label}='{text}']"
+        )))
+        .await
+    }
+
+    /// Clicks the link `by` finds, once it is displayed.
+    async fn click_link(&self, by: By) -> WebDriverResult<()> {
         // the links are drawn anew as the phases change, e.g. right after a start, which may leave
         // the link found stale before the click
         let mut attempts = 3;
         loop {
-            let link = self.page.query(by.clone()).first().await?;
+            let link = self.page.query(by.clone()).and_displayed().first().await?;
             match self.click_in_sight(&link).await {
                 Err(error) if attempts > 1 && error.to_string().contains("stale") => attempts -= 1,
                 clicked => return clicked,
@@ -1798,38 +1837,109 @@ impl Gui {
         }
     }
 
-    /// Waits until the links under the bar name `names`, the phases and last the ranking, the
-    /// one shown being `current`; none for no names.
-    ///
-    /// # Panics
-    /// Panics if they do not in time.
-    pub async fn expect_phase_links(&self, names: &[&str], current: &str) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css(".phase-links a > span:last-child"), names)
+    /// Goes to the phase or the ranking whose link says `text`, see [`Self::go_to`].
+    pub async fn go_to_phase(&self, text: &str) -> WebDriverResult<()> {
+        self.go_to(text).await
+    }
+
+    /// Shows the view `label` of the phase shown, e.g. `"Standings"` or `"Bracket"`, by its tab,
+    /// unless it is shown already.
+    pub async fn show_view(&self, label: &str) -> WebDriverResult<()> {
+        let tab = self
+            .page
+            .query(By::XPath(format!(
+                "//nav[contains(@class,'view-switch')]//a[normalize-space()='{label}']"
+            )))
+            .and_displayed()
+            .first()
             .await?;
-        if !names.is_empty() {
-            self.page
-                .expect_texts(
-                    By::Css(".phase-links a[aria-current=page] > span:last-child"),
-                    &[current],
-                )
-                .await?;
+        if tab.attr("aria-current").await?.is_none() {
+            self.click_in_sight(&tab).await?;
+        }
+        self.expect_view(label).await
+    }
+
+    /// Runs `look` with the view of the phase shown whose URL ends in `view`, e.g.
+    /// `"standings"`, shown by its tab in whatever language, as an operator looks at it, then
+    /// shows the view shown before again; runs it on what is shown where no phase with views is.
+    async fn in_view<T>(
+        &self,
+        view: &str,
+        look: impl AsyncFnOnce() -> WebDriverResult<T>,
+    ) -> WebDriverResult<T> {
+        let current = By::Css(".view-switch a[aria-current=page]");
+        let before = match self.driver.find_all(current).await?.first() {
+            Some(tab) => tab.attr("href").await?.unwrap_or_default(),
+            None => return look().await,
+        };
+        if before.ends_with(&format!("/{view}")) || before.contains(&format!("/{view}/")) {
+            return look().await;
+        }
+        self.click_tab(&format!(".view-switch a[href*='/{view}']"))
+            .await?;
+        let looked = look().await?;
+        self.click_tab(&format!(".view-switch a[href='{before}']"))
+            .await?;
+        Ok(looked)
+    }
+
+    /// Shows the rounds of the phase shown by their tab, where they are not shown, to act on its
+    /// matches.
+    async fn show_rounds(&self) -> WebDriverResult<()> {
+        let current = By::Css(".view-switch a[aria-current=page]");
+        if let Some(tab) = self.driver.find_all(current).await?.first()
+            && !tab
+                .attr("href")
+                .await?
+                .unwrap_or_default()
+                .contains("/rounds")
+        {
+            self.click_tab(".view-switch a[href*='/rounds']").await?;
         }
         Ok(())
     }
 
-    /// Waits until the bar shows `phase` after the name of the competition, or nothing for `None`.
+    /// Clicks the tab `css` finds, and waits until it is the one shown.
+    async fn click_tab(&self, css: &str) -> WebDriverResult<()> {
+        let tab = self
+            .page
+            .query(By::Css(css))
+            .and_displayed()
+            .first()
+            .await?;
+        self.click_in_sight(&tab).await?;
+        self.page
+            .query(By::Css(format!("{css}[aria-current=page]")))
+            .first()
+            .await?;
+        Ok(())
+    }
+
+    /// Waits until the sidebar links to `names`, the phases and last the ranking, the one shown
+    /// being `current`, if any.
     ///
     /// # Panics
     /// Panics if it does not in time.
-    pub async fn expect_bar_phase(&self, phase: Option<&str>) -> WebDriverResult<()> {
-        let shown = phase.map(|phase| format!("· {phase}"));
+    pub async fn expect_phase_links(&self, names: &[&str], current: &str) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css(".sidebar a.phase-link > .nav-label"), names)
+            .await?;
+        let current: &[&str] = if current.is_empty() { &[] } else { &[current] };
         self.page
             .expect_texts(
-                By::Css(".bar-phase"),
-                &shown.as_deref().into_iter().collect::<Vec<_>>(),
+                By::Css(".sidebar a.phase-link[aria-current=page] > .nav-label"),
+                current,
             )
             .await
+    }
+
+    /// Waits until the bar on top is headed `title`, the place shown, e.g. a phase or
+    /// `"Ranking"`.
+    ///
+    /// # Panics
+    /// Panics if it is not in time.
+    pub async fn expect_place(&self, title: &str) -> WebDriverResult<()> {
+        self.page.expect_texts(By::Css("h1"), &[title]).await
     }
 
     /// Waits until the lines below the rows of the standings going on say `texts`, best first,
@@ -1839,9 +1949,12 @@ impl Gui {
     /// # Panics
     /// Panics if they do not in time.
     pub async fn expect_cuts(&self, texts: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css(".standing-list tr.cut .cut-where"), texts)
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(By::Css(".standing-list tr.cut .cut-where"), texts)
+                .await
+        })
+        .await
     }
 
     /// Waits until the lines below the rows of the standings going on name as many teams the lot
@@ -1851,20 +1964,23 @@ impl Gui {
     /// # Panics
     /// Panics if they do not in time.
     pub async fn expect_ties_below_cuts(&self, teams: &[usize]) -> WebDriverResult<()> {
-        let script = "const found = [...document.querySelectorAll('.standing-list tr.cut')]
-                .map(cut => Number(cut.querySelector('.cut-lot')?.dataset.teams ?? 0));
-            return JSON.stringify(found) === JSON.stringify(arguments[0])
-                ? null
-                : `they name ${JSON.stringify(found)}`;";
-        self.page
-            .expect_script(
-                script,
-                vec![serde_json::json!(teams)],
-                &format!(
-                    "the lines below the rows going on must name {teams:?} teams below by lot"
-                ),
-            )
-            .await
+        self.in_view("standings", async || {
+            let script = "const found = [...document.querySelectorAll('.standing-list tr.cut')]
+                    .map(cut => Number(cut.querySelector('.cut-lot')?.dataset.teams ?? 0));
+                return JSON.stringify(found) === JSON.stringify(arguments[0])
+                    ? null
+                    : `they name ${JSON.stringify(found)}`;";
+            self.page
+                .expect_script(
+                    script,
+                    vec![serde_json::json!(teams)],
+                    &format!(
+                        "the lines below the rows going on must name {teams:?} teams below by lot"
+                    ),
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the matches listed are tagged with the letters of their divisions `letters`,
@@ -1873,12 +1989,15 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time.
     pub async fn expect_division_tags(&self, letters: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(
-                By::Css("#match-list .division-tag > [aria-hidden]"),
-                letters,
-            )
-            .await
+        self.in_view("rounds", async || {
+            self.page
+                .expect_texts(
+                    By::Css("#match-list .division-tag > [aria-hidden]"),
+                    letters,
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the standings shown are under the headings `headings`, one card per
@@ -1887,9 +2006,12 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time.
     pub async fn expect_standings_headings(&self, headings: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css("h2[id^='standings']"), headings)
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(By::Css("h2[id^='standings']"), headings)
+                .await
+        })
+        .await
     }
 
     /// Waits until the headers of the columns of the standings of the division of the letter
@@ -1902,13 +2024,16 @@ impl Gui {
         letter: char,
         headers: &[&str],
     ) -> WebDriverResult<()> {
-        let letter = letter.to_ascii_lowercase();
-        self.page
-            .expect_texts(
-                By::Css(format!("#standing-list-{letter} thead th")),
-                headers,
-            )
-            .await
+        self.in_view("standings", async || {
+            let letter = letter.to_ascii_lowercase();
+            self.page
+                .expect_texts(
+                    By::Css(format!("#standing-list-{letter} thead th")),
+                    headers,
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the standings of the division of the letter `letter`, e.g. `Some('A')`, or
@@ -1921,25 +2046,28 @@ impl Gui {
         letter: Option<char>,
         names: &[&str],
     ) -> WebDriverResult<()> {
-        let suffix = letter.map_or_else(String::new, |letter| {
-            format!("-{}", letter.to_ascii_lowercase())
-        });
-        self.page
-            .expect_script(
-                &format!(
-                    "const marks = /[{}]/g;
-                    const shown = [...document.querySelectorAll(
-                        '#standing-list{suffix} tbody th.name')]
-                        .map((name) => name.textContent.replace(marks, '').trim())
-                        .sort();
-                    return JSON.stringify(shown) === JSON.stringify([...arguments[0]].sort())
-                        ? null : `it lists ${{shown.join(', ')}}`;",
-                    ISOLATION_MARKS.iter().collect::<String>()
-                ),
-                vec![serde_json::json!(names)],
-                &format!("the standings {suffix} must list {names:?}"),
-            )
-            .await
+        self.in_view("standings", async || {
+            let suffix = letter.map_or_else(String::new, |letter| {
+                format!("-{}", letter.to_ascii_lowercase())
+            });
+            self.page
+                .expect_script(
+                    &format!(
+                        "const marks = /[{}]/g;
+                        const shown = [...document.querySelectorAll(
+                            '#standing-list{suffix} tbody th.name')]
+                            .map((name) => name.textContent.replace(marks, '').trim())
+                            .sort();
+                        return JSON.stringify(shown) === JSON.stringify([...arguments[0]].sort())
+                            ? null : `it lists ${{shown.join(', ')}}`;",
+                        ISOLATION_MARKS.iter().collect::<String>()
+                    ),
+                    vec![serde_json::json!(names)],
+                    &format!("the standings {suffix} must list {names:?}"),
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the headers of the columns of the cards comparing a place across the groups
@@ -1948,9 +2076,12 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with the headers shown instead.
     pub async fn expect_compared_headers(&self, headers: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css(".compared-list thead th"), headers)
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(By::Css(".compared-list thead th"), headers)
+                .await
+        })
+        .await
     }
 
     /// Waits until the cards comparing a place across the groups are those under `headings`,
@@ -1959,21 +2090,24 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time.
     pub async fn expect_compared(&self, headings: &[&str], rows: usize) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css(".compared h2"), headings)
-            .await?;
-        // the lines below the rows going on are rows too
-        let compared = By::Css(".compared-list tbody tr:not(.cut)");
-        self.page
-            .expect(
-                compared.clone(),
-                |query| query.and_displayed(),
-                "the rows compared",
-            )
-            .await?;
-        let found = self.driver.find_all(compared).await?;
-        assert_eq!(found.len(), rows, "the rows compared");
-        Ok(())
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(By::Css(".compared h2"), headings)
+                .await?;
+            // the lines below the rows going on are rows too
+            let compared = By::Css(".compared-list tbody tr:not(.cut)");
+            self.page
+                .expect(
+                    compared.clone(),
+                    |query| query.and_displayed(),
+                    "the rows compared",
+                )
+                .await?;
+            let found = self.driver.find_all(compared).await?;
+            assert_eq!(found.len(), rows, "the rows compared");
+            Ok(())
+        })
+        .await
     }
 
     /// Waits until the ranking of the competition lists `rows`, best first, each its place, names
@@ -2082,16 +2216,19 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with the sizes shown instead.
     pub async fn expect_standings_team_sizes(&self, sizes: &[usize]) -> WebDriverResult<()> {
-        self.page
-            .expect_script(
-                "const shown = [...document.querySelectorAll('#standing-list tbody th.name')]
-                    .map((name) => name.textContent.split(' & ').length);
-                return JSON.stringify(shown) === JSON.stringify(arguments[0])
-                    ? null : `the teams have ${shown.join(', ')} members`;",
-                vec![serde_json::json!(sizes)],
-                &format!("the standings must list teams of {sizes:?} members"),
-            )
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_script(
+                    "const shown = [...document.querySelectorAll('#standing-list tbody th.name')]
+                        .map((name) => name.textContent.split(' & ').length);
+                    return JSON.stringify(shown) === JSON.stringify(arguments[0])
+                        ? null : `the teams have ${shown.join(', ')} members`;",
+                    vec![serde_json::json!(sizes)],
+                    &format!("the standings must list teams of {sizes:?} members"),
+                )
+                .await
+        })
+        .await
     }
 
     /// The number of the first match listed and the name of the last member of its first side,
@@ -2136,9 +2273,12 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with the numbers shown instead.
     pub async fn expect_matches(&self, numbers: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css("#match-list .number"), numbers)
-            .await
+        self.in_view("rounds", async || {
+            self.page
+                .expect_texts(By::Css("#match-list .number"), numbers)
+                .await
+        })
+        .await
     }
 
     /// Shows the matches by round, and waits until the rounds to choose from show.
@@ -2146,6 +2286,7 @@ impl Gui {
     /// # Panics
     /// Panics if they do not in time.
     pub async fn show_by_round(&self) -> WebDriverResult<()> {
+        self.show_rounds().await?;
         self.click("By round").await?;
         self.page
             .expect(
@@ -2159,6 +2300,7 @@ impl Gui {
     /// Shows the matches of the round whose option reads `text`, e.g. `"Round 2 (2 open)"`, while
     /// the matches are shown by round.
     pub async fn choose_round(&self, text: &str) -> WebDriverResult<()> {
+        self.show_rounds().await?;
         self.page
             .query(By::XPath(format!(
                 "//select[@id='round']/option[{}='{text}']",
@@ -2178,9 +2320,12 @@ impl Gui {
     /// # Panics
     /// Panics if they do not in time, with what they read instead.
     pub async fn expect_round_options(&self, texts: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css("select#round option"), texts)
-            .await
+        self.in_view("rounds", async || {
+            self.page
+                .expect_texts(By::Css("select#round option"), texts)
+                .await
+        })
+        .await
     }
 
     /// Waits until the cells of the column of the standings whose header starts with `header` are
@@ -2194,25 +2339,29 @@ impl Gui {
         header: &str,
         cells: &[&str],
     ) -> WebDriverResult<()> {
-        let headers = self
-            .page
-            .query(By::Css("#standing-list thead th"))
-            .all_from_selector_required()
-            .await?;
-        let mut column = None;
-        for (index, th) in headers.iter().enumerate() {
-            if th.text().await?.starts_with(header) {
-                column = Some(index + 1);
-                break;
+        self.in_view("standings", async || {
+            let headers = self
+                .page
+                .query(By::Css("#standing-list thead th"))
+                .all_from_selector_required()
+                .await?;
+            let mut column = None;
+            for (index, th) in headers.iter().enumerate() {
+                if th.text().await?.starts_with(header) {
+                    column = Some(index + 1);
+                    break;
+                }
             }
-        }
-        let column = column.unwrap_or_else(|| panic!("the standings have no column {header:?}"));
-        self.page
-            .expect_texts(
-                By::Css(format!("#standing-list tbody tr > :nth-child({column})")),
-                cells,
-            )
-            .await
+            let column =
+                column.unwrap_or_else(|| panic!("the standings have no column {header:?}"));
+            self.page
+                .expect_texts(
+                    By::Css(format!("#standing-list tbody tr > :nth-child({column})")),
+                    cells,
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the results of the matches of the round shown that have one are `results`, in
@@ -2221,9 +2370,12 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with the results shown instead.
     pub async fn expect_results(&self, results: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css("#match-list .result"), results)
-            .await
+        self.in_view("rounds", async || {
+            self.page
+                .expect_texts(By::Css("#match-list .result"), results)
+                .await
+        })
+        .await
     }
 
     /// Waits until the match of the round shown that has a result has the scores `scores`, read
@@ -2233,12 +2385,15 @@ impl Gui {
     /// # Panics
     /// Panics if it does not in time, with the results shown instead.
     pub async fn expect_scores_either_way(&self, scores: &str) -> WebDriverResult<()> {
-        self.page
-            .expect_texts_of(
-                By::Css("#match-list .result"),
-                &[&[scores], &[&mirrored(scores)]],
-            )
-            .await
+        self.in_view("rounds", async || {
+            self.page
+                .expect_texts_of(
+                    By::Css("#match-list .result"),
+                    &[&[scores], &[&mirrored(scores)]],
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the bracket shows the scores `scores` of its one finished match, read from
@@ -2261,9 +2416,12 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with the numbers shown instead.
     pub async fn expect_finished(&self, numbers: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css("#match-list > li:has(.result) .number"), numbers)
-            .await
+        self.in_view("rounds", async || {
+            self.page
+                .expect_texts(By::Css("#match-list > li:has(.result) .number"), numbers)
+                .await
+        })
+        .await
     }
 
     /// Waits until the first match shown with a winner looks played rather than like a
@@ -2396,7 +2554,7 @@ impl Gui {
     pub async fn expect_view(&self, label: &str) -> WebDriverResult<()> {
         self.page
             .expect(
-                By::Css(".view-switch button[aria-pressed=true]"),
+                By::Css(".view-switch a[aria-current=page]"),
                 |query| query.and_displayed().with_text(label.to_owned()),
                 &format!("the view chosen {label:?}"),
             )
@@ -2646,6 +2804,7 @@ impl Gui {
     /// Types `entry` into the entry of results, in place of what was typed before, without
     /// reporting it; opens the entry first if it is closed.
     pub async fn type_result(&self, entry: &str) -> WebDriverResult<()> {
+        self.show_rounds().await?;
         let open = By::Css("#result-entry-toggle[aria-expanded=true]");
         if self.driver.find(open).await.is_err() {
             self.toggle_result_entry().await?;
@@ -2707,6 +2866,7 @@ impl Gui {
 
     /// Opens the entry of results typed in if it is closed, or else closes it.
     pub async fn toggle_result_entry(&self) -> WebDriverResult<()> {
+        self.show_rounds().await?;
         self.page
             .query(By::Id("result-entry-toggle"))
             .first()
@@ -2986,10 +3146,13 @@ impl Gui {
     /// # Panics
     /// Panics if they do not in time, with those they name instead.
     pub async fn expect_standings(&self, names: &[&str]) -> WebDriverResult<()> {
-        // the headers of the rows
-        self.page
-            .expect_texts(By::Css("#standing-list tbody th[scope=row]"), names)
-            .await
+        self.in_view("standings", async || {
+            // the headers of the rows
+            self.page
+                .expect_texts(By::Css("#standing-list tbody th[scope=row]"), names)
+                .await
+        })
+        .await
     }
 
     /// Waits until the headers of the columns of the standings are `headers`, in order, e.g.
@@ -2998,9 +3161,12 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with the headers shown instead.
     pub async fn expect_standings_headers(&self, headers: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css("#standing-list thead th"), headers)
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(By::Css("#standing-list thead th"), headers)
+                .await
+        })
+        .await
     }
 
     /// Checks that the metrics of each row of the standings without a match played recede behind
@@ -3038,9 +3204,12 @@ impl Gui {
     /// # Panics
     /// Panics if it is not in time, with its caption instead.
     pub async fn expect_standings_caption(&self, text: &str) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(By::Css("#standing-list > caption"), &[text])
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(By::Css("#standing-list > caption"), &[text])
+                .await
+        })
+        .await
     }
 
     /// Waits until a group of controls is named `label` (`role=group`, `aria-label`), e.g. a
@@ -3126,12 +3295,15 @@ impl Gui {
     /// # Panics
     /// Panics if they do not in time, with those they name instead.
     pub async fn expect_podium(&self, names: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(
-                By::Css("#standing-list tbody tr.podium th[scope=row]"),
-                names,
-            )
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(
+                    By::Css("#standing-list tbody tr.podium th[scope=row]"),
+                    names,
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the medals of the standings are `medals`, best first, as a screen reader says
@@ -3140,12 +3312,15 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with the medals shown instead.
     pub async fn expect_medals(&self, medals: &[&str]) -> WebDriverResult<()> {
-        self.page
-            .expect_texts(
-                By::Css("#standing-list td.rank .medal .visually-hidden"),
-                medals,
-            )
-            .await
+        self.in_view("standings", async || {
+            self.page
+                .expect_texts(
+                    By::Css("#standing-list td.rank .medal .visually-hidden"),
+                    medals,
+                )
+                .await
+        })
+        .await
     }
 
     /// Waits until the screen says who won, `text`, e.g. "Winner: Alice", or says nothing of it for
@@ -3633,10 +3808,13 @@ impl Gui {
     /// # Panics
     /// Panics if they do not in time.
     pub async fn expect_withdrawn_in_standings(&self, count: usize) -> WebDriverResult<()> {
-        let withdrawn = vec!["withdrawn"; count];
-        self.page
-            .expect_texts(By::Css("#standing-list .withdrawn-tag"), &withdrawn)
-            .await
+        self.in_view("standings", async || {
+            let withdrawn = vec!["withdrawn"; count];
+            self.page
+                .expect_texts(By::Css("#standing-list .withdrawn-tag"), &withdrawn)
+                .await
+        })
+        .await
     }
 
     /// Waits until the matches of the round shown lost by forfeit since a side is absent are

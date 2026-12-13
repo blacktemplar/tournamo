@@ -1,10 +1,4 @@
-/* The bracket: in place of the columns, across both */
-
-/* as narrow as the screen, the bracket scrolling inside it */
-.columns.play > .wide {
-  min-width: 0;
-  grid-column: 1 / -1;
-}
+/* The bracket */
 
 .bracket-section + .bracket-section {
   margin-top: var(--space-4);

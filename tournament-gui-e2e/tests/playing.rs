@@ -97,7 +97,7 @@ async fn the_controls_are_named_for_screen_readers() {
         gui.toggle_result_entry().await?;
         gui.expect_result_preview_live().await?;
         gui.click_labelled("Alice wins").await?;
-        gui.click("Standings").await?;
+        gui.show_view("Standings").await?;
         gui.expect_standings_caption("Standings").await?;
         gui.expect_standings(&["Alice", "Bob"]).await
     })
@@ -318,6 +318,7 @@ async fn what_is_typed_in_shows_the_match_it_fits() {
 async fn a_column_of_the_standings_says_what_it_shows() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
+        gui.show_view("Standings").await?;
 
         gui.click_labelled("About SB").await?;
 
@@ -487,15 +488,15 @@ async fn a_reopened_match_has_the_focus_and_is_announced() {
 async fn the_cross_table_shows_the_results_by_rank() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
-        gui.click("Cross table").await?;
+        gui.show_view("Cross table").await?;
         gui.expect_view("Cross table").await?;
         gui.expect_cross_table_row(1, &["same", "to be played", "0"])
             .await?;
         gui.page.check_accessibility().await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
 
         gui.click_labelled("Bob wins").await?;
-        gui.click("Cross table").await?;
+        gui.show_view("Cross table").await?;
 
         gui.expect_cross_table_row(1, &["same", "1\nwon, 1 point", "1"])
             .await?;
@@ -531,7 +532,7 @@ async fn the_bracket_shows_who_meets_whom() {
         gui.click("Add phase").await?;
         gui.click("Start").await?;
 
-        gui.click("Bracket").await?;
+        gui.show_view("Bracket").await?;
         gui.expect_bracket_stages(&["Semifinals", "Final", "Third place"])
             .await?;
         gui.expect_bracket_waiting(&["Winner of 1", "Winner of 2", "Loser of 2", "Loser of 1"])
@@ -539,10 +540,10 @@ async fn the_bracket_shows_who_meets_whom() {
         gui.expect_bracket_numbers(&["1", "2", "3", "4"]).await?;
         gui.page.check_accessibility().await?;
 
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
         gui.enter_result("1 1").await?;
 
-        gui.click("Bracket").await?;
+        gui.show_view("Bracket").await?;
         gui.expect_bracket_waiting(&["Winner of 2", "Loser of 2"])
             .await
     })
@@ -563,7 +564,7 @@ async fn results_are_reported_and_reopened_in_the_bracket() {
         gui.choose_format("Single elimination").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
-        gui.click("Bracket").await?;
+        gui.show_view("Bracket").await?;
         gui.expect_bracket_hint("Choosing the name of the side that won reports the result.")
             .await?;
 
@@ -588,7 +589,7 @@ async fn results_are_reported_and_reopened_in_the_bracket() {
         gui.expect_bracket_waiting(&["Winner of 2", "Loser of 2"])
             .await?;
         gui.expect_focus_in_bracket("2").await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
         gui.expect_announcement("").await
     })
     .await;
@@ -696,14 +697,15 @@ async fn the_view_chosen_is_in_the_url() {
         gui.click("Add phase").await?;
         gui.click("Start").await?;
         let key = gui.page.fragment().await?;
+        let key = key.split('/').next().unwrap();
 
-        gui.click("Bracket").await?;
+        gui.show_view("Bracket").await?;
 
-        assert_eq!(gui.page.fragment().await?, format!("{key}/bracket"));
+        assert_eq!(gui.page.fragment().await?, format!("{key}/1/bracket"));
         gui.page.reload().await?;
         gui.expect_view("Bracket").await?;
-        gui.click("Phase").await?;
-        gui.expect_view("Phase").await?;
+        gui.show_view("Settings").await?;
+        gui.expect_view("Settings").await?;
         gui.page.back().await?;
         gui.expect_view("Bracket").await?;
         gui.follow("All competitions").await?;
@@ -715,7 +717,7 @@ async fn the_view_chosen_is_in_the_url() {
         gui.choose_format("Single elimination").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
-        gui.expect_view("Matches & standings").await
+        gui.expect_view("Rounds").await
     })
     .await;
 }
@@ -850,7 +852,7 @@ async fn a_forfeit_is_entered_as_another_result() {
         gui.report_in_dialog().await?;
 
         gui.expect_results(&["Bob won by forfeit"]).await?;
-        gui.click("Cross table").await?;
+        gui.show_view("Cross table").await?;
         gui.expect_cross_table_row(1, &["same", "+\nwon by forfeit", "1"])
             .await?;
         gui.expect_cross_table_row(2, &["\u{2212}\nlost by forfeit", "same", "0"])
@@ -871,7 +873,7 @@ async fn a_match_neither_side_turned_up_for_is_lost_by_both() {
         gui.report_in_dialog().await?;
 
         gui.expect_results(&["Both forfeited"]).await?;
-        gui.click("Cross table").await?;
+        gui.show_view("Cross table").await?;
         gui.expect_cross_table_row_said(1, &["same", "lost by forfeit", "0"])
             .await?;
         gui.expect_cross_table_row_said(2, &["lost by forfeit", "same", "0"])
@@ -1012,20 +1014,18 @@ async fn a_withdrawn_entrant_loses_by_forfeit_until_the_withdrawal_is_taken_back
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
 
-        gui.click("Entrants").await?;
+        gui.go_to("Entrants").await?;
         gui.click_labelled("Withdraw Alice").await?;
         gui.expect_announcement("Alice is withdrawn.").await?;
         gui.page.check_accessibility().await?;
-        gui.click_in_dialog("Close").await?;
-        gui.expect_no_dialog().await?;
+        gui.go_to("1 · Round robin").await?;
         gui.expect_results(&["Bob won by forfeit"]).await?;
         gui.expect_withdrawn_in_standings(1).await?;
 
-        gui.click("Entrants").await?;
+        gui.go_to("Entrants").await?;
         gui.click_labelled("Take back the withdrawal of Alice")
             .await?;
-        gui.click_in_dialog("Close").await?;
-        gui.expect_no_dialog().await?;
+        gui.go_to("1 · Round robin").await?;
         gui.expect_results(&[]).await?;
         gui.expect_withdrawn_in_standings(0).await
     })

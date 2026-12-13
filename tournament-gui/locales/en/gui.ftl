@@ -2,8 +2,9 @@
 # tournament-app.
 
 app-title = Tournamo
-# the title of the page while a competition is open
-competition-title = { $name } – Tournamo
+# the title of the page while a competition is open: the place of it shown, e.g. "Entrants" or a
+# phase, and its name
+place-title = { $place } · { $name } – Tournamo
 language = Language
 # whether the page is light or dark
 theme = Colours
@@ -57,7 +58,7 @@ help-running-steps = A competition is run in four steps:
 help-running-entrants = Enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
 help-running-phase = Choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
 help-running-start = Start. The matches are scheduled, and the entrants are fixed from then on, though their names can still be corrected.
-help-running-results = Report the results: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” below the matches, so that absences still count for it.
+help-running-results = Report the results under the phase's “Rounds”: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” below the matches, so that absences still count for it.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
 help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where later results are in the way, Correct anyway changes this match alone; the arrow back beside the pencil reopens the match.
@@ -145,6 +146,24 @@ error-competitions-unreadable = the competitions stored cannot be read
 
 opening = Opening the competition…
 all-competitions = All competitions
+# the links to the places of a competition: its overview, its entrants, its phases, its ranking
+competition-places = Competition
+overview = Overview
+# the way back from a phase to the list of the phases, where the screen is narrow
+up-to-phases = All phases
+entrants-count = { $count ->
+    [one] { $count } entrant
+   *[other] { $count } entrants
+}
+competition-setting-up = setting up
+competition-running = started
+# the list of the phases of a competition without any
+no-phases = No phase yet: how the competition is played is set up in its overview.
+# how far a phase is: $played is e.g. "12/24", matches with a result of all matches
+matches-played = { $played } played
+# the views of a started phase: its standings, its bracket or cross table, its rounds, its settings
+views-of-phase = Views of the phase
+settings = Settings
 # what can be done with the competition as a whole
 competition-actions = Competition
 read-only = This competition is open in another tab, so it is only shown here. It follows what is done there, and can be changed here once that tab leaves it.
@@ -411,10 +430,6 @@ cut-comparison = Go on to { $phase } as things stand
 cut-below-by-lot = { $names }: tied, below the line by lot
 
 matches = Matches
-# what a narrow screen shows: the matches or the standings (or a knockout's bracket); a wide screen
-# shows both, or the bracket
-view = View
-matches-and-standings = Matches & standings
 # the lists of matches to choose from: those playable now, and each round
 rounds = Rounds
 round = Round { $round }

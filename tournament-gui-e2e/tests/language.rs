@@ -34,6 +34,7 @@ async fn everything_is_said_in_the_language_chosen() {
         gui.click_labelled("Alice gewinnt").await?;
         gui.expect_results(&["Alice hat gewonnen"]).await?;
         gui.expect_winners(Some("Sieger: Alice")).await?;
+        gui.show_view("Tabelle").await?;
         gui.page
             .expect_text(By::Css("#standing-list th"), "Punkte")
             .await
@@ -57,6 +58,7 @@ async fn the_stages_are_said_in_the_language_chosen() {
         gui.expect_stages(&["Halbfinale", "Halbfinale"]).await?;
         // the round of the loss, as the standings show it
         gui.click_labelled("Alice gewinnt").await?;
+        gui.show_view("Tabelle").await?;
         gui.page
             .expect(
                 By::Css("#standing-list tbody"),

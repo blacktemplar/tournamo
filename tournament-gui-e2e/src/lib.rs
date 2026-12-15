@@ -205,6 +205,7 @@ impl Gui {
 
     /// Types `name` into the field of a new entrant, without adding it.
     pub async fn type_entrant_name(&self, name: &str) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
         let input = self.page.query(By::Id("entrant-name")).first().await?;
         input.send_keys(name).await?;
         Page::pause().await;
@@ -260,6 +261,7 @@ impl Gui {
 
     /// Pastes `text` into the field of a new entrant's name, as from the clipboard.
     pub async fn paste_entrant_names(&self, text: &str) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
         let input = self.page.query(By::Id("entrant-name")).first().await?;
         // headless Chrome has no clipboard to paste from
         self.driver
@@ -285,6 +287,7 @@ impl Gui {
         new_name: &str,
         key: Key,
     ) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
         self.click_labelled(&format!("Rename {name}")).await?;
         let input = self
             .page
@@ -301,6 +304,7 @@ impl Gui {
 
     /// Adds the entrant `name`, and waits until it is listed.
     pub async fn add_entrant(&self, name: &str) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
         let input = self.page.query(By::Id("entrant-name")).first().await?;
         input.send_keys(name).await?;
         Page::pause().await;
@@ -354,6 +358,7 @@ impl Gui {
     /// Opens the list of the plugins the field at `path` of the form of the phase can take, or
     /// those that can be added to the list at `path`, as [`Self::choose_plugin`] does.
     pub async fn open_choice(&self, path: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let id = field_id(path);
         let trigger = match self.driver.find(By::Id(format!("{id}-add"))).await {
             Ok(add) => add,
@@ -431,6 +436,7 @@ impl Gui {
     /// Enters `text` into the number field at `path` of the form of the phase, e.g.
     /// `"format.rounds"`, and leaves the field, which takes it.
     pub async fn enter(&self, path: &str, text: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let input = self.page.query(By::Id(field_id(path))).first().await?;
         input.clear().await?;
         input.send_keys(text).await?;
@@ -450,6 +456,7 @@ impl Gui {
     /// Types `text` into the field at `path` of the form of the phase in place of what it shows,
     /// and stays there, e.g. to press Enter next.
     pub async fn type_into(&self, path: &str, text: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let input = self.page.query(By::Id(field_id(path))).first().await?;
         input.clear().await?;
         input.send_keys(text).await?;
@@ -915,8 +922,8 @@ impl Gui {
         self.click_in_sight(&button).await
     }
 
-    /// Clicks the button whose accessible name, its `aria-label`, is `label`, once it is enabled,
-    /// e.g. `"Alice wins"`.
+    /// Clicks the button or link whose accessible name, its `aria-label`, is `label`, once it is
+    /// enabled, e.g. `"Alice wins"`.
     pub async fn click_labelled(&self, label: &str) -> WebDriverResult<()> {
         // e.g. a result button of the matches and one of the bracket, only one of them shown
         let button = self
@@ -1447,6 +1454,7 @@ impl Gui {
     /// Chooses how a competition without phases is played: the template labelled `label`, or
     /// [`OWN_PHASES`].
     pub async fn choose_how_played(&self, label: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let radio = self
             .page
             .query(By::XPath(format!(
@@ -1478,6 +1486,7 @@ impl Gui {
     /// Shows the settings of the level labelled `label` ("Advanced", "Expert") in every form of a
     /// phase from now on, by the choice of the first form shown.
     pub async fn choose_level(&self, label: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let radio = self
             .page
             .query(By::XPath(format!(
@@ -1725,6 +1734,7 @@ impl Gui {
     /// Opens the form of a further phase, in place before the start, else in a dialog, and names
     /// the phase `name`; it starts out at every place of the phase before.
     pub async fn open_new_phase(&self, name: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let button = self
             .page
             .query(By::Css("#add-phase, button.add-phase"))
@@ -1737,6 +1747,7 @@ impl Gui {
 
     /// Types `name` as the name of the phase of the form shown.
     pub async fn type_phase_name(&self, name: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let input = self
             .page
             .query(By::Id("field-name"))
@@ -1751,6 +1762,7 @@ impl Gui {
     /// Enters `text` as the place `end`, `"from"` or `"to"`, of the source at `index` of the form
     /// of the phase shown, and leaves the field, which takes it.
     pub async fn enter_place(&self, index: usize, end: &str, text: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let input = self
             .page
             .query(By::Id(format!("source-{index}-{end}")))
@@ -1788,6 +1800,155 @@ impl Gui {
     pub async fn expect_source_warnings(&self, warnings: &[&str]) -> WebDriverResult<()> {
         self.page
             .expect_texts(By::Css("#source-warnings li"), warnings)
+            .await
+    }
+
+    /// Starts the competition from its overview, going there unless its start is shown, e.g. below
+    /// how it is played.
+    pub async fn start(&self) -> WebDriverResult<()> {
+        if !self.shown(By::Id("start")).await? {
+            // the first link of the sidebar and of the bar at the bottom, in any language
+            self.click_link(By::Css(
+                ".sidebar .nav-list li:first-child > a, .tab-bar > a:first-child",
+            ))
+            .await?;
+        }
+        let start = self
+            .page
+            .query(By::Id("start"))
+            .and_displayed()
+            .first()
+            .await?;
+        self.click_in_sight(&start).await?;
+        Page::pause().await;
+        Ok(())
+    }
+
+    /// Adds the phase of the form shown: in place before the start, going to how the competition
+    /// is played from the overview or the entrants, else in its dialog.
+    pub async fn add_phase(&self) -> WebDriverResult<()> {
+        self.to_phases().await?;
+        self.click("Add phase").await
+    }
+
+    /// Goes to how the competition is played, before its start: through the sidebar where the
+    /// screen has room for it, else through the tab of the phases in the bar at the bottom.
+    pub async fn go_to_how_played(&self) -> WebDriverResult<()> {
+        self.follow_place("phases").await?;
+        self.page
+            .query(By::Id("phase"))
+            .and_displayed()
+            .first()
+            .await?;
+        Ok(())
+    }
+
+    /// Follows the link of the sidebar, or else of the bar at the bottom, to the place whose
+    /// fragment ends in `/<place>`, in any language.
+    async fn follow_place(&self, place: &str) -> WebDriverResult<()> {
+        self.click_link(By::Css(format!(
+            ".sidebar a[href$='/{place}'], .tab-bar a[href$='/{place}']"
+        )))
+        .await
+    }
+
+    /// Goes to the entrants unless the field adding one or their list is shown, in any language.
+    pub async fn go_to_entrants(&self) -> WebDriverResult<()> {
+        if !self.shown(By::Css("#entrant-name, #entrant-list")).await? {
+            self.follow_place("entrants").await?;
+            self.page
+                .query(By::Css("#entrant-name, #entrant-list"))
+                .and_displayed()
+                .first()
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// Before the start, goes to how the competition is played from the overview or the entrants,
+    /// where no form of a phase is.
+    async fn to_phases(&self) -> WebDriverResult<()> {
+        if self.shown(By::Css(".checklist, #entrant-name")).await? {
+            self.go_to_how_played().await?;
+        }
+        Ok(())
+    }
+
+    /// Whether an element `by` finds is displayed now.
+    async fn shown(&self, by: By) -> WebDriverResult<bool> {
+        // what is found may be drawn anew before it is asked, e.g. right after a change of language
+        let mut attempts = 3;
+        'found: loop {
+            for element in self.driver.find_all(by.clone()).await? {
+                match element.is_displayed().await {
+                    Ok(true) => return Ok(true),
+                    Ok(false) => {}
+                    Err(error) if attempts > 1 && error.to_string().contains("stale") => {
+                        attempts -= 1;
+                        continue 'found;
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            return Ok(false);
+        }
+    }
+
+    /// Waits until the steps of the checklist before the start that are done are those titled
+    /// `titles`, in this order.
+    ///
+    /// # Panics
+    /// Panics if they are not in time, with those done instead.
+    pub async fn expect_steps_done(&self, titles: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                "const done = [...document.querySelectorAll('.checklist .step.done h3')]
+                    .map((title) => title.firstChild.textContent);
+                return JSON.stringify(done) === JSON.stringify(arguments[0])
+                    ? null : `the steps done are ${JSON.stringify(done)}`;",
+                vec![serde_json::json!(titles)],
+                &format!("the steps done must be {titles:?}"),
+            )
+            .await
+    }
+
+    /// Waits until what needs the operator now, as the overview of a started competition says it,
+    /// is `texts`: the buttons of what the phases need, then how many matches are ready, or that
+    /// nothing needs them.
+    ///
+    /// # Panics
+    /// Panics if it is not in time, with what it says instead.
+    pub async fn expect_needs(&self, texts: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(
+                By::Css(
+                    ".needs .due > li > button, .needs .due .pair-round > button, \
+                     .needs-ready p, .needs .empty",
+                ),
+                texts,
+            )
+            .await
+    }
+
+    /// Waits until the list of the phases says `texts` beside them, in this order: how far each
+    /// is, e.g. `"Round 2 · 3/6 played"`, or what it waits for.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it says instead.
+    pub async fn expect_phase_progress(&self, texts: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css(".phase-list .nav-count"), texts)
+            .await
+    }
+
+    /// Waits until the podium of the overview of a finished competition names `names`, best
+    /// first.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with the names it shows instead.
+    pub async fn expect_overview_podium(&self, names: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css(".podium-list .name"), names)
             .await
     }
 
@@ -2303,12 +2464,14 @@ impl Gui {
 
     /// Shows the ratings of the entrants, by the switch above them.
     pub async fn show_ratings(&self) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
         self.toggle("Ratings").await
     }
 
     /// Rates the entrant `name` by typing `rating` into its field, which the ratings shown have,
     /// and leaving it, as the field takes the rating.
     pub async fn rate_entrant(&self, name: &str, rating: &str) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
         let input = self
             .page
             .query(By::XPath(format!(
@@ -2443,6 +2606,7 @@ impl Gui {
     /// # Panics
     /// Panics if they are not in time, with those listed instead.
     pub async fn expect_entrants(&self, names: &[&str]) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
         self.page
             .expect_texts(By::Css("#entrant-list .name"), names)
             .await
@@ -3526,6 +3690,7 @@ impl Gui {
 
     /// Chooses the option with the text `text` of the select whose id is `id`.
     async fn choose(&self, id: &str, text: &str) -> WebDriverResult<()> {
+        self.to_phases().await?;
         let select = self.page.query(By::Id(id)).first().await?;
         SelectElement::new(&select)
             .await?
@@ -4138,8 +4303,9 @@ impl Gui {
     }
 
     fn labelled(&self, label: &str) -> e2e_harness::thirtyfour::extensions::query::ElementQuery {
+        // a link too, e.g. one of the steps of the checklist
         self.page.query(By::XPath(format!(
-            "//button[{}='{label}']",
+            "//*[self::button or self::a][{}='{label}']",
             without_isolation_marks("@aria-label")
         )))
     }

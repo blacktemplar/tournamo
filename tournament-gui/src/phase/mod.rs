@@ -20,7 +20,7 @@ use tournament_engine::{PhaseId, PhasePlugins, plugin_factory::schema::Level};
 pub use self::{
     basic::BasicView,
     summary::answer,
-    template::{BasedOn, HowPlayed},
+    template::{BasedOn, HowPlayed, Unadded},
 };
 use self::{
     entry::Entry,
@@ -258,7 +258,7 @@ pub(super) fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()
 /// or else the phase `phase`. Said as it
 /// changes, since it is what a format is chosen by.
 #[component]
-fn PhaseScale(form: Option<Signal<PhaseForm>>, phase: Option<PhaseId>) -> Element {
+pub fn PhaseScale(form: Option<Signal<PhaseForm>>, phase: Option<PhaseId>) -> Element {
     let ctx = use_context::<Ctx>();
     // played out anew only when the phase or the entrants change, see `Session::scale`
     let scale = use_memo(move || {
@@ -577,10 +577,10 @@ fn UnstartPhase(phase: PhaseId) -> Element {
     let unstart = move || {
         if ctx.act(|session| session.unstart_phase(phase)).is_some() {
             if with_competition {
-                // back in the setup, the overview, where an entrant is added
+                // back in the setup, whose checklist the overview is
                 go_to(&ctx.fragment(Place::Overview));
                 ctx.announce(Announcement::Unstarted);
-                focus_later(&["#entrant-name"]);
+                focus_later(&["#get-ready"]);
             } else {
                 ctx.announce(Announcement::UnstartedPhase(name.clone()));
                 focus_later(&["#phase"]);

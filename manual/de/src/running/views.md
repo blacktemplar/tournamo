@@ -6,7 +6,25 @@ seiner Phasen und, sobald es begonnen hat, seine *Spiele* und seine
 Zahl der jetzt spielbaren, jede Phase mit der Zahl ihrer gespielten Spiele; auf
 dem Handy führt die Leiste unten zur Übersicht, zu den Spielen, zu den Phasen
 (zur einzigen direkt) und zu den Teilnehmern, und der Pfeil oben in einer Phase
-zurück zur Liste der Phasen.
+zurück zur Liste der Phasen. Vor dem Start werden die Phasen unter *Wie gespielt
+wird* (auf dem Handy im Reiter der Phasen) eingerichtet.
+
+## Übersicht
+
+Die Startseite eines Turniers. Vor dem Start eine Checkliste: *Teilnehmer*
+(abgehakt, sobald es zwei gibt), *Wie gespielt wird* (abgehakt, sobald eine
+Phase mit dem Turnier beginnt), jeder Schritt mit einem Weg zu seiner Seite,
+und *Start*, der sagt, warum das Turnier noch nicht beginnen kann, oder wie
+viele Runden und Spiele die erste Phase dauert. Was auf einer Seite eingerichtet
+und noch nicht hinzugefügt ist, bleibt, während eine andere angesehen wird.
+
+Nach dem Start *Jetzt zu tun*: die auszulosenden Runden, die Phasen, die beginnen
+können (mit einem Gleichstand, durch den ihr Schnitt geht und den das Los
+entschiede), und wie viele Spiele gespielt werden können, mit dem Weg zu den
+*Spielen*. Daneben die Phasen, jede mit ihrem Stand, ihrer Runde und wie viele
+ihrer Spiele gespielt sind, als Balken, und bei einer Phase in Gruppen, wie
+weit jede Gruppe ist. Ist das Turnier beendet, wer gewonnen hat und das
+Siegertreppchen.
 
 ## Spiele
 

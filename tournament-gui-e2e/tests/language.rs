@@ -20,6 +20,7 @@ async fn everything_is_said_in_the_language_chosen() {
         gui.choose_language("Deutsch").await?;
 
         gui.expect_page_language("de").await?;
+        gui.go_to_entrants().await?;
         gui.click("Teilnehmer hinzufügen").await?;
         gui.expect_field_error(
             "entrant-name",
@@ -28,6 +29,7 @@ async fn everything_is_said_in_the_language_chosen() {
         .await?;
         gui.add_entrant("Alice").await?;
         gui.add_entrant("Bob").await?;
+        gui.go_to_how_played().await?;
         gui.choose_format("Jeder gegen jeden").await?;
         gui.click("Phase hinzufügen").await?;
         gui.click("Starten").await?;
@@ -47,9 +49,11 @@ async fn everything_is_said_in_the_language_chosen() {
 async fn the_stages_are_said_in_the_language_chosen() {
     run_in_new_competition(async |gui| {
         gui.choose_language("Deutsch").await?;
+        gui.go_to_entrants().await?;
         for name in ["Alice", "Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }
+        gui.go_to_how_played().await?;
         gui.choose_format("K.-o.-System").await?;
         gui.click("Phase hinzufügen").await?;
 

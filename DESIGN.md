@@ -3111,6 +3111,33 @@ default would then depend on the answers before it. And a match format joining
 the suggestions does not need it: the functions of `PhasePlugins` see every
 answer already.
 
+### The overview
+
+The home of a competition, what an organiser looks at first: what is left to do.
+
+- **Before the start a checklist** (`Session::checklist`): the entrants (done at
+  two, what a start needs), how it is played (done once a phase starts with the
+  competition) and the start, which says why it is refused (`start_refusal`) or
+  else how long the first phase takes (`Session::scale`). Each step leads to a
+  page of its own, so that a phone sets up a club night one step at a time; the
+  start stays at the end of the setup of the phases too, where the last step
+  ends. What is set up of the phases and not added yet (the choice of a
+  template or own phases, its forms, a further phase) is kept by the screen of
+  the competition rather than by the page, so that a look at the entrants loses
+  nothing.
+- **While running, *Needs you now* beside the phases**: what the phases need
+  (`Session::due`, the floor's `Due`: rounds to pair, phases that can start,
+  each with the tie at its cut the lot would decide), and how many matches are
+  ready, leading to the floor; first in the page's order (on a phone on top),
+  right of the phases where there is room. The phases are the list of the
+  phases (the phone's tab of the phases shows the same), each with its state,
+  its current round (`Session::current_round`: the earliest with a match
+  without a result; formats tell no number of rounds, so there is no "of 3"),
+  its matches played, also as a bar (hidden from screen readers, which hear the
+  numbers), and of groups how far each group is.
+- **Finished, the podium** (`Session::podium`: the places with a medal of the
+  final ranking) in place of what needs the operator, below who won.
+
 ### Running a competition
 
 - **The floor is the competition's, a phase's rounds its record.** *Matches*
@@ -3294,9 +3321,13 @@ the same overview as a large one.
   its start, each with its fragment (`#<key>` the overview, `/matches` with the
   phase and group shown alone, `/entrants`, `/phases`, `/ranking`,
   `/<phase number>/<view>/<group letter>`), so that a reload, the browser's back
-  button and links keep them: the overview (before the start the entrants
-  beside how they play, as one page to set up; after it the phases with how far
-  each is), once started the matches to play (the floor, where the start and
+  button and links keep them: the overview (before the start a checklist of
+  the entrants, how they play and the start, each step a page of its own, so
+  that a club night is set up step by step on a phone too; after it *Needs you
+  now* beside the phases with how far each is, see *The overview*), how they
+  play before the start (`/phases`, the setup of the phases, whose start is
+  there as well, at the end of the last step), once started the matches to
+  play (the floor, where the start and
   starting a phase lead, its filter a choice of a phase or one of its groups,
   shown where there is more than one), the entrants, each phase, and the
   ranking once started. A phase not started shows how it is played; a started one its
@@ -3308,11 +3339,12 @@ the same overview as a large one.
   the URL while switching views.
 - **Where there is room (64rem) a sidebar** of the places: back to the list,
   the competition's name and state, the overview, the matches with how many
-  are ready, the entrants with their count, each phase with its state (by icon
+  are ready, the entrants with their count, before the start how it is played,
+  each phase with its state (by icon
   and colour) and matches played, adding a phase, the ranking. **Narrower, one
   bar at the bottom**, the same on every place: the overview, the matches (a
-  badge of those ready), the phases (straight to the only one, else their
-  list) and the entrants; the arrow of the bar on top leads from a phase up to
+  badge of those ready), the phases (before the start how they are set up, then
+  straight to the only one, else their list) and the entrants; the arrow of the bar on top leads from a phase up to
   the list of phases, not to all competitions.
 - **One sticky bar on top**: the place's title (with the competition's name
   below it where there is no sidebar), its actions (undo, redo, export; icons

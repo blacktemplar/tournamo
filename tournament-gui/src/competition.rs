@@ -43,7 +43,8 @@ use crate::{
     go_to,
     i18n::t,
     icons,
-    phase::{PendingPhase, PhaseSummary},
+    overview::Overview,
+    phase::{PendingPhase, PhaseSummary, Unadded},
     phases::{Ranking, StartPhaseButton},
     places::{DivisionChips, PhaseList, PhaseTabs, Place, Sidebar, TabBar, View},
     play::{Rounds, Standings, divisions_of},
@@ -89,6 +90,8 @@ pub struct Ctx {
     /// How many settings of a phase the forms and the setup show: those of the level the
     /// competition opened at, until the operator chooses another.
     pub level: Signal<Level>,
+    /// What is set up of the phases before the start but not added yet.
+    pub unadded: Unadded,
 }
 
 impl Ctx {
@@ -434,6 +437,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 }
             }),
             seen: Signal::new(HashMap::new()),
+            unadded: Unadded::new(),
         }
     });
     use_hook(move || ctx.save());
@@ -476,7 +480,8 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
             Place::Overview => (tr.get("overview"), None),
             Place::Matches { .. } => (tr.get("matches"), None),
             Place::Entrants => (tr.get("entrants"), None),
-            Place::Phases => (tr.get("phases"), None),
+            Place::Phases if session.competition().is_started() => (tr.get("phases"), None),
+            Place::Phases => (tr.get("how-it-is-played"), None),
             Place::Ranking => (tr.get("ranking"), Some(ctx.fragment(Place::Phases))),
             Place::Phase { .. } => (
                 ctx.phase()
@@ -612,25 +617,15 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 div { key: "{text}", class: "toast", aria_hidden: "true", "{text}" }
             }
             match place {
-                Place::Overview if started => rsx! {
-                    Overview {}
-                },
-                // before the start what is set up, the entrants and how they play, side by side
                 Place::Overview => rsx! {
-                    div { class: "columns setup",
-                        Entrants {}
-                        Phases {}
-                    }
+                    Overview {}
                 },
                 Place::Matches { phase, division } if started => rsx! {
                     Floor { phase, division }
                 },
-                // nothing to play before the start
+                // nothing to play before the start, which the overview leads to
                 Place::Matches { .. } => rsx! {
-                    div { class: "columns setup",
-                        Entrants {}
-                        Phases {}
-                    }
+                    Overview {}
                 },
                 Place::Entrants if started => rsx! {
                     EntrantList {}
@@ -638,8 +633,12 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 Place::Entrants => rsx! {
                     div { class: "narrow-page", Entrants {} }
                 },
-                Place::Phases => rsx! {
+                Place::Phases if started => rsx! {
                     div { class: "narrow-page", PhaseList { adding: true } }
+                },
+                // before the start how the competition is played, set up
+                Place::Phases => rsx! {
+                    div { class: "narrow-page", Phases {} }
                 },
                 Place::Ranking if started => rsx! {
                     if let Some(winners) = ctx.session.read().competition_winners() {
@@ -654,8 +653,10 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                     if let Some(phase) = ctx.phase() {
                         // made anew for another phase, so that what it shows starts out anew
                         PhasePage { key: "{phase:?}", phase }
-                    } else {
+                    } else if started {
                         div { class: "narrow-page", PhaseList { adding: true } }
+                    } else {
+                        div { class: "narrow-page", Phases {} }
                     }
                 },
             }
@@ -689,21 +690,6 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
 fn undo(ctx: Ctx) {
     if let Some(action) = ctx.act(Session::undo) {
         ctx.announce(Announcement::Undone(action));
-    }
-}
-
-/// The overview of a competition once started: who won once it is finished, and its phases.
-#[component]
-fn Overview() -> Element {
-    let ctx = use_context::<Ctx>();
-    let winners = ctx.session.read().competition_winners();
-    rsx! {
-        div { class: "narrow-page",
-            if let Some(winners) = winners {
-                Finished { winners }
-            }
-            PhaseList { adding: false }
-        }
     }
 }
 

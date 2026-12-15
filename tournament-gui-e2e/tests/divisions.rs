@@ -19,7 +19,7 @@ async fn groups_and_knockout(gui: &Gui) -> WebDriverResult<()> {
     }
     gui.choose_format("Round robin").await?;
     gui.enter("divisions", "3").await?;
-    gui.click("Add phase").await?;
+    gui.add_phase().await?;
     gui.open_new_phase("Knockout").await?;
     gui.choose_format("Single elimination").await?;
     gui.choose_level("Expert").await?;
@@ -31,7 +31,7 @@ async fn groups_and_knockout(gui: &Gui) -> WebDriverResult<()> {
          those in place 3 of their group, those of one place compared across the groups.",
     )
     .await?;
-    gui.click("Add phase").await?;
+    gui.add_phase().await?;
     gui.expect_announcement("The phase is added.").await
 }
 
@@ -40,7 +40,7 @@ async fn groups_and_knockout(gui: &Gui) -> WebDriverResult<()> {
 async fn groups_then_a_knockout_of_their_best_are_played_through() {
     run_in_new_competition(async |gui| {
         groups_and_knockout(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.show_view("Rounds").await?;
         gui.expect_standings_headings(&["Group A", "Group B", "Group C"])
             .await?;
@@ -131,8 +131,8 @@ async fn knockouts_in_blocks_play_for_places_of_their_own() {
         gui.enter("divisions", "2").await?;
         gui.choose_level("Expert").await?;
         gui.choose_plugin("draw", "In blocks").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.expect_standings_headings(&["Single elimination A", "Single elimination B"])
             .await?;
         // each a knockout of four with a match for third place
@@ -164,7 +164,7 @@ async fn each_table_shows_what_it_is_ranked_by_and_what_the_operator_ticks() {
     const BUCHHOLZ_IN_GROUPS: &str = "Show Buchholz in the group tables";
     run_in_new_competition(async |gui| {
         groups_and_knockout(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         for number in 1..=15 {
             gui.enter_result(&format!("{number} x")).await?;
         }

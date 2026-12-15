@@ -151,7 +151,7 @@ async fn a_template_sets_up_phases_edited_and_played_as_any() {
         gui.click("Save changes").await?;
         gui.expect_announcement("The phase is changed.").await?;
 
-        gui.click("Start").await?;
+        gui.start().await?;
         // three groups of two
         for number in 1..=3 {
             gui.enter_result(&format!("{number} 1")).await?;

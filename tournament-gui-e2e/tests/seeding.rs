@@ -39,9 +39,9 @@ async fn a_knockout_pairs_the_best_rated_with_the_worst() {
             .await?;
         gui.page.check_accessibility().await?;
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
-        gui.click("Start").await?;
+        gui.start().await?;
 
         gui.expect_pairings(&[("Dave", "Alice"), ("Bob", "Carol")])
             .await
@@ -91,9 +91,9 @@ async fn groups_are_dealt_the_rated_registration_back_and_forth() {
         gui.enter("divisions", "2").await?;
         gui.choose_level("Expert").await?;
         gui.choose_plugin("draw", "Back and forth").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
-        gui.click("Start").await?;
+        gui.start().await?;
 
         gui.expect_standings_entrants(Some('A'), &["Alice", "Dave", "Erin", "Heidi"])
             .await?;
@@ -115,7 +115,7 @@ async fn the_best_rated_go_straight_to_the_main_phase() {
         gui.click("Only some places").await?;
         gui.enter_place(0, "from", "5").await?;
         gui.expect_source_warnings(&[]).await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.open_new_phase("Main").await?;
         gui.choose_format("Single elimination").await?;
         // the best four of the registration first, then the best four of the qualification
@@ -124,9 +124,9 @@ async fn the_best_rated_go_straight_to_the_main_phase() {
         gui.click("Add source").await?;
         gui.enter_place(1, "to", "4").await?;
         gui.page.check_accessibility().await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.expect_standings_entrants(None, &["Erin", "Frank", "Grace", "Heidi"])
             .await?;
         // the first-listed side wins every match

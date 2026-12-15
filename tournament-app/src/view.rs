@@ -17,7 +17,11 @@ use tournament_engine::{
 };
 use unicode_normalization::{UnicodeNormalization as _, char::is_combining_mark};
 
-use crate::{error::ReportEnteredError, i18n::Text, people::Rating};
+use crate::{
+    error::{ReportEnteredError, StartError},
+    i18n::Text,
+    people::Rating,
+};
 
 /// An entrant as a screen shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -696,6 +700,32 @@ impl Scope {
             Self::Division(of) => of == division,
             _ => self.has_phase(division.phase),
         }
+    }
+}
+
+/// What is set up of a competition for its start, see
+/// [`Session::checklist`](crate::session::Session::checklist).
+#[derive(Debug)]
+pub struct Checklist {
+    /// How many entrants it has.
+    pub entrants: usize,
+    /// How many of them have a rating.
+    pub rated: usize,
+    /// How many phases it is played in.
+    pub phases: usize,
+    /// Why it cannot start yet; `None` once it can.
+    pub refusal: Option<StartError>,
+}
+
+impl Checklist {
+    /// Whether it has the entrants a start needs at least: two.
+    pub fn has_entrants(&self) -> bool {
+        self.entrants >= 2
+    }
+
+    /// Whether how it is played is chosen: a phase starts with it.
+    pub fn is_played(&self) -> bool {
+        self.phases > 0 && !matches!(self.refusal, Some(StartError::NoPhase(_)))
     }
 }
 

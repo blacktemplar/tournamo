@@ -42,11 +42,11 @@ impl Session {
                 entrants: self.competition().entrants().len(),
             };
         }
-        let open = self.competition().phases().values().find_map(|phase| {
-            self.rounds(MatchesOf::phase(phase.id()))
-                .into_iter()
-                .find(|summary| summary.open > 0)
-        });
+        let open = self
+            .competition()
+            .phases()
+            .keys()
+            .find_map(|phase| self.current_round(*phase));
         if let Some(summary) = open {
             return Progress::Playing {
                 round: summary.round,

@@ -87,13 +87,14 @@ pub fn Entrants() -> Element {
                     }
                 }
             }
-            // past the stops of every entrant, shown only while it has the focus
+            // past the stops of every entrant to the field adding one, shown only while it has
+            // the focus
             if count > 0 {
                 button {
                     class: "skip-link",
                     r#type: "button",
-                    onclick: |_| focus_later(&["#phase"]),
-                    {tr.get("skip-to-phases")}
+                    onclick: |_| focus_later(&["#entrant-name"]),
+                    {tr.get("skip-to-new-entrant")}
                 }
             }
             ol { id: "entrant-list", class: if ratings { "rated" },
@@ -548,8 +549,8 @@ pub fn Phases() -> Element {
     let ctx = use_context::<Ctx>();
     let actions = ctx.actions();
     let phases = ctx.session.read().phases();
-    // whether the form of a further phase is open
-    let mut adding = use_signal(|| false);
+    // the form of a further phase, while it is open
+    let further = ctx.unadded.further();
     // what keeps the competition from starting, said only to the tab that could start it
     let refusal = ctx
         .changes()
@@ -558,7 +559,7 @@ pub fn Phases() -> Element {
         .map(|refusal| refusal.text());
     // the start would leave the form of a further phase behind, and what was entered in it, so it
     // waits until the phase is added or discarded; focusable, so that why is said
-    let waiting = adding() && actions.start;
+    let waiting = further.is_some() && actions.start;
     let tr = ctx.translator.read();
     let several = phases.len() > 1;
     let has_phase = !phases.is_empty();
@@ -599,15 +600,16 @@ pub fn Phases() -> Element {
                         }
                     }
                 }
-                if adding() {
+                if let Some(form) = further {
                     h3 { id: "new-phase-heading", {tr.get("new-phase")} }
                     NewPhase {
+                        form,
                         on_added: move |()| {
-                            adding.set(false);
+                            ctx.unadded.close_further();
                             focus_later(&["#phases"]);
                         },
                         on_discarded: move |()| {
-                            adding.set(false);
+                            ctx.unadded.close_further();
                             focus_later(&["#add-phase"]);
                         },
                     }
@@ -615,11 +617,18 @@ pub fn Phases() -> Element {
                     button {
                         id: "add-phase",
                         onclick: move |_| {
+                            let form = match ctx.session.peek().phase_form() {
+                                Ok(form) => form,
+                                Err(error) => {
+                                    ctx.act(|_| Err::<(), _>(error));
+                                    return;
+                                }
+                            };
                             // a phase set up by hand needs its name and sources
                             if *ctx.level.peek() < Level::Advanced {
                                 ctx.choose_level(Level::Advanced);
                             }
-                            adding.set(true);
+                            ctx.unadded.open_further(form);
                             focus_later(&["#field-name"]);
                         },
                         icons::Plus {}
@@ -638,22 +647,8 @@ pub fn Phases() -> Element {
                     aria_disabled: waiting.then_some("true"),
                     aria_describedby: (waiting || refusal.is_some()).then_some("start-refusal"),
                     onclick: move |_| {
-                        if waiting {
-                            return;
-                        }
-                        if ctx.act(Session::start).is_some() {
-                            let matches = ctx
-                                .session
-                                .peek()
-                                .phases()
-                                .iter()
-                                .flat_map(|phase| &phase.divisions)
-                                .map(|division| division.matches - division.played)
-                                .sum();
-                            // the setup is gone, and the matches to play take its place
-                            go_to_place(ctx, Place::MATCHES);
-                            ctx.announce(Announcement::Started(matches));
-                            focus_later(&["#matches"]);
+                        if !waiting {
+                            start(ctx);
                         }
                     },
                     {tr.get("start")}
@@ -667,5 +662,22 @@ pub fn Phases() -> Element {
                 }
             }
         }
+    }
+}
+
+/// Starts the competition and goes to its matches, which the setup gives way to.
+pub fn start(ctx: Ctx) {
+    if ctx.act(Session::start).is_some() {
+        let matches = ctx
+            .session
+            .peek()
+            .phases()
+            .iter()
+            .flat_map(|phase| &phase.divisions)
+            .map(|division| division.matches - division.played)
+            .sum();
+        go_to_place(ctx, Place::MATCHES);
+        ctx.announce(Announcement::Started(matches));
+        focus_later(&["#matches"]);
     }
 }

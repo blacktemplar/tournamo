@@ -38,9 +38,9 @@ source-code = Quellcode
 help = Hilfe
 help-title = Hilfe – Tournamo
 help-running = Ein Turnier durchführen
-help-running-steps = Ein Turnier läuft in vier Schritten ab:
-help-running-entrants = Trage die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
-help-running-phase = Wähle, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
+help-running-steps = Ein Turnier läuft in vier Schritten ab; bis zum Start zeigt seine Übersicht die ersten drei, jeden abgehakt, sobald er erledigt ist:
+help-running-entrants = Trage unter „Teilnehmer“ die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
+help-running-phase = Wähle unter „Wie gespielt wird“, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
 help-running-start = Starte. Die Spiele werden angesetzt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
 help-running-results = Melde die Ergebnisse unter „Spiele“, wo die Spiele stehen, die jetzt gespielt werden können, die der Spieler mit den meisten offenen Spielen zuerst: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ über den Spielen verlangst, damit Abwesenheiten noch für sie zählen. Unter „Runden“ einer Phase stehen alle ihre Spiele, Runde für Runde.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
@@ -132,12 +132,46 @@ entrants-count = { $count ->
 }
 competition-setting-up = in Vorbereitung
 competition-running = begonnen
-no-phases = Noch keine Phase: Wie das Turnier gespielt wird, wird in seiner Übersicht eingerichtet.
+no-phases = Noch keine Phase: Wie das Turnier gespielt wird, wird unter „Wie gespielt wird“ gewählt.
 matches-played = { $played } gespielt
 views-of-phase = Ansichten der Phase
 settings = Einstellungen
 competition-actions = Turnier
 read-only = Dieses Turnier ist in einem anderen Tab geöffnet und wird hier nur angezeigt. Es folgt dem, was dort getan wird, und kann hier geändert werden, sobald jener Tab es verlässt.
+
+## The overview
+
+get-ready = Vorbereiten
+get-ready-hint = Jeder Schritt lässt sich bis zum Beginn ändern.
+step-done = , erledigt
+checklist-no-entrants = Noch keine.
+checklist-entrants = { $count ->
+    [one] Einer eingetragen.
+   *[other] { $count } eingetragen.
+}
+checklist-entrants-rated = { $count } eingetragen, { $rated } mit Wertungszahl.
+checklist-not-chosen = Noch nicht gewählt.
+checklist-template = { $template }: { $phases }
+how-it-is-played = Wie gespielt wird
+add = Hinzufügen
+edit = Bearbeiten
+choose = Wählen
+change = Ändern
+add-entrants = Teilnehmer hinzufügen
+choose-how-played = Wählen, wie gespielt wird
+edit-entrants = Die Teilnehmer bearbeiten
+change-how-played = Ändern, wie gespielt wird
+needs-you-now = Jetzt zu tun
+ready-to-play = { $count ->
+    [one] Ein Spiel kann gespielt werden.
+   *[other] { $count } Spiele können gespielt werden.
+}
+nothing-needs-you = Gerade ist nichts zu tun.
+podium = Siegertreppchen
+whole-ranking = Ganze Rangliste
+phase-round-played = { $round } · { $played }
+phase-after = nach { $phases }
+groups-progress = Gruppen
 
 ## Before the start
 
@@ -615,7 +649,7 @@ divisions-shown = Gezeigte Gruppen
 compared-heading = Platz { $rank } im Vergleich der Gruppen
 compared-hint = Derselbe Platz aller Gruppen wird durch den Vergleich der Gruppen gereiht, zuletzt durch das Los.
 skip-to-content = Zum Inhalt springen
-skip-to-phases = Zu den Phasen springen
+skip-to-new-entrant = Zum neuen Teilnehmer springen
 phase-not-started-yet = { $phase } (noch nicht begonnen)
 copy = Kopieren
 copy-table = { $table } als Text kopieren

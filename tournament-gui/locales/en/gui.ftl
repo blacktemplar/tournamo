@@ -54,9 +54,9 @@ help = Help
 # the title of the page while the help is shown
 help-title = Help – Tournamo
 help-running = Running a competition
-help-running-steps = A competition is run in four steps:
-help-running-entrants = Enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
-help-running-phase = Choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
+help-running-steps = A competition is run in four steps; until the start, its overview lists the first three, each ticked once done:
+help-running-entrants = Under “Entrants”, enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
+help-running-phase = Under “How it is played”, choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
 help-running-start = Start. The matches are scheduled, and the entrants are fixed from then on, though their names can still be corrected.
 help-running-results = Report the results under “Matches”, which lists the matches that can be played now, those whose players have the most matches left first: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
@@ -158,7 +158,7 @@ entrants-count = { $count ->
 competition-setting-up = setting up
 competition-running = started
 # the list of the phases of a competition without any
-no-phases = No phase yet: how the competition is played is set up in its overview.
+no-phases = No phase yet: how the competition is played is chosen under “How it is played”.
 # how far a phase is: $played is e.g. "12/24", matches with a result of all matches
 matches-played = { $played } played
 # the views of a started phase: its standings, its bracket or cross table, its rounds, its settings
@@ -167,6 +167,48 @@ settings = Settings
 # what can be done with the competition as a whole
 competition-actions = Competition
 read-only = This competition is open in another tab, so it is only shown here. It follows what is done there, and can be changed here once that tab leaves it.
+
+## The overview
+
+# before the start, the steps of setting up a competition, each ticked once done
+get-ready = Get ready
+get-ready-hint = Each step can be changed until the start.
+# said after the title of a step ticked
+step-done = , done
+checklist-no-entrants = None yet.
+checklist-entrants = { $count ->
+    [one] One entered.
+   *[other] { $count } entered.
+}
+checklist-entrants-rated = { $count } entered, { $rated } with a rating.
+checklist-not-chosen = Not chosen yet.
+# $template: the label of the template the phases were added by; $phases: the phases, listed
+checklist-template = { $template }: { $phases }
+how-it-is-played = How it is played
+add = Add
+edit = Edit
+choose = Choose
+change = Change
+add-entrants = Add entrants
+choose-how-played = Choose how it is played
+edit-entrants = Edit the entrants
+change-how-played = Change how it is played
+# while running: what the operator has to do for the competition to go on
+needs-you-now = Needs you now
+ready-to-play = { $count ->
+    [one] One match is ready to play.
+   *[other] { $count } matches are ready to play.
+}
+nothing-needs-you = Nothing needs you now.
+# once finished: the first three places
+podium = Podium
+whole-ranking = Whole ranking
+# how far a phase is: $round is the round played, or its stage, $played what matches-played says
+phase-round-played = { $round } · { $played }
+# a phase not started, waiting for the phases it takes its entrants from; $phases: their names
+phase-after = after { $phases }
+# the progress of the groups of a phase, a chip each
+groups-progress = Groups
 
 ## Before the start
 
@@ -799,7 +841,7 @@ compared-hint = The same place of every group is ranked by the comparison across
 # buttons shown only while they have the keyboard's focus: past the bars at the top of the page,
 # and past the list of entrants
 skip-to-content = Skip to content
-skip-to-phases = Skip to the phases
+skip-to-new-entrant = Skip to the new entrant
 # in the ranking, the phase entrants wait for; $phase: its name
 phase-not-started-yet = { $phase } (not started)
 # a button below a table, copying it as text to paste into a spreadsheet or a message

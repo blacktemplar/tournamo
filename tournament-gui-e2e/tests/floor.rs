@@ -11,7 +11,7 @@ async fn two_groups(gui: &Gui) -> WebDriverResult<()> {
     }
     gui.choose_format("Round robin").await?;
     gui.enter("divisions", "2").await?;
-    gui.click("Add phase").await?;
+    gui.add_phase().await?;
     gui.expect_announcement("The phase is added.").await
 }
 
@@ -24,7 +24,7 @@ async fn two_groups(gui: &Gui) -> WebDriverResult<()> {
 async fn the_matches_ready_come_most_urgent_first() {
     run_in_new_competition(async |gui| {
         two_groups(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.expect_focus("Matches").await?;
         gui.expect_floor_headings(&["Ready (3)", "Waiting (6)"])
             .await?;
@@ -54,7 +54,7 @@ async fn the_matches_ready_come_most_urgent_first() {
 async fn the_matches_of_one_group_are_shown_alone() {
     run_in_new_competition(async |gui| {
         two_groups(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.expect_ready_places(&["Group B", "Group B", "Group A"])
             .await?;
 

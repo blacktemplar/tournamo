@@ -6,8 +6,8 @@ use tournament_gui_e2e::{
 async fn start_round_robin(gui: &Gui) -> WebDriverResult<()> {
     gui.add_entrant("Alice").await?;
     gui.add_entrant("Bob").await?;
-    gui.click("Add phase").await?;
-    gui.click("Start").await
+    gui.add_phase().await?;
+    gui.start().await
 }
 
 #[tokio::test]
@@ -22,7 +22,7 @@ async fn a_format_brings_what_it_recommends() {
         gui.expect_list("ranking", &["Later first loss", "Fewer losses"])
             .await?;
         gui.page.check_accessibility().await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.expect_phase(&[
             "Single elimination",
             "Winner only",
@@ -89,10 +89,12 @@ async fn a_field_for_draws_is_left_out_without_draws() {
 async fn the_phase_says_how_long_it_takes() {
     run_in_new_competition(async |gui| {
         gui.add_entrant("Alice").await?;
+        gui.go_to_how_played().await?;
         gui.expect_phase_scale(None).await?;
         for name in ["Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }
+        gui.go_to_how_played().await?;
 
         gui.expect_phase_scale(Some(
             "With 4 entrants, the phase takes 3 rounds and 6 matches.",
@@ -104,12 +106,12 @@ async fn the_phase_says_how_long_it_takes() {
         ))
         .await?;
         gui.page.check_accessibility().await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.expect_phase_scale(Some(
             "With 4 entrants, the phase takes 4 to 5 rounds and 6 to 7 matches.",
         ))
         .await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.show_view("Settings").await?;
         gui.expect_phase_scale(None).await
     })
@@ -149,7 +151,7 @@ async fn incompatible_choices_are_visible_and_can_be_corrected() {
             &["More points", "More Sonneborn-Berger", "Later elimination"],
         )
         .await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.expect_phase(&[]).await?;
         gui.page.check_accessibility().await?;
         gui.choose_format("Double elimination").await?;
@@ -179,7 +181,7 @@ async fn enter_in_a_number_takes_it_without_adding_the_phase() {
         gui.press(Key::Enter).await?;
         gui.expect_issues(&[]).await?;
         gui.expect_phase(&[]).await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.expect_phase(&[
             "Monster DYP",
             "Winner only",
@@ -201,7 +203,7 @@ async fn adding_a_phase_with_issues_moves_the_focus_to_them() {
         gui.choose_plugin("ranking", "Higher games difference")
             .await?;
 
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
         gui.expect_focus(
             "Higher games difference needs games won and lost, which needs one of these: best of \
@@ -243,7 +245,7 @@ async fn a_number_not_taken_keeps_the_phase_from_being_added() {
 
         gui.expect_issues(&["This takes a number from 0 to 1000."])
             .await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.expect_phase(&[]).await?;
         gui.expect_focus_on_invalid("metrics[1].points_for_win")
             .await?;
@@ -251,7 +253,7 @@ async fn a_number_not_taken_keeps_the_phase_from_being_added() {
             .await?;
         gui.type_into("metrics[1].points_for_win", "3").await?;
         gui.expect_issues(&[]).await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.expect_phase(&[
             "Round robin",
             "Winner only",
@@ -574,7 +576,7 @@ async fn a_ranking_of_nothing_is_warned_about() {
         gui.expect_warnings(&["Ranked by nothing, every entrant is tied in the standings."])
             .await?;
         gui.page.check_accessibility().await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         // the metrics went with the criteria needing them
         gui.expect_phase(&["Round robin", "Winner only", "(none)", "(none)"])
             .await
@@ -590,7 +592,7 @@ async fn undoing_the_phase_brings_back_its_form() {
     run_in_new_competition(async |gui| {
         gui.choose_format("Monster DYP").await?;
         gui.enter("format.rounds", "7").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
         gui.click("Undo").await?;
 
@@ -922,8 +924,8 @@ async fn a_knockout_changed_to_a_round_robin_keeps_its_first_results() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_view("Bracket").await?;
         gui.win_in_bracket("1").await?;
         gui.win_in_bracket("2").await?;
@@ -963,8 +965,8 @@ async fn the_round_chosen_stays_shown_after_the_phase_is_edited() {
         for name in ["Alice", "Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.choose_round("Round 2 (2 open)").await?;
         gui.expect_matches(&["3", "4"]).await?;
         gui.show_view("Settings").await?;

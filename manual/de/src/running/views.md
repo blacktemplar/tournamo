@@ -63,7 +63,8 @@ laufenden Runde und bleiben dort, während Ergebnisse eingetragen werden, sodass
 ein eben eingetragenes Ergebnis gleich wieder geöffnet werden kann; die Pfeile
 führen zur Runde davor und danach; ein eingetipptes Ergebnis zeigt die Runde
 seines Spiels. Hier wird auch eine Runde
-ausgelost und die Auslosung zurückgenommen.
+ausgelost; das Menü *Runde* über den Spielen nimmt die Auslosung zurück und
+[ändert ihre Spiele](results.md#die-spiele-einer-runde-ändern).
 
 ## Spieler
 

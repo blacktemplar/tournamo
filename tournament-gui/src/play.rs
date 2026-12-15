@@ -12,7 +12,7 @@ use tournament_app::{
     i18n::{Message as _, MetricText, PluginText, Text, Translator},
     session::Session,
     view::{
-        Advancing, Compared, Cut, DivisionRef, ListedMatch, MatchRow, MatchesOf, Medal, RoundOf,
+        Advancing, Compared, Cut, DivisionRef, ListedMatch, MatchRow, MatchesOf, Medal,
         RoundSummary, RoundToPair, RoundsView, Scope, StandingCell, TypedEntry, division_letter,
     },
 };
@@ -29,7 +29,9 @@ use crate::{
     icons,
     phase::answer,
     result::{EnterResult, ResultDetails, ResultOf},
-    result_text, result_with_scores, team_name,
+    result_text, result_with_scores,
+    round_menu::RoundMenu,
+    team_name,
     toggletip::Toggletip,
 };
 
@@ -46,7 +48,8 @@ pub enum Focus {
 }
 
 /// The matches of the phase shown, or of its division `only`, round by round, and what concerns a
-/// round (pairing it, unpairing it); `shown` while the view is.
+/// round (pairing it, and in its menu unpairing it and changing its matches); `shown` while the
+/// view is.
 #[component]
 pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
     let ctx = use_context::<Ctx>();
@@ -106,6 +109,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         rounds,
         to_pair,
         to_unpair,
+        to_change,
         shown,
         previous,
         next,
@@ -120,6 +124,11 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         ..
     } = view;
     let no_rounds = rounds.is_empty();
+    // unpaired from the round it is of
+    let unpair_shown: Vec<_> = to_unpair
+        .into_iter()
+        .filter(|to_unpair| shown == to_unpair.round)
+        .collect();
     let (entered, preview, warnings) = match typed {
         Some(TypedEntry {
             text,
@@ -141,6 +150,17 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
                 if !finished {
                     ResultEntryToggle { open: typing }
+                }
+                // in the heading rather than after the stepper, so that the next stop after it
+                // is the round's first match; of the round shown, so not while the entry shows
+                // the matches it fits
+                if entered.is_none() {
+                    RoundMenu {
+                        to_unpair: unpair_shown,
+                        to_change,
+                        headings: headings.clone(),
+                        focus,
+                    }
                 }
             }
             if typing() && !finished {
@@ -216,15 +236,6 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                     }
                 }
             }
-            // under the round it unpairs
-            for to_unpair in to_unpair.into_iter().filter(|to_unpair| shown == to_unpair.round) {
-                UnpairRound {
-                    key: "unpair-{to_unpair.division.division}",
-                    heading: headings.get(to_unpair.division.division).cloned().flatten(),
-                    to_unpair,
-                    focus,
-                }
-            }
             for to_pair in to_pair {
                 PairRound {
                     key: "{to_pair.division.division}",
@@ -284,45 +295,6 @@ pub fn PairRound(
             }
             if !absent.is_empty() {
                 p { {t!(tr, "pair-round-without", teams = absent.join(", "))} }
-            }
-        }
-    }
-}
-
-/// The button undoing the pairing of the round `to_unpair`, of the division headed `heading` where
-/// the phase has several, e.g. to mark someone absent from it first.
-#[component]
-fn UnpairRound(
-    to_unpair: RoundOf,
-    heading: Option<String>,
-    focus: Signal<Option<Focus>>,
-) -> Element {
-    let ctx = use_context::<Ctx>();
-    let tr = ctx.translator.read();
-    let division = to_unpair.division;
-    let round = to_unpair.round.get();
-    let label = match &heading {
-        Some(heading) => t!(
-            tr,
-            "unpair-round-in",
-            round = round,
-            division = heading.as_str()
-        ),
-        None => t!(tr, "unpair-round", round = round),
-    };
-    let unpair = move |_| {
-        if let Some(unpaired) = ctx.act(move |session| session.unpair_round(division)) {
-            ctx.announce(Announcement::UnpairedRound(unpaired, heading.clone()));
-            move_focus(focus, Focus::Heading);
-        }
-    };
-    rsx! {
-        div { class: "pair-round",
-            button {
-                class: "quiet",
-                disabled: !ctx.changes(),
-                onclick: unpair,
-                {label}
             }
         }
     }

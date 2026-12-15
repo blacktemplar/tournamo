@@ -57,8 +57,8 @@ Every match of the phase, round by round, the finished ones too: the place to
 read a round again or correct a result. It opens at the current round and stays
 there as results come in, so that a result just reported can be reopened at
 once; a result typed in shows the round of its match, and the arrows go to the
-round before and after. A round is paired and unpaired here
-too.
+round before and after. A round is paired here too; the *Round* menu above
+the arrows unpairs it and [changes its matches](results.md#changing-the-matches-of-a-round).
 
 ## Players
 

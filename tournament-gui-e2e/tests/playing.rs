@@ -958,7 +958,7 @@ async fn a_swiss_round_is_paired_when_asked() {
 }
 
 /// A result of the round before a round paired is reopened only once that round is unpaired,
-/// which its button does while none of its matches has a result.
+/// which its menu does while none of its matches has a result.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
@@ -972,8 +972,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.show_view("Rounds").await?;
         gui.click("Pair round 1").await?;
         gui.expect_matches(&["1", "2"]).await?;
-        gui.page
-            .expect_texts(By::Css(".pair-round button"), &["Unpair round 1"])
+        gui.expect_round_menu(&["Unpair round 1", "Change matches"])
             .await?;
         gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
             .await?;
@@ -985,12 +984,37 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.expect_error("Round 2 is paired after this; unpair it first.")
             .await?;
         gui.choose_round("Round 2 (2 open)").await?;
-        gui.click("Unpair round 2").await?;
+        gui.choose_in_round_menu("Unpair round 2").await?;
         gui.expect_announcement("Round 2 is unpaired, to pair again.")
             .await?;
         gui.page.check_accessibility().await?;
         gui.click_labelled("Reopen match 1").await?;
         gui.expect_announcement("Match 1 is open again.").await
+    })
+    .await;
+}
+
+/// The matches of a round are changed by swapping two teams in the round's menu, and undo
+/// changes them back.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_matches_of_a_round_are_changed_by_swapping_teams() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
+
+        gui.choose_in_round_menu("Change matches").await?;
+        gui.page.check_accessibility().await?;
+        gui.click_in_dialog("Cancel").await?;
+        gui.expect_no_dialog().await?;
+
+        gui.change_matches(None, &[("Alice", "Bob")]).await?;
+        gui.expect_announcement("The matches of round 1 are changed.")
+            .await?;
+        gui.page.check_accessibility().await?;
+
+        gui.click("Undo").await?;
+        gui.expect_announcement("Undone: changing the matches of round 1.")
+            .await
     })
     .await;
 }

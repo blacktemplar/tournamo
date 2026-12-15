@@ -37,6 +37,7 @@ mod places;
 mod play;
 mod players;
 mod result;
+mod round_menu;
 mod setup;
 mod theme;
 mod toggletip;

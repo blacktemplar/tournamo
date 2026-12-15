@@ -18,8 +18,9 @@
   }
 }
 
+/* the heading on the left, what else there is on the right */
 .card-heading h2 {
-  margin: 0;
+  margin: 0 auto 0 0;
 }
 
 /* quiet while the entry of results is hidden, since most results are reported by the buttons of
@@ -159,6 +160,51 @@
 
 .stepper button {
   padding: 0 var(--space-2);
+}
+
+/* the menu of the round shown, at the right of the heading of the matches: its actions in a panel
+ * right below the button, its right edge at the button's, over what follows */
+.round-menu {
+  position: relative;
+}
+
+.round-menu .menu-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  display: grid;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  margin: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+
+.round-menu .menu-panel[hidden] {
+  display: none;
+}
+
+.round-menu .menu-panel button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* the matches of a round as changed so far, in the dialog changing them */
+.changed-matches {
+  padding-left: var(--space-6);
+  margin: 0 0 var(--space-2);
+}
+
+.change-matches .swap {
+  flex-wrap: wrap;
+  align-items: end;
+  margin-top: var(--space-3);
 }
 
 /* the columns of a match on one line, shared by every such match of the list, so that their

@@ -59,6 +59,7 @@
 
 #entrant-list .mark-absent {
   grid-column: 7;
+  white-space: nowrap;
 }
 
 #entrant-list .withdraw,

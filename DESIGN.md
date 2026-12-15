@@ -3195,10 +3195,19 @@ The home of a competition, what an organiser looks at first: what is left to do.
 - **A round to pair is a button below the round** (*Pair round N*, per
   division, naming who is absent from it), where a format pairs when asked
   (see [Pairing when asked](#pairing-when-asked)), above the matches of the
-  floor too, and so is unpairing the latest round while none of its matches
-  has a result (*Unpair round N*, under that round); the absences are open before
+  floor too; unpairing the latest round while none of its matches has a
+  result is in the round's menu (*Unpair round N*); the absences are open before
   it, round 1 included, and the list of competitions says the round is to pair
   (`Progress::Playing` with no match open, which older versions read too).
+- **What else concerns a round is in its menu**, in the heading of a phase's
+  *Rounds* (not after the stepper, so that the next stop after *Next round* is
+  the round's first match): unpairing it and changing its matches by hand
+  (`Session::rounds_to_change`: a division's round with a match without a
+  result, where the format takes changes of its matches). Changing them is a
+  dialog swapping two teams at a time (`RoundPairing::swap`, then
+  `Session::change_round` once), so that every step keeps one match or bye per
+  team and the operator sees the round as it would be before it is changed;
+  picking a match and its sides anew would let them leave a team out.
 - **What an action did is announced** in a live region, kept as data and said
   when shown, so it follows a language change.
 - **Undoing the start asks first** (`Session::next_undo`): it leaves play for the

@@ -590,3 +590,38 @@ fn a_catch_up_is_added_only_in_place_of_one() {
         Err(ChangeRoundError::NewCatchUp)
     ));
 }
+
+#[test]
+fn a_round_with_open_matches_can_be_changed_where_the_format_takes_it() {
+    let mut session = swiss();
+    let phase = session.first();
+    let of = MatchesOf::phase(phase);
+    assert!(
+        session.rounds_to_change(of, round(1)).is_empty(),
+        "not paired"
+    );
+
+    session.pair_round(DivisionRef::first(phase)).unwrap();
+
+    assert_eq!(
+        session.rounds_to_change(of, round(1)),
+        [RoundOf {
+            division: DivisionRef::first(phase),
+            round: round(1),
+        }]
+    );
+    play_round(&mut session);
+    assert!(
+        session.rounds_to_change(of, round(1)).is_empty(),
+        "every match has a result"
+    );
+}
+
+#[test]
+fn a_knockout_keeps_its_matches() {
+    let session = Given::new().format(SingleElimination::ID).started();
+
+    let of = MatchesOf::phase(session.first());
+
+    assert!(session.rounds_to_change(of, round(1)).is_empty());
+}

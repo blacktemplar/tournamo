@@ -520,6 +520,25 @@ pair-round-without = Paired without the absent: { $teams }.
 unpair-round = Unpair round { $round }
 # $division: its heading, e.g. "Group A"
 unpair-round-in = Unpair round { $round } in { $division }
+# the menu of the round shown, beside its stepper
+round-menu = Round
+round-menu-label = Round: more actions
+change-matches = Change matches
+# $division: the heading of a division, e.g. “Group A”
+change-matches-in = Change matches of { $division }
+change-matches-title = Change the matches of round { $round }
+change-matches-description = Swap two teams at a time: each takes the other's place, in a match, on a side or with a bye. Matches with a result stay as they are.
+swap-team = Team
+swap-with = Swap with
+swap = Swap
+swap-same = choose two different teams
+swap-not-taken = these two teams cannot take each other's places
+# $a, $b: the names of the teams swapped
+swapped = { $a } and { $b } swapped.
+# $match: the sides of a catch-up, e.g. “Alice – Bob”
+catch-up-of = Catch-up: { $match }
+announce-changed-round = The matches of round { $round } are changed.
+announce-changed-round-in = The matches of round { $round } of { $division } are changed.
 # said by screen readers before the number of a match, and between its sides
 match = Match
 versus = against

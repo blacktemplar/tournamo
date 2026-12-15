@@ -30,9 +30,13 @@
   font-weight: 600;
 }
 
+.player-list th.name,
+.player-list thead th:first-child {
+  text-align: left;
+}
+
 .player-list th.name {
   font-weight: 600;
-  text-align: left;
 }
 
 /* who misses the round to come, apart from who plays */

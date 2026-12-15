@@ -309,10 +309,12 @@ impl Session {
                     .is_none_or(|division| to_unpair.division.division == division)
             })
             .collect();
+        let to_change = self.rounds_to_change(of, shown);
         Some(RoundsView {
             rounds,
             to_pair,
             to_unpair,
+            to_change,
             current,
             shown,
             previous,

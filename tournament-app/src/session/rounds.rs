@@ -1,6 +1,8 @@
 //! Pairing the next round of a phase whose format pairs round by round when asked, and changing
 //! the matches of a round by hand.
 
+use std::num::NonZeroU32;
+
 use tournament_engine::{
     ByeKind, ChangeMatches, CompetitionStateMachineExt as _, DivisionData, EntrantId, PairRound,
     PhaseId, RankingId, Sides,
@@ -11,7 +13,7 @@ use tournament_engine::{
 use super::{Session, refused, views};
 use crate::{
     error::{ChangeRefusal, ChangeRoundError, PairError, Refusal, UnpairError},
-    view::{DivisionRef, EntrantRow, PairedRound, RoundOf, RoundPairing, RoundToPair},
+    view::{DivisionRef, EntrantRow, MatchesOf, PairedRound, RoundOf, RoundPairing, RoundToPair},
 };
 
 impl Session {
@@ -143,6 +145,29 @@ impl Session {
 }
 
 impl Session {
+    /// The round `round` of each division of `of` whose matches [`Self::change_round`] can change
+    /// now, in the order of the divisions: where the round has a match without a result and the
+    /// format takes changes of its matches. None before the phase starts.
+    pub fn rounds_to_change(&self, of: MatchesOf, round: NonZeroU32) -> Vec<RoundOf> {
+        self.divisions_of(of)
+            .into_iter()
+            .filter(|(_, division)| {
+                let data = division.data();
+                data.matches()
+                    .values()
+                    .any(|r#match| r#match.round() == round && !r#match.is_finished())
+                    && division.format().accepts_changed_matches(data, &[])
+            })
+            .map(|(index, _)| RoundOf {
+                division: DivisionRef {
+                    phase: of.phase,
+                    division: index,
+                },
+                round,
+            })
+            .collect()
+    }
+
     /// The open matches, the open catch-ups and the byes its format left of the round `of`, as
     /// [`Self::change_round`] changes them: in the order they were scheduled. `None` if the phase
     /// has not started or has no such division.

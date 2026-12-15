@@ -69,6 +69,10 @@ pub enum Announcement {
     /// [`Session::unpair_round`](tournament_app::session::Session::unpair_round), with the heading
     /// of its division where the phase has several.
     UnpairedRound(RoundOf, Option<String>),
+    /// The matches of a round changed by hand, see
+    /// [`Session::change_round`](tournament_app::session::Session::change_round), with the heading
+    /// of its division where the phase has several.
+    ChangedRound(RoundOf, Option<String>),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -221,6 +225,15 @@ impl Announcement {
                 tr,
                 "announce-unpaired-in",
                 round = unpaired.round.get(),
+                division = division.as_str()
+            ),
+            Self::ChangedRound(changed, None) => {
+                t!(tr, "announce-changed-round", round = changed.round.get())
+            }
+            Self::ChangedRound(changed, Some(division)) => t!(
+                tr,
+                "announce-changed-round-in",
+                round = changed.round.get(),
                 division = division.as_str()
             ),
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),

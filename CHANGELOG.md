@@ -19,6 +19,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
   *Keep only what it now shows*. A competition that cannot be played through at
   all offers to export what is stored of it where it fails to open.
 
+- **The matches of a round are changed by hand.** *Change matches*, in the
+  new *Round* menu above the matches of a phase's *Rounds* (the CLI's `swap`),
+  swaps two teams at a time, each taking the other's place in
+  a match, on a side or with a bye, e.g. so that two members of a club do not
+  meet; matches with a result stay, and later rounds are paired on the matches
+  as changed. Swiss systems, round robins and random rounds take it, a knockout
+  does not. *Unpair round N* moved into the same menu.
+
 ### Changed
 
 - **A Swiss system pairs each round when asked.** The Dutch system and a

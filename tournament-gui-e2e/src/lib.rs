@@ -4245,6 +4245,75 @@ impl Gui {
             .await
     }
 
+    /// Opens the menu of the round shown in the phase's rounds, unless it is open.
+    async fn open_round_menu(&self) -> WebDriverResult<()> {
+        self.show_rounds().await?;
+        let button = self
+            .page
+            .query(By::Id("round-menu-button"))
+            .and_displayed()
+            .first()
+            .await?;
+        if button.attr("aria-expanded").await?.as_deref() != Some("true") {
+            self.click_in_sight(&button).await?;
+        }
+        Ok(())
+    }
+
+    /// Waits until the menu of the round shown offers `items`, e.g. `"Unpair round 1"`, in
+    /// order, then closes it again.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it offers instead.
+    pub async fn expect_round_menu(&self, items: &[&str]) -> WebDriverResult<()> {
+        self.open_round_menu().await?;
+        self.page
+            .expect_texts(By::Css("#round-menu button"), items)
+            .await?;
+        self.click_in_sight(&self.page.query(By::Id("round-menu-button")).first().await?)
+            .await
+    }
+
+    /// Chooses `item` of the menu of the round shown, e.g. `"Unpair round 2"`.
+    pub async fn choose_in_round_menu(&self, item: &str) -> WebDriverResult<()> {
+        self.open_round_menu().await?;
+        self.click(item).await
+    }
+
+    /// Changes the matches of the round shown, of the division headed `division` where the phase
+    /// has several: swaps each pair of teams of `swaps`, by their names, in turn, then changes the
+    /// round to the matches swapped.
+    pub async fn change_matches(
+        &self,
+        division: Option<&str>,
+        swaps: &[(&str, &str)],
+    ) -> WebDriverResult<()> {
+        let item = match division {
+            Some(division) => format!("Change matches of {division}"),
+            None => "Change matches".to_owned(),
+        };
+        self.choose_in_round_menu(&item).await?;
+        for (a, b) in swaps {
+            self.choose_in_dialog("swap-first", a).await?;
+            self.choose_in_dialog("swap-second", b).await?;
+            Page::pause().await;
+            self.click_in_dialog("Swap").await?;
+        }
+        self.click_in_dialog("Change matches").await?;
+        self.expect_no_dialog().await
+    }
+
+    /// Waits until the dialog changing the matches of a round lists `matches`, e.g.
+    /// `"Alice – Bob"`, in order.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it lists instead.
+    pub async fn expect_changed_matches(&self, matches: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#changed-matches > li"), matches)
+            .await
+    }
+
     /// Waits until the standings mark `count` teams as withdrawn.
     ///
     /// # Panics

@@ -63,7 +63,7 @@ help-manual = This help is the short version, and works offline. The manual desc
 help-trouble = When something goes wrong
 help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where later results are in the way, Correct anyway changes this match alone; the arrow back beside the pencil reopens the match.
 help-trouble-undo = Undo takes back what was done since the competition was opened, the start too. Starting again draws the same: what is drawn is fixed when the competition is created.
-help-trouble-people = Someone missing rounds is marked absent under “Absences” in the phase's “Rounds”; someone leaving for good is withdrawn under “Entrants”; someone arriving after the start is added under “Late entrant” in the phase's “Rounds”, where the phase takes them.
+help-trouble-people = Someone missing rounds is marked absent under the phase's “Players”, or with “Mark absent” by their name under “Entrants”; someone leaving for good is withdrawn under “Entrants”; someone arriving after the start is added under “Entrants”, where a phase takes them.
 help-formats = Formats and standings
 help-formats-text = Every format, template, criterion and metric in short; the manual says how each behaves and what its settings do.
 help-templates = Templates
@@ -217,7 +217,7 @@ entrants-unnamed = { $count ->
     [one] An entrant has
    *[other] { $count } entrants have
 } no name; give them one under “Entrants”.
-entrants-after-start = The competition has started, so its entrants are fixed; their names can still be corrected.
+entrants-after-start = The competition has started: names can still be corrected, entrants marked absent from rounds or withdrawn, and someone arriving late added where a phase takes them.
 entrants = Entrants
 no-entrants = No entrants yet. Each one is added by its name, or several at once by pasting a list with a name on each line, followed by a rating after a semicolon or a tab where there is one.
 name = Name
@@ -494,6 +494,19 @@ matches-left-for = { $count } matches left for { $team }
 matches-left-each = { $count } matches left each
 # the matches of a phase, round by round
 rounds = Rounds
+# the view of a phase: who plays in it, its absences and late entrants
+players = Players
+who-plays = Who plays
+rating = Rating
+group = Group
+# what a team is in the round to come, unless absent or withdrawn
+plays = plays
+players-under-entrants = Names and ratings are changed under
+joined-late = Joined late
+nobody-joined-late = Nobody has joined late.
+late-entrants-under-entrants = Someone arriving late is added under
+# the rounds a late entrant missed; $rounds: what `absence-round…` say; $kind: what `absence-kind-…` say
+missed-rounds = missed { $rounds } as { $kind }
 round = Round { $round }
 # $round: the name of the round, as `round` says it or the stage it is of
 round-with-open = { $round } ({ $open } open)
@@ -753,7 +766,6 @@ action-edit-result = correcting match { $number } ({ $result })
 absences = Absences
 absences-description = An entrant missing rounds loses their matches of those rounds without a result by forfeit; a round paired without them gives them the bye asked for.
 no-absences = Nobody is marked absent.
-mark-absent-heading = Mark absent
 absent-entrant = Entrant
 absent-from = First round
 absent-until = Last round
@@ -765,6 +777,11 @@ absence-kind-half-point-bye = half-point bye
 absence-kind-zero-point-bye = zero-point bye
 absence-kind-absent = absent
 mark-absent = Mark absent
+mark-entrant-absent = Mark absent: { $name }
+# the field choosing the phase an entrant is marked absent in, where they play in several
+absent-phase = Phase
+# where an entrant is absent, by their name under the entrants; $rounds: what `absence-round…` say; $kind: what `absence-kind-…` say
+absent-in = absent in { $phase }: { $rounds }, { $kind }
 absence-round-not-taken = a round is a number from 1
 absence-round = round { $from }
 absence-rounds = rounds { $from }–{ $until }
@@ -806,6 +823,9 @@ late-entrant-rating-hint = optional: places them among the others, for their gro
 # the field choosing what a late entrant gets for each round drawn before they joined
 late-entrant-missed = Rounds missed as
 add-late-entrant = Add
+add-a-late-entrant = Add a late entrant
+# the field choosing the phase a late entrant joins, where several take them
+late-entrant-phase = Joins
 # next to the number of a match an entrant joining late plays besides the match of its round
 catch-up = catch-up
 announce-joined-late = { $name } joins late.

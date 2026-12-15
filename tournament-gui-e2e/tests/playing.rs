@@ -893,20 +893,23 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
 
+        gui.show_view("Players").await?;
         gui.mark_absent("Alice", "1", None, "absent").await?;
+        gui.expect_announcement("Marked absent: Alice: from round 1 on, absent.")
+            .await?;
         gui.expect_absences(&["Alice: from round 1 on, absent"])
             .await?;
         gui.page.check_accessibility().await?;
-        gui.click_in_dialog("Close").await?;
-        gui.expect_no_dialog().await?;
+        gui.show_view("Rounds").await?;
         gui.expect_results(&["Bob won by forfeit"]).await?;
         gui.expect_decided_by_absence(1).await?;
 
-        gui.click("Absences").await?;
-        gui.click_labelled("Take back the absence of Alice").await?;
+        gui.show_view("Players").await?;
+        gui.take_back_absence("Alice").await?;
         gui.expect_announcement("The absence of Alice is taken back.")
             .await?;
-        gui.click_in_dialog("Close").await?;
+        gui.expect_absences(&[]).await?;
+        gui.show_view("Rounds").await?;
         gui.expect_results(&[]).await?;
         gui.expect_decided_by_absence(0).await
     })
@@ -929,8 +932,6 @@ async fn a_swiss_round_is_paired_when_asked() {
         gui.expect_matches(&[]).await?;
 
         gui.mark_absent("Eve", "1", Some("1"), "absent").await?;
-        gui.click_in_dialog("Close").await?;
-        gui.expect_no_dialog().await?;
         gui.page
             .expect_texts(
                 By::Css(".pair-round p"),
@@ -1020,8 +1021,8 @@ async fn a_withdrawn_entrant_loses_by_forfeit_until_the_withdrawal_is_taken_back
     .await;
 }
 
-/// Someone arriving after the start joins a Monster DYP drawn by points under its matches, and
-/// undo takes them back.
+/// Someone arriving after the start joins a Monster DYP drawn by points under the entrants, the
+/// phase's players saying so, and undo takes them back.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
@@ -1041,6 +1042,9 @@ async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
         gui.page.check_accessibility().await?;
         gui.click_in_dialog("Close").await?;
         gui.expect_no_dialog().await?;
+        gui.show_floor().await?;
+        gui.expect_joined_late(&["Eve · missed round 1 as half-point bye"])
+            .await?;
         gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave", "Eve"])
             .await?;
 
@@ -1066,6 +1070,7 @@ async fn a_late_entrant_joins_a_round_robin() {
         gui.add_late_entrant("Eve", "", None).await?;
         gui.expect_announcement("Eve joins late.").await?;
         gui.click_in_dialog("Close").await?;
+        gui.show_floor().await?;
         gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave", "Eve"])
             .await?;
         gui.page.check_accessibility().await

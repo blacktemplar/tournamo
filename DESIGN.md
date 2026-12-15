@@ -3150,11 +3150,21 @@ The home of a competition, what an organiser looks at first: what is left to do.
   of its entrants it comes after. Rounds are a division's (a group of five plays
   five rounds, one of four three), so the floor has none: each line names its
   phase (where several run), its group and its round. A phase's *Rounds* keep
-  every match, round by round, with pairing and unpairing a round, the absences
-  and the late entrants. They open at the current round and keep it as results
+  every match, round by round, with pairing and unpairing a round. They open at the current round and keep it as results
   come in, so that the last result of a round stays where it was reported, to
   be reopened at once, rather than the next round taking its place; a result
   typed in shows the round of its match.
+- **Who plays is a phase's *Players*, reached from the entrants.** Absences
+  count in a phase's rounds, so they are listed, marked, changed and taken back
+  in its *Players* (`Session::players`: every team in its seeding order, by
+  division, with what it is in the round to come, `first_open_round`; who joined
+  late, with the rounds missed, `DivisionData::missed`). The entrants after the
+  start reach the same dialog by a name (`Session::playing_in`: the running
+  phases with the entrant; the phase chosen where several), tag who is absent
+  (`Session::absences_of`) with a link to those players, and add a late entrant
+  (`Session::late_entries`: the phases taking one, chosen where several do), a
+  person joining the competition rather than a phase's business. Names and
+  ratings stay the entrants'; *Players* only show them.
 - **Ready matches by urgency, a suggestion never logged**, so that no group
   holds up the end: (1) the most matches a side has left in its division, since
   a side plays one at a time and its division cannot finish before its busiest

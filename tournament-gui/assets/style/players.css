@@ -1,0 +1,62 @@
+/* A phase's players (players.rs): its absences and late entrants beside who plays */
+
+/* side by side where there is room, who plays the wider */
+@media (width >= 64rem) {
+  .columns.players {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+.columns .stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.stack > .card + .card {
+  margin-top: 0;
+}
+
+.late-list {
+  padding: 0;
+  list-style: none;
+}
+
+.late-list > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.late-list .name {
+  font-weight: 600;
+}
+
+.player-list th.name {
+  font-weight: 600;
+  text-align: left;
+}
+
+/* who misses the round to come, apart from who plays */
+.player-list .status.absent {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+/* the absences of the phase: what each is, then changing its last round and taking it back */
+.absence-list {
+  padding: 0;
+  list-style: none;
+}
+
+.absence-list > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.absence-list .row {
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+.absence-list input.number {
+  width: 8rem;
+}

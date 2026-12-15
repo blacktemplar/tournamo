@@ -48,6 +48,7 @@ use crate::{
     phases::{Ranking, StartPhaseButton},
     places::{DivisionChips, PhaseList, PhaseTabs, Place, Sidebar, TabBar, View},
     play::{Rounds, Standings, divisions_of},
+    players::Players,
     setup::{EntrantList, Entrants, Phases},
     winners_text,
 };
@@ -752,6 +753,10 @@ fn PhasePage(phase: PhaseId) -> Element {
         }
         div { hidden: view != View::Rounds,
             Rounds { only, shown: view == View::Rounds }
+        }
+        // made anew as shown, since it keeps nothing a look elsewhere should leave as it was
+        if view == View::Players {
+            Players { only }
         }
         div { class: "narrow-page", hidden: view != View::Settings,
             section { class: "card", aria_labelledby: "phase",

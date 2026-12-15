@@ -517,6 +517,7 @@ mod late_entrants;
 mod overview;
 mod phase;
 mod phases;
+mod players;
 mod template;
 pub use basic::{Dyp, MatchFormats};
 pub(crate) use phase::completed;

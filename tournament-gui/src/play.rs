@@ -19,7 +19,7 @@ use tournament_app::{
 use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
 
 use crate::{
-    absences::{AbsencesDialog, kind_name},
+    absences::kind_name,
     announcement::Announcement,
     capitalized,
     competition::Ctx,
@@ -27,7 +27,6 @@ use crate::{
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
     icons,
-    late_entrants::LateEntrantDialog,
     phase::answer,
     result::{EnterResult, ResultDetails, ResultOf},
     result_text, result_with_scores, team_name,
@@ -46,9 +45,8 @@ pub enum Focus {
     Heading,
 }
 
-/// The matches of the phase shown, or of its division `only`, round by round, what concerns a
-/// round (pairing it, unpairing it), the absences and the late entrants; `shown` while the view
-/// is.
+/// The matches of the phase shown, or of its division `only`, round by round, and what concerns a
+/// round (pairing it, unpairing it); `shown` while the view is.
 #[component]
 pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
     let ctx = use_context::<Ctx>();
@@ -135,9 +133,6 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         .as_ref()
         .and_then(|report| report.as_ref().ok())
         .map(|row| row.id);
-    // taken back or changed also once every match has a result
-    let has_absences = !ctx.session.read().absences(phase).is_empty();
-    let late_entry = ctx.session.read().late_entry(phase);
     let tr = ctx.translator.read();
     rsx! {
         section { class: "card", aria_labelledby: "matches",
@@ -146,13 +141,6 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
                 if !finished {
                     ResultEntryToggle { open: typing }
-                }
-                // also before a round is paired, so that it is paired without who is absent
-                if !finished || has_absences || !to_pair.is_empty() {
-                    AbsencesDialog { phase }
-                }
-                if let Some(entry) = late_entry {
-                    LateEntrantDialog { phase, entry }
                 }
             }
             if typing() && !finished {

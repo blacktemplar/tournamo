@@ -726,23 +726,3 @@
     grid-row: 4;
   }
 }
-
-/* the absences of the dialog: what each is, then changing its last round and taking it back */
-.absence-list {
-  padding: 0;
-  list-style: none;
-}
-
-.absence-list > li {
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.absence-list .row {
-  flex-wrap: wrap;
-  margin-top: var(--space-1);
-}
-
-.absence-list input.number {
-  width: 8rem;
-}

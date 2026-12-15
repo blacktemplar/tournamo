@@ -1,26 +1,30 @@
 //! What is done before the start: entering the entrants, adding the phase, starting; and the
-//! names of the entrants corrected after it.
+//! entrants after it: their names corrected, their absences, withdrawals and late entrants.
+
+use std::num::NonZeroUsize;
 
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::{Message as _, Text},
     session::{MAX_NAME, Session},
-    view::EntrantRow,
+    view::{AbsenceRow, EntrantRow},
 };
-use tournament_engine::plugin_factory::schema::Level;
+use tournament_engine::{EntrantId, plugin_factory::schema::Level};
 use wasm_bindgen::JsCast as _;
 
 use crate::{
+    absences::{MarkAbsentDialog, kind_name, rounds_text},
     announcement::Announcement,
     competition::Ctx,
     focus::focus_later,
     help,
     i18n::t,
     icons,
+    late_entrants::LateEntrantDialog,
     notices::use_cleared_on_language_change,
     phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary},
     phases::sources_text,
-    places::{Place, go_to_place},
+    places::{Place, View, go_to_place},
     team_name,
 };
 
@@ -218,10 +222,14 @@ pub fn Entrants() -> Element {
 }
 
 /// The entrants of a competition that has started: each is renamed in place, e.g. to correct a
-/// typo, which changes nothing else, or withdrawn.
+/// typo, which changes nothing else, marked absent from rounds of a phase, or withdrawn; an
+/// entrant arriving late is added where a phase takes them.
 #[component]
 pub fn EntrantList() -> Element {
     let ctx = use_context::<Ctx>();
+    // the entrant marked absent in the dialog, while it is open
+    let mut marking = use_signal(|| None::<(EntrantId, usize)>);
+    let mut open = use_signal(|| false);
     let tr = ctx.translator.read();
     let entrants: Vec<_> = ctx
         .session
@@ -234,29 +242,66 @@ pub fn EntrantList() -> Element {
         })
         .collect();
     let count = entrants.len();
+    let late_entries = ctx.session.read().late_entries();
+    let (marked, opener) = match marking() {
+        Some((entrant, position)) => (
+            Some(entrant),
+            format!(
+                "#entrant-list > li:nth-child({}) .mark-absent",
+                position + 1
+            ),
+        ),
+        None => (None, String::new()),
+    };
+    let phases = marked
+        .map(|entrant| ctx.session.read().playing_in(entrant))
+        .unwrap_or_default();
     rsx! {
         div { class: "narrow-page",
             section { class: "card", aria_labelledby: "entrants",
-                h2 { id: "entrants", tabindex: "-1",
-                    {tr.get("entrants")}
-                    " "
-                    span { class: "count", "({count})" }
+                div { class: "card-heading",
+                    h2 { id: "entrants", tabindex: "-1",
+                        {tr.get("entrants")}
+                        " "
+                        span { class: "count", "({count})" }
+                    }
+                    if !late_entries.is_empty() {
+                        LateEntrantDialog { entries: late_entries }
+                    }
                 }
                 p { class: "hint", {tr.get("entrants-after-start")} }
                 ol { id: "entrant-list", class: "started",
                     for (position , (row , name)) in entrants.into_iter().enumerate() {
-                        EntrantItem { key: "{row.id:?}", row, name, position, ratings: false }
+                        EntrantItem {
+                            key: "{row.id:?}",
+                            row,
+                            name,
+                            position,
+                            ratings: false,
+                            mark_absent: move |entrant| {
+                                marking.set(Some((entrant, position)));
+                                open.set(true);
+                            },
+                        }
                     }
                 }
+                MarkAbsentDialog { open, phases, entrant: marked, opener }
             }
         }
     }
 }
 
 /// An entrant of the list, `row` shown as `name`, at `position` from 0: its name, which is
-/// renamed in place, its rating and seed if `ratings` are shown, and its removal until the start.
+/// renamed in place, its rating and seed if `ratings` are shown, and its removal until the start;
+/// after it, where it is absent, and `mark_absent` marking it absent where it plays.
 #[component]
-fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) -> Element {
+fn EntrantItem(
+    row: EntrantRow,
+    name: String,
+    position: usize,
+    ratings: bool,
+    mark_absent: Option<EventHandler<EntrantId>>,
+) -> Element {
     let ctx = use_context::<Ctx>();
     // the name typed while the entrant is renamed
     let mut renaming = use_signal(|| None::<String>);
@@ -269,6 +314,8 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
     let actions = ctx.actions();
     let started = ctx.session.read().competition().is_started();
     let withdrawn = ctx.session.read().is_withdrawn(row.id);
+    let playing = started && !ctx.session.read().playing_in(row.id).is_empty();
+    let absences = ctx.session.read().absences_of(row.id);
     let tr = ctx.translator.read();
     let item = format!("#entrant-list > li:nth-child({})", position + 1);
     let field = format!("entrant-new-name-{position}");
@@ -311,6 +358,13 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
                 if withdrawn {
                     span { class: "withdrawn-tag", {tr.get("withdrawn")} }
                 }
+                if !absences.is_empty() {
+                    span { class: "absent-tags",
+                        for (index , absence) in absences.into_iter().enumerate() {
+                            AbsenceTag { key: "{index}", absence }
+                        }
+                    }
+                }
                 // wrapping together below the name where the row is too narrow
                 span { class: "controls",
                     if ratings {
@@ -330,6 +384,15 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
                         disabled: !actions.rename_entrant,
                         onclick: move |_| renaming.set(Some(rename_to.clone())),
                         icons::Pencil {}
+                    }
+                    if let Some(mark_absent) = mark_absent.filter(|_| playing && !withdrawn) {
+                        button {
+                            class: "small quiet mark-absent",
+                            disabled: !ctx.changes(),
+                            aria_label: t!(tr, "mark-entrant-absent", name = name.as_str()),
+                            onclick: move |_| mark_absent.call(id),
+                            {tr.get("mark-absent")}
+                        }
                     }
                     // once started, an entrant leaving withdraws instead of being removed
                     if started {
@@ -453,6 +516,41 @@ fn EntrantItem(row: EntrantRow, name: String, position: usize, ratings: bool) ->
                         {tr.sentence(&error)}
                     }
                 }
+            }
+        }
+    }
+}
+
+/// Where an entrant is absent, `absence`, as a link to the players of its phase.
+#[component]
+fn AbsenceTag(absence: AbsenceRow) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let session = ctx.session.read();
+    let number = session
+        .phases()
+        .iter()
+        .position(|phase| phase.id == absence.phase)
+        .and_then(|index| NonZeroUsize::new(index + 1));
+    let phase = session
+        .name_of_phase(absence.phase)
+        .map(|name| tr.phase_name(&name))
+        .unwrap_or_default();
+    let place = Place::Phase {
+        number,
+        view: Some(View::Players),
+        division: None,
+    };
+    rsx! {
+        a { class: "absent-tag", href: "#{ctx.fragment(place)}",
+            {
+                t!(
+                    tr,
+                    "absent-in",
+                    phase = phase.as_str(),
+                    rounds = rounds_text(& tr, & absence),
+                    kind = kind_name(& tr, absence.kind),
+                )
             }
         }
     }

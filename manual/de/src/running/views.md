@@ -50,8 +50,8 @@ es kommt. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
 einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert.
 
 Eine begonnene Phase zeigt ihre Ansichten als Reiter: *Tabelle*, ihren
-*Turnierbaum* oder ihre *Kreuztabelle*, wo sie eine hat, *Runden* und
-*Einstellungen*. Wird sie in Gruppen gespielt, zeigen die Chips unter den
+*Turnierbaum* oder ihre *Kreuztabelle*, wo sie eine hat, *Runden*, *Spieler*
+und *Einstellungen*. Wird sie in Gruppen gespielt, zeigen die Chips unter den
 Reitern eine Gruppe oder *Alle*, in jeder Ansicht; die Wahl bleibt beim Wechsel
 der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
 
@@ -63,9 +63,15 @@ laufenden Runde und bleiben dort, während Ergebnisse eingetragen werden, sodass
 ein eben eingetragenes Ergebnis gleich wieder geöffnet werden kann; die Pfeile
 führen zur Runde davor und danach; ein eingetipptes Ergebnis zeigt die Runde
 seines Spiels. Hier wird auch eine Runde
-ausgelost und die Auslosung zurückgenommen, und hier werden die
-[Abwesenheiten](absences.md) und [Nachzügler](late-entrants.md) der Phase
-eingetragen.
+ausgelost und die Auslosung zurückgenommen.
+
+## Spieler
+
+Wer in der Phase spielt: ihre [Abwesenheiten](absences.md), hier eingetragen,
+geändert und zurückgenommen; wer [später dazugekommen](late-entrants.md) ist,
+mit den verpassten Runden; und jedes Team mit seiner Wertungszahl, seiner
+Gruppe und ob es die kommende Runde spielt, abwesend ist oder sich
+zurückgezogen hat.
 
 ## Tabelle
 

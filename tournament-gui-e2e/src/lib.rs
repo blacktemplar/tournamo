@@ -4056,9 +4056,10 @@ impl Gui {
         Ok(())
     }
 
-    /// Marks the entrant `name` absent in the dialog of the absences, which it opens from the
-    /// phase's rounds and leaves open: from the round `from` until `until`, or to the end if
-    /// `None`, as the kind `kind` says, e.g. `"absent"` or `"half-point bye"`.
+    /// Marks the entrant `name` absent from the phase's players, in the dialog it opens there,
+    /// which closes once it is marked: from the round `from` until `until`, or to the end if
+    /// `None`, as the kind `kind` says, e.g. `"absent"` or `"half-point bye"`; then shows the view
+    /// shown before again.
     pub async fn mark_absent(
         &self,
         name: &str,
@@ -4066,51 +4067,91 @@ impl Gui {
         until: Option<&str>,
         kind: &str,
     ) -> WebDriverResult<()> {
-        let open = self
-            .page
-            .query(By::Id("absence-form"))
-            .and_displayed()
-            .nowait()
-            .exists()
-            .await?;
-        if !open {
-            // the button of the phase's rounds
-            self.show_rounds().await?;
-            self.click("Absences").await?;
+        self.in_view("players", async || {
+            self.click("Mark absent").await?;
+            self.fill_absence(name, from, until, kind).await?;
+            self.click_in_dialog("Mark absent").await?;
+            self.expect_no_dialog().await
+        })
+        .await
+    }
+
+    /// Marks the entrant `name` absent from the entrants, by the button at their name, in the
+    /// phase `phase` where the dialog asks for one, as [`Self::mark_absent`] does.
+    pub async fn mark_absent_from_entrants(
+        &self,
+        name: &str,
+        phase: Option<&str>,
+        from: &str,
+        until: Option<&str>,
+        kind: &str,
+    ) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
+        self.click_labelled(&format!("Mark absent: {name}")).await?;
+        if let Some(phase) = phase {
+            self.choose_in_dialog("absent-phase", phase).await?;
         }
-        for (select, option) in [("absent-team", name), ("absent-kind", kind)] {
-            self.page
-                .query(By::XPath(format!(
-                    "//*[@role='dialog']//select[@id='{select}']/option[{}='{option}']",
-                    without_isolation_marks("normalize-space()")
-                )))
-                .first()
-                .await?
-                .click()
-                .await?;
-        }
+        self.fill_absence(name, from, until, kind).await?;
+        self.click_in_dialog("Mark absent").await?;
+        self.expect_no_dialog().await
+    }
+
+    /// Fills the dialog marking an entrant absent, see [`Self::mark_absent`].
+    async fn fill_absence(
+        &self,
+        name: &str,
+        from: &str,
+        until: Option<&str>,
+        kind: &str,
+    ) -> WebDriverResult<()> {
+        self.choose_in_dialog("absent-team", name).await?;
+        self.choose_in_dialog("absent-kind", kind).await?;
         for (field, text) in [("absent-from", from), ("absent-until", until.unwrap_or(""))] {
             let input = self.page.query(By::Id(field)).first().await?;
             input.clear().await?;
             input.send_keys(text).await?;
         }
         Page::pause().await;
-        self.click_in_dialog("Mark absent").await
+        Ok(())
     }
 
-    /// Waits until the dialog of the absences lists `absences`, e.g. `"Alice: from round 1 on,
-    /// absent"`.
-    ///
-    /// # Panics
-    /// Panics if it does not in time, with what it lists instead.
-    pub async fn expect_absences(&self, absences: &[&str]) -> WebDriverResult<()> {
+    /// Chooses the option saying `option` of the select `select`, by its id, in the dialog open.
+    async fn choose_in_dialog(&self, select: &str, option: &str) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css("#absence-list .absence"), absences)
+            .query(By::XPath(format!(
+                "//*[@role='dialog']//select[@id='{select}']/option[{}='{option}']",
+                without_isolation_marks("normalize-space()")
+            )))
+            .first()
+            .await?
+            .click()
             .await
     }
 
+    /// Waits until the phase's players list `absences`, e.g. `"Alice: from round 1 on, absent"`.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they list instead.
+    pub async fn expect_absences(&self, absences: &[&str]) -> WebDriverResult<()> {
+        self.in_view("players", async || {
+            self.page
+                .expect_texts(By::Css("#absence-list .absence"), absences)
+                .await
+        })
+        .await
+    }
+
+    /// Takes back the absence of `name` in the phase's players.
+    pub async fn take_back_absence(&self, name: &str) -> WebDriverResult<()> {
+        self.in_view("players", async || {
+            self.click_labelled(&format!("Take back the absence of {name}"))
+                .await
+        })
+        .await
+    }
+
     /// Adds the entrant `name` arriving late, rated `rating` as typed (`""` for none), in the
-    /// dialog of late entrants, which it opens from the phase's rounds and leaves open, the rounds
+    /// dialog of late entrants, which it opens from the entrants and leaves open, the rounds
     /// drawn before counting for them as the kind `missed` says, e.g. `"absent"` or
     /// `"half-point bye"`, if the dialog asks for it.
     pub async fn add_late_entrant(
@@ -4127,20 +4168,11 @@ impl Gui {
             .exists()
             .await?;
         if !open {
-            // the button of the phase's rounds
-            self.show_rounds().await?;
-            self.click("Late entrant").await?;
+            self.go_to_entrants().await?;
+            self.click_labelled("Add a late entrant").await?;
         }
         if let Some(missed) = missed {
-            self.page
-                .query(By::XPath(format!(
-                    "//*[@role='dialog']//select[@id='late-missed']/option[{}='{missed}']",
-                    without_isolation_marks("normalize-space()")
-                )))
-                .first()
-                .await?
-                .click()
-                .await?;
+            self.choose_in_dialog("late-missed", missed).await?;
         }
         for (field, text) in [("late-name", name), ("late-rating", rating)] {
             let input = self.page.query(By::Id(field)).first().await?;
@@ -4149,6 +4181,68 @@ impl Gui {
         }
         Page::pause().await;
         self.click_in_dialog("Add").await
+    }
+
+    /// Waits until the phase's players list `names` as having joined late, each with the rounds
+    /// they missed, e.g. `"Eve · missed round 1 as half-point bye"`.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they list instead.
+    pub async fn expect_joined_late(&self, names: &[&str]) -> WebDriverResult<()> {
+        self.in_view("players", async || {
+            self.page
+                .expect_texts(By::Css("#late-list > li"), names)
+                .await
+        })
+        .await
+    }
+
+    /// Waits until the phase's players list who plays as `rows` say, each its name and what it is
+    /// in the round to come, e.g. `"Alice: plays"` or `"Bob: absent"`, in any order (the seeding
+    /// orders them, which the draw may decide).
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they list instead.
+    pub async fn expect_who_plays(&self, rows: &[&str]) -> WebDriverResult<()> {
+        self.in_view("players", async || {
+            self.page
+                .expect_script(
+                    &format!(
+                        "const marks = /[{}]/g;
+                        const text = (cell) => cell.textContent.replace(marks, '').trim();
+                        const shown = [...document.querySelectorAll('#player-list tbody tr')]
+                            .map((row) => `${{text(row.querySelector('.name'))}}: \
+                                ${{text(row.querySelector('.status'))}}`)
+                            .sort();
+                        return JSON.stringify(shown) === JSON.stringify([...arguments[0]].sort())
+                            ? null : `it lists ${{shown.join(', ')}}`;",
+                        ISOLATION_MARKS.iter().collect::<String>()
+                    ),
+                    vec![serde_json::json!(rows)],
+                    &format!("who plays must be {rows:?}"),
+                )
+                .await
+        })
+        .await
+    }
+
+    /// Waits until the entrants tag `name` as absent as `tags` say, e.g.
+    /// `"absent in Round robin: from round 2 on, absent"`.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they tag instead.
+    pub async fn expect_absent_tags(&self, name: &str, tags: &[&str]) -> WebDriverResult<()> {
+        self.go_to_entrants().await?;
+        self.page
+            .expect_texts(
+                By::XPath(format!(
+                    "//ol[@id='entrant-list']/li[span[@class='name' and {}='{name}']]\
+                     //a[contains(@class,'absent-tag')]",
+                    without_isolation_marks("normalize-space()")
+                )),
+                tags,
+            )
+            .await
     }
 
     /// Waits until the standings mark `count` teams as withdrawn.

@@ -426,7 +426,7 @@ fn the_rounds_show_the_first_round_with_an_open_match_unless_another_is_chosen()
 
     let view = session.rounds_view(session.all(), None, "").unwrap();
     assert_eq!(view.current, round(2));
-    assert_eq!(view.shown, Shown::Round(round(2)));
+    assert_eq!(view.shown, round(2));
     assert_eq!((view.previous, view.next), (Some(round(1)), Some(round(3))));
     assert_eq!(listed(&view), [3, 4]);
     assert!(
@@ -435,33 +435,19 @@ fn the_rounds_show_the_first_round_with_an_open_match_unless_another_is_chosen()
     );
 
     let first = session
-        .rounds_view(session.all(), Some(Shown::Round(round(1))), "")
+        .rounds_view(session.all(), Some(round(1)), "")
         .unwrap();
     assert_eq!((first.previous, first.next), (None, Some(round(2))));
     assert_eq!(listed(&first), [1, 2]);
 
     let gone = session
-        .rounds_view(session.all(), Some(Shown::Round(round(9))), "")
+        .rounds_view(session.all(), Some(round(9)), "")
         .unwrap();
     assert_eq!(
         gone.shown,
-        Shown::Round(round(2)),
+        round(2),
         "a round that no longer exists falls back to the current one"
     );
-}
-
-#[test]
-fn the_rounds_show_the_playable_matches_each_by_its_round() {
-    let session = Given::new().started();
-
-    let view = session
-        .rounds_view(session.all(), Some(Shown::Playable), "")
-        .unwrap();
-
-    assert_eq!(listed(&view), [1, 2]);
-    assert_eq!(view.playable, 2);
-    assert_eq!((view.previous, view.next), (None, None));
-    assert!(view.with_round);
 }
 
 /// After a result is reported, the operator goes on to the next match without one, wrapping around

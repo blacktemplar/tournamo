@@ -118,7 +118,7 @@ impl Session {
     }
 
     /// Whether `phase` is not started and every phase it takes entrants from is finished.
-    fn can_start(&self, phase: &Phase) -> bool {
+    pub(super) fn can_start(&self, phase: &Phase) -> bool {
         !phase.is_started()
             && !phase.is_fed_by_registration_alone()
             && self.waiting_for(phase).is_empty()

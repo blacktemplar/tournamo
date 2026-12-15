@@ -38,7 +38,7 @@ A late entrant plays everyone, fitted into the rounds:
   entrant playing one side of it and the other side getting a bye.
 - Where neither fits, they play a *catch-up* in a round already played or under
   way, marked “catch-up”, which their opponent plays besides their match of that
-  round. “Playable now” shows one match of each entrant at a time.
+  round. *Matches* has one match of each entrant ready at a time.
 
 Catch-ups are kept as few as possible, at the price of more byes later; the
 rounds stay as many as the group needs, unless the catch-ups do not fit. A round

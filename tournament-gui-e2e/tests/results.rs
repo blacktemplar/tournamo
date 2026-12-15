@@ -3,8 +3,8 @@
 
 use tournament_gui_e2e::{Gui, Key, run_in_new_competition, thirtyfour::error::WebDriverResult};
 
-/// Enters Alice and Bob and starts a round robin of them whose results are entered by the match
-/// format labelled `match_format`.
+/// Enters Alice and Bob, starts a round robin of them whose results are entered by the match
+/// format labelled `match_format` and shows its rounds.
 async fn start(gui: &Gui, match_format: &str) -> WebDriverResult<()> {
     for name in ["Alice", "Bob"] {
         gui.add_entrant(name).await?;
@@ -12,7 +12,8 @@ async fn start(gui: &Gui, match_format: &str) -> WebDriverResult<()> {
     gui.choose_format("Round robin").await?;
     gui.choose_plugin("match_format", match_format).await?;
     gui.click("Add phase").await?;
-    gui.click("Start").await
+    gui.click("Start").await?;
+    gui.show_view("Rounds").await
 }
 
 #[tokio::test]
@@ -137,7 +138,8 @@ async fn a_score_entered_in_the_row_of_the_match_reports_it() {
     .await;
 }
 
-/// Starts a round robin of Alice and Bob whose results are scores usually won with 21.
+/// Starts a round robin of Alice and Bob whose results are scores usually won with 21, and shows
+/// its rounds.
 async fn start_to_21(gui: &Gui) -> WebDriverResult<()> {
     for name in ["Alice", "Bob"] {
         gui.add_entrant(name).await?;
@@ -147,7 +149,8 @@ async fn start_to_21(gui: &Gui) -> WebDriverResult<()> {
     gui.toggle("Winning score").await?;
     gui.enter("match_format.winning_score", "21").await?;
     gui.click("Add phase").await?;
-    gui.click("Start").await
+    gui.click("Start").await?;
+    gui.show_view("Rounds").await
 }
 
 /// A score two or more below the winning score, once left, gives the other side the winning score,

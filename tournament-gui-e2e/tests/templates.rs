@@ -160,7 +160,7 @@ async fn a_template_sets_up_phases_edited_and_played_as_any() {
         // the best 4 in total of three groups: the firsts and one of the three seconds, tied, by
         // lot
         gui.click("Start anyway").await?;
-        gui.expect_place("Knockout").await?;
+        gui.expect_place("Matches").await?;
         // a bracket of four, without a match for third place
         for number in 4..=6 {
             gui.enter_result(&format!("{number} 1")).await?;

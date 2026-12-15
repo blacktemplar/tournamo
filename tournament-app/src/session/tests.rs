@@ -44,7 +44,7 @@ use crate::{
     view::{
         Action, BracketColumn, BracketEntry, BracketLine, BracketPart, BracketSection,
         BracketSource, Chart, Column, Count, DivisionRef, Edited, EntrantRow, MatchRow, MatchesOf,
-        Medal, NameSearch, Outcome, Plugin, RoundSummary, RoundsView, Scale, Shown, StageName,
+        Medal, NameSearch, Outcome, Plugin, RoundSummary, RoundsView, Scale, StageName,
         StandingCell, Unplayed,
     },
 };
@@ -56,6 +56,7 @@ mod cross_table;
 mod divisions;
 mod entrants;
 mod entry;
+mod floor;
 mod late_entrants;
 mod match_format;
 mod phase;

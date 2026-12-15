@@ -1,11 +1,34 @@
 # What a phase shows
 
 A competition has its places: its *Overview*, its *Entrants*, each of its
-phases and, once started, its *Ranking*. Where the screen has room they are
-listed on the left, each phase with how many of its matches are played; on a
-phone the bar at the bottom leads to the overview, the phases (straight to the
-only one) and the entrants, and the arrow on top of a phase back to the list of
+phases and, once started, its *Matches* and its *Ranking*. Where the screen has
+room they are listed on the left, the matches with how many can be played now,
+each phase with how many of its matches are played; on a phone the bar at the
+bottom leads to the overview, the matches, the phases (straight to the only
+one) and the entrants, and the arrow on top of a phase back to the list of
 phases.
+
+## Matches
+
+The matches to play now, of every phase under way: the start, and starting a
+phase, open it. On top, what a phase needs before its matches go on: *Pair
+round N* where a round is to be paired, a phase that can start. Below, the
+matches *Ready* to be played: each is the next match of each of its entrants.
+They come in the order they are best played in, so that no group holds up the
+end:
+
+1. first those whose players have the most matches left in their group, since a
+   player plays one match at a time and the group cannot finish before they have
+   played them all, e.g. those of a group of five before those of a group of
+   four, said by the match (“3 matches left each”);
+2. of those, the ones whose players rested longest, i.e. played longest ago;
+3. then by round and number.
+
+Any of them can be played, whatever its place. Each match names its group and
+round, and its phase where several are under way. The matches *Waiting* for
+others are folded below, each saying the matches it comes after. Where there
+is more than one phase or group, *Phase* shows those of one alone, e.g. for a
+helper looking after some of the hall.
 
 A started phase shows its views as tabs: *Standings*, its *Bracket* or *Cross
 table* where it has one, *Rounds* and *Settings*. Where it is played in groups,
@@ -14,9 +37,13 @@ stays while switching tabs. A phase opens again in the view last seen of it.
 
 ## Rounds
 
-The matches of a phase, either those *Playable now* (whose entrants have played
-every round before) or *By round*. Each entrant has at most one match playable
-at a time. Starting a phase opens it here.
+Every match of the phase, round by round, the finished ones too: the place to
+read a round again or correct a result. It opens at the current round and stays
+there as results come in, so that a result just reported can be reopened at
+once; a result typed in shows the round of its match, and the arrows go to the
+round before and after. A round is paired and unpaired here
+too, and the [absences](absences.md) and [late entrants](late-entrants.md) of
+the phase are entered here.
 
 ## Standings
 

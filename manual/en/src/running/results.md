@@ -1,7 +1,8 @@
 # Entering results
 
-Each phase lists its matches: those playable now, or round by round. There are
-several ways to report a result:
+*Matches* lists the matches to play now, and each phase its matches round by
+round under *Rounds* (see [What a phase shows](views.md)). There are several
+ways to report a result:
 
 - **In the row of the match**: choose the side that won, or *Draw* where the
   format allows draws. A match format with scores (e.g. sets) has fields for
@@ -43,8 +44,9 @@ leave a forfeit out, since nothing was played. Where a side is
 A Swiss system (the [Dutch system](../reference/formats/dutch.md), a
 [Monster DYP](../reference/formats/monster-dyp.md) drawn by points) pairs each
 round on the results of the rounds before, so it pairs a round only when you
-ask for it: *Pair round N*, below the matches, once the round before has every
-result, and right after the start for round 1. Until then the round can still
+ask for it: *Pair round N*, above the matches to play and below the round
+before, once that round has every result, and right after the start for round
+1. Until then the round can still
 be prepared: [absences](absences.md) and byes asked for,
 [withdrawals](withdrawals.md) and [late entrants](late-entrants.md) all count
 for it. The button names who is absent from the round. Where the phase has

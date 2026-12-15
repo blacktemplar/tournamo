@@ -63,7 +63,7 @@ async fn a_name_is_corrected_after_the_start() {
         gui.expect_entrants(&["Alice", "Bob"]).await?;
         gui.expect_announcement("Renamed Bbo to Bob.").await?;
         gui.page.check_accessibility().await?;
-        gui.go_to("1 · Round robin").await?;
+        gui.go_to("Matches").await?;
 
         gui.expect_enabled("Bob wins").await
     })

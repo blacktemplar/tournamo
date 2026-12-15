@@ -21,6 +21,7 @@ mod competitions;
 mod components;
 mod copy;
 mod cross_table;
+mod floor;
 mod focus;
 mod help;
 mod i18n;
@@ -253,8 +254,14 @@ fn App() -> Element {
         while changes.next().await.is_some() {
             page.error.set(None);
             let screen = Screen::in_url();
-            let other = !screen.is_part_of(*page.screen.peek());
+            let before = *page.screen.peek();
+            let other = !screen.is_part_of(before);
             page.screen.set(screen);
+            // another place opens at its top, as another page does, rather than as far down as
+            // the place before was scrolled; the browser scrolls to a section of the help itself
+            if screen != before && !names_help_section() {
+                window.scroll_to_with_x_and_y(0.0, 0.0);
+            }
             // on the list or the help, the focus starts at its top, rather than on the page's
             // body, as a page loaded does; not where the URL names a section of the help, which
             // the browser scrolls to. A competition moves it on itself once loaded, e.g. into

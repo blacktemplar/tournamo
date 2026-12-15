@@ -1,9 +1,11 @@
-//! What is done after the start: reporting the results of the matches, round by round or those
-//! that can be played now, and following the standings.
+//! What is done after the start: reporting the results of the matches of a phase, round by
+//! round, and following the standings. The floor ([`crate::floor`]) lists those to play now.
 //!
 //! A result can be typed in by the number of its match. After one is reported or reopened by its
 //! buttons, which are gone then, the focus moves on to where the next one is reported, so that the
 //! results of a round can be entered by keyboard alone.
+
+use std::num::NonZeroU32;
 
 use dioxus::prelude::*;
 use tournament_app::{
@@ -11,7 +13,7 @@ use tournament_app::{
     session::Session,
     view::{
         Advancing, Compared, Cut, DivisionRef, ListedMatch, MatchRow, MatchesOf, Medal, RoundOf,
-        RoundSummary, RoundToPair, RoundsView, Shown, StandingCell, TypedEntry, division_letter,
+        RoundSummary, RoundToPair, RoundsView, Scope, StandingCell, TypedEntry, division_letter,
     },
 };
 use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
@@ -44,11 +46,37 @@ pub enum Focus {
     Heading,
 }
 
+/// The matches of the phase shown, or of its division `only`, round by round, what concerns a
+/// round (pairing it, unpairing it), the absences and the late entrants; `shown` while the view
+/// is.
 #[component]
-pub fn Rounds(only: Option<usize>) -> Element {
+pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
     let ctx = use_context::<Ctx>();
-    // the list the operator chose, if any
-    let mut chosen = use_signal(|| None::<Shown>);
+    // the round shown: the current one as the view is shown, unless the operator chose one,
+    // kept as results come in, so that the last result of a round stays where it was reported,
+    // to be reopened at once, rather than the next round taking its place
+    let mut chosen = use_signal(|| None::<NonZeroU32>);
+    // the matches whose current round was shown last, and that round
+    let mut followed = use_signal(|| None::<(MatchesOf, Option<NonZeroU32>)>);
+    let phase_shown = ctx.phase();
+    use_effect(use_reactive!(|(shown, phase_shown, only)| {
+        let Some(phase) = phase_shown.filter(|_| shown) else {
+            return;
+        };
+        let of = MatchesOf {
+            phase,
+            division: only,
+        };
+        let operator_chose = followed
+            .peek()
+            .is_some_and(|(at, round)| at == of && round != *chosen.peek());
+        if !operator_chose {
+            let current = ctx.session.peek().rounds_view(of, None, "");
+            let current = current.map(|view| view.shown);
+            chosen.set(current);
+            followed.set(Some((of, current)));
+        }
+    }));
     let focus = use_signal(|| None::<Focus>);
     let on_heading_mounted = use_focus(focus, Focus::Heading);
     // whether the entry of results typed in is shown
@@ -80,11 +108,9 @@ pub fn Rounds(only: Option<usize>) -> Element {
         rounds,
         to_pair,
         to_unpair,
-        current,
         shown,
         previous,
         next,
-        playable,
         draws,
         scores,
         finished,
@@ -93,7 +119,9 @@ pub fn Rounds(only: Option<usize>) -> Element {
         byes,
         with_round,
         with_stage,
+        ..
     } = view;
+    let no_rounds = rounds.is_empty();
     let (entered, preview, warnings) = match typed {
         Some(TypedEntry {
             text,
@@ -129,13 +157,14 @@ pub fn Rounds(only: Option<usize>) -> Element {
             }
             if typing() && !finished {
                 ResultEntry {
-                    of,
+                    scope: of.into(),
                     draws,
                     scores,
                     entry,
                     preview: preview.clone(),
                     warnings,
                     focus,
+                    chosen: Some(chosen),
                 }
             }
             // out of the way while the matches shown are those the entry fits, which they would not
@@ -144,76 +173,13 @@ pub fn Rounds(only: Option<usize>) -> Element {
                 class: "toolbar",
                 aria_label: tr.get("rounds"),
                 // nothing to choose from before the first round is paired
-                hidden: entered.is_some() || rounds.is_empty(),
-                div {
-                    class: "segmented",
-                    role: "group",
-                    aria_label: tr.get("matches-shown"),
-                    button {
-                        aria_pressed: shown == Shown::Playable,
-                        onclick: move |_| chosen.set(Some(Shown::Playable)),
-                        {t!(tr, "playable-now-count", count = playable)}
-                    }
-                    button {
-                        aria_pressed: shown != Shown::Playable,
-                        onclick: move |_| chosen.set(Some(Shown::Round(current))),
-                        {tr.get("by-round")}
-                    }
-                }
-                if let Shown::Round(round) = shown {
-                    div { class: "stepper",
-                        button {
-                            class: "small",
-                            aria_label: tr.get("previous-round"),
-                            // focusable at the first round as well, so that the focus stays
-                            aria_disabled: previous.is_none().then_some("true"),
-                            onclick: move |_| {
-                                if let Some(previous) = previous {
-                                    chosen.set(Some(Shown::Round(previous)));
-                                }
-                            },
-                            icons::ChevronLeft {}
-                        }
-                        label { r#for: "round", class: "visually-hidden", {tr.get("rounds")} }
-                        select {
-                            id: "round",
-                            onchange: move |event| {
-                                if let Ok(round) = event.value().parse() {
-                                    chosen.set(Some(Shown::Round(round)));
-                                }
-                            },
-                            for summary in rounds.iter() {
-                                option {
-                                    key: "{summary.round}",
-                                    value: "{summary.round}",
-                                    selected: summary.round == round,
-                                    if summary.open > 0 {
-                                        {
-                                            t!(
-                                                tr,
-                                                "round-with-open",
-                                                round = round_name(&tr, summary),
-                                                open = summary.open,
-                                            )
-                                        }
-                                    } else {
-                                        {round_name(&tr, summary)}
-                                    }
-                                }
-                            }
-                        }
-                        button {
-                            class: "small",
-                            aria_label: tr.get("next-round"),
-                            aria_disabled: next.is_none().then_some("true"),
-                            onclick: move |_| {
-                                if let Some(next) = next {
-                                    chosen.set(Some(Shown::Round(next)));
-                                }
-                            },
-                            icons::ChevronRight {}
-                        }
-                    }
+                hidden: entered.is_some() || no_rounds,
+                RoundStepper {
+                    rounds,
+                    shown,
+                    previous,
+                    next,
+                    chosen,
                 }
             }
             // focused once no match shown is left without a result, so that the focus is not lost
@@ -221,25 +187,22 @@ pub fn Rounds(only: Option<usize>) -> Element {
                 match (&entered, &heading_round) {
                     (Some(text), _) => t!(tr, "entry-found", text = text.as_str()),
                     (None, Some(summary)) => round_name(&tr, summary),
-                    (None, None) => tr.get("playable-now"),
+                    (None, None) => t!(tr, "round", round = shown),
                 }
             }
             if matches.is_empty() && byes.is_empty() {
                 if let Some(text) = &entered {
                     p { class: "empty", {t!(tr, "entry-nothing-found", text = text.as_str())} }
-                } else if shown == Shown::Playable {
-                    p { class: "empty", {tr.get("nothing-playable")} }
                 }
             }
             if !matches.is_empty() {
-                ol { id: "match-list",
+                ol { id: "match-list", class: "match-list",
                     for ListedMatch { row, next_open } in matches {
                         MatchLine {
                             key: "{row.id:?}",
                             division: headings.get(row.division).cloned().flatten(),
                             with_round,
                             with_stage,
-                            draws,
                             focus,
                             after_report: next_open.map_or(Focus::Heading, Focus::Report),
                             to_report: to_report == Some(row.id),
@@ -265,14 +228,8 @@ pub fn Rounds(only: Option<usize>) -> Element {
                     }
                 }
             }
-            // under the round it unpairs, or the matches playable now
-            for to_unpair in to_unpair
-                .into_iter()
-                .filter(|to_unpair| match shown {
-                    Shown::Round(round) => round == to_unpair.round,
-                    Shown::Playable => true,
-                })
-            {
+            // under the round it unpairs
+            for to_unpair in to_unpair.into_iter().filter(|to_unpair| shown == to_unpair.round) {
                 UnpairRound {
                     key: "unpair-{to_unpair.division.division}",
                     heading: headings.get(to_unpair.division.division).cloned().flatten(),
@@ -285,7 +242,7 @@ pub fn Rounds(only: Option<usize>) -> Element {
                     key: "{to_pair.division.division}",
                     heading: headings.get(to_pair.division.division).cloned().flatten(),
                     to_pair,
-                    chosen,
+                    chosen: Some(chosen),
                     focus,
                 }
             }
@@ -294,12 +251,12 @@ pub fn Rounds(only: Option<usize>) -> Element {
 }
 
 /// The button pairing the round `to_pair`, of the division headed `heading` where the phase has
-/// several, saying who the round is paired without. Once paired, the round is shown.
+/// several, saying who the round is paired without. Once paired, the round is `chosen`, if given.
 #[component]
-fn PairRound(
+pub fn PairRound(
     to_pair: RoundToPair,
     heading: Option<String>,
-    chosen: Signal<Option<Shown>>,
+    chosen: Option<Signal<Option<NonZeroU32>>>,
     focus: Signal<Option<Focus>>,
 ) -> Element {
     let ctx = use_context::<Ctx>();
@@ -323,7 +280,9 @@ fn PairRound(
     let pair = move |_| {
         if let Some(paired) = ctx.act(move |session| session.pair_round(division)) {
             ctx.announce(Announcement::PairedRound(paired, heading.clone()));
-            chosen.set(Some(Shown::Round(paired.round)));
+            if let Some(mut chosen) = chosen {
+                chosen.set(Some(paired.round));
+            }
             move_focus(focus, Focus::Heading);
         }
     };
@@ -381,6 +340,75 @@ fn UnpairRound(
     }
 }
 
+/// The round shown of `rounds`, with the buttons showing the one before and after it and the
+/// choice of any; choosing one sets `chosen`.
+#[component]
+fn RoundStepper(
+    rounds: Vec<RoundSummary>,
+    shown: NonZeroU32,
+    previous: Option<NonZeroU32>,
+    next: Option<NonZeroU32>,
+    chosen: Signal<Option<NonZeroU32>>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    rsx! {
+        div { class: "stepper",
+            button {
+                class: "small",
+                aria_label: tr.get("previous-round"),
+                // focusable at the first round as well, so that the focus stays
+                aria_disabled: previous.is_none().then_some("true"),
+                onclick: move |_| {
+                    if let Some(previous) = previous {
+                        chosen.set(Some(previous));
+                    }
+                },
+                icons::ChevronLeft {}
+            }
+            label { r#for: "round", class: "visually-hidden", {tr.get("rounds")} }
+            select {
+                id: "round",
+                onchange: move |event| {
+                    if let Ok(round) = event.value().parse() {
+                        chosen.set(Some(round));
+                    }
+                },
+                for summary in rounds.iter() {
+                    option {
+                        key: "{summary.round}",
+                        value: "{summary.round}",
+                        selected: summary.round == shown,
+                        if summary.open > 0 {
+                            {
+                                t!(
+                                    tr,
+                                    "round-with-open",
+                                    round = round_name(&tr, summary),
+                                    open = summary.open,
+                                )
+                            }
+                        } else {
+                            {round_name(&tr, summary)}
+                        }
+                    }
+                }
+            }
+            button {
+                class: "small",
+                aria_label: tr.get("next-round"),
+                aria_disabled: next.is_none().then_some("true"),
+                onclick: move |_| {
+                    if let Some(next) = next {
+                        chosen.set(Some(next));
+                    }
+                },
+                icons::ChevronRight {}
+            }
+        }
+    }
+}
+
 /// The name of the round of `summary`: the stage it is of, if one, else the stages it plays where
 /// it plays several, e.g. "Winners semifinals, Losers round 1", else its number.
 fn round_name(tr: &Translator, summary: &RoundSummary) -> String {
@@ -398,7 +426,7 @@ fn round_name(tr: &Translator, summary: &RoundSummary) -> String {
 /// again, which shows whether it is open; the browser remembers what the operator left it at.
 /// Opening it moves the focus into its field.
 #[component]
-fn ResultEntryToggle(open: Signal<bool>) -> Element {
+pub fn ResultEntryToggle(open: Signal<bool>) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     rsx! {
@@ -426,9 +454,9 @@ fn ResultEntryToggle(open: Signal<bool>) -> Element {
 /// part of the winner's name, saying while it is typed what it would report, or why nothing. Its
 /// hint folds behind a toggletip once a result typed in was reported in this browser.
 #[component]
-fn ResultEntry(
+pub fn ResultEntry(
     /// The matches a result typed in is looked for among.
-    of: MatchesOf,
+    scope: Scope,
     draws: bool,
     scores: bool,
     entry: Signal<String>,
@@ -438,6 +466,9 @@ fn ResultEntry(
     /// What looks wrong about the result reported if submitted now, said with it.
     warnings: Vec<Text>,
     focus: Signal<Option<Focus>>,
+    /// The round shown, which goes to the round of the match reported, so that it stays in sight.
+    #[props(default)]
+    chosen: Option<Signal<Option<NonZeroU32>>>,
 ) -> Element {
     let ctx = use_context::<Ctx>();
     // why what was entered last was not reported, until it is changed
@@ -473,8 +504,11 @@ fn ResultEntry(
             onsubmit: move |event| {
                 event.prevent_default();
                 let entered = entry.peek().clone();
-                match ctx.try_act(|session| session.report_entered(of, &entered)) {
+                match ctx.try_act(|session| session.report_entered(scope, &entered)) {
                     Ok(reported) => {
+                        if let Some(mut chosen) = chosen {
+                            chosen.set(Some(reported.row.round));
+                        }
                         ctx.announce(Announcement::Reported(reported));
                         entry.set(String::new());
                         error.set(None);
@@ -483,13 +517,8 @@ fn ResultEntry(
                             remember(RESULT_ENTRY_USED, true);
                         }
                         // the entry is gone with the last result, and the focus with it
-                        let session = ctx.session.peek();
-                        let finished = ctx
-                            .phase()
-                            .and_then(|phase| session.competition().phase(&phase))
-                            .is_some_and(|phase| phase.is_finished());
-                        drop(session);
-                        if finished {
+                        let floor = ctx.session.peek().floor(scope, "");
+                        if floor.ready.is_empty() && floor.waiting.is_empty() {
                             focus.set(Some(Focus::Heading));
                         }
                     }
@@ -550,14 +579,14 @@ fn ResultEntry(
 }
 
 /// Where the browser remembers that the operator opened the entry of results.
-const RESULT_ENTRY_OPEN: &str = "tournamo.result-entry-open";
+pub const RESULT_ENTRY_OPEN: &str = "tournamo.result-entry-open";
 
 /// Where the browser remembers that a result typed in was reported, after which the hint of the
 /// entry is folded.
 const RESULT_ENTRY_USED: &str = "tournamo.result-entry-used";
 
 /// Whether this browser remembers `key`, see [`remember`].
-fn remembered(key: &str) -> bool {
+pub fn remembered(key: &str) -> bool {
     local_storage()
         .and_then(|storage| storage.get_item(key).ok().flatten())
         .is_some()
@@ -579,14 +608,20 @@ fn local_storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok().flatten()
 }
 
+/// A match of a list, `row`: its number, its sides and its result, or the buttons reporting one.
 #[component]
-fn MatchLine(
+pub fn MatchLine(
     row: MatchRow,
     /// The heading of the division of the match, which tags it, where the phase has several.
     division: Option<String>,
     with_round: bool,
     with_stage: bool,
-    draws: bool,
+    /// Where the match is played, named before its round, e.g. its phase and group, if anything.
+    #[props(default)]
+    context: Vec<String>,
+    /// What else is said of the match after its round, e.g. why it comes where it comes.
+    #[props(default)]
+    note: Option<String>,
     focus: Signal<Option<Focus>>,
     /// What gets the focus once a result of the match is reported by its buttons.
     after_report: Focus,
@@ -595,6 +630,7 @@ fn MatchLine(
 ) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
+    let draws = row.draws;
     let winner = |side| {
         let won = match side {
             Side::A => MatchResult::AWins,
@@ -631,14 +667,20 @@ fn MatchLine(
             span { class: "versus", aria_hidden: "true", "–" }
             span { class: "visually-hidden", {tr.get("versus")} }
             span { class: "side b {winner(Side::B)}", {team_name(&tr, &row.b)} }
-            if with_round || with_stage {
+            if with_round || with_stage || !context.is_empty() || note.is_some() {
                 span { class: "meta",
+                    for (index , part) in context.into_iter().enumerate() {
+                        span { key: "{index}", class: "context", {part} }
+                    }
                     // a stage names the round already
                     if with_round && row.stage.is_none() {
                         span { class: "round", {t!(tr, "round", round = row.round)} }
                     }
                     if with_stage {
                         span { class: "stage", {row.stage.as_ref().map(|stage| tr.stage(stage))} }
+                    }
+                    if let Some(note) = note {
+                        span { class: "note", {note} }
                     }
                 }
             }

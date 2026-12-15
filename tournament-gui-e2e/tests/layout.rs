@@ -73,6 +73,7 @@ async fn the_view_switch_hides_what_scrolls_under_it() {
         }
         gui.click("Add phase").await?;
         gui.click("Start").await?;
+        gui.show_view("Rounds").await?;
 
         gui.page.scroll_by(300).await?;
 
@@ -160,7 +161,7 @@ async fn the_page_keeps_its_width_between_views() {
         }
         gui.click("Add phase").await?;
         gui.click("Start").await?;
-        gui.expect_view("Rounds").await?;
+        gui.show_view("Rounds").await?;
         let (scrolling, matches) = gui.page.scrolling_and_width().await?;
         assert!(scrolling, "the matches of 24 scroll");
 
@@ -407,6 +408,7 @@ async fn the_winner_of_a_match_stands_out_from_its_loser() {
         start_round_robin_of(&gui, &["Alice", "Bob"]).await?;
 
         gui.click_labelled("Alice wins").await?;
+        gui.show_view("Rounds").await?;
 
         gui.expect_finished_card_looks_played().await
     })
@@ -517,6 +519,8 @@ async fn the_standings_show_what_ranks_first_on_a_phone() {
     run_in_new_competition(async |gui| {
         gui.page.resize(360, 740).await?;
         start_round_robin_of(&gui, &[LONG_NAME, "Bob", "Carol", "Dave"]).await?;
+        // from the rounds, so that the pointer leaves the button for the tab of the standings
+        gui.show_view("Rounds").await?;
         gui.click_labelled("Bob wins").await?;
 
         gui.show_view("Standings").await?;
@@ -738,17 +742,22 @@ async fn a_checkbox_is_big_enough_to_tap() {
     .await;
 }
 
-/// The views are tabs, underlined when chosen, unlike the switch in the card of the matches, whose
-/// buttons are joined; the round is chosen from a list looking like the choices of the phase.
+/// The views are tabs, underlined when chosen, unlike the switch of the groups shown, whose buttons
+/// are joined; the round is chosen from a list looking like the choices of the phase.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_views_look_unlike_the_switch_within_a_card() {
     run_in_new_competition(async |gui| {
-        start_round_robin_of(&gui, &["Alice", "Bob", "Carol"]).await?;
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.enter("divisions", "2").await?;
+        gui.click("Add phase").await?;
+        gui.click("Start").await?;
         gui.show_by_round().await?;
 
         let tab = ".view-switch [aria-current=page]";
-        let switch = ".card .segmented [aria-pressed=true]";
+        let switch = ".segmented.divisions [aria-pressed=true]";
         assert_eq!(gui.page.style_of(tab, "border-top-width").await?, "0px");
         assert_ne!(gui.page.style_of(tab, "border-bottom-width").await?, "0px");
         assert_ne!(gui.page.style_of(switch, "border-top-width").await?, "0px");

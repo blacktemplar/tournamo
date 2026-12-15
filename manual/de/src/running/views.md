@@ -1,11 +1,35 @@
 # Was eine Phase zeigt
 
 Ein Turnier hat seine Bereiche: seine *Übersicht*, seine *Teilnehmer*, jede
-seiner Phasen und, sobald es begonnen hat, seine *Rangliste*. Wo der Bildschirm
-Platz hat, stehen sie links, jede Phase mit der Zahl ihrer gespielten Spiele;
-auf dem Handy führt die Leiste unten zur Übersicht, zu den Phasen (zur einzigen
-direkt) und zu den Teilnehmern, und der Pfeil oben in einer Phase zurück zur
-Liste der Phasen.
+seiner Phasen und, sobald es begonnen hat, seine *Spiele* und seine
+*Rangliste*. Wo der Bildschirm Platz hat, stehen sie links, die Spiele mit der
+Zahl der jetzt spielbaren, jede Phase mit der Zahl ihrer gespielten Spiele; auf
+dem Handy führt die Leiste unten zur Übersicht, zu den Spielen, zu den Phasen
+(zur einzigen direkt) und zu den Teilnehmern, und der Pfeil oben in einer Phase
+zurück zur Liste der Phasen.
+
+## Spiele
+
+Die Spiele, die jetzt zu spielen sind, aus jeder laufenden Phase: Der Start und
+der Start einer Phase öffnen sie. Oben, was eine Phase braucht, bevor ihre
+Spiele weitergehen: *Runde N auslosen*, wo eine Runde auszulosen ist, eine
+Phase, die beginnen kann. Darunter die Spiele, die *Bereit* sind: Jedes ist das
+nächste Spiel jedes seiner Teilnehmer. Sie stehen in der Reihenfolge, in der
+sie am besten gespielt werden, damit keine Gruppe das Ende aufhält:
+
+1. zuerst die, deren Spieler in ihrer Gruppe die meisten Spiele vor sich haben,
+   denn ein Spieler spielt ein Spiel nach dem anderen, und die Gruppe kann nicht
+   enden, bevor er sie alle gespielt hat, z. B. die einer Fünfergruppe vor denen
+   einer Vierergruppe, beim Spiel gesagt („noch je 3 Spiele“);
+2. von diesen die, deren Spieler am längsten pausiert haben, also am längsten
+   nicht gespielt;
+3. dann nach Runde und Nummer.
+
+Jedes davon kann gespielt werden, egal an welcher Stelle. Jedes Spiel nennt
+seine Gruppe und Runde und seine Phase, wo mehrere laufen. Die Spiele, die auf
+andere *Warten*, sind darunter eingeklappt, jedes mit den Spielen, nach denen
+es kommt. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
+einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert.
 
 Eine begonnene Phase zeigt ihre Ansichten als Reiter: *Tabelle*, ihren
 *Turnierbaum* oder ihre *Kreuztabelle*, wo sie eine hat, *Runden* und
@@ -15,9 +39,15 @@ der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
 
 ## Runden
 
-Die Spiele einer Phase, entweder die *Jetzt spielbaren* (deren Teilnehmer jede
-Runde davor gespielt haben) oder *Nach Runde*. Jeder Teilnehmer hat höchstens
-ein Spiel zugleich spielbar. Der Start einer Phase öffnet sie hier.
+Alle Spiele der Phase, Runde für Runde, auch die beendeten: der Ort, um eine
+Runde nachzulesen oder ein Ergebnis zu berichtigen. Sie öffnen sich bei der
+laufenden Runde und bleiben dort, während Ergebnisse eingetragen werden, sodass
+ein eben eingetragenes Ergebnis gleich wieder geöffnet werden kann; die Pfeile
+führen zur Runde davor und danach; ein eingetipptes Ergebnis zeigt die Runde
+seines Spiels. Hier wird auch eine Runde
+ausgelost und die Auslosung zurückgenommen, und hier werden die
+[Abwesenheiten](absences.md) und [Nachzügler](late-entrants.md) der Phase
+eingetragen.
 
 ## Tabelle
 

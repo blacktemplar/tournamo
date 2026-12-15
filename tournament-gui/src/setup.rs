@@ -1,8 +1,6 @@
 //! What is done before the start: entering the entrants, adding the phase, starting; and the
 //! names of the entrants corrected after it.
 
-use std::num::NonZeroUsize;
-
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::{Message as _, Text},
@@ -22,7 +20,7 @@ use crate::{
     notices::use_cleared_on_language_change,
     phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary},
     phases::sources_text,
-    places::{Place, View, go_to_place},
+    places::{Place, go_to_place},
     team_name,
 };
 
@@ -652,21 +650,8 @@ pub fn Phases() -> Element {
                                 .flat_map(|phase| &phase.divisions)
                                 .map(|division| division.matches - division.played)
                                 .sum();
-                            // the setup is gone, and the matches of the first phase take its place
-                            let number = {
-                                let session = ctx.session.peek();
-                                session.shown_first().and_then(|shown| {
-                                    session.phases().iter().position(|phase| phase.id == shown)
-                                })
-                            };
-                            go_to_place(
-                                ctx,
-                                Place::Phase {
-                                    number: NonZeroUsize::new(number.map_or(1, |index| index + 1)),
-                                    view: Some(View::Rounds),
-                                    division: None,
-                                },
-                            );
+                            // the setup is gone, and the matches to play take its place
+                            go_to_place(ctx, Place::MATCHES);
                             ctx.announce(Announcement::Started(matches));
                             focus_later(&["#matches"]);
                         }

@@ -3,14 +3,15 @@ use tournament_gui_e2e::{
     thirtyfour::{By, error::WebDriverResult},
 };
 
-/// Enters `names` and starts a round robin of them.
+/// Enters `names`, starts a round robin of them and shows its rounds.
 async fn start_round_robin(gui: &Gui, names: &[&str]) -> WebDriverResult<()> {
     for name in names {
         gui.add_entrant(name).await?;
     }
     gui.choose_format("Round robin").await?;
     gui.click("Add phase").await?;
-    gui.click("Start").await
+    gui.click("Start").await?;
+    gui.show_view("Rounds").await
 }
 
 #[tokio::test]
@@ -81,9 +82,8 @@ async fn a_result_shown_again_is_reopened_at_once() {
 }
 
 /// A screen reader hears what each control is about: a draw by its match, the preview of a result
-/// typed in as it changes, the standings by their caption and each row by its name, and the
-/// switch of the matches shown by its name; the bar's buttons show their names under the pointer
-/// where only their icons show.
+/// typed in as it changes, the standings by their caption and each row by its name; the bar's
+/// buttons show their names under the pointer where only their icons show.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_controls_are_named_for_screen_readers() {
@@ -92,7 +92,6 @@ async fn the_controls_are_named_for_screen_readers() {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
 
         gui.expect_draw_named("Alice", "Bob").await?;
-        gui.expect_group("Matches shown").await?;
         gui.expect_titled("Undo").await?;
         gui.toggle_result_entry().await?;
         gui.expect_result_preview_live().await?;
@@ -201,26 +200,6 @@ async fn the_matches_are_shown_one_round_at_a_time() {
         gui.choose_round("Round 2 (2 open)").await?;
 
         gui.expect_matches(&["3", "4"]).await
-    })
-    .await;
-}
-
-/// In a round robin of four, every match of the second round has an entrant of each match of the
-/// first.
-#[tokio::test]
-#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_matches_that_can_be_played_now_are_listed() {
-    run_in_new_competition(async |gui| {
-        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
-
-        gui.click("Playable now (2)").await?;
-        gui.expect_matches(&["1", "2"]).await?;
-        gui.click("Draw").await?;
-        gui.expect_matches(&["2"]).await?;
-        gui.click("Draw").await?;
-
-        gui.expect_matches(&["3", "4"]).await?;
-        gui.page.check_accessibility().await
     })
     .await;
 }
@@ -444,7 +423,7 @@ async fn the_entry_of_results_folds_its_hint_and_goes_once_finished() {
 }
 
 /// After a result is reported by its button, the focus moves on to the next match without one,
-/// and to the heading of the round once there is none.
+/// and to the heading of the round once there is none, the round staying shown.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn results_are_reported_by_keyboard_one_match_after_the_other() {
@@ -455,7 +434,9 @@ async fn results_are_reported_by_keyboard_one_match_after_the_other() {
         gui.expect_focus_in_match("2").await?;
         gui.press(Key::Enter).await?;
 
-        gui.expect_focus("Round 2").await?;
+        gui.expect_focus("Round 1").await?;
+        gui.expect_finished(&["1", "2"]).await?;
+        gui.click_labelled("Next round").await?;
         gui.expect_matches(&["3", "4"]).await?;
         gui.press(Key::Tab).await?;
         gui.press(Key::Enter).await?;
@@ -665,6 +646,7 @@ async fn the_rounds_of_a_knockout_are_named_by_their_stages() {
         gui.choose_format("Single elimination").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
+        gui.show_view("Rounds").await?;
 
         gui.page
             .expect_texts(By::Css("[aria-labelledby=matches] > h3"), &["Semifinals"])
@@ -683,7 +665,7 @@ async fn the_rounds_of_a_knockout_are_named_by_their_stages() {
 }
 
 /// The view chosen is in the URL, so that a reload keeps it and going back returns to the one
-/// before; the competition alone shows the matches, whatever was chosen in another.
+/// before; another competition's phase opens in its standings, whatever was chosen in the first.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_view_chosen_is_in_the_url() {
@@ -717,7 +699,9 @@ async fn the_view_chosen_is_in_the_url() {
         gui.choose_format("Single elimination").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
-        gui.expect_view("Rounds").await
+        gui.expect_place("Matches").await?;
+        gui.go_to_phase("1 · Single elimination").await?;
+        gui.expect_view("Standings").await
     })
     .await;
 }
@@ -939,6 +923,7 @@ async fn a_swiss_round_is_paired_when_asked() {
         gui.choose_format("Dutch system").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
+        gui.show_view("Rounds").await?;
         gui.expect_matches(&[]).await?;
 
         gui.mark_absent("Eve", "1", Some("1"), "absent").await?;
@@ -981,6 +966,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.choose_format("Dutch system").await?;
         gui.click("Add phase").await?;
         gui.click("Start").await?;
+        gui.show_view("Rounds").await?;
         gui.click("Pair round 1").await?;
         gui.expect_matches(&["1", "2"]).await?;
         gui.page

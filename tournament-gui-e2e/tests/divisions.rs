@@ -41,6 +41,7 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
     run_in_new_competition(async |gui| {
         groups_and_knockout(&gui).await?;
         gui.click("Start").await?;
+        gui.show_view("Rounds").await?;
         gui.expect_standings_headings(&["Group A", "Group B", "Group C"])
             .await?;
         // group A has three entrants, so one match of it can be played, and two of each other
@@ -86,7 +87,8 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
             )
             .await?;
         gui.click("Start anyway").await?;
-        gui.expect_place("Knockout").await?;
+        gui.expect_place("Matches").await?;
+        gui.go_to_phase("Knockout").await?;
         gui.expect_standings_headings(&["Standings"]).await?;
         // with a match for third place
         for number in 16..=23 {

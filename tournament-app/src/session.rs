@@ -29,7 +29,7 @@ use crate::{
     i18n::Language,
     people::People,
     storage::CompetitionKey,
-    view::{Actions, DivisionRef, MatchesOf, PairedRounds, Plugin},
+    view::{Actions, DivisionRef, MatchesOf, PairedRounds, Plugin, Scope},
 };
 
 /// The name of a competition imported from a file that names it by nothing but spaces, and whose
@@ -405,6 +405,24 @@ impl Session {
             .collect()
     }
 
+    /// The divisions of the started phases in `scope`, each with its phase and index, in the
+    /// order of the phases and of their divisions.
+    fn divisions_in(&self, scope: Scope) -> Vec<(PhaseId, usize, &Division)> {
+        self.competition()
+            .phases()
+            .values()
+            .filter(|phase| scope.has_phase(phase.id()))
+            .flat_map(|phase| {
+                phase
+                    .divisions()
+                    .iter()
+                    .enumerate()
+                    .map(move |(index, division)| (phase.id(), index, division))
+            })
+            .filter(|&(phase, division, _)| scope.has_division(DivisionRef { phase, division }))
+            .collect()
+    }
+
     /// The division `division`, once its phase is started.
     fn division(&self, division: DivisionRef) -> Option<&Division> {
         self.phase(division.phase)?
@@ -494,6 +512,7 @@ mod bracket;
 mod cross_table;
 mod entrants;
 mod entry;
+mod floor;
 mod late_entrants;
 mod phase;
 mod phases;

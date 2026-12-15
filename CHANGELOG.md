@@ -57,6 +57,19 @@ later one: a file whose `"format"` changes is migrated, not refused.
   view seen last. After the start the entrants are corrected and withdrawn on
   their page rather than in a dialog. Cards lift off the page by a shadow
   rather than a border, and joined buttons, e.g. the groups, are rounded off.
+- **The matches to play, in the order they are best played in.** *Matches*
+  (in the sidebar, and on a phone in the bar at the bottom with how many are
+  ready) lists the matches of every phase under way that can be played now,
+  those whose players have the most matches left first, so that no group holds
+  up the end (e.g. a group of five before one of four), then those whose
+  players rested longest; a line says the matches left where they put it first.
+  Each names its group and round, and its phase where several are under way;
+  *Phase* narrows the list to a phase or one of its groups. *Pair round N* and
+  starting the next phase stand above the matches, and the matches waiting for
+  others are folded below them, each saying what it comes after. The start, and
+  starting a phase, lead there, and results typed in find the matches of every
+  phase. A phase's *Rounds* now show every match round by round, without
+  *Playable now*.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

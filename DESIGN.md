@@ -3448,8 +3448,11 @@ the same overview as a large one.
   chosen (`theme.rs`, `<html data-theme>`, applied by an inline script before
   the first paint). No rule names a colour. Neutral greys and one navy accent.
   Every pair meets WCAG AA (text 4.5:1, control borders and focus ring 3:1);
-  what is chosen is tinted and bold, not colour alone. Animations end at once
-  under `prefers-reduced-motion`.
+  what is chosen is tinted and bold, not colour alone. Motion is short (150 ms:
+  a result settling into its line, `Ctx::since_report` telling the match just
+  reported, the toast, a menu opening by `@starting-style`) and ends at once
+  under `prefers-reduced-motion`, except the toast, which then shows and goes
+  without fading.
 - **Tokens come in two tiers**: the brand (`--brand-*`: the accent and its
   shades, the font, the roundness), which a host's theme would set in a
   stylesheet of its own, and the semantic tokens the rules use, named by role

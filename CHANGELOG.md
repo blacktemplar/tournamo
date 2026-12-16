@@ -98,6 +98,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   than one list of every group's matches with one choice of round: each card
   lists its group's rounds up to the current one, the later rounds folded to a
   line of their pairings, and its *…* is the menu of the group's round.
+- **Some motion, where the system allows it.** A result just reported
+  settles into its line, the toast rises into place and the *Round* menu drops
+  in, each in 150 ms; none where the system asks for less motion.
 - **A swipe goes to the next group.** On a phone, swiping sideways across a
   phase played in groups shows the next or previous group, as its chip does.
 - **The field typing in results is always there.** Where there is room, the
@@ -112,6 +115,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   groups, e.g. a knockout, the matches left by number and stage, e.g. "match 4 (Third
   place)", or their count where there are many. The ranking says the same for
   each phase entrants wait for.
+
+### Fixed
+
+- **The toast shows where the system asks for less motion.** What a result
+  did was gone at once there; now it shows for as long, without fading.
 
 ## [0.6.0] - 2026-12-10
 

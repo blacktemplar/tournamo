@@ -823,6 +823,10 @@ pub fn MatchLine(
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let draws = row.draws;
+    // a result this tab just reported settles into its line; only the match whose row changed
+    // renders anew then
+    let settling =
+        row.result.is_some() && ctx.since_report().is_some_and(|since| since < SETTLING_MS);
     let winner = |side| {
         let won = match side {
             Side::A => MatchResult::AWins,
@@ -841,6 +845,7 @@ pub fn MatchLine(
             class: "match",
             class: if row.result.is_some() { "finished" },
             class: if to_report { "to-report" },
+            class: if settling { "settling" },
             span { class: "match-label",
                 {tr.get("match")}
                 " "
@@ -893,6 +898,10 @@ pub fn MatchLine(
         }
     }
 }
+
+/// How long after this tab reported a result a match shown with a result settles into its line, in
+/// milliseconds: long enough for the page to show it.
+const SETTLING_MS: f64 = 250.0;
 
 /// The side of a match shown on the left, A, or on the right, B.
 #[derive(Clone, Copy)]

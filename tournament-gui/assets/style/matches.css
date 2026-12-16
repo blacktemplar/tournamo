@@ -307,6 +307,20 @@ details.round[open] .pairings {
   display: none;
 }
 
+/* the panel drops in as it opens */
+.round-menu .menu-panel {
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+@starting-style {
+  .round-menu .menu-panel {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
 .round-menu .menu-panel button {
   width: 100%;
   justify-content: flex-start;
@@ -888,5 +902,18 @@ details.round[open] .pairings {
   .match.finished .by-absence {
     grid-column: 2;
     grid-row: 4;
+  }
+}
+
+/* a result just reported: the match settles into its finished line, tinted for a moment, so that
+ * the eye follows it */
+.match.settling {
+  animation: settle 150ms ease-out;
+}
+
+@keyframes settle {
+  from {
+    background: var(--accent-subtle);
+    transform: scale(0.98);
   }
 }

@@ -3503,16 +3503,18 @@ The page is a PWA (files in `tournament-gui/public/`, copied next to
   debug symbols otherwise) with the `wasm-release` profile (`opt-level = "s"`,
   LTO, one codegen unit), at about the speed of `release`; `"z"` is smaller but
   much slower. CI keeps the wasm within a budget (`tournament-gui/check-size.sh`,
-  2 MB with gzip): a guard against a change making it much larger, not a
+  2.1 MB with gzip): a guard against a change making it much larger, not a
   target, since the page is installed once and cached; a page for visitors,
   who load it once, would need a budget of its own. Raised from 1.5 MB, from
-  1.6 MB, from 1.7 MB, from 1.8 MB and from 1.9 MB as the page grew by its
+  1.6 MB, from 1.7 MB, from 1.8 MB, from 1.9 MB and from 2 MB as the page grew by its
   features (the Monster DYP's draw by about 17 KB, absences and late entrants
   by about 37 KB each, FIDE's tie-breaks for rounds not played and their
   modifiers by about 28 KB, pairing rounds when asked by about 59 KB, nearly
   all of it the frozen copies of the Dutch system 1 and the Monster DYP 2 that
   saved phases replay with, a place of its own for each part of a competition
-  by about 10 KB, with no new dependency), in steps of 100 KB, keeping room for a few more
+  by about 10 KB, the floor, the overview, the players and the round menu, a
+  card of rounds per group, the typed entry always shown, swiping and motion by
+  about 90 KB together, with no new dependency), in steps of 100 KB, keeping room for a few more
   without letting through a large new dependency. Frozen copies of released
   plugins (see [Versions of a plugin](#versions-of-a-plugin)) are a cost the
   page keeps paying until their version is dropped.

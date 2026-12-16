@@ -58,12 +58,12 @@ help-running-steps = A competition is run in four steps:
 help-running-entrants = Enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
 help-running-phase = Choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
 help-running-start = Start. The matches are scheduled, and the entrants are fixed from then on, though their names can still be corrected.
-help-running-results = Report the results under the phase's “Rounds”: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” below the matches, so that absences still count for it.
+help-running-results = Report the results under “Matches”, which lists the matches that can be played now, those whose players have the most matches left first: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
 help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where later results are in the way, Correct anyway changes this match alone; the arrow back beside the pencil reopens the match.
 help-trouble-undo = Undo takes back what was done since the competition was opened, the start too. Starting again draws the same: what is drawn is fixed when the competition is created.
-help-trouble-people = Someone missing rounds is marked absent under “Absences” by the matches; someone leaving for good is withdrawn under “Entrants”; someone arriving after the start is added under “Late entrant” by the matches, where the phase takes them.
+help-trouble-people = Someone missing rounds is marked absent under “Absences” in the phase's “Rounds”; someone leaving for good is withdrawn under “Entrants”; someone arriving after the start is added under “Late entrant” in the phase's “Rounds”, where the phase takes them.
 help-formats = Formats and standings
 help-formats-text = Every format, template, criterion and metric in short; the manual says how each behaves and what its settings do.
 help-templates = Templates
@@ -430,21 +430,33 @@ cut-comparison = Go on to { $phase } as things stand
 cut-below-by-lot = { $names }: tied, below the line by lot
 
 matches = Matches
-# the lists of matches to choose from: those playable now, and each round
+# how many matches can be played now, beside the link to them
+ready-count = { $count } ready
+# the choice of the phase or group whose matches are shown, and the choice of all of them
+matches-of = Phase
+all-phases = All phases
+# the matches each of whose entrants has no other match to play first
+ready-heading = Ready ({ $count })
+nothing-ready = No match can be played now.
+nothing-to-play = No match is left to play.
+# the matches an entrant of which has another match to play first, folded
+waiting-heading = Waiting ({ $count })
+# $numbers: the numbers of the matches an entrant of it plays first, separated by commas
+waits-for = { $count ->
+        [one] after match { $numbers }
+       *[other] after matches { $numbers }
+    }
+# why a match comes before others: a side, or each, has this many matches left to play, this one
+# included
+matches-left-for = { $count } matches left for { $team }
+matches-left-each = { $count } matches left each
+# the matches of a phase, round by round
 rounds = Rounds
 round = Round { $round }
 # $round: the name of the round, as `round` says it or the stage it is of
 round-with-open = { $round } ({ $open } open)
-# the matches whose entrants have played every round before
-playable-now = Playable now
-playable-now-count = Playable now ({ $count })
-# shows the matches of one round at a time
-by-round = By round
-# the group of the two buttons above, for screen readers
-matches-shown = Matches shown
 previous-round = Previous round
 next-round = Next round
-nothing-playable = No match can be played now.
 pair-round = Pair round { $round }
 # $division: its heading, e.g. "Group A"
 pair-round-in = Pair round { $round } in { $division }

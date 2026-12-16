@@ -134,7 +134,8 @@ async fn the_best_rated_go_straight_to_the_main_phase() {
             gui.enter_result(&format!("{number} 1")).await?;
         }
         gui.click("Start Main").await?;
-        gui.expect_place("Main").await?;
+        gui.expect_place("Matches").await?;
+        gui.go_to_phase("Main").await?;
         // the best rated, seeded first, meet the qualifiers in the first round
         gui.expect_standings_entrants(None, &EIGHT).await?;
         gui.page

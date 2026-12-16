@@ -941,7 +941,6 @@ impl Gui {
         b: &str,
         label: &str,
     ) -> WebDriverResult<()> {
-        self.show_rounds().await?;
         let side = |name: &str| {
             format!(
                 "span[contains(@class, 'side')][{}='{name}']",
@@ -955,6 +954,18 @@ impl Gui {
             side(b),
             without_isolation_marks("@aria-label")
         ));
+        // ready on the floor, else in the rounds of its phase
+        if self.floor_shown().await?
+            && let Some(found) = self
+                .driver
+                .find_all(button.clone())
+                .await?
+                .into_iter()
+                .next()
+        {
+            return self.click_in_sight(&found).await;
+        }
+        self.show_rounds().await?;
         let rounds = self
             .driver
             .find_all(By::Css("select#round option"))
@@ -985,23 +996,14 @@ impl Gui {
         self.click_in_dialog_button("Correct anyway").await
     }
 
-    /// Shows the matches playable now and reports each, as it comes up, won by whichever of its
-    /// sides `order` names first, until none is playable: results decided by who plays, whatever
+    /// Shows the matches ready to play and reports each, as it comes up, won by whichever of its
+    /// sides `order` names first, until none is ready: results decided by who plays, whatever
     /// pairings, sides and numbers the draw gave the matches.
     ///
     /// # Panics
     /// Panics if `order` names neither side of a match.
     pub async fn win_playable_in_order(&self, order: &[&str]) -> WebDriverResult<()> {
-        self.show_rounds().await?;
-        let playable = self
-            .page
-            .query(By::XPath(
-                "//*[@aria-label='Matches shown']/button[starts-with(normalize-space(), 'Playable \
-                 now')]",
-            ))
-            .first()
-            .await?;
-        self.click_in_sight(&playable).await?;
+        self.show_floor().await?;
         let open = By::Css("#match-list li.match:not(.finished)");
         while let Some(r#match) = self.driver.find_all(open.clone()).await?.into_iter().next() {
             let number = r#match.find(By::Css(".number")).await?.text().await?;
@@ -1792,7 +1794,7 @@ impl Gui {
     /// Goes to the place of the competition whose link says `text`: a phase, the ranking,
     /// `"Overview"`, `"Entrants"` or `"Phases"` (their list); through the sidebar where the
     /// screen has room for it, else through the bar at the bottom and, for a phase or the
-    /// ranking, the list of phases.
+    /// ranking, the list of phases (the bar leads to the only phase where there is one).
     pub async fn go_to(&self, text: &str) -> WebDriverResult<()> {
         let label = without_isolation_marks("normalize-space(span[contains(@class,'nav-label')])");
         let in_sidebar = By::XPath(format!(
@@ -1817,6 +1819,16 @@ impl Gui {
             "//nav[contains(@class,'tab-bar')]//a[{label}='Phases']"
         )))
         .await?;
+        // the tab leads to the only phase where there is one, else to the list of phases
+        let list = self
+            .page
+            .query(By::Css("ul.phase-list, nav.view-switch"))
+            .and_displayed()
+            .first()
+            .await?;
+        if list.tag_name().await? != "ul" {
+            return Ok(());
+        }
         self.click_link(By::XPath(format!(
             "//ul[contains(@class,'phase-list')]//a[{label}='{text}']"
         )))
@@ -1845,6 +1857,7 @@ impl Gui {
     /// Shows the view `label` of the phase shown, e.g. `"Standings"` or `"Bracket"`, by its tab,
     /// unless it is shown already.
     pub async fn show_view(&self, label: &str) -> WebDriverResult<()> {
+        self.show_phase_views().await?;
         let tab = self
             .page
             .query(By::XPath(format!(
@@ -1861,8 +1874,38 @@ impl Gui {
 
     /// Runs `look` with the view of the phase shown whose URL ends in `view`, e.g.
     /// `"standings"`, shown by its tab in whatever language, as an operator looks at it, then
-    /// shows the view shown before again; runs it on what is shown where no phase with views is.
+    /// shows the view shown before again; from the floor, that of the phase under way (see
+    /// [`leave_floor`](Self::leave_floor)), then the floor again; runs it on what is shown where
+    /// no phase with views is.
     async fn in_view<T>(
+        &self,
+        view: &str,
+        look: impl AsyncFnOnce() -> WebDriverResult<T>,
+    ) -> WebDriverResult<T> {
+        if !self.floor_shown().await? {
+            return self.in_phase_view(view, look).await;
+        }
+        let floor = self
+            .driver
+            .execute("return location.hash;", Vec::new())
+            .await?
+            .convert::<String>()?;
+        self.leave_floor().await?;
+        let looked = self.in_phase_view(view, look).await?;
+        // back to the floor as it was filtered, as the browser's back would go
+        self.driver
+            .execute("location.hash = arguments[0];", vec![floor.into()])
+            .await?;
+        self.page
+            .query(By::Css("section.floor"))
+            .and_displayed()
+            .first()
+            .await?;
+        Ok(looked)
+    }
+
+    /// Runs `look` as [`in_view`](Self::in_view) does where the floor is not shown.
+    async fn in_phase_view<T>(
         &self,
         view: &str,
         look: impl AsyncFnOnce() -> WebDriverResult<T>,
@@ -1884,8 +1927,9 @@ impl Gui {
     }
 
     /// Shows the rounds of the phase shown by their tab, where they are not shown, to act on its
-    /// matches.
+    /// matches; on the floor, those of the phase under way.
     async fn show_rounds(&self) -> WebDriverResult<()> {
+        self.show_phase_views().await?;
         let current = By::Css(".view-switch a[aria-current=page]");
         if let Some(tab) = self.driver.find_all(current).await?.first()
             && !tab
@@ -1896,6 +1940,142 @@ impl Gui {
         {
             self.click_tab(".view-switch a[href*='/rounds']").await?;
         }
+        Ok(())
+    }
+
+    /// Whether the floor, the competition's matches, is shown.
+    async fn floor_shown(&self) -> WebDriverResult<bool> {
+        // by the URL too, which a click on a link changes at once, while the floor may still be
+        // drawn for a moment
+        let url = self
+            .driver
+            .execute(
+                "return location.hash.split('/')[1] === 'matches';",
+                Vec::new(),
+            )
+            .await?
+            .convert::<bool>()?;
+        Ok(url
+            && !self
+                .driver
+                .find_all(By::Css("section.floor"))
+                .await?
+                .is_empty())
+    }
+
+    /// Shows the floor, the competition's matches, where it is not shown.
+    pub async fn show_floor(&self) -> WebDriverResult<()> {
+        if !self.floor_shown().await? {
+            self.go_to("Matches").await?;
+            self.page
+                .query(By::Css("section.floor"))
+                .and_displayed()
+                .first()
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// Shows on the floor the matches of the phase or group whose option of *Phase* reads
+    /// `label`, e.g. `"1 · Round robin · Group A"`, or `"All phases"`.
+    pub async fn show_matches_of(&self, label: &str) -> WebDriverResult<()> {
+        self.show_floor().await?;
+        self.page
+            .query(By::XPath(format!(
+                "//select[@id='floor-filter']/option[{}='{label}']",
+                without_isolation_marks("normalize-space()")
+            )))
+            .first()
+            .await?
+            .click()
+            .await?;
+        Page::pause().await;
+        Ok(())
+    }
+
+    /// Waits until the floor's matches ready say where each is played, e.g. `"Group A"`, one text
+    /// per match, most urgent first.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they say instead.
+    pub async fn expect_ready_places(&self, places: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#match-list .match .meta .context"), places)
+            .await
+    }
+
+    /// Waits until the floor's heading of the matches ready and, if any wait, its fold of those
+    /// read `headings`, e.g. `["Ready (3)", "Waiting (6)"]`.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they read instead.
+    pub async fn expect_floor_headings(&self, headings: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#ready, details.waiting > summary"), headings)
+            .await
+    }
+
+    /// Waits until the floor's matches ready say why they come first, e.g. `"3 matches left
+    /// each"`, those that say it, in order.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they say instead.
+    pub async fn expect_ready_notes(&self, notes: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#match-list .match .meta .note"), notes)
+            .await
+    }
+
+    /// Opens the floor's matches waiting, and waits until each says what it comes after, e.g.
+    /// `"after match 1"`, by number.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they say instead.
+    pub async fn expect_waiting(&self, notes: &[&str]) -> WebDriverResult<()> {
+        let folded = By::Css("details.waiting:not([open]) > summary");
+        if let Some(summary) = self.driver.find_all(folded).await?.into_iter().next() {
+            self.click_in_sight(&summary).await?;
+        }
+        self.page
+            .expect_texts(By::Css("#waiting-list .note"), notes)
+            .await
+    }
+
+    /// Waits until the floor or a phase's views show, then goes from the floor to the phase's
+    /// views as [`leave_floor`](Self::leave_floor) does.
+    async fn show_phase_views(&self) -> WebDriverResult<()> {
+        // the floor or a phase's views, whichever a change just made shows
+        self.page
+            .query(By::Css("section.floor, nav.view-switch"))
+            .and_displayed()
+            .first()
+            .await?;
+        self.leave_floor().await
+    }
+
+    /// Goes from the floor to the phase under way, the first where several are, else the last
+    /// phase, as an operator looks at the phase whose matches they play; nothing elsewhere.
+    async fn leave_floor(&self) -> WebDriverResult<()> {
+        if !self.floor_shown().await? {
+            return Ok(());
+        }
+        // the link to the phase in the sidebar, which is there, if hidden, on a phone too; the
+        // phone's bar leads to it through the list of phases, named in the language chosen
+        self.driver
+            .execute(
+                "const links = [...document.querySelectorAll('.sidebar a.phase-link')]
+                    .filter((link) => !link.href.endsWith('/ranking'));
+                 const link = links.find((link) => link.querySelector('.phase-state.live'))
+                    ?? links[links.length - 1];
+                 link.click();",
+                Vec::new(),
+            )
+            .await?;
+        self.page
+            .query(By::Css(".view-switch"))
+            .and_displayed()
+            .first()
+            .await?;
         Ok(())
     }
 
@@ -2281,13 +2461,12 @@ impl Gui {
         .await
     }
 
-    /// Shows the matches by round, and waits until the rounds to choose from show.
+    /// Shows the rounds of the phase, and waits until the rounds to choose from show.
     ///
     /// # Panics
     /// Panics if they do not in time.
     pub async fn show_by_round(&self) -> WebDriverResult<()> {
         self.show_rounds().await?;
-        self.click("By round").await?;
         self.page
             .expect(
                 By::Css("select#round"),
@@ -3712,9 +3891,9 @@ impl Gui {
         Ok(())
     }
 
-    /// Marks the entrant `name` absent in the dialog of the absences, which it opens and leaves
-    /// open: from the round `from` until `until`, or to the end if `None`, as the kind `kind`
-    /// says, e.g. `"absent"` or `"half-point bye"`.
+    /// Marks the entrant `name` absent in the dialog of the absences, which it opens from the
+    /// phase's rounds and leaves open: from the round `from` until `until`, or to the end if
+    /// `None`, as the kind `kind` says, e.g. `"absent"` or `"half-point bye"`.
     pub async fn mark_absent(
         &self,
         name: &str,
@@ -3730,6 +3909,8 @@ impl Gui {
             .exists()
             .await?;
         if !open {
+            // the button of the phase's rounds
+            self.show_rounds().await?;
             self.click("Absences").await?;
         }
         for (select, option) in [("absent-team", name), ("absent-kind", kind)] {
@@ -3764,9 +3945,9 @@ impl Gui {
     }
 
     /// Adds the entrant `name` arriving late, rated `rating` as typed (`""` for none), in the
-    /// dialog of late entrants, which it opens and leaves open, the rounds drawn before counting
-    /// for them as the kind `missed` says, e.g. `"absent"` or `"half-point bye"`, if the dialog
-    /// asks for it.
+    /// dialog of late entrants, which it opens from the phase's rounds and leaves open, the rounds
+    /// drawn before counting for them as the kind `missed` says, e.g. `"absent"` or
+    /// `"half-point bye"`, if the dialog asks for it.
     pub async fn add_late_entrant(
         &self,
         name: &str,
@@ -3781,6 +3962,8 @@ impl Gui {
             .exists()
             .await?;
         if !open {
+            // the button of the phase's rounds
+            self.show_rounds().await?;
             self.click("Late entrant").await?;
         }
         if let Some(missed) = missed {

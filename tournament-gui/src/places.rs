@@ -2,10 +2,10 @@
 //!
 //! A competition has the same places before and after its start ([`Place`], named by the URL
 //! after its key): its overview, its entrants, its phases (each a page of its own, with its views
-//! as tabs once it is started), and its ranking once started. Where the screen has room a sidebar
-//! ([`Sidebar`]) leads to each; on a tablet or phone a bar at the bottom ([`TabBar`]) leads to the
-//! overview, the phases and the entrants, and a phase's page goes back up to the list of phases by
-//! the arrow of the bar on top.
+//! as tabs once it is started), and once started its matches (the floor) and its ranking. Where
+//! the screen has room a sidebar ([`Sidebar`]) leads to each; on a tablet or phone a bar at the
+//! bottom ([`TabBar`]) leads to the overview, the matches, the phases and the entrants, and a
+//! phase's page goes back up to the list of phases by the arrow of the bar on top.
 
 use std::num::NonZeroUsize;
 
@@ -31,6 +31,13 @@ use crate::{
 pub enum Place {
     /// What the competition stands at, and before its start how it is set up; the key alone.
     Overview,
+    /// The matches to play of every running phase, or of one, or of a division of one.
+    Matches {
+        /// The number from 1 of the phase shown alone, if any.
+        phase: Option<NonZeroUsize>,
+        /// The division of that phase shown alone, by its index, if any.
+        division: Option<usize>,
+    },
     Entrants,
     /// The list of its phases, the top of the phone's tab of the phases.
     Phases,
@@ -47,16 +54,18 @@ pub enum Place {
 }
 
 /// What the URL names the places by, see [`Place::in_fragment`].
+const MATCHES: &str = "matches";
 const ENTRANTS: &str = "entrants";
 const PHASES: &str = "phases";
 const RANKING: &str = "ranking";
 
 impl Place {
     /// The place `fragment`, what the URL holds after the key and a `/`, names: nothing for the
-    /// overview, `entrants`, `phases`, `ranking`, or a phase by its number, its view and the
-    /// letter of the division shown alone, the latter two left out from the end, e.g.
-    /// `2/standings/c`, `2/rounds` or `2`. A view without a number is of the phase shown first,
-    /// as the URLs of older versions name it.
+    /// overview, `matches` (followed by the number of the phase shown alone and the letter of its
+    /// division shown alone, if any, e.g. `matches/2/c`), `entrants`, `phases`, `ranking`, or a
+    /// phase by its number, its view and the letter of the division shown alone, the latter two
+    /// left out from the end, e.g. `2/standings/c`, `2/rounds` or `2`. A view without a number is
+    /// of the phase shown first, as the URLs of older versions name it.
     pub fn in_fragment(fragment: &str) -> Option<Self> {
         match fragment {
             "" => return Some(Self::Overview),
@@ -64,6 +73,21 @@ impl Place {
             PHASES => return Some(Self::Phases),
             RANKING => return Some(Self::Ranking),
             _ => {}
+        }
+        if let Some(rest) = fragment
+            .strip_prefix(MATCHES)
+            .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+        {
+            let mut parts = rest.split('/').skip(1).filter(|part| !part.is_empty());
+            let phase = parts.next().map(str::parse).transpose().ok()?;
+            let division = parts.next().map(division_of_letters);
+            if parts.next().is_some() || division.is_some_and(|division| division.is_none()) {
+                return None;
+            }
+            return Some(Self::Matches {
+                phase,
+                division: division.flatten(),
+            });
         }
         let mut parts = fragment.split('/').peekable();
         let number = match parts.peek().map(|part| part.parse::<NonZeroUsize>()) {
@@ -93,6 +117,17 @@ impl Place {
     pub fn fragment(self, key: CompetitionKey, chart: Option<Chart>) -> String {
         let place = match self {
             Self::Overview => return key.to_string(),
+            Self::Matches { phase, division } => {
+                let mut place = MATCHES.to_owned();
+                if let Some(phase) = phase {
+                    place.push_str(&format!("/{phase}"));
+                    if let Some(division) = division {
+                        place.push('/');
+                        place.push_str(&division_letter(division).to_lowercase());
+                    }
+                }
+                place
+            }
             Self::Entrants => ENTRANTS.to_owned(),
             Self::Phases => PHASES.to_owned(),
             Self::Ranking => RANKING.to_owned(),
@@ -121,6 +156,12 @@ impl Place {
     fn of_phases(self) -> bool {
         matches!(self, Self::Phases | Self::Ranking | Self::Phase { .. })
     }
+
+    /// The matches of every running phase.
+    pub const MATCHES: Self = Self::Matches {
+        phase: None,
+        division: None,
+    };
 }
 
 /// The index of the division known by `letters`, see
@@ -197,6 +238,7 @@ pub fn Sidebar() -> Element {
     let started = session.competition().is_started();
     let entrants = session.entrants().len();
     let phases = session.phases();
+    let ready = session.ready_count();
     drop(session);
     let shown = ctx.phase();
     let tr = ctx.translator.read();
@@ -225,6 +267,18 @@ pub fn Sidebar() -> Element {
                         aria_current: current(place == Place::Overview),
                         icons::Home {}
                         span { class: "nav-label", {tr.get("overview")} }
+                    }
+                }
+                if started {
+                    li {
+                        a {
+                            href: "#{ctx.fragment(Place::MATCHES)}",
+                            onclick: move |_| ctx.forget_announcement(),
+                            aria_current: current(matches!(place, Place::Matches { .. })),
+                            icons::List {}
+                            span { class: "nav-label", {tr.get("matches")} }
+                            span { class: "nav-count", {t!(tr, "ready-count", count = ready)} }
+                        }
                     }
                 }
                 li {
@@ -297,13 +351,16 @@ fn progress(phase: &PhaseOverview) -> Option<String> {
 }
 
 /// The places of the competition where the screen is narrow, a bar at its bottom: the overview,
-/// the phases (the only one straight away), and the entrants.
+/// once started the matches, the phases (the only one straight away), and the entrants.
 #[component]
 pub fn TabBar() -> Element {
     let ctx = use_context::<Ctx>();
     let place = ctx.place();
     let phases = ctx.session.read().phases().len();
+    let started = ctx.session.read().competition().is_started();
+    let ready = ctx.session.read().ready_count();
     let tr = ctx.translator.read();
+    let ready_text = t!(tr, "ready-count", count = ready);
     let current = |here: bool| here.then_some("page");
     // where the tab of the phases leads: the only phase, else their list
     let to_phases = if phases == 1 {
@@ -319,6 +376,24 @@ pub fn TabBar() -> Element {
                 aria_current: current(place == Place::Overview),
                 icons::Home {}
                 span { class: "nav-label", {tr.get("overview")} }
+            }
+            if started {
+                a {
+                    href: "#{ctx.fragment(Place::MATCHES)}",
+                    onclick: move |_| ctx.forget_announcement(),
+                    aria_current: current(matches!(place, Place::Matches { .. })),
+                    icons::List {}
+                    span { class: "nav-label",
+                        {tr.get("matches")}
+                        if ready > 0 {
+                            " "
+                            span { class: "badge",
+                                span { aria_hidden: "true", "{ready}" }
+                                span { class: "visually-hidden", {ready_text} }
+                            }
+                        }
+                    }
+                }
             }
             a {
                 href: "#{to_phases}",
@@ -530,6 +605,24 @@ mod tests {
                 division: None,
             })
         );
+        assert_eq!(Place::in_fragment("matches"), Some(Place::MATCHES));
+        assert_eq!(
+            Place::in_fragment("matches/2/c"),
+            Some(Place::Matches {
+                phase: NonZeroUsize::new(2),
+                division: Some(2),
+            })
+        );
+        assert_eq!(
+            Place::in_fragment("matches/2"),
+            Some(Place::Matches {
+                phase: NonZeroUsize::new(2),
+                division: None,
+            })
+        );
+        assert_eq!(Place::in_fragment("matches/x"), None);
+        assert_eq!(Place::in_fragment("matches/2/c/d"), None);
+        assert_eq!(Place::in_fragment("matchesx"), None);
         assert_eq!(Place::in_fragment("2/nothing"), None);
         assert_eq!(Place::in_fragment("2/rounds/3"), None);
     }

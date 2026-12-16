@@ -1,7 +1,8 @@
 # Ergebnisse eintragen
 
-Jede Phase listet ihre Spiele: die jetzt spielbaren oder Runde für Runde. Ein
-Ergebnis lässt sich auf mehrere Arten melden:
+*Spiele* listet die Spiele, die jetzt zu spielen sind, und jede Phase ihre
+Spiele Runde für Runde unter *Runden* (siehe [Was eine Phase zeigt](views.md)).
+Ein Ergebnis lässt sich auf mehrere Arten melden:
 
 - **In der Zeile des Spiels**: die Seite wählen, die gewonnen hat, oder
   *Unentschieden*, wo das Format Unentschieden zulässt. Ein Spielformat mit
@@ -45,8 +46,9 @@ da nichts gespielt wurde. Ist eine Seite in einer Runde
 Ein Schweizer System (das [Holländische System](../reference/formats/dutch.md),
 ein [Monster DYP](../reference/formats/monster-dyp.md) nach Punkten) lost jede
 Runde nach den Ergebnissen der Runden davor aus, also erst, wenn du es
-verlangst: *Runde N auslosen* unter den Spielen, sobald jedes Spiel der Runde
-davor ein Ergebnis hat, und für Runde 1 gleich nach dem Start. Bis dahin lässt
+verlangst: *Runde N auslosen* über den Spielen, die jetzt zu spielen sind, und
+unter der Runde davor, sobald jedes Spiel der Runde davor ein Ergebnis hat, und
+für Runde 1 gleich nach dem Start. Bis dahin lässt
 sich die Runde noch vorbereiten: [Abwesenheiten](absences.md) und beantragte
 Freilose, [Rückzüge](withdrawals.md) und [Nachzügler](late-entrants.md) zählen
 alle für sie. Die Schaltfläche nennt, wer in der Runde abwesend ist. Hat die

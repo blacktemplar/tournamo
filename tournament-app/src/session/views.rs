@@ -1,7 +1,7 @@
 //! What the screens show of the competition.
 
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, HashSet},
     num::NonZeroU32,
 };
 
@@ -16,13 +16,17 @@ use tournament_engine::{
     },
 };
 
-use super::{Session, phases::side_by_side};
+use super::{
+    Session,
+    floor::{is_next, next_matches},
+    phases::side_by_side,
+};
 use crate::{
     storage::Progress,
     view::{
         self, ByeRow, Column, CriterionTexts, Cut, DivisionRef, Entered, EntrantRow, ListedMatch,
-        MatchRow, MatchesOf, Medal, Round, RoundSummary, RoundsView, Shown, StageName,
-        StandingCell, StandingRow, Standings, TypedEntry,
+        MatchRow, MatchesOf, Medal, Round, RoundSummary, RoundsView, StageName, StandingCell,
+        StandingRow, Standings, TypedEntry,
     },
 };
 
@@ -220,14 +224,14 @@ impl Session {
         })
     }
 
-    /// The list of rounds of the matches of `of` showing what the operator `chose`, or the current
-    /// round, or else the matches a result typed in `entry` fits, see [`Self::read_entered`]:
-    /// nothing typed, or only spaces, shows the list chosen. `None` before the start of the
-    /// phase.
+    /// The list of rounds of the matches of `of` showing the round the operator `chose`, or the
+    /// current round, or else the matches a result typed in `entry` fits, see
+    /// [`Self::read_entered`]: nothing typed, or only spaces, shows the round. `None` before the
+    /// start of the phase.
     pub fn rounds_view(
         &self,
         of: MatchesOf,
-        chosen: Option<Shown>,
+        chosen: Option<NonZeroU32>,
         entry: &str,
     ) -> Option<RoundsView> {
         let rounds = self.rounds(of);
@@ -251,42 +255,29 @@ impl Session {
         let position = |round| rounds.iter().position(|summary| summary.round == round);
         // a round that no longer exists, e.g. after an undo, falls back to the current one
         let shown = chosen
-            .filter(|shown| match shown {
-                Shown::Playable => true,
-                Shown::Round(round) => position(*round).is_some(),
-            })
-            .unwrap_or(Shown::Round(current));
-        let (previous, next) = match shown {
-            Shown::Playable => (None, None),
-            Shown::Round(round) => {
-                let at = |offset| {
-                    position(round)
-                        .and_then(|position| position.checked_add_signed(offset))
-                        .and_then(|position| rounds.get(position))
-                        .map(|summary| summary.round)
-                };
-                (at(-1), at(1))
-            }
+            .filter(|round| position(*round).is_some())
+            .unwrap_or(current);
+        let at = |offset| {
+            position(shown)
+                .and_then(|position| position.checked_add_signed(offset))
+                .and_then(|position| rounds.get(position))
+                .map(|summary| summary.round)
         };
+        let (previous, next) = (at(-1), at(1));
         let finished = rounds.iter().all(|summary| summary.open == 0);
         let entry = entry.trim();
         let entered = (!finished && !entry.is_empty()).then(|| self.read_entered(of, entry));
-        let playable = self.playable(of);
-        let playable_count = playable.len();
         let current_round = self.round(of, current);
         let draws = current_round.as_ref().is_some_and(|round| round.draws);
         let scores = current_round
             .as_ref()
             .is_some_and(|round| round.matches.iter().any(|row| row.details));
-        let (rows, byes, entry) = match (entered, shown) {
-            (
-                Some(Entered {
-                    found,
-                    report,
-                    warnings,
-                }),
-                _,
-            ) => (
+        let (rows, byes, entry) = match entered {
+            Some(Entered {
+                found,
+                report,
+                warnings,
+            }) => (
                 found,
                 Vec::new(),
                 Some(TypedEntry {
@@ -295,12 +286,11 @@ impl Session {
                     warnings,
                 }),
             ),
-            (None, Shown::Playable) => (playable, Vec::new(), None),
-            (None, Shown::Round(round)) => {
-                let round = if round == current {
+            None => {
+                let round = if shown == current {
                     current_round
                 } else {
-                    self.round(of, round)
+                    self.round(of, shown)
                 };
                 let (matches, byes) = round
                     .map(|round| (round.matches, round.byes))
@@ -308,28 +298,9 @@ impl Session {
                 (matches, byes, None)
             }
         };
-        let open: Vec<_> = rows
-            .iter()
-            .filter(|row| row.result.is_none())
-            .map(|row| row.id)
-            .collect();
-        let next_open = |row: &MatchRow| {
-            let position = open.iter().position(|open| *open == row.id)?;
-            open[position + 1..]
-                .iter()
-                .chain(&open[..position])
-                .next()
-                .copied()
-        };
-        let with_round = shown == Shown::Playable || entry.is_some();
+        let with_round = entry.is_some();
         let with_stage = rows.iter().any(|row| row.stage.is_some());
-        let matches = rows
-            .into_iter()
-            .map(|row| ListedMatch {
-                next_open: next_open(&row),
-                row,
-            })
-            .collect();
+        let matches = listed(rows);
         let to_unpair = self
             .rounds_to_unpair(of.phase)
             .into_iter()
@@ -346,7 +317,6 @@ impl Session {
             shown,
             previous,
             next,
-            playable: playable_count,
             draws,
             scores,
             finished,
@@ -371,42 +341,18 @@ impl Session {
 
     /// The matches of `division`, the division `index` of the phase `phase`, that can be played
     /// now, see [`Self::playable`].
-    fn playable_in(&self, phase: PhaseId, index: usize, division: &Division) -> Vec<MatchRow> {
-        let data = division.data();
-        let open = || {
-            data.matches()
-                .values()
-                .filter(|r#match| !r#match.is_finished())
-        };
-        let entrants = |r#match: &Match| -> Vec<EntrantId> {
-            r#match
-                .team_a()
-                .iter()
-                .chain(r#match.team_b())
-                .flat_map(|ranking| data.rankings()[ranking].entrants())
-                .copied()
-                .collect()
-        };
-        // the match each entrant plays next: of the earliest round it still has to play in, the
-        // first scheduled, so that a catch-up waits for the match of its round
-        let mut next = HashMap::new();
-        for r#match in open() {
-            for entrant in entrants(r#match) {
-                next.entry(entrant)
-                    .and_modify(|(round, id)| {
-                        if r#match.round() < *round {
-                            (*round, *id) = (r#match.round(), r#match.id());
-                        }
-                    })
-                    .or_insert((r#match.round(), r#match.id()));
-            }
-        }
-        open()
-            .filter(|r#match| {
-                entrants(r#match)
-                    .iter()
-                    .all(|entrant| next[entrant].1 == r#match.id())
-            })
+    pub(super) fn playable_in(
+        &self,
+        phase: PhaseId,
+        index: usize,
+        division: &Division,
+    ) -> Vec<MatchRow> {
+        let next = next_matches(division);
+        division
+            .data()
+            .matches()
+            .values()
+            .filter(|r#match| is_next(division, &next, r#match))
             .map(|r#match| self.match_row(phase, index, division, r#match))
             .collect()
     }
@@ -613,6 +559,7 @@ impl Session {
             a: self.team(data, r#match.team_a()),
             b: self.team(data, r#match.team_b()),
             result: r#match.result(),
+            draws: division.format().allows_draws(),
             forfeit: r#match.decision().is_some_and(Decision::is_forfeit),
             by_absence: data.is_decided_by_absence(r#match),
             scores: view::scores(&root, r#match),
@@ -632,6 +579,30 @@ pub(super) fn by_names(mut teams: Vec<Vec<EntrantRow>>) -> Vec<Vec<EntrantRow>> 
             .collect::<Vec<_>>()
     });
     teams
+}
+
+/// `rows` as a list of matches, in their order: each without a result with the next one without
+/// after it, or else before it.
+pub(super) fn listed(rows: Vec<MatchRow>) -> Vec<ListedMatch> {
+    let open: Vec<_> = rows
+        .iter()
+        .filter(|row| row.result.is_none())
+        .map(|row| row.id)
+        .collect();
+    let next_open = |row: &MatchRow| {
+        let position = open.iter().position(|open| *open == row.id)?;
+        open[position + 1..]
+            .iter()
+            .chain(&open[..position])
+            .next()
+            .copied()
+    };
+    rows.into_iter()
+        .map(|row| ListedMatch {
+            next_open: next_open(&row),
+            row,
+        })
+        .collect()
 }
 
 /// The number of `r#match`, as [`MatchRow::number`] shows it.

@@ -95,16 +95,6 @@ pub struct Glossary {
     pub metrics: Vec<Plugin>,
 }
 
-/// Which matches a list of rounds shows, see
-/// [`Session::rounds_view`](crate::session::Session::rounds_view).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Shown {
-    /// Those that can be played now, see
-    /// [`Session::playable`](crate::session::Session::playable).
-    Playable,
-    Round(NonZeroU32),
-}
-
 /// The matches of a started phase as a list of rounds shows them, see
 /// [`Session::rounds_view`](crate::session::Session::rounds_view).
 #[derive(Debug)]
@@ -120,13 +110,11 @@ pub struct RoundsView {
     /// The round shown when the operator chose none: the first with a match without a result, or
     /// else the last.
     pub current: NonZeroU32,
-    /// The list chosen if it still exists, else [`Self::current`].
-    pub shown: Shown,
-    /// The rounds before and after the one shown, if any; none while the playable matches are.
+    /// The round chosen if it still exists, else [`Self::current`].
+    pub shown: NonZeroU32,
+    /// The rounds before and after the one shown, if any.
     pub previous: Option<NonZeroU32>,
     pub next: Option<NonZeroU32>,
-    /// How many matches can be played now.
-    pub playable: usize,
     /// Whether a match may end in a [`MatchResult::Draw`].
     pub draws: bool,
     /// Whether a match of [`Self::current`] enters more than who won, e.g. a score.
@@ -138,7 +126,7 @@ pub struct RoundsView {
     pub entry: Option<TypedEntry>,
     /// The matches shown: those the entry found, else those of [`Self::shown`], in order.
     pub matches: Vec<ListedMatch>,
-    /// The byes of the round shown; none while the entry or the playable matches are shown.
+    /// The byes of the round shown; none while the entry is shown.
     pub byes: Vec<ByeRow>,
     /// Whether the matches shown are of several rounds, so that each names its own.
     pub with_round: bool,
@@ -147,12 +135,11 @@ pub struct RoundsView {
 }
 
 impl RoundsView {
-    /// The summary of the round shown, if one is, whatever the entry found.
+    /// The summary of the round shown, whatever the entry found.
     pub fn shown_round(&self) -> Option<&RoundSummary> {
-        match self.shown {
-            Shown::Playable => None,
-            Shown::Round(round) => self.rounds.iter().find(|summary| summary.round == round),
-        }
+        self.rounds
+            .iter()
+            .find(|summary| summary.round == self.shown)
     }
 }
 
@@ -223,6 +210,8 @@ pub struct MatchRow {
     pub a: Vec<EntrantRow>,
     pub b: Vec<EntrantRow>,
     pub result: Option<MatchResult>,
+    /// Whether the match may end in a [`MatchResult::Draw`].
+    pub draws: bool,
     /// Whether the match was decided by a forfeit, of one side or of both, without being played.
     pub forfeit: bool,
     /// Whether the forfeit is that of a side [absent](AbsenceRow) from the round, which goes with
@@ -668,6 +657,105 @@ impl MatchesOf {
             division: None,
         }
     }
+}
+
+/// The matches of the competition a screen shows: of every phase, of one, or of one division of
+/// one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Scope {
+    Competition,
+    Phase(PhaseId),
+    Division(DivisionRef),
+}
+
+impl From<MatchesOf> for Scope {
+    fn from(of: MatchesOf) -> Self {
+        match of.division {
+            None => Self::Phase(of.phase),
+            Some(division) => Self::Division(DivisionRef {
+                phase: of.phase,
+                division,
+            }),
+        }
+    }
+}
+
+impl Scope {
+    /// Whether the phase `phase` is in it.
+    pub fn has_phase(self, phase: PhaseId) -> bool {
+        match self {
+            Self::Competition => true,
+            Self::Phase(of) => of == phase,
+            Self::Division(of) => of.phase == phase,
+        }
+    }
+
+    /// Whether the division `division` is in it.
+    pub fn has_division(self, division: DivisionRef) -> bool {
+        match self {
+            Self::Division(of) => of == division,
+            _ => self.has_phase(division.phase),
+        }
+    }
+}
+
+/// The matches to play in a part of the competition, as the floor shows them, see
+/// [`Session::floor`](crate::session::Session::floor).
+#[derive(Debug)]
+pub struct Floor {
+    /// What the phases need of the operator now, phase by phase: a round to pair, a phase to
+    /// start.
+    pub due: Vec<Due>,
+    /// The matches that can be played now, the most urgent first, each with the next one listed
+    /// to go on to.
+    pub ready: Vec<ReadyMatch>,
+    /// The other matches without a result, each waiting for another match of an entrant of it,
+    /// by number.
+    pub waiting: Vec<WaitingMatch>,
+    /// The entry of a result typed, if it holds more than spaces; [`Self::found`] are then the
+    /// matches it found.
+    pub entry: Option<TypedEntry>,
+    pub found: Vec<ListedMatch>,
+    /// Whether a match shown may end in a [`MatchResult::Draw`], or enters more than who won,
+    /// e.g. a score, which the entry of results typed takes too.
+    pub draws: bool,
+    pub scores: bool,
+    /// Whether matches of several phases can be shown, so that each names its phase.
+    pub several_phases: bool,
+}
+
+/// What a phase needs of the operator before its matches go on, see [`Floor::due`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Due {
+    /// A round to pair, see [`Session::pair_round`](crate::session::Session::pair_round).
+    Pair(RoundToPair),
+    /// The phase can start, see [`Session::start_phase`](crate::session::Session::start_phase).
+    Start(PhaseId),
+}
+
+/// A match that can be played now, see [`Floor::ready`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ReadyMatch {
+    pub listed: ListedMatch,
+    /// The most matches a side of it has left to play in its division, this one included, where
+    /// that puts it before others: where another ready match has fewer.
+    pub left: Option<MatchesLeft>,
+}
+
+/// The matches a side has left to play, see [`ReadyMatch::left`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct MatchesLeft {
+    /// The side with the most, by its entrants; `None` where both have as many.
+    pub team: Option<Vec<EntrantRow>>,
+    pub matches: usize,
+}
+
+/// A match without a result that waits for other matches first, see [`Floor::waiting`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct WaitingMatch {
+    pub row: MatchRow,
+    /// The numbers of the matches without a result that its entrants play first, ascending.
+    pub after: Vec<usize>,
 }
 
 /// What a phase is called: the name it was given, or else its number and the label of its

@@ -38,6 +38,7 @@ use crate::{
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     cross_table::CrossTable,
     download,
+    floor::Floor,
     focus::focus_later,
     go_to,
     i18n::t,
@@ -473,6 +474,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
         let place = ctx.place();
         let (title, up) = match place {
             Place::Overview => (tr.get("overview"), None),
+            Place::Matches { .. } => (tr.get("matches"), None),
             Place::Entrants => (tr.get("entrants"), None),
             Place::Phases => (tr.get("phases"), None),
             Place::Ranking => (tr.get("ranking"), Some(ctx.fragment(Place::Phases))),
@@ -620,6 +622,16 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                         Phases {}
                     }
                 },
+                Place::Matches { phase, division } if started => rsx! {
+                    Floor { phase, division }
+                },
+                // nothing to play before the start
+                Place::Matches { .. } => rsx! {
+                    div { class: "columns setup",
+                        Entrants {}
+                        Phases {}
+                    }
+                },
                 Place::Entrants if started => rsx! {
                     EntrantList {}
                 },
@@ -753,7 +765,7 @@ fn PhasePage(phase: PhaseId) -> Element {
             }
         }
         div { hidden: view != View::Rounds,
-            Rounds { only }
+            Rounds { only, shown: view == View::Rounds }
         }
         div { class: "narrow-page", hidden: view != View::Settings,
             section { class: "card", aria_labelledby: "phase",

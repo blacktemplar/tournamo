@@ -42,12 +42,12 @@ help-running-steps = Ein Turnier läuft in vier Schritten ab:
 help-running-entrants = Trage die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
 help-running-phase = Wähle, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
 help-running-start = Starte. Die Spiele werden angesetzt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
-help-running-results = Melde die Ergebnisse unter „Runden“ der Phase: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ unter den Spielen verlangst, damit Abwesenheiten noch für sie zählen.
+help-running-results = Melde die Ergebnisse unter „Spiele“, wo die Spiele stehen, die jetzt gespielt werden können, die der Spieler mit den meisten offenen Spielen zuerst: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ über den Spielen verlangst, damit Abwesenheiten noch für sie zählen. Unter „Runden“ einer Phase stehen alle ihre Spiele, Runde für Runde.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
 help-trouble = Wenn etwas schiefgeht
 help-trouble-mistakes = Ein falsch eingetragenes Ergebnis wird mit dem Stift bei seinem Spiel geändert. Wo spätere Ergebnisse im Weg sind, ändert „Trotzdem korrigieren“ nur dieses Spiel; der Pfeil zurück neben dem Stift öffnet das Spiel wieder.
 help-trouble-undo = Rückgängig nimmt zurück, was seit dem Öffnen des Turniers getan wurde, auch den Start. Ein neuer Start lost dasselbe: Was gelost wird, steht fest, sobald das Turnier angelegt ist.
-help-trouble-people = Wer Runden verpasst, wird unter „Abwesenheiten“ bei den Spielen als abwesend eingetragen; wer endgültig geht, wird unter „Teilnehmer“ zurückgezogen; wer nach dem Start kommt, wird unter „Nachzügler“ bei den Spielen hinzugefügt, wo die Phase ihn aufnimmt.
+help-trouble-people = Wer Runden verpasst, wird unter „Abwesenheiten“ in den „Runden“ der Phase als abwesend eingetragen; wer endgültig geht, wird unter „Teilnehmer“ zurückgezogen; wer nach dem Start kommt, wird unter „Nachzügler“ in den „Runden“ der Phase hinzugefügt, wo die Phase ihn aufnimmt.
 help-formats = Formate und Tabelle
 help-formats-text = Jedes Format, jede Vorlage, jedes Kriterium und jede Kennzahl in Kürze; das Handbuch sagt, wie sich jedes verhält und was seine Einstellungen bewirken.
 help-templates = Vorlagen
@@ -340,16 +340,24 @@ cut-comparison = Kommen nach jetzigem Stand weiter in { $phase }
 cut-below-by-lot = { $names }: gleichauf, durch das Los unter der Linie
 
 matches = Spiele
+ready-count = { $count } bereit
+matches-of = Phase
+all-phases = Alle Phasen
+ready-heading = Bereit ({ $count })
+nothing-ready = Gerade kann kein Spiel gespielt werden.
+nothing-to-play = Kein Spiel ist mehr offen.
+waiting-heading = Wartend ({ $count })
+waits-for = { $count ->
+        [one] nach Spiel { $numbers }
+       *[other] nach den Spielen { $numbers }
+    }
+matches-left-for = noch { $count } Spiele für { $team }
+matches-left-each = noch je { $count } Spiele
 rounds = Runden
 round = Runde { $round }
 round-with-open = { $round } ({ $open } offen)
-playable-now = Jetzt spielbar
-playable-now-count = Jetzt spielbar ({ $count })
-by-round = Nach Runde
-matches-shown = Gezeigte Spiele
 previous-round = Vorherige Runde
 next-round = Nächste Runde
-nothing-playable = Gerade kann kein Spiel gespielt werden.
 pair-round = Runde { $round } auslosen
 pair-round-in = Runde { $round } in { $division } auslosen
 pair-round-without = Ausgelost ohne die Abwesenden: { $teams }.

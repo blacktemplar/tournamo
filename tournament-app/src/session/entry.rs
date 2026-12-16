@@ -1,7 +1,7 @@
 //! Reading and reporting a result typed as one line, see [`Session::read_entered`].
 
 use tournament_engine::{
-    Division, EnteredValue, MatchResult, Sides, Team,
+    Division, EnteredValue, MatchResult, PhaseId, Sides, Team,
     plugins::phase_format::{Advance, PairingId},
 };
 
@@ -10,21 +10,21 @@ use crate::{
     error::{ReportEnteredError, ReportError},
     i18n::{Language, Text},
     result_form::read_score,
-    view::{DivisionRef, Entered, EntrantRow, MatchRow, MatchesOf, NameSearch, Reported},
+    view::{DivisionRef, Entered, EntrantRow, MatchRow, NameSearch, Reported, Scope},
 };
 
 impl Session {
-    /// Reports the result `entry` says of a match of `of`, see [`Self::read_entered`].
+    /// Reports the result `entry` says of a match of `scope`, see [`Self::read_entered`].
     ///
     /// # Errors
     /// Returns an error if [`Self::read_entered`] reports none, or the result is not reported, see
     /// [`Self::report`].
     pub fn report_entered(
         &mut self,
-        of: MatchesOf,
+        scope: impl Into<Scope>,
         entry: &str,
     ) -> Result<Reported, ReportEnteredError> {
-        let row = self.read_entered(of, entry).report?;
+        let row = self.read_entered(scope, entry).report?;
         let result = row.result.expect("an entry says a result");
         let reported = if row.scores.is_empty() {
             self.report(row.phase, row.id, result)
@@ -41,9 +41,9 @@ impl Session {
         })
     }
 
-    /// The matches of `of` that `entry` fits, and the result it says, which
-    /// [`Self::report_entered`] would report: a match beyond `of` is never found. Spaces around it
-    /// do not count. `entry` is either
+    /// The matches of `scope` that `entry` fits, and the result it says, which
+    /// [`Self::report_entered`] would report: a match beyond `scope` is never found. Spaces around
+    /// it do not count. `entry` is either
     ///
     /// - the number of a match, as [`MatchRow::number`], and its result, separated by whitespace
     ///   or a `-`: `1` for a win of side A, `2` for one of side B, and `X` (or `x`) for a draw,
@@ -66,7 +66,7 @@ impl Session {
     /// against them is entered in a [`ResultForm`]. What the form warns of about them, e.g. a
     /// game after the match was decided, it says too ([`Entered::warnings`]), but reports anyway.
     ///
-    /// The result is an error if the phase has not started, `entry` is empty, it is the
+    /// The result is an error if no phase of `scope` has started, `entry` is empty, it is the
     /// number of a match alone, there is no match of the number entered, it has a result already,
     /// its format has no draws while a draw is entered or scored, the name entered fits no open
     /// match, both sides of one, or several matches, or, with a number, only part of a name in
@@ -76,22 +76,16 @@ impl Session {
     ///
     /// [`ResultForm`]: crate::result_form::ResultForm
     /// [`ResultForm::enter_scores`]: crate::result_form::ResultForm::enter_scores
-    pub fn read_entered(&self, of: MatchesOf, entry: &str) -> Entered {
+    pub fn read_entered(&self, scope: impl Into<Scope>, entry: &str) -> Entered {
         let nothing = |error: ReportEnteredError| Entered {
             found: Vec::new(),
             report: Err(error),
             warnings: Vec::new(),
         };
-        let divisions = self.divisions_of(of);
+        let divisions = self.divisions_in(scope.into());
         if divisions.is_empty() {
             return nothing(ReportError::NotStarted.into());
         }
-        let draws = |row: &MatchRow| {
-            divisions
-                .iter()
-                .find(|(index, _)| *index == row.division)
-                .is_some_and(|(_, division)| division.format().allows_draws())
-        };
         let entry = entry.trim();
         if entry.is_empty() {
             return nothing(ReportEnteredError::Unreadable);
@@ -105,17 +99,17 @@ impl Session {
         else {
             let mut open: Vec<_> = divisions
                 .iter()
-                .flat_map(|&(index, division)| {
+                .flat_map(|&(phase, index, division)| {
                     division
                         .data()
                         .matches()
                         .values()
                         .filter(|r#match| !r#match.is_finished())
-                        .map(move |r#match| self.match_row(of.phase, index, division, r#match))
+                        .map(move |r#match| self.match_row(phase, index, division, r#match))
                 })
                 .collect();
             open.sort_by_key(|row| row.number);
-            let any_draws = open.iter().any(draws);
+            let any_draws = open.iter().any(|row| row.draws);
             let Named { found, says } = read_named(&open, entry, any_draws, self.language);
             // the number of a match followed by what is no result, unless a name has it all
             if let Some(Err((number, unreadable))) = numbered
@@ -124,26 +118,26 @@ impl Session {
                 return nothing(unreadable.error(number));
             }
             let report = says.and_then(|Says { row, scores }| {
-                let result = row.result;
-                let draws = draws(&row);
+                let (result, draws) = (row.result, row.draws);
                 self.with_scores(draws, row, &scores, result)
             });
             return Entered::new(found, report);
         };
-        let Some((index, division, r#match)) = divisions.iter().find_map(|&(index, division)| {
+        let found = divisions.iter().find_map(|&(phase, index, division)| {
             division
                 .data()
                 .matches()
                 .values()
                 .find(|r#match| super::views::number(r#match) == number)
-                .map(|r#match| (index, division, r#match))
-        }) else {
+                .map(|r#match| (phase, index, division, r#match))
+        });
+        let Some((phase, index, division, r#match)) = found else {
             return nothing(match waiting_in_bracket(&divisions, number) {
                 Some(waiting) => ReportEnteredError::NotPlayableYet { number, waiting },
                 None => ReportEnteredError::NoMatch(number),
             });
         };
-        let row = self.match_row(of.phase, index, division, r#match);
+        let row = self.match_row(phase, index, division, r#match);
         let report = match result {
             _ if r#match.is_finished() => Err(ReportEnteredError::AlreadyFinished(number)),
             None if scores.is_empty() => Err(ReportEnteredError::MissingResult(number)),
@@ -238,8 +232,11 @@ impl Session {
 /// The numbers of the matches that the match numbered `number` of a bracket of `divisions`,
 /// not scheduled yet, waits for: those whose winner or loser takes a side of it not taken yet,
 /// in the order of its sides. `None` if no bracket has a match of that number to come.
-fn waiting_in_bracket(divisions: &[(usize, &Division)], number: usize) -> Option<Vec<usize>> {
-    divisions.iter().find_map(|(_, division)| {
+fn waiting_in_bracket(
+    divisions: &[(PhaseId, usize, &Division)],
+    number: usize,
+) -> Option<Vec<usize>> {
+    divisions.iter().find_map(|(_, _, division)| {
         let bracket = division.format().bracket()?;
         let base = usize::try_from(division.number_base()).expect("a number fits a usize");
         let pairings = bracket.pairings();
@@ -725,6 +722,7 @@ mod tests {
             a: team(&["Alice"]),
             b: team(&["Bob"]),
             result: None,
+            draws: false,
             forfeit: false,
             by_absence: false,
             scores: Vec::new(),

@@ -40,8 +40,8 @@ Ein Nachzügler spielt gegen alle, in die Runden eingepasst:
   Seite davon, die andere bekommt ein Freilos.
 - Wo beides nicht passt, spielt er ein *Nachholspiel* in einer schon gespielten
   oder laufenden Runde, als „Nachholspiel“ gekennzeichnet, das sein Gegner neben
-  seinem Spiel dieser Runde spielt. „Jetzt spielbar“ zeigt von jedem Teilnehmer
-  ein Spiel zugleich.
+  seinem Spiel dieser Runde spielt. Unter *Spiele* ist von jedem Teilnehmer ein
+  Spiel zugleich bereit.
 
 Nachholspiele werden so wenige wie möglich, um den Preis von mehr Freilosen
 später; es bleibt bei so vielen Runden, wie die Gruppe braucht, außer die

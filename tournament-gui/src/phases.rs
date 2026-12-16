@@ -1,8 +1,6 @@
 //! The phases of a competition after its start: the links to each and to the ranking, starting a
 //! phase, and the ranking of the competition.
 
-use std::num::NonZeroUsize;
-
 use dioxus::prelude::*;
 use tournament_app::{
     error::StartPhaseError,
@@ -19,7 +17,7 @@ use crate::{
     copy::CopyTable,
     focus::focus_later,
     i18n::t,
-    places::{Place, View, go_to_place},
+    places::{Place, go_to_place},
     play::MedalOf,
     team_name,
 };
@@ -114,18 +112,10 @@ pub fn StartPhaseButton(phase: PhaseId, primary: bool) -> Element {
                             .map(|division| division.matches - division.played)
                             .sum()
                     });
-            let number = phases.iter().position(|overview| overview.id == phase);
             drop(session);
-            go_to_place(
-                ctx,
-                Place::Phase {
-                    number: NonZeroUsize::new(number.map_or(1, |index| index + 1)),
-                    view: Some(View::Rounds),
-                    division: None,
-                },
-            );
+            go_to_place(ctx, Place::MATCHES);
             ctx.announce(Announcement::StartedPhase(name.clone(), matches));
-            // the page shows the phase started, headed by its matches
+            // the matches to play, the phase's among them
             focus_later(&["#matches"]);
         }
     };

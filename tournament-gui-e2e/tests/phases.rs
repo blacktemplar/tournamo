@@ -34,9 +34,10 @@ async fn a_competition_of_two_phases_is_played_through() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
         gui.click("Start").await?;
-        gui.expect_phase_links(&["1 · Round robin", "Final", "Ranking"], "1 · Round robin")
+        gui.expect_place("Matches").await?;
+        gui.expect_phase_links(&["1 · Round robin", "Final", "Ranking"], "")
             .await?;
-        gui.expect_place("1 · Round robin").await?;
+        gui.go_to_phase("1 · Round robin").await?;
         // tied, yet the lot has set the first two apart
         gui.expect_cuts(&["Places 1–2 go on to Final"]).await?;
 
@@ -51,7 +52,7 @@ async fn a_competition_of_two_phases_is_played_through() {
         gui.page.check_accessibility().await?;
         gui.click("Start anyway").await?;
 
-        gui.expect_place("Final").await?;
+        gui.expect_place("Matches").await?;
         gui.expect_focus("Matches").await?;
         gui.enter_result("7 1").await?;
         gui.page
@@ -173,7 +174,7 @@ async fn the_start_waits_for_a_new_phase_to_be_added_or_discarded() {
         gui.expect_focus("Add phase").await?;
         gui.expect_start_refusal(None).await?;
         gui.click("Start").await?;
-        gui.expect_place("1 · Round robin").await
+        gui.expect_place("Matches").await
     })
     .await;
 }
@@ -190,7 +191,7 @@ async fn the_start_of_a_phase_is_undone_after_a_reload() {
         gui.click("Start Final").await?;
         gui.click("Start anyway").await?;
         gui.page.reload().await?;
-        gui.expect_place("Final").await?;
+        gui.expect_place("Matches").await?;
         gui.go_to_phase("1 · Round robin").await?;
         gui.expect_place("1 · Round robin").await?;
         gui.show_view("Settings").await?;
@@ -223,7 +224,7 @@ async fn undoing_the_start_of_the_first_phase_goes_back_to_the_setup() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
         gui.click("Start").await?;
-        gui.expect_place("1 · Round robin").await?;
+        gui.go_to_phase("1 · Round robin").await?;
         gui.show_view("Settings").await?;
 
         gui.click_labelled("Undo the start: 1 · Round robin")
@@ -292,6 +293,7 @@ async fn the_tab_of_the_phases_leads_to_the_only_phase_as_seen_last() {
         gui.click("Start").await?;
 
         gui.expect_focus("Matches").await?;
+        gui.show_view("Cross table").await?;
         gui.expect_phase_links(&["1 · Round robin", "Ranking"], "1 · Round robin")
             .await?;
         gui.page.resize(390, 844).await?;
@@ -299,7 +301,7 @@ async fn the_tab_of_the_phases_leads_to_the_only_phase_as_seen_last() {
         gui.expect_place("Overview").await?;
         gui.go_to("Phases").await?;
         gui.expect_place("1 · Round robin").await?;
-        gui.expect_view("Rounds").await
+        gui.expect_view("Cross table").await
     })
     .await;
 }
@@ -323,7 +325,7 @@ async fn a_phase_without_a_tie_at_its_cut_starts_at_once() {
 
         gui.click("Start Final").await?;
 
-        gui.expect_place("Final").await?;
+        gui.expect_place("Matches").await?;
         gui.expect_focus("Matches").await
     })
     .await;

@@ -3113,9 +3113,32 @@ answer already.
 
 ### Running a competition
 
-- **One list of matches at a time**: a round, or those **playable now**
-  (`Session::playable`: open matches none of whose entrants has an open match of
-  an earlier round; entrants rather than rankings, for Monster DYP's teams).
+- **The floor is the competition's, a phase's rounds its record.** *Matches*
+  (`Session::floor`, of a `Scope`: the competition, a phase or a division) lists
+  the open matches of every started phase: what the phases need first (`Due`:
+  a round to pair, a phase that can start), then those **ready**, the next
+  match of each of their entrants in their division (`Session::playable`:
+  entrants rather than rankings, for Monster DYP's teams; a catch-up after the
+  match of its round), then those **waiting**, folded, each naming the matches
+  of its entrants it comes after. Rounds are a division's (a group of five plays
+  five rounds, one of four three), so the floor has none: each line names its
+  phase (where several run), its group and its round. A phase's *Rounds* keep
+  every match, round by round, with pairing and unpairing a round, the absences
+  and the late entrants. They open at the current round and keep it as results
+  come in, so that the last result of a round stays where it was reported, to
+  be reopened at once, rather than the next round taking its place; a result
+  typed in shows the round of its match.
+- **Ready matches by urgency, a suggestion never logged**, so that no group
+  holds up the end: (1) the most matches a side has left in its division, since
+  a side plays one at a time and its division cannot finish before its busiest
+  side has played them all; (2) of equals, those whose sides rested longest,
+  counted by the results reported in effect since an entrant last played (the
+  log's order, so that saves without times rank too); (3) the division's order,
+  round then number, which keeps it stable. A line says the matches left only
+  where they put it first (`ReadyMatch::left`: another ready match has fewer).
+  The rule is the app's, free to change; later perhaps an axis, if hosts want
+  others. A round at once (chess, every board starting together) needs no rule:
+  a Swiss system's floor is its round, by board.
 - **Results by keyboard, two ways.** A typed result (`Session::report_entered`):
   the match number and `1`/`X`/`2` (football pools' notation, no language
   needed; `3 1`, `3-1`, `3x`), or part of the winner's name, with the number
@@ -3134,9 +3157,9 @@ answer already.
   back to the page's start.
 - **A round to pair is a button below the round** (*Pair round N*, per
   division, naming who is absent from it), where a format pairs when asked
-  (see [Pairing when asked](#pairing-when-asked)), and so is unpairing the
-  latest round while none of its matches has a result (*Unpair round N*, under
-  that round or the matches playable now); the absences are open before
+  (see [Pairing when asked](#pairing-when-asked)), above the matches of the
+  floor too, and so is unpairing the latest round while none of its matches
+  has a result (*Unpair round N*, under that round); the absences are open before
   it, round 1 included, and the list of competitions says the round is to pair
   (`Progress::Playing` with no match open, which older versions read too).
 - **What an action did is announced** in a live region, kept as data and said
@@ -3268,12 +3291,15 @@ queries), so that no mode needs choosing and a small event on a big screen gets
 the same overview as a large one.
 
 - **Places of their own**: a competition has the same places before and after
-  its start, each with its fragment (`#<key>` the overview, `/entrants`,
-  `/phases`, `/ranking`, `/<phase number>/<view>/<group letter>`), so that a
-  reload, the browser's back button and links keep them: the overview (before
-  the start the entrants beside how they play, as one page to set up; after it
-  the phases with how far each is), the entrants, each phase, and the ranking
-  once started. A phase not started shows how it is played; a started one its
+  its start, each with its fragment (`#<key>` the overview, `/matches` with the
+  phase and group shown alone, `/entrants`, `/phases`, `/ranking`,
+  `/<phase number>/<view>/<group letter>`), so that a reload, the browser's back
+  button and links keep them: the overview (before the start the entrants
+  beside how they play, as one page to set up; after it the phases with how far
+  each is), once started the matches to play (the floor, where the start and
+  starting a phase lead, its filter a choice of a phase or one of its groups,
+  shown where there is more than one), the entrants, each phase, and the
+  ranking once started. A phase not started shows how it is played; a started one its
   views as tabs (*Standings*, *Bracket* or *Cross table*, *Rounds*,
   *Settings*), all of them on the page and hidden while not shown, so that what
   a view was left at (the round chosen, a result typed) stays while another is
@@ -3281,10 +3307,11 @@ the same overview as a large one.
   a place: chips below the tabs show one group or all, in every view, kept in
   the URL while switching views.
 - **Where there is room (64rem) a sidebar** of the places: back to the list,
-  the competition's name and state, the overview, the entrants with their
-  count, each phase with its state (by icon and colour) and matches played,
-  adding a phase, the ranking. **Narrower, one bar at the bottom**, the same on
-  every place: the overview, the phases (straight to the only one, else their
+  the competition's name and state, the overview, the matches with how many
+  are ready, the entrants with their count, each phase with its state (by icon
+  and colour) and matches played, adding a phase, the ranking. **Narrower, one
+  bar at the bottom**, the same on every place: the overview, the matches (a
+  badge of those ready), the phases (straight to the only one, else their
   list) and the entrants; the arrow of the bar on top leads from a phase up to
   the list of phases, not to all competitions.
 - **One sticky bar on top**: the place's title (with the competition's name
@@ -3339,6 +3366,9 @@ the same overview as a large one.
   `aria-label`.
 - **Rounds are stepped through** (a select between previous/next), since a round
   robin of 40 has 39 rounds.
+- **The matches waiting are lines without buttons**, folded below those ready
+  (number, sides, group, round, what they come after): reporting one ahead of
+  its turn is rare, and the typed entry or the phase's rounds still do it.
 - **Standings** scroll sideways with the names sticky, abbreviate long headers
   as chess does (`SB`, `Bh`, the `.column` translation) with the whole name and
   the calculator's settings in the header's toggletip, and count matches
@@ -3370,7 +3400,9 @@ views no longer fit one screen); views of the competition first (*Matches*,
 *Standings*, each split by phase: standings mean nothing across phases); a
 drawer beside the phone's bottom bar, and a switcher of phases behind a phase's
 title (hidden); a phase's views as separate pages mounted anew (what a view was
-left at would be lost on every look at another). Rejected too: a match to play
+left at would be lost on every look at another); the floor by round, as a
+phase's rounds were (rounds of different groups mean nothing side by side, and
+one round at a time holds up a group of five behind one of four). Rejected too: a match to play
 on one line at every width (cramped on a phone, and beside the standings before
 they had the width of the screen); several cards per line (less room for names,
 numbers run across and down); a density chosen by the operator or by the size of

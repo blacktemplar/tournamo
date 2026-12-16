@@ -56,7 +56,7 @@ Phase Gruppen, lost jede Gruppe ihre Runden für sich aus. Passt keine Paarung
 mehr zu den Regeln, endet die Phase dort.
 
 *Auslosung von Runde N zurücknehmen*, im Menü *Runde* über den Spielen in den
-*Runden* der Phase, nimmt die Auslosung zurück, solange kein Spiel der Runde ein
+*Runden* der Phase (bei Gruppen das *…* der Karte der Gruppe), nimmt die Auslosung zurück, solange kein Spiel der Runde ein
 Ergebnis hat, z. B. um jemanden, der inzwischen gegangen
 ist, als abwesend einzutragen; danach wird die Runde neu ausgelost. Ein
 Ergebnis der Runde davor lässt sich erst wieder öffnen, wenn die Runde danach

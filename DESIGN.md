@@ -3153,7 +3153,14 @@ The home of a competition, what an organiser looks at first: what is left to do.
   every match, round by round, with pairing and unpairing a round. They open at the current round and keep it as results
   come in, so that the last result of a round stays where it was reported, to
   be reopened at once, rather than the next round taking its place; a result
-  typed in shows the round of its match.
+  typed in shows the round of its match. Where the phase has several
+  divisions, a card per division (`Session::division_rounds`) instead of one
+  list with one stepper, since rounds of different divisions mean nothing side
+  by side: each card lists its rounds up to the current one, and any later one
+  with a result, in full, the others folded to a line of their pairings (a
+  `details`, which opens to their matches: a round robin schedules them all at
+  the start, and a match ahead of its turn is still reported there), its menu
+  concerning its current round; the matches a typed result fits stay one list.
 - **Who plays is a phase's *Players*, reached from the entrants.** Absences
   count in a phase's rounds, so they are listed, marked, changed and taken back
   in its *Players* (`Session::players`: every team in its seeding order, by
@@ -3416,7 +3423,8 @@ the same overview as a large one.
   possible. So result buttons say only "Wins", named "Alice wins" by
   `aria-label`.
 - **Rounds are stepped through** (a select between previous/next), since a round
-  robin of 40 has 39 rounds.
+  robin of 40 has 39 rounds; a division's card among several lists them, since a
+  group is small.
 - **The matches waiting are lines without buttons**, folded below those ready
   (number, sides, group, round, what they come after): reporting one ahead of
   its turn is rare, and the typed entry or the phase's rounds still do it.

@@ -2324,17 +2324,48 @@ impl Gui {
         .await
     }
 
-    /// Waits until the matches listed are tagged with the letters of their divisions `letters`,
-    /// in order, as they are where the phase has several divisions.
+    /// Waits until the rounds show a card per division under the headings `headings`, as they do
+    /// where the phase has several divisions.
     ///
     /// # Panics
     /// Panics if they are not in time.
-    pub async fn expect_division_tags(&self, letters: &[&str]) -> WebDriverResult<()> {
+    pub async fn expect_round_cards(&self, headings: &[&str]) -> WebDriverResult<()> {
         self.in_view("rounds", async || {
             self.page
-                .expect_texts(
-                    By::Css("#match-list .division-tag > [aria-hidden]"),
-                    letters,
+                .expect_texts(By::Css(".division-rounds .card-heading h3"), headings)
+                .await
+        })
+        .await
+    }
+
+    /// Waits until the card of the division headed `heading` among the rounds shows the rounds
+    /// `rounds`, in order, each by its name and its state, e.g. "Round 1 finished", a round folded
+    /// by its name alone.
+    ///
+    /// # Panics
+    /// Panics if they are not in time.
+    pub async fn expect_rounds_of(&self, heading: &str, rounds: &[&str]) -> WebDriverResult<()> {
+        self.in_view("rounds", async || {
+            self.page
+                .expect_script(
+                    r#"
+                    const [heading, rounds] = arguments;
+                    // as it reads, without the marks isolating a variable
+                    const text = (element) => element.textContent
+                        .replace(/[\u2068\u2069]/g, "")
+                        .replace(/\s+/g, " ")
+                        .trim();
+                    const card = [...document.querySelectorAll(".division-rounds > section")]
+                        .find((card) => text(card.querySelector("h3")) === heading);
+                    const found = card
+                        ? [...card.querySelectorAll(".round-name")].map(text)
+                        : [];
+                    return JSON.stringify(found) === JSON.stringify(rounds)
+                        ? null
+                        : JSON.stringify(found);
+                    "#,
+                    vec![heading.into(), rounds.into()],
+                    &format!("the card {heading} must show the rounds {rounds:?}"),
                 )
                 .await
         })
@@ -4245,44 +4276,67 @@ impl Gui {
             .await
     }
 
-    /// Opens the menu of the round shown in the phase's rounds, unless it is open.
-    async fn open_round_menu(&self) -> WebDriverResult<()> {
+    /// The button opening the menu of the round shown in the phase's rounds, or, where the phase
+    /// has several divisions, of the current round of the division headed `division`.
+    fn round_menu_button(division: Option<&str>) -> By {
+        match division {
+            None => By::Id("round-menu-button"),
+            Some(division) => By::XPath(format!(
+                "//*[contains(@class, 'division-rounds')]/section[{}='{division}']\
+                 //button[starts-with(@id, 'round-menu-button')]",
+                without_isolation_marks("normalize-space(.//h3)")
+            )),
+        }
+    }
+
+    /// Opens the menu of [`Self::round_menu_button`], unless it is open, and returns its button.
+    async fn open_round_menu(&self, division: Option<&str>) -> WebDriverResult<WebElement> {
         self.show_rounds().await?;
         let button = self
             .page
-            .query(By::Id("round-menu-button"))
+            .query(Self::round_menu_button(division))
             .and_displayed()
             .first()
             .await?;
         if button.attr("aria-expanded").await?.as_deref() != Some("true") {
             self.click_in_sight(&button).await?;
         }
-        Ok(())
+        Ok(button)
     }
 
     /// Waits until the menu of the round shown offers `items`, e.g. `"Unpair round 1"`, in
-    /// order, then closes it again.
+    /// order, or where the phase has several divisions, the menu of the card of the division
+    /// headed `division`, then closes it again.
     ///
     /// # Panics
     /// Panics if it does not in time, with what it offers instead.
-    pub async fn expect_round_menu(&self, items: &[&str]) -> WebDriverResult<()> {
-        self.open_round_menu().await?;
+    pub async fn expect_round_menu(
+        &self,
+        division: Option<&str>,
+        items: &[&str],
+    ) -> WebDriverResult<()> {
+        let button = self.open_round_menu(division).await?;
+        let panel = button.attr("aria-controls").await?.unwrap_or_default();
         self.page
-            .expect_texts(By::Css("#round-menu button"), items)
+            .expect_texts(By::Css(format!("#{panel} button")), items)
             .await?;
-        self.click_in_sight(&self.page.query(By::Id("round-menu-button")).first().await?)
-            .await
+        self.click_in_sight(&button).await
     }
 
-    /// Chooses `item` of the menu of the round shown, e.g. `"Unpair round 2"`.
-    pub async fn choose_in_round_menu(&self, item: &str) -> WebDriverResult<()> {
-        self.open_round_menu().await?;
+    /// Chooses `item` of the menu of the round shown, e.g. `"Unpair round 2"`, or where the phase
+    /// has several divisions, of the card of the division headed `division`.
+    pub async fn choose_in_round_menu(
+        &self,
+        division: Option<&str>,
+        item: &str,
+    ) -> WebDriverResult<()> {
+        self.open_round_menu(division).await?;
         self.click(item).await
     }
 
-    /// Changes the matches of the round shown, of the division headed `division` where the phase
-    /// has several: swaps each pair of teams of `swaps`, by their names, in turn, then changes the
-    /// round to the matches swapped.
+    /// Changes the matches of the round shown, or of the current round of the division headed
+    /// `division` where the phase has several: swaps each pair of teams of `swaps`, by their
+    /// names, in turn, then changes the round to the matches swapped.
     pub async fn change_matches(
         &self,
         division: Option<&str>,
@@ -4292,7 +4346,7 @@ impl Gui {
             Some(division) => format!("Change matches of {division}"),
             None => "Change matches".to_owned(),
         };
-        self.choose_in_round_menu(&item).await?;
+        self.choose_in_round_menu(division, &item).await?;
         for (a, b) in swaps {
             self.choose_in_dialog("swap-first", a).await?;
             self.choose_in_dialog("swap-second", b).await?;

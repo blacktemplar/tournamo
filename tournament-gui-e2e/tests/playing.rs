@@ -972,7 +972,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.show_view("Rounds").await?;
         gui.click("Pair round 1").await?;
         gui.expect_matches(&["1", "2"]).await?;
-        gui.expect_round_menu(&["Unpair round 1", "Change matches"])
+        gui.expect_round_menu(None, &["Unpair round 1", "Change matches"])
             .await?;
         gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
             .await?;
@@ -984,7 +984,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.expect_error("Round 2 is paired after this; unpair it first.")
             .await?;
         gui.choose_round("Round 2 (2 open)").await?;
-        gui.choose_in_round_menu("Unpair round 2").await?;
+        gui.choose_in_round_menu(None, "Unpair round 2").await?;
         gui.expect_announcement("Round 2 is unpaired, to pair again.")
             .await?;
         gui.page.check_accessibility().await?;
@@ -1002,7 +1002,7 @@ async fn the_matches_of_a_round_are_changed_by_swapping_teams() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
 
-        gui.choose_in_round_menu("Change matches").await?;
+        gui.choose_in_round_menu(None, "Change matches").await?;
         gui.page.check_accessibility().await?;
         gui.click_in_dialog("Cancel").await?;
         gui.expect_no_dialog().await?;

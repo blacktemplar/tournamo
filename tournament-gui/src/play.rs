@@ -12,8 +12,9 @@ use tournament_app::{
     i18n::{Message as _, MetricText, PluginText, Text, Translator},
     session::Session,
     view::{
-        Advancing, Compared, Cut, DivisionRef, ListedMatch, MatchRow, MatchesOf, Medal,
-        RoundSummary, RoundToPair, RoundsView, Scope, StandingCell, TypedEntry, division_letter,
+        Advancing, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, MatchRow,
+        MatchesOf, Medal, RecordedRound, RoundSummary, RoundToPair, RoundsView, Scope,
+        StandingCell, TypedEntry, division_letter,
     },
 };
 use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
@@ -79,7 +80,6 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         }
     }));
     let focus = use_signal(|| None::<Focus>);
-    let on_heading_mounted = use_focus(focus, Focus::Heading);
     // whether the entry of results typed in is shown
     let typing = use_signal(|| remembered(RESULT_ENTRY_OPEN));
     // what is typed into it, which while there is any shows the matches it fits instead
@@ -123,7 +123,6 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         with_stage,
         ..
     } = view;
-    let no_rounds = rounds.is_empty();
     // unpaired from the round it is of
     let unpair_shown: Vec<_> = to_unpair
         .into_iter()
@@ -142,9 +141,20 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         .as_ref()
         .and_then(|report| report.as_ref().ok())
         .map(|row| row.id);
+    // with several divisions, a card for each with its own rounds, as their rounds mean nothing
+    // side by side; the matches an entry fits in one list
+    let cards = headings.len() > 1 && entered.is_none();
+    let shown_divisions: Vec<_> = divisions
+        .iter()
+        .filter(|(of, _)| division.is_none_or(|division| division == of.division))
+        .cloned()
+        .collect();
     let tr = ctx.translator.read();
     rsx! {
-        section { class: "card", aria_labelledby: "matches",
+        // the same element either way, so that the entry keeps the focus as what it fits shows
+        section {
+            class: if cards { "rounds-head" } else { "card" },
+            aria_labelledby: "matches",
             div { class: "card-heading",
                 // focused at the start
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
@@ -154,7 +164,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                 // in the heading rather than after the stepper, so that the next stop after it
                 // is the round's first match; of the round shown, so not while the entry shows
                 // the matches it fits
-                if entered.is_none() {
+                if !cards && entered.is_none() {
                     RoundMenu {
                         to_unpair: unpair_shown,
                         to_change,
@@ -175,6 +185,67 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                     chosen: Some(chosen),
                 }
             }
+            if !cards {
+                RoundsOfPhase {
+                    rounds,
+                    shown,
+                    previous,
+                    next,
+                    chosen,
+                    entered,
+                    heading_round,
+                    matches,
+                    byes,
+                    to_pair,
+                    headings: headings.clone(),
+                    with_round,
+                    with_stage,
+                    to_report,
+                    focus,
+                }
+            }
+        }
+        if cards {
+            div { class: "division-rounds",
+                for (division , heading) in shown_divisions {
+                    DivisionRoundsCard {
+                        key: "{division.division}",
+                        division,
+                        heading,
+                        headings: headings.clone(),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The matches of a phase of one division, or those an entry fits, below the entry: the round
+/// `shown` of `rounds` with the stepper choosing it, or the matches the text `entered` fits; the
+/// byes of the round, and the rounds to pair.
+#[component]
+fn RoundsOfPhase(
+    rounds: Vec<RoundSummary>,
+    shown: NonZeroU32,
+    previous: Option<NonZeroU32>,
+    next: Option<NonZeroU32>,
+    chosen: Signal<Option<NonZeroU32>>,
+    entered: Option<String>,
+    heading_round: Option<RoundSummary>,
+    matches: Vec<ListedMatch>,
+    byes: Vec<ByeRow>,
+    to_pair: Vec<RoundToPair>,
+    headings: Vec<Option<String>>,
+    with_round: bool,
+    with_stage: bool,
+    to_report: Option<MatchId>,
+    focus: Signal<Option<Focus>>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let on_heading_mounted = use_focus(focus, Focus::Heading);
+    let no_rounds = rounds.is_empty();
+    let tr = ctx.translator.read();
+    rsx! {
             // out of the way while the matches shown are those the entry fits, which they would not
             // change
             nav {
@@ -220,21 +291,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                 }
             }
             for bye in byes {
-                p { class: "bye",
-                    {
-                        let team = team_name(&tr, &bye.entrants);
-                        match (bye.absence, bye.stage) {
-                            (Some(AbsenceKind::Absent), _) => t!(tr, "bye-absent", team = team),
-                            (Some(kind), _) => {
-                                t!(tr, "bye-asked-for", team = team, kind = kind_name(& tr, kind))
-                            }
-                            (None, Some(stage)) => {
-                                t!(tr, "bye-in-stage", team = team, stage = tr.stage(& stage))
-                            }
-                            (None, None) => t!(tr, "bye", team = team),
-                        }
-                    }
-                }
+                ByeLine { bye }
             }
             for to_pair in to_pair {
                 PairRound {
@@ -245,6 +302,167 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                     focus,
                 }
             }
+    }
+}
+
+/// A bye of a round, saying why where an absence gave it.
+#[component]
+fn ByeLine(bye: ByeRow) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let team = team_name(&tr, &bye.entrants);
+    let text = match (bye.absence, bye.stage) {
+        (Some(AbsenceKind::Absent), _) => t!(tr, "bye-absent", team = team),
+        (Some(kind), _) => t!(
+            tr,
+            "bye-asked-for",
+            team = team,
+            kind = kind_name(&tr, kind)
+        ),
+        (None, Some(stage)) => t!(tr, "bye-in-stage", team = team, stage = tr.stage(&stage)),
+        (None, None) => t!(tr, "bye", team = team),
+    };
+    rsx! {
+        p { class: "bye", {text} }
+    }
+}
+
+/// The card of `division`, headed `heading`, of a phase of several (`headings`): its rounds one
+/// below the other, those after the current one folded to a line of their pairings until a match
+/// of them has a result, then the round to pair; its menu concerns its current round.
+#[component]
+fn DivisionRoundsCard(
+    division: DivisionRef,
+    heading: Option<String>,
+    headings: Vec<Option<String>>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let focus = use_signal(|| None::<Focus>);
+    let on_heading_mounted = use_focus(focus, Focus::Heading);
+    let suffix = id_suffix(division, &heading);
+    let Some(record) = ctx.session.read().division_rounds(division) else {
+        return rsx! {};
+    };
+    let DivisionRounds {
+        rounds,
+        current,
+        to_pair,
+        to_unpair,
+        to_change,
+        with_stage,
+    } = record;
+    let tr = ctx.translator.read();
+    let heading_id = format!("matches{suffix}");
+    rsx! {
+        section { class: "card", aria_labelledby: "{heading_id}",
+            div { class: "card-heading",
+                h3 {
+                    id: "{heading_id}",
+                    tabindex: "-1",
+                    onmounted: on_heading_mounted,
+                    {heading.clone()}
+                }
+                span { class: "current-round", {t!(tr, "round", round = current)} }
+                RoundMenu {
+                    to_unpair: to_unpair.into_iter().collect::<Vec<_>>(),
+                    to_change: to_change.into_iter().collect::<Vec<_>>(),
+                    headings,
+                    focus,
+                    of: heading.clone().map(|heading| (current.get(), heading)),
+                    suffix: suffix.clone(),
+                }
+            }
+            for round in rounds {
+                RecordedRoundLines {
+                    key: "{round.summary.round}",
+                    current: round.summary.round == current,
+                    round,
+                    with_stage,
+                    focus,
+                }
+            }
+            if let Some(to_pair) = to_pair {
+                PairRound { heading, to_pair, focus }
+            }
+        }
+    }
+}
+
+/// A round of a division's card, `round`, the `current` one or not: its name and whether it is
+/// finished or playing, then its matches and byes, or, folded, a line of its pairings that opens
+/// to them.
+#[component]
+fn RecordedRoundLines(
+    round: RecordedRound,
+    current: bool,
+    with_stage: bool,
+    focus: Signal<Option<Focus>>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let RecordedRound {
+        summary,
+        folded,
+        matches,
+        byes,
+    } = round;
+    let name = round_name(&tr, &summary);
+    let state = if summary.open == 0 {
+        Some(tr.get("round-finished"))
+    } else {
+        current.then(|| tr.get("round-playing"))
+    };
+    let lines = rsx! {
+        if !matches.is_empty() {
+            ol { class: "match-list",
+                for ListedMatch { row, next_open } in matches.iter().cloned() {
+                    MatchLine {
+                        key: "{row.id:?}",
+                        with_round: false,
+                        with_stage,
+                        focus,
+                        after_report: next_open.map_or(Focus::Heading, Focus::Report),
+                        to_report: false,
+                        row,
+                    }
+                }
+            }
+        }
+        for bye in byes {
+            ByeLine { bye }
+        }
+    };
+    if folded {
+        let pairings: Vec<String> = matches
+            .iter()
+            .map(|listed| {
+                format!(
+                    "{} – {}",
+                    team_name(&tr, &listed.row.a),
+                    team_name(&tr, &listed.row.b)
+                )
+            })
+            .collect();
+        return rsx! {
+            details { class: "round folded",
+                summary {
+                    span { class: "round-name", {name} }
+                    span { class: "pairings", {pairings.join(" · ")} }
+                }
+                {lines}
+            }
+        };
+    }
+    rsx! {
+        div { class: "round",
+            h4 { class: "round-name",
+                {name}
+                if let Some(state) = state {
+                    " "
+                    span { class: "round-state", {state} }
+                }
+            }
+            {lines}
         }
     }
 }

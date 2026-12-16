@@ -748,7 +748,7 @@ async fn a_checkbox_is_big_enough_to_tap() {
 }
 
 /// The views are tabs, underlined when chosen, unlike the switch of the groups shown, whose buttons
-/// are joined; the round is chosen from a list looking like the choices of the phase.
+/// are joined; the filter of the floor is a list looking like the choices of the phase.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_views_look_unlike_the_switch_within_a_card() {
@@ -759,15 +759,18 @@ async fn the_views_look_unlike_the_switch_within_a_card() {
         gui.enter("divisions", "2").await?;
         gui.add_phase().await?;
         gui.start().await?;
-        gui.show_by_round().await?;
+        gui.show_view("Rounds").await?;
 
         let tab = ".view-switch [aria-current=page]";
         let switch = ".segmented.divisions [aria-pressed=true]";
         assert_eq!(gui.page.style_of(tab, "border-top-width").await?, "0px");
         assert_ne!(gui.page.style_of(tab, "border-bottom-width").await?, "0px");
         assert_ne!(gui.page.style_of(switch, "border-top-width").await?, "0px");
-        let round = gui.page.rects_of("#round").await?[0];
-        let round_radius = gui.page.style_of("#round", "border-radius").await?;
+        // a choice in a toolbar, the filter of the floor
+        gui.show_floor().await?;
+        let filter = gui.page.rects_of("#floor-filter").await?[0];
+        let filter_radius = gui.page.style_of("#floor-filter", "border-radius").await?;
+        gui.go_to_phase("1 · Round robin").await?;
         gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.expect_focus_on_choice("format").await?;
@@ -775,11 +778,11 @@ async fn the_views_look_unlike_the_switch_within_a_card() {
         let choice = gui.page.rects_of("#field-format").await?[0];
         assert_eq!(
             gui.page.style_of("#field-format", "border-radius").await?,
-            round_radius
+            filter_radius
         );
         assert!(
-            (choice.height() - round.height()).abs() <= 1.0,
-            "{choice:?}, {round:?}"
+            (choice.height() - filter.height()).abs() <= 1.0,
+            "{choice:?}, {filter:?}"
         );
         Ok(())
     })

@@ -54,7 +54,7 @@ groups, each group pairs its rounds on its own. Where no pairing fits the rules
 any more, the phase ends there.
 
 *Unpair round N*, in the *Round* menu above the matches in the phase's
-*Rounds*, takes the pairing back while none of the round's matches has a
+*Rounds* (with groups, the *…* of the group's card), takes the pairing back while none of the round's matches has a
 result, e.g. to mark someone absent from it who left in the meantime; then pair
 it again. A result of the round before can be reopened only once the round
 after it is unpaired, since that round was paired on it.

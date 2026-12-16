@@ -99,6 +99,40 @@ pub struct Glossary {
     pub metrics: Vec<Plugin>,
 }
 
+/// The record of a division of a phase of several, round by round, as its card shows it, see
+/// [`Session::division_rounds`](crate::session::Session::division_rounds).
+#[derive(Debug)]
+pub struct DivisionRounds {
+    /// Every round, in order.
+    pub rounds: Vec<RecordedRound>,
+    /// The first round with a match without a result, or else the last.
+    pub current: NonZeroU32,
+    /// The round to pair now, if any, see
+    /// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
+    pub to_pair: Option<RoundToPair>,
+    /// The round that can be unpaired now, if any, see
+    /// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
+    pub to_unpair: Option<RoundOf>,
+    /// The current round, if its matches can be changed by hand, see
+    /// [`Session::rounds_to_change`](crate::session::Session::rounds_to_change).
+    pub to_change: Option<RoundOf>,
+    /// Whether a match shown is of a stage.
+    pub with_stage: bool,
+}
+
+/// A round of a division's record.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct RecordedRound {
+    pub summary: RoundSummary,
+    /// Whether the round is folded to a line: it comes after the current round and none of its
+    /// matches has a result yet.
+    pub folded: bool,
+    /// Its matches, by number; [`ListedMatch::next_open`] goes on through the rounds that follow
+    /// it, then from the first.
+    pub matches: Vec<ListedMatch>,
+    pub byes: Vec<ByeRow>,
+}
+
 /// The matches of a started phase as a list of rounds shows them, see
 /// [`Session::rounds_view`](crate::session::Session::rounds_view).
 #[derive(Debug)]
@@ -662,6 +696,15 @@ impl MatchesOf {
         Self {
             phase,
             division: None,
+        }
+    }
+}
+
+impl From<DivisionRef> for MatchesOf {
+    fn from(division: DivisionRef) -> Self {
+        Self {
+            phase: division.phase,
+            division: Some(division.division),
         }
     }
 }

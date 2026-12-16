@@ -409,6 +409,10 @@ unpair-round = Auslosung von Runde { $round } zurücknehmen
 unpair-round-in = Auslosung von Runde { $round } in { $division } zurücknehmen
 round-menu = Runde
 round-menu-label = Runde: weitere Aktionen
+round-menu-label-in = Runde { $round } von { $division }: weitere Aktionen
+# the state of a round in the card of a group
+round-finished = beendet
+round-playing = läuft
 change-matches = Spiele ändern
 change-matches-in = Spiele von { $division } ändern
 change-matches-title = Die Spiele von Runde { $round } ändern

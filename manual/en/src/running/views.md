@@ -60,6 +60,14 @@ once; a result typed in shows the round of its match, and the arrows go to the
 round before and after. A round is paired here too; the *Round* menu above
 the arrows unpairs it and [changes its matches](results.md#changing-the-matches-of-a-round).
 
+Where the phase is played in groups, each group has a card of its own, side by
+side where there is room, since each group plays its own rounds (a group of
+five plays five, one of four three). A card lists the group's rounds one below
+the other, each saying whether it is finished or playing, up to the current
+round; a later round is folded to a line of its pairings, which opens to its
+matches, until one of them has a result. The *…* beside the card's current
+round is its *Round* menu. A chip shows one group's card alone.
+
 ## Players
 
 Who plays in the phase: its [absences](absences.md), marked, changed and taken

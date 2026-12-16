@@ -162,6 +162,79 @@
   padding: 0 var(--space-2);
 }
 
+/* with several groups, the heading of the matches and the entry above a card per group, each
+ * with its own rounds, side by side where there is room for their matches on a line each */
+.rounds-head .card-heading {
+  margin-bottom: 0;
+}
+
+.division-rounds {
+  display: grid;
+  align-items: start;
+  margin-top: var(--space-4);
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr));
+}
+
+.division-rounds > .card + .card {
+  margin-top: 0;
+}
+
+.division-rounds h3 {
+  margin: 0;
+}
+
+.division-rounds .card-heading > h3 {
+  margin-right: auto;
+}
+
+.current-round {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* each round of a group under its name in small capitals, with whether it is finished or playing
+ * on the right */
+.round + .round {
+  margin-top: var(--space-4);
+}
+
+.round-name {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.round-state {
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* a round still to come folded to a line of its pairings, which opens to its matches */
+details.round summary {
+  cursor: pointer;
+}
+
+details.round summary .round-name {
+  display: inline;
+  margin-right: var(--space-2);
+}
+
+details.round .pairings {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+details.round[open] .pairings {
+  display: none;
+}
+
 /* the menu of the round shown, at the right of the heading of the matches: its actions in a panel
  * right below the button, its right edge at the button's, over what follows */
 .round-menu {

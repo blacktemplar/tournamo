@@ -93,6 +93,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   whether it plays the round to come. After the start, *Entrants* marks an
   entrant absent by their name, tags those absent with a link to the phase, and
   adds an entrant arriving late with *Add* (no longer under the rounds).
+- **Each group has its own rounds.** Where a phase is played in groups, its
+  *Rounds* show a card per group, side by side where there is room, rather
+  than one list of every group's matches with one choice of round: each card
+  lists its group's rounds up to the current one, the later rounds folded to a
+  line of their pairings, and its *…* is the menu of the group's round.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

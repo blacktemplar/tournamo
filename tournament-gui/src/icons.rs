@@ -158,6 +158,18 @@ pub fn Pencil() -> Element {
     }
 }
 
+/// More actions, in a menu.
+#[component]
+pub fn Ellipsis() -> Element {
+    rsx! {
+        Icon {
+            circle { cx: "5", cy: "12", r: "1" }
+            circle { cx: "12", cy: "12", r: "1" }
+            circle { cx: "19", cy: "12", r: "1" }
+        }
+    }
+}
+
 /// Deleting.
 #[component]
 pub fn Trash() -> Element {

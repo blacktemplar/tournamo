@@ -24,9 +24,9 @@ use super::{
 use crate::{
     storage::Progress,
     view::{
-        self, ByeRow, Column, CriterionTexts, Cut, DivisionRef, Entered, EntrantRow, ListedMatch,
-        MatchRow, MatchesOf, Medal, Round, RoundSummary, RoundsView, StageName, StandingCell,
-        StandingRow, Standings, TypedEntry,
+        self, ByeRow, Column, CriterionTexts, Cut, DivisionRef, DivisionRounds, Entered,
+        EntrantRow, ListedMatch, MatchRow, MatchesOf, Medal, RecordedRound, Round, RoundSummary,
+        RoundsView, StageName, StandingCell, StandingRow, Standings, TypedEntry,
     },
 };
 
@@ -221,6 +221,80 @@ impl Session {
             draws: divisions
                 .iter()
                 .any(|(_, division)| division.format().allows_draws()),
+        })
+    }
+
+    /// The record of `division` round by round, as its card shows it where its phase has several
+    /// divisions: the rounds up to the current one, and any later with a result, in full, the
+    /// others folded. `None` before the start of the phase, or for a division it does not have.
+    pub fn division_rounds(&self, division: DivisionRef) -> Option<DivisionRounds> {
+        let of = MatchesOf::from(division);
+        let summaries = self.rounds(of);
+        let to_pair = self
+            .rounds_to_pair(division.phase)
+            .into_iter()
+            .find(|to_pair| to_pair.division == division);
+        let current = match summaries
+            .iter()
+            .find(|summary| summary.open > 0)
+            .or(summaries.last())
+        {
+            Some(summary) => summary.round,
+            None => to_pair.as_ref()?.round,
+        };
+        let rounds: Vec<_> = summaries
+            .into_iter()
+            .map(|summary| {
+                let round = self.round(of, summary.round);
+                let (matches, byes) = round
+                    .map(|round| (round.matches, round.byes))
+                    .unwrap_or_default();
+                let folded = summary.round > current && summary.open == summary.matches;
+                (summary, folded, matches, byes)
+            })
+            .collect();
+        let with_stage = rounds
+            .iter()
+            .flat_map(|(_, _, matches, _)| matches)
+            .any(|row| row.stage.is_some());
+        // listed together, so that the focus goes on from the last open match of a round to the
+        // first of the next
+        let counts: Vec<_> = rounds
+            .iter()
+            .map(|(_, _, matches, _)| matches.len())
+            .collect();
+        let mut listed = listed(
+            rounds
+                .iter()
+                .flat_map(|(_, _, matches, _)| matches.iter().cloned())
+                .collect(),
+        )
+        .into_iter();
+        let rounds = rounds
+            .into_iter()
+            .zip(counts)
+            .map(|((summary, folded, _, byes), count)| RecordedRound {
+                summary,
+                folded,
+                matches: listed.by_ref().take(count).collect(),
+                byes,
+            })
+            .collect();
+        let to_unpair = self
+            .rounds_to_unpair(division.phase)
+            .into_iter()
+            .find(|to_unpair| to_unpair.division == division);
+        let to_change = self
+            .rounds_to_change(of, current)
+            .into_iter()
+            .find(|to_change| to_change.division == division);
+        Some(DivisionRounds {
+            rounds,
+            current,
+            to_pair,
+            to_unpair,
+            to_change,
+            with_stage,
         })
     }
 

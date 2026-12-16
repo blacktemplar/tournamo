@@ -523,6 +523,10 @@ unpair-round-in = Unpair round { $round } in { $division }
 # the menu of the round shown, beside its stepper
 round-menu = Round
 round-menu-label = Round: more actions
+round-menu-label-in = Round { $round } of { $division }: more actions
+# the state of a round in the card of a group
+round-finished = finished
+round-playing = playing
 change-matches = Change matches
 # $division: the heading of a division, e.g. “Group A”
 change-matches-in = Change matches of { $division }

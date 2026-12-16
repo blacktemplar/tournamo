@@ -234,6 +234,7 @@ fn App() -> Element {
     });
     toggletip::use_toggletips();
     focus::use_result_entry_shortcut();
+    places::use_division_swipe();
     // a fragment naming nothing shows the list, saying so; on a change of the URL after the error
     // of the screen before is gone
     use_effect(move || {

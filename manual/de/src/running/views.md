@@ -52,8 +52,9 @@ einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert
 Eine begonnene Phase zeigt ihre Ansichten als Reiter: *Tabelle*, ihren
 *Turnierbaum* oder ihre *Kreuztabelle*, wo sie eine hat, *Runden*, *Spieler*
 und *Einstellungen*. Wird sie in Gruppen gespielt, zeigen die Chips unter den
-Reitern eine Gruppe oder *Alle*, in jeder Ansicht; die Wahl bleibt beim Wechsel
-der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
+Reitern eine Gruppe oder *Alle*, in jeder Ansicht (auf einem Handy führt auch
+ein Wischen zur Seite zur nächsten oder vorigen Gruppe); die Wahl bleibt beim
+Wechsel der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
 
 ## Runden
 

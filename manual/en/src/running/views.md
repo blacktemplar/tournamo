@@ -48,7 +48,8 @@ helper looking after some of the hall.
 
 A started phase shows its views as tabs: *Standings*, its *Bracket* or *Cross
 table* where it has one, *Rounds*, *Players* and *Settings*. Where it is played in groups,
-the chips below the tabs show one group or *All*, in every view; the choice
+the chips below the tabs show one group or *All*, in every view (on a phone,
+a swipe sideways goes to the next or previous group too); the choice
 stays while switching tabs. A phase opens again in the view last seen of it.
 
 ## Rounds

@@ -49,6 +49,14 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
             .await?;
         gui.click_labelled("Group B").await?;
         gui.expect_round_cards(&["Group B"]).await?;
+        // a swipe sideways shows the group after or before
+        gui.swipe(-120).await?;
+        gui.expect_round_cards(&["Group C"]).await?;
+        gui.swipe(120).await?;
+        gui.expect_round_cards(&["Group B"]).await?;
+        // a tap is no swipe
+        gui.swipe(0).await?;
+        gui.expect_round_cards(&["Group B"]).await?;
         gui.expect_rounds_of("Group B", &["Round 1 playing", "Round 2", "Round 3"])
             .await?;
         // the menu of a group's card concerns its current round

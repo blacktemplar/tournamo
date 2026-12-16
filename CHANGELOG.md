@@ -98,6 +98,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   than one list of every group's matches with one choice of round: each card
   lists its group's rounds up to the current one, the later rounds folded to a
   line of their pairings, and its *…* is the menu of the group's round.
+- **A swipe goes to the next group.** On a phone, swiping sideways across a
+  phase played in groups shows the next or previous group, as its chip does.
 - **The field typing in results is always there.** Where there is room, the
   field above the matches is shown without opening it, and `/` takes the focus
   there; on a phone it still folds behind *Type in results*.

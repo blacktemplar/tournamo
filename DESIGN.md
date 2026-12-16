@@ -3365,7 +3365,10 @@ the same overview as a large one.
   a view was left at (the round chosen, a result typed) stays while another is
   looked at. A phase reopens in the view seen last in the tab. Groups are never
   a place: chips below the tabs show one group or all, in every view, kept in
-  the URL while switching views.
+  the URL while switching views. A quick swipe sideways across the views
+  clicks the chip after or before (`places::use_division_swipe`, a listener of
+  the page): not one starting in what scrolls sideways itself (a table, the
+  bracket), which takes the stroke.
 - **Where there is room (64rem) a sidebar** of the places: back to the list,
   the competition's name and state, the overview, the matches with how many
   are ready, the entrants with their count, before the start how it is played,

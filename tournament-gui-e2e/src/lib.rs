@@ -3389,6 +3389,35 @@ impl Gui {
         Ok(())
     }
 
+    /// Swipes a finger `dx` pixels sideways (to the left where negative) across the views of the
+    /// phase shown, starting at the heading of the view, by touch events of the page itself, since
+    /// WebDriver's touch emulation leaves later pointer actions hanging.
+    pub async fn swipe(&self, dx: i32) -> WebDriverResult<()> {
+        self.driver
+            .execute(
+                r#"
+                const target = [...document.querySelectorAll(".phase-views h2")]
+                    .find((heading) => heading.checkVisibility());
+                const { left, top, width, height } = target.getBoundingClientRect();
+                const [x, y] = [left + width / 2, top + height / 2];
+                const touch = (clientX) =>
+                    new Touch({ identifier: 1, target, clientX, clientY: y });
+                const fire = (type, at, touches) => target.dispatchEvent(new TouchEvent(type, {
+                    bubbles: true,
+                    touches: touches ? [touch(at)] : [],
+                    changedTouches: [touch(at)],
+                }));
+                fire("touchstart", x, true);
+                fire("touchmove", x + arguments[0], true);
+                fire("touchend", x + arguments[0], false);
+                "#,
+                vec![dx.into()],
+            )
+            .await?;
+        Page::pause().await;
+        Ok(())
+    }
+
     /// Types `/`, as on a keyboard, wherever the focus is.
     pub async fn press_slash(&self) -> WebDriverResult<()> {
         self.driver.action_chain().send_keys("/").perform().await?;

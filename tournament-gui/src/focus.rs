@@ -18,6 +18,30 @@ pub fn focus_later_unless_moved(selectors: &[&str]) {
     move_focus_later(selectors, true);
 }
 
+/// Makes `/` focus the entry of results wherever the page shows one, unless what has the focus
+/// takes text or is in a dialog: where the entry is folded, its button opens it, which focuses it.
+pub fn use_result_entry_shortcut() {
+    use_hook(|| {
+        _ = document::eval(
+            r#"
+            document.addEventListener("keydown", (event) => {
+                if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+                const taking = "input, textarea, select, [contenteditable], [role=dialog]";
+                if (event.target instanceof Element && event.target.closest(taking)) return;
+                const entry = document.getElementById("result-entry");
+                if (!entry || entry.disabled) return;
+                event.preventDefault();
+                if (entry.checkVisibility()) {
+                    entry.focus();
+                } else {
+                    document.getElementById("result-entry-toggle")?.click();
+                }
+            });
+            "#,
+        );
+    });
+}
+
 fn move_focus_later(selectors: &[&str], unless_moved: bool) {
     // ids and classes of the page, with nothing a JavaScript string would read otherwise than Rust
     let selectors = format!("{selectors:?}");

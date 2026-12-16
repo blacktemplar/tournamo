@@ -3196,7 +3196,10 @@ The home of a competition, what an organiser looks at first: what is left to do.
   as an entrant says them; the match's own or else one per part, as the CLI
   takes them. A result typed must be the one they say, if any: overriding the
   scores, rare, belongs in the result dialog. While typing, the list shows the matches
-  it fits and the field says what Enter does (`Session::read_entered`). Result
+  it fits and the field says what Enter does (`Session::read_entered`). The
+  field is always shown where there is room, `/` focusing it from anywhere but
+  a field or a dialog (as in GitHub or YouTube); on a phone, where few results
+  are typed, it folds behind *Type in results*, which the browser remembers. Result
   buttons move the focus to the next match without a result, so it never falls
   back to the page's start.
 - **A round to pair is a button below the round** (*Pair round N*, per

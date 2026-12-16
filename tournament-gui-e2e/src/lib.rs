@@ -3176,11 +3176,11 @@ impl Gui {
     }
 
     /// Types `entry` into the entry of results, in place of what was typed before, without
-    /// reporting it; opens the entry first if it is closed.
+    /// reporting it; unfolds the entry first where it is folded, on a phone.
     pub async fn type_result(&self, entry: &str) -> WebDriverResult<()> {
         self.show_rounds().await?;
-        let open = By::Css("#result-entry-toggle[aria-expanded=true]");
-        if self.driver.find(open).await.is_err() {
+        let shown = self.page.query(By::Id("result-entry")).first().await?;
+        if !shown.is_displayed().await? {
             self.toggle_result_entry().await?;
         }
         let input = self.page.query(By::Id("result-entry")).first().await?;
@@ -3238,7 +3238,8 @@ impl Gui {
             .await
     }
 
-    /// Opens the entry of results typed in if it is closed, or else closes it.
+    /// Unfolds the entry of results typed in if it is folded, or else folds it, as on a phone,
+    /// where it folds.
     pub async fn toggle_result_entry(&self) -> WebDriverResult<()> {
         self.show_rounds().await?;
         self.page
@@ -3251,19 +3252,26 @@ impl Gui {
         Ok(())
     }
 
-    /// Waits until the entry of results typed in is open, if `open`, or else closed, and the button
-    /// showing it says so.
+    /// Waits until the entry of results typed in is shown, if `open`, or else folded; where it
+    /// folds, on a phone, until the button unfolding it says so too.
     ///
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_result_entry_open(&self, open: bool) -> WebDriverResult<()> {
-        self.page
-            .expect(
-                By::Css(format!("#result-entry-toggle[aria-expanded={open}]")),
-                |query| query,
-                &format!("the button showing the entry of results expanded: {open}"),
-            )
+        let toggle = self
+            .page
+            .query(By::Id("result-entry-toggle"))
+            .first()
             .await?;
+        if toggle.is_displayed().await? {
+            self.page
+                .expect(
+                    By::Css(format!("#result-entry-toggle[aria-expanded={open}]")),
+                    |query| query,
+                    &format!("the button showing the entry of results expanded: {open}"),
+                )
+                .await?;
+        }
         let input = By::Id("result-entry");
         if open {
             return self
@@ -3377,6 +3385,13 @@ impl Gui {
     /// Presses `key` where the focus is, e.g. [`Key::Enter`] on a button.
     pub async fn press(&self, key: Key) -> WebDriverResult<()> {
         self.driver.active_element().await?.send_keys(key).await?;
+        Page::pause().await;
+        Ok(())
+    }
+
+    /// Types `/`, as on a keyboard, wherever the focus is.
+    pub async fn press_slash(&self) -> WebDriverResult<()> {
+        self.driver.action_chain().send_keys("/").perform().await?;
         Page::pause().await;
         Ok(())
     }

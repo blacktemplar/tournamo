@@ -80,15 +80,11 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         }
     }));
     let focus = use_signal(|| None::<Focus>);
-    // whether the entry of results typed in is shown
+    // whether the entry of results typed in is unfolded where it folds, on a phone
     let typing = use_signal(|| remembered(RESULT_ENTRY_OPEN));
     // what is typed into it, which while there is any shows the matches it fits instead
     let entry = use_signal(String::new);
-    let typed = if typing() {
-        entry.read().clone()
-    } else {
-        String::new()
-    };
+    let typed = entry.read().clone();
     let Some(phase) = ctx.phase() else {
         return rsx! {};
     };
@@ -159,7 +155,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                 // focused at the start
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
                 if !finished {
-                    ResultEntryToggle { open: typing }
+                    ResultEntryToggle { open: typing, entry }
                 }
                 // in the heading rather than after the stepper, so that the next stop after it
                 // is the round's first match; of the round shown, so not while the entry shows
@@ -173,8 +169,9 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                     }
                 }
             }
-            if typing() && !finished {
+            if !finished {
                 ResultEntry {
+                    folded: !typing(),
                     scope: of.into(),
                     draws,
                     scores,
@@ -600,11 +597,12 @@ fn round_name(tr: &Translator, summary: &RoundSummary) -> String {
     }
 }
 
-/// The button in the heading of the matches showing the entry of results typed in, or hiding it
-/// again, which shows whether it is open; the browser remembers what the operator left it at.
-/// Opening it moves the focus into its field.
+/// The button in the heading of the matches unfolding the entry of results typed in, `entry`, or
+/// folding it again, which shows whether it is open; the browser remembers what the operator left
+/// it at. Opening it moves the focus into its field, folding it empties it. Only on a phone: where
+/// there is room, the entry is always shown.
 #[component]
-pub fn ResultEntryToggle(open: Signal<bool>) -> Element {
+pub fn ResultEntryToggle(open: Signal<bool>, entry: Signal<String>) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     rsx! {
@@ -620,6 +618,8 @@ pub fn ResultEntryToggle(open: Signal<bool>) -> Element {
                 // opened to type into, unless this tab only reads the competition
                 if opened {
                     focus_later(&["#result-entry:enabled"]);
+                } else {
+                    entry.set(String::new());
                 }
             },
             {tr.get("type-results")}
@@ -630,9 +630,11 @@ pub fn ResultEntryToggle(open: Signal<bool>) -> Element {
 
 /// Reports a result typed in as `entry`, the number of its match and the result, e.g. "3 1", or
 /// part of the winner's name, saying while it is typed what it would report, or why nothing. Its
-/// hint folds behind a toggletip once a result typed in was reported in this browser.
+/// hint folds behind a toggletip once a result typed in was reported in this browser. On a phone
+/// it is hidden while `folded`; `/` focuses it.
 #[component]
 pub fn ResultEntry(
+    folded: bool,
     /// The matches a result typed in is looked for among.
     scope: Scope,
     draws: bool,
@@ -678,7 +680,7 @@ pub fn ResultEntry(
     }
     rsx! {
         form {
-            class: "result-entry",
+            class: if folded { "result-entry folded" } else { "result-entry" },
             onsubmit: move |event| {
                 event.prevent_default();
                 let entered = entry.peek().clone();
@@ -704,17 +706,29 @@ pub fn ResultEntry(
                 }
             },
             label { r#for: "result-entry", class: "visually-hidden", {tr.get("enter-result")} }
-            input {
-                id: "result-entry",
-                value: "{entry}",
-                autocomplete: "off",
-                aria_invalid: error.read().is_some(),
-                aria_describedby: "result-entry-error result-entry-preview result-entry-hint",
-                disabled,
-                oninput: move |event| {
-                    entry.set(event.value());
-                    error.set(None);
-                },
+            // the field with the key focusing it at its right
+            span { class: "entry-field",
+                input {
+                    id: "result-entry",
+                    value: "{entry}",
+                    autocomplete: "off",
+                    placeholder: tr.get("type-a-result"),
+                    aria_keyshortcuts: "/",
+                    aria_invalid: error.read().is_some(),
+                    aria_describedby: "result-entry-error result-entry-preview result-entry-hint",
+                    disabled,
+                    oninput: move |event| {
+                        entry.set(event.value());
+                        error.set(None);
+                    },
+                }
+                // where a keyboard is likely, the key that brings the focus here
+                kbd {
+                    class: "shortcut",
+                    title: tr.get("result-entry-shortcut"),
+                    aria_hidden: "true",
+                    "/"
+                }
             }
             " "
             button { r#type: "submit", disabled, {tr.get("report")} }

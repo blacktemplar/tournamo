@@ -7,7 +7,8 @@ Ein Ergebnis lässt sich auf mehrere Arten melden:
 - **In der Zeile des Spiels**: die Seite wählen, die gewonnen hat, oder
   *Unentschieden*, wo das Format Unentschieden zulässt. Ein Spielformat mit
   Spielstand (z. B. Sätzen) hat die Felder dafür gleich dort.
-- **Eingetippt**: *Ergebnisse eintippen* öffnen und die Nummer des Spiels und
+- **Eingetippt**: im Feld über den Spielen (`/` führt dorthin; auf einem
+  Handy zuerst *Ergebnisse eintippen* öffnen) die Nummer des Spiels und
   die Seite des Siegers tippen, `3 1` für die linke Seite von Spiel 3, `3 2` für
   die rechte, `3 x` für ein Unentschieden; oder einen Teil des Namens des
   Siegers, z. B. `ali`, mit der Nummer des Spiels, wo der Name auf mehrere passt

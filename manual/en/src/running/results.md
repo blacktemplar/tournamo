@@ -7,7 +7,8 @@ ways to report a result:
 - **In the row of the match**: choose the side that won, or *Draw* where the
   format allows draws. A match format with scores (e.g. sets) has fields for
   them right there.
-- **Typed in**: open *Type in results* and type the number of the match and the
+- **Typed in**: in the field above the matches (`/` takes you there; on a
+  phone, open *Type in results* first), type the number of the match and the
   winner's side, `3 1` for the left side of match 3, `3 2` for the right one,
   `3 x` for a draw; or part of the winner's name, e.g. `ali`, with the number
   of the match where the name fits several (`ali 5`). Scores follow, the left

@@ -324,11 +324,32 @@ async fn a_column_of_the_standings_says_what_it_shows() {
     .await;
 }
 
-/// The entry of results typed in is closed until opened, and stays as the operator left it.
+/// Where there is room, the entry of results typed in is always shown, and `/` focuses it.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_entry_of_results_stays_as_it_was_left() {
+async fn the_entry_of_results_is_shown_where_there_is_room_and_focused_by_slash() {
     run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+        gui.expect_result_entry_open(true).await?;
+
+        gui.press_slash().await?;
+
+        gui.expect_focus_on_result_entry().await?;
+        gui.type_text("ali").await?;
+        gui.expect_result_preview(Some("Reports match 1: Alice won."))
+            .await?;
+        gui.page.check_accessibility().await
+    })
+    .await;
+}
+
+/// On a phone the entry of results typed in is folded until unfolded, and stays as the operator
+/// left it; `/` unfolds it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_entry_of_results_stays_as_it_was_left_on_a_phone() {
+    run_in_new_competition(async |gui| {
+        gui.page.resize(390, 844).await?;
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
         gui.expect_result_entry_open(false).await?;
 
@@ -340,16 +361,21 @@ async fn the_entry_of_results_stays_as_it_was_left() {
         gui.expect_result_entry_open(true).await?;
         gui.toggle_result_entry().await?;
         gui.page.reload().await?;
-        gui.expect_result_entry_open(false).await
+        gui.expect_result_entry_open(false).await?;
+        gui.press_slash().await?;
+        gui.expect_result_entry_open(true).await?;
+        gui.expect_focus_on_result_entry().await
     })
     .await;
 }
 
-/// Opening the entry of results moves the focus into it, so that what is typed next goes there.
+/// Unfolding the entry of results on a phone moves the focus into it, so that what is typed next
+/// goes there.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn opening_the_entry_of_results_focuses_it() {
     run_in_new_competition(async |gui| {
+        gui.page.resize(390, 844).await?;
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
 
         gui.toggle_result_entry().await?;
@@ -369,8 +395,6 @@ async fn opening_the_entry_of_results_focuses_it() {
 async fn the_hint_of_the_entry_of_results_is_a_sentence() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
-
-        gui.toggle_result_entry().await?;
 
         gui.page
             .expect_texts(
@@ -395,7 +419,6 @@ async fn the_hint_of_the_entry_of_results_is_a_sentence() {
 async fn the_entry_of_results_folds_its_hint_and_goes_once_finished() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob", "Carol"]).await?;
-        gui.toggle_result_entry().await?;
         gui.expect_result_entry_hint_folded(false).await?;
 
         gui.enter_result("1 1").await?;

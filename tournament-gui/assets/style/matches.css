@@ -51,8 +51,53 @@
   gap: var(--space-2);
 }
 
-.result-entry input {
+.result-entry .entry-field {
+  position: relative;
+  display: flex;
   flex: 1 1 8rem;
+}
+
+.result-entry input {
+  flex: 1;
+}
+
+/* the key focusing the entry, inside the field at its right while nothing is typed, unless the
+ * pointer is a finger, where a keyboard is unlikely */
+.result-entry .shortcut {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  display: none;
+  min-width: 1.5em;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+@media not (pointer: coarse) {
+  .result-entry:has(input:placeholder-shown) .shortcut {
+    display: block;
+  }
+}
+
+/* where there is room, the entry is always shown, with no button folding it; on a phone it folds
+ * away behind that button */
+@media (width >= 40rem) {
+  #result-entry-toggle {
+    display: none;
+  }
+}
+
+@media (width < 40rem) {
+  .result-entry.folded {
+    display: none;
+  }
 }
 
 .result-entry .hint,

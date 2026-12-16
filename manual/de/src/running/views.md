@@ -90,7 +90,8 @@ Die Tabelle jeder Gruppe, die Besten zuerst, gereiht nach der
 Platz sagt, wer in eine spätere Phase weiterkommt, z. B. „Plätze 1–2 kommen
 weiter in K.-o.-Phase“. Die Spalten zeigen, wonach die Tabelle reiht und
 woraus das berechnet wird; das „i“ neben einer kurzen Überschrift wie SB sagt,
-was sie zählt.
+was sie zählt. Eine lange Tabelle rollt in ihrer Karte, ihre Kopfzeile bleibt
+dabei sichtbar.
 
 Nimmt eine spätere Phase nur einige Teilnehmer eines Platzes aus mehreren
 Gruppen (z. B. die besten zwei von drei Dritten), werden die Zeilen dieses

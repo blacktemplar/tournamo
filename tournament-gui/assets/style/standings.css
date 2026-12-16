@@ -140,6 +140,31 @@ td.name {
   white-space: normal;
 }
 
+/* A long table keeps its header row in sight: it scrolls within a box no higher than the screen
+ * below the bar and the tabs (and above the phone's bar), its header sticking to the top of the
+ * box, since a header cannot stick to the page from within a box scrolling sideways. A sticky
+ * cell leaves its collapsed border behind, so the header's line is a shadow. */
+.scroll:has(> table) {
+  max-height: calc(
+    100dvh - var(--bar-height) - var(--control) - var(--tab-bar-height) - 2 * var(--space-4)
+  );
+  overflow-y: auto;
+}
+
+.scroll > table > thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  border-bottom: 0;
+  background: var(--surface);
+  box-shadow: inset 0 -1px var(--border);
+}
+
+/* the corner, sticking both ways, over the rows and the header scrolling under it */
+.scroll > table > thead th:is(.rank, .name) {
+  z-index: 2;
+}
+
 /* where the table has room, a name keeps its line, which reads better than names broken over two
  * lines; the names wrap only where the metrics would otherwise be out of sight, e.g. on a phone */
 .scroll:has(> .standing-list) {

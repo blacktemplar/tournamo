@@ -98,6 +98,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   than one list of every group's matches with one choice of round: each card
   lists its group's rounds up to the current one, the later rounds folded to a
   line of their pairings, and its *…* is the menu of the group's round.
+- **A long table keeps its header in sight.** Standings, the ranking and the
+  players longer than the screen scroll within their card, their header row
+  staying on top.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

@@ -81,7 +81,8 @@ The standings of each group, best first, ranked by the
 [order of the standings](../reference/standings.md). A line below a place says
 who goes on to a later phase, e.g. “Places 1–2 go on to Knockout”. The columns
 show what the standings are ranked by and what that is calculated from; the
-“i” next to a short header, e.g. SB, says what it counts.
+“i” next to a short header, e.g. SB, says what it counts. A long table scrolls
+within its card, its header row staying in sight.
 
 Where a later phase takes only some entrants of one place across several
 groups (e.g. the best two of three thirds), the rows of that place are compared

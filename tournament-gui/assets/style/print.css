@@ -62,7 +62,9 @@
   }
 
   /* everything in sight: nothing scrolls on paper, and nothing sticks */
-  .scroll {
+  .scroll,
+  .scroll:has(> table) {
+    max-height: none;
     overflow: visible;
     background: none;
   }

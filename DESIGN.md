@@ -3428,7 +3428,10 @@ the same overview as a large one.
 - **The matches waiting are lines without buttons**, folded below those ready
   (number, sides, group, round, what they come after): reporting one ahead of
   its turn is rare, and the typed entry or the phase's rounds still do it.
-- **Standings** scroll sideways with the names sticky, abbreviate long headers
+- **Standings** scroll sideways with the names sticky, and a long table scrolls
+  within a box as high as the screen below the tabs, its header row sticky (a
+  header cannot stick to the page from within a box scrolling sideways, so a
+  long table scrolls on its own, as a spreadsheet does); they abbreviate long headers
   as chess does (`SB`, `Bh`, the `.column` translation) with the whole name and
   the calculator's settings in the header's toggletip, and count matches
   played.

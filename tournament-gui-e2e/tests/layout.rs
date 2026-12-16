@@ -556,6 +556,44 @@ async fn the_standings_scroll_inside_their_card_on_a_phone() {
     .await;
 }
 
+/// A long table of standings scrolls within its card, its header row in sight below the tabs.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_header_of_long_standings_stays_in_sight() {
+    run_in_new_competition(async |gui| {
+        let names: Vec<_> = (1..=40).map(|number| format!("Player {number}")).collect();
+        gui.paste_entrant_names(&names.join("\n")).await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Standings").await?;
+
+        gui.page
+            .expect_script(
+                r#"
+                const box = document.querySelector(".scroll:has(> .standing-list)");
+                box.scrollIntoView();
+                box.scrollTop = box.scrollHeight;
+                if (box.scrollTop === 0) return "the table does not scroll within its card";
+                const { top, bottom } = box.getBoundingClientRect();
+                const header = box.querySelector("thead th.name").getBoundingClientRect().top;
+                const tabs = document.querySelector(".view-switch").getBoundingClientRect().bottom;
+                if (Math.abs(header - top) > 1) {
+                    return `its header is at ${header}, the table at ${top}`;
+                }
+                if (top + 1 < tabs || bottom > innerHeight + 1) {
+                    return `the table is at ${top} to ${bottom}, the tabs end at ${tabs}, the \
+                        window at ${innerHeight}`;
+                }
+                return null;
+                "#,
+                vec![],
+                "the header of the standings must stay in sight",
+            )
+            .await
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn entrants_break_no_word_before_the_start_on_a_tablet() {

@@ -38,8 +38,8 @@ async fn the_keyboard_skips_the_bars_and_the_list_of_entrants() {
     .await;
 }
 
-/// Once the competition has started, its entrants are fixed, but a name is still corrected in a
-/// dialog listing them, which offers no removal; the matches show the new name.
+/// Once the competition has started, its entrants are fixed, but a name is still corrected on
+/// their page, which offers no removal; the matches show the new name.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_name_is_corrected_after_the_start() {
@@ -50,12 +50,12 @@ async fn a_name_is_corrected_after_the_start() {
         gui.click("Add phase").await?;
         gui.click("Start").await?;
 
-        gui.click("Entrants").await?;
+        gui.go_to("Entrants").await?;
         gui.expect_entrants(&["Alice", "Bbo"]).await?;
         gui.page
             .expect_texts(By::Css("#entrant-list .remove"), &[])
             .await?;
-        // Escape gives up renaming, not the dialog
+        // Escape gives up renaming
         gui.click_labelled("Rename Bbo").await?;
         gui.press(Key::Escape).await?;
         gui.expect_focus_labelled("Rename Bbo").await?;
@@ -63,10 +63,8 @@ async fn a_name_is_corrected_after_the_start() {
         gui.expect_entrants(&["Alice", "Bob"]).await?;
         gui.expect_announcement("Renamed Bbo to Bob.").await?;
         gui.page.check_accessibility().await?;
-        gui.click("Close").await?;
+        gui.go_to("1 · Round robin").await?;
 
-        gui.expect_no_dialog().await?;
-        gui.expect_focus("Entrants").await?;
         gui.expect_enabled("Bob wins").await
     })
     .await;

@@ -44,8 +44,19 @@ later one: a file whose `"format"` changes is migrated, not refused.
   edited by the pencil and reopened by the arrow back, as in the bracket, so
   that its line is no longer two buttons wide. On a phone the cards are a line
   shorter.
-- The entrants and adding a phase stand at the end of the line of the phases,
-  apart from the links to them.
+- **Each part of a competition is a place of its own.** Its *Overview*, its
+  *Entrants*, each of its phases and, once started, its *Ranking*, the same
+  before and after the start: on a big screen listed in a sidebar, each phase
+  with how many of its matches are played; on a phone in a bar at the bottom
+  (*Overview*, *Phases*, *Entrants*), a phase leading back to the list of
+  phases by its arrow. A started phase shows its views as tabs: *Standings*,
+  *Bracket* or *Cross table*, *Rounds* (its matches) and *Settings*. Where it is
+  played in groups, chips show one group or all of them, in every view, and the
+  choice stays while switching tabs. Each place has an address of its own, so
+  a reload and the browser's back button keep it, and a phase reopens in the
+  view seen last. After the start the entrants are corrected and withdrawn on
+  their page rather than in a dialog. Cards lift off the page by a shadow
+  rather than a border, and joined buttons, e.g. the groups, are rounded off.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

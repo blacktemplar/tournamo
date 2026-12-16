@@ -1,7 +1,7 @@
 # What the GUI says in German.
 
 app-title = Tournamo
-competition-title = { $name } – Tournamo
+place-title = { $place } · { $name } – Tournamo
 language = Sprache
 theme = Farben
 theme-system = Wie das System
@@ -42,7 +42,7 @@ help-running-steps = Ein Turnier läuft in vier Schritten ab:
 help-running-entrants = Trage die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
 help-running-phase = Wähle, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
 help-running-start = Starte. Die Spiele werden angesetzt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
-help-running-results = Melde die Ergebnisse: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ unter den Spielen verlangst, damit Abwesenheiten noch für sie zählen.
+help-running-results = Melde die Ergebnisse unter „Runden“ der Phase: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ unter den Spielen verlangst, damit Abwesenheiten noch für sie zählen.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
 help-trouble = Wenn etwas schiefgeht
 help-trouble-mistakes = Ein falsch eingetragenes Ergebnis wird mit dem Stift bei seinem Spiel geändert. Wo spätere Ergebnisse im Weg sind, ändert „Trotzdem korrigieren“ nur dieses Spiel; der Pfeil zurück neben dem Stift öffnet das Spiel wieder.
@@ -123,6 +123,19 @@ error-competitions-unreadable = die gespeicherten Turniere können nicht gelesen
 
 opening = Das Turnier wird geöffnet …
 all-competitions = Alle Turniere
+competition-places = Turnier
+overview = Übersicht
+up-to-phases = Alle Phasen
+entrants-count = { $count ->
+    [one] { $count } Teilnehmer
+   *[other] { $count } Teilnehmer
+}
+competition-setting-up = in Vorbereitung
+competition-running = begonnen
+no-phases = Noch keine Phase: Wie das Turnier gespielt wird, wird in seiner Übersicht eingerichtet.
+matches-played = { $played } gespielt
+views-of-phase = Ansichten der Phase
+settings = Einstellungen
 competition-actions = Turnier
 read-only = Dieses Turnier ist in einem anderen Tab geöffnet und wird hier nur angezeigt. Es folgt dem, was dort getan wird, und kann hier geändert werden, sobald jener Tab es verlässt.
 
@@ -327,8 +340,6 @@ cut-comparison = Kommen nach jetzigem Stand weiter in { $phase }
 cut-below-by-lot = { $names }: gleichauf, durch das Los unter der Linie
 
 matches = Spiele
-view = Ansicht
-matches-and-standings = Spiele & Tabelle
 rounds = Runden
 round = Runde { $round }
 round-with-open = { $round } ({ $open } offen)

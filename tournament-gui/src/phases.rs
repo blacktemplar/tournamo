@@ -1,103 +1,28 @@
 //! The phases of a competition after its start: the links to each and to the ranking, starting a
 //! phase, and the ranking of the competition.
 
+use std::num::NonZeroUsize;
+
 use dioxus::prelude::*;
 use tournament_app::{
     error::StartPhaseError,
     i18n::{Message as _, Text, Translator},
     session::Session,
-    storage::CompetitionKey,
-    view::{PhaseName, PhaseOverview, PhaseState, PlacedRow, SourceRow},
+    view::{PhaseName, PhaseOverview, PlacedRow, SourceRow},
 };
 use tournament_engine::PhaseId;
 
 use crate::{
     announcement::Announcement,
-    competition::{Ctx, phase_fragment, ranking_fragment},
+    competition::Ctx,
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     copy::CopyTable,
     focus::focus_later,
-    go_to,
     i18n::t,
-    icons,
-    phase::AddPhaseDialog,
+    places::{Place, View, go_to_place},
     play::MedalOf,
-    setup::EntrantsDialog,
     team_name,
 };
-
-/// The links to the phases, each with its state, and to the ranking of the competition, and the
-/// buttons listing the entrants, to correct their names, and adding a phase; no links while the
-/// competition has one phase.
-#[component]
-pub fn PhaseLinks(competition: CompetitionKey, ranking: bool) -> Element {
-    let ctx = use_context::<Ctx>();
-    let phases = ctx.session.read().phases();
-    if phases.len() < 2 {
-        return rsx! {
-            div { class: "phase-links-add",
-                EntrantsDialog {}
-                if ctx.actions().add_phase {
-                    AddPhaseDialog {}
-                }
-            }
-        };
-    }
-    let shown = ctx.phase();
-    let tr = ctx.translator.read();
-    let count = phases.len();
-    rsx! {
-        nav { class: "phase-links", aria_label: tr.get("phases"),
-            ul {
-                for (index, phase) in phases.iter().enumerate() {
-                    li { key: "{index}",
-                        a {
-                            href: "#{phase_fragment(competition, index + 1, count, None)}",
-                            onclick: move |_| ctx.forget_announcement(),
-                            aria_current: (!ranking && shown == Some(phase.id)).then_some("page"),
-                            StateIcon { state: phase.state.clone() }
-                            span { {tr.phase_name(&phase.name)} }
-                        }
-                    }
-                }
-                li {
-                    a {
-                        href: "#{ranking_fragment(competition)}",
-                        onclick: move |_| ctx.forget_announcement(),
-                        aria_current: ranking.then_some("page"),
-                        icons::Trophy {}
-                        span { {tr.get("ranking")} }
-                    }
-                }
-            }
-            // what changes the competition, apart from the links going somewhere in it
-            div { class: "phase-links-add",
-                EntrantsDialog {}
-                if ctx.actions().add_phase {
-                    AddPhaseDialog {}
-                }
-            }
-        }
-    }
-}
-
-/// The state of a phase as an icon, named for screen readers.
-#[component]
-fn StateIcon(state: PhaseState) -> Element {
-    let ctx = use_context::<Ctx>();
-    let tr = ctx.translator.read();
-    let (icon, text) = match state {
-        PhaseState::NotStarted { .. } => (rsx! { icons::Circle {} }, "phase-not-started"),
-        PhaseState::Running => (rsx! { icons::HalfCircle {} }, "phase-running"),
-        PhaseState::Finished { .. } => (rsx! { icons::Check {} }, "phase-done"),
-    };
-    rsx! {
-        span { class: "phase-state",
-            {icon}
-            span { class: "visually-hidden", {tr.get(text)} " " }
-        }
-    }
-}
 
 /// Where a phase takes its entrants from, as a list says it, e.g. "Places 1–8 of Group phase".
 pub fn sources_text(tr: &Translator, phases: &[PhaseOverview], sources: &[SourceRow]) -> String {
@@ -157,7 +82,6 @@ pub fn sources_named<'a>(
 #[component]
 pub fn StartPhaseButton(phase: PhaseId, primary: bool) -> Element {
     let ctx = use_context::<Ctx>();
-    let page = use_context::<crate::Page>();
     let mut tie = use_signal(|| None::<Text>);
     let refusal = ctx.session.read().start_phase_refusal(phase);
     let refused = match &refusal {
@@ -190,14 +114,17 @@ pub fn StartPhaseButton(phase: PhaseId, primary: bool) -> Element {
                             .map(|division| division.matches - division.played)
                             .sum()
                     });
-            let number = phases
-                .iter()
-                .position(|overview| overview.id == phase)
-                .map_or(1, |index| index + 1);
+            let number = phases.iter().position(|overview| overview.id == phase);
+            drop(session);
+            go_to_place(
+                ctx,
+                Place::Phase {
+                    number: NonZeroUsize::new(number.map_or(1, |index| index + 1)),
+                    view: Some(View::Rounds),
+                    division: None,
+                },
+            );
             ctx.announce(Announcement::StartedPhase(name.clone(), matches));
-            if let crate::Screen::Competition(key, _) = *page.screen.peek() {
-                go_to(&phase_fragment(key, number, phases.len(), None));
-            }
             // the page shows the phase started, headed by its matches
             focus_later(&["#matches"]);
         }
@@ -320,9 +247,8 @@ pub fn Ranking() -> Element {
     .collect();
     let copy_label = t!(tr, "copy-table", table = tr.get("ranking").as_str());
     rsx! {
-        div { class: "columns play",
-            div { class: "column wide",
-                section { class: "card", aria_labelledby: "ranking",
+        div { class: "narrow-page",
+            section { class: "card", aria_labelledby: "ranking",
                     h2 { id: "ranking", tabindex: "-1", {tr.get("ranking")} }
                     if !ranking.is_final {
                         p { class: "hint", {tr.get("ranking-provisional")} }
@@ -365,7 +291,6 @@ pub fn Ranking() -> Element {
                     }
                     CopyTable { label: copy_label, rows: copied }
                 }
-            }
         }
     }
 }

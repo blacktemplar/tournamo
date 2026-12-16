@@ -99,8 +99,16 @@
   transform: translateX(-50%);
 }
 
+/* clear of the bar at the bottom of a narrow screen */
+@media (width < 64rem) {
+  body:has(.tab-bar) .toast {
+    bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-4));
+  }
+}
+
 @media (pointer: coarse) {
-  .toast {
+  .toast,
+  body:has(.tab-bar) .toast {
     top: calc(var(--bar-height) + var(--space-2));
     bottom: auto;
   }

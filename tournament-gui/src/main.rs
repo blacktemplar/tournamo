@@ -31,6 +31,7 @@ mod level;
 mod notices;
 mod phase;
 mod phases;
+mod places;
 mod play;
 mod result;
 mod setup;
@@ -48,11 +49,12 @@ use tournament_browser::{channel::Events, indexed_db::IndexedDb, persistence};
 use tournament_engine::{MatchResult, uuid::Uuid};
 
 use crate::{
-    competition::{Competition, Place, ShownPhase, View},
+    competition::Competition,
     competitions::Competitions,
     help::Help,
     i18n::t,
     notices::{Notices, PlayedOtherwise},
+    places::Place,
     theme::Theme,
 };
 
@@ -60,11 +62,12 @@ use crate::{
 const COMPONENTS_THEME: Asset = asset!("/assets/dx-components-theme.css");
 /// The page's own style, by screen (`assets/style/`), in the order of the cascade: where two rules
 /// of the same specificity meet, the later one wins.
-const STYLES: [Asset; 18] = [
+const STYLES: [Asset; 19] = [
     asset!("/assets/style/tokens.css"),
     asset!("/assets/style/page.css"),
     asset!("/assets/style/controls.css"),
     asset!("/assets/style/bar.css"),
+    asset!("/assets/style/shell.css"),
     asset!("/assets/style/help.css"),
     asset!("/assets/style/notices.css"),
     asset!("/assets/style/layout.css"),
@@ -102,9 +105,8 @@ enum Screen {
     /// The list of competitions, for a fragment naming nothing, which it says.
     Unknown,
     Help,
-    /// A competition, `#<key>`, and what of it is shown after the start, `#<key>/<place>` (see
-    /// [`Place::in_fragment`]), the matches of the phase shown first without a place or with one
-    /// it does not name.
+    /// A competition, `#<key>`, and the place of it shown, `#<key>/<place>` (see
+    /// [`Place::in_fragment`]), its overview without a place or with one it does not name.
     Competition(CompetitionKey, Place),
 }
 
@@ -140,11 +142,10 @@ impl Screen {
         }
         let (key, place) = fragment.split_once('/').unwrap_or((fragment, ""));
         match Uuid::parse_str(key) {
-            // a place it does not have, e.g. phase 0, shows what it shows first, as a phase
-            // beyond its last does
+            // a place it does not have, e.g. phase 0, shows its overview
             Ok(key) => Self::Competition(
                 CompetitionKey::new(key),
-                Place::in_fragment(place).unwrap_or(Place::Phase(None, View::Matches)),
+                Place::in_fragment(place).unwrap_or(Place::Overview),
             ),
             Err(_) => Self::Unknown,
         }
@@ -169,9 +170,8 @@ struct Page {
     warning_dismissed: Signal<bool>,
     /// Whether the browser offers to install the page as an app.
     installable: Signal<bool>,
-    /// The name of the competition shown, which the page is headed with, and after it what of it
-    /// is shown, where the competition has several phases.
-    shown: Signal<Option<(String, Option<ShownPhase>)>>,
+    /// The competition shown and the place of it, which the page is headed with.
+    shown: Signal<Option<Shown>>,
     /// What the page shows.
     screen: Signal<Screen>,
     /// Whether the competition opened next was just imported, which its screen says.
@@ -309,6 +309,18 @@ fn App() -> Element {
     }
 }
 
+/// What the bar on top says of the competition shown, see [`Header`].
+#[derive(Clone, PartialEq)]
+struct Shown {
+    /// The name of the competition.
+    competition: String,
+    /// What the place shown is called, e.g. "Entrants" or the name of a phase.
+    title: String,
+    /// The fragment of the URL of the place above it, which the arrow of the bar leads up to where
+    /// the screen is narrow; else all competitions.
+    up: Option<String>,
+}
+
 /// Opens the competition `key`, or the list of competitions for `None`.
 fn open(key: Option<CompetitionKey>) {
     go_to(&key.map(|key| key.to_string()).unwrap_or_default());
@@ -322,9 +334,10 @@ fn go_to(fragment: &str) {
     }
 }
 
-/// The top of every screen: its heading, the name of the competition shown, the help's, or else
-/// the application's, and while a competition or the help is shown the way back to all
-/// competitions. The screen of a competition follows it with its actions, in the same bar.
+/// The top of every screen: its heading, the place of the competition shown and the name of the
+/// competition, the help's, or else the application's, and while a competition or the help is
+/// shown the way back: up to the place above, or to all competitions. The screen of a competition
+/// follows it with its actions, in the same bar.
 #[component]
 fn Header() -> Element {
     let page = use_context::<Page>();
@@ -335,20 +348,19 @@ fn Header() -> Element {
         _ if help => (tr.get("help-title"), tr.get("help")),
         // a title is plain text, where tabs and windows show the marks isolating a variable as
         // boxes
-        Some((name, _)) => (
-            t!(tr, "competition-title", name = name.as_str()).replace(['\u{2068}', '\u{2069}'], ""),
-            name.clone(),
+        Some(shown) => (
+            t!(
+                tr,
+                "place-title",
+                place = shown.title.as_str(),
+                name = shown.competition.as_str()
+            )
+            .replace(['\u{2068}', '\u{2069}'], ""),
+            shown.title.clone(),
         ),
         None => (tr.get("app-title"), tr.get("app-title")),
     };
-    // so that it is clear where a result goes once the links to the phases scrolled away
-    let phase = shown
-        .as_ref()
-        .and_then(|(_, phase)| phase.as_ref())
-        .map(|phase| match phase {
-            ShownPhase::Phase(name) => tr.phase_name(name),
-            ShownPhase::Ranking => tr.get("ranking"),
-        });
+    let up = shown.as_ref().and_then(|shown| shown.up.clone());
     rsx! {
         document::Title { "{title}" }
         // the first stop of the keyboard, shown only then: past the bars to what the screen shows
@@ -359,21 +371,24 @@ fn Header() -> Element {
             {tr.get("skip-to-content")}
         }
         header { class: "bar",
-            if help || shown.is_some() {
+            if let Some(up) = &up {
+                a { class: "back up", href: "#{up}",
+                    icons::ChevronLeft {}
+                    span { class: "bar-label", {tr.get("up-to-phases")} }
+                }
+            } else if help || shown.is_some() {
                 a { class: "back", href: "#",
                     icons::ChevronLeft {}
                     span { class: "bar-label", {tr.get("all-competitions")} }
                 }
             }
-            // the whole name under the pointer, where the bar cuts it with "…"
-            // one element whether a phase is named or not, so that it stays as the phase changes
-            h1 { title: match &phase {
-                    Some(phase) => format!("{heading} · {phase}"),
-                    None => heading.clone(),
-                },
-                "{heading}"
-                if let Some(phase) = &phase {
-                    span { class: "bar-phase", " · {phase}" }
+            div { class: "bar-title",
+                // the whole name under the pointer, where the bar cuts it with "…"
+                h1 { title: "{heading}", "{heading}" }
+                if let Some(shown) = &shown {
+                    p { class: "bar-competition competition-name", title: "{shown.competition}",
+                        "{shown.competition}"
+                    }
                 }
             }
         }

@@ -1,11 +1,23 @@
 # Was eine Phase zeigt
 
-## Spiele
+Ein Turnier hat seine Bereiche: seine *Übersicht*, seine *Teilnehmer*, jede
+seiner Phasen und, sobald es begonnen hat, seine *Rangliste*. Wo der Bildschirm
+Platz hat, stehen sie links, jede Phase mit der Zahl ihrer gespielten Spiele;
+auf dem Handy führt die Leiste unten zur Übersicht, zu den Phasen (zur einzigen
+direkt) und zu den Teilnehmern, und der Pfeil oben in einer Phase zurück zur
+Liste der Phasen.
+
+Eine begonnene Phase zeigt ihre Ansichten als Reiter: *Tabelle*, ihren
+*Turnierbaum* oder ihre *Kreuztabelle*, wo sie eine hat, *Runden* und
+*Einstellungen*. Wird sie in Gruppen gespielt, zeigen die Chips unter den
+Reitern eine Gruppe oder *Alle*, in jeder Ansicht; die Wahl bleibt beim Wechsel
+der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
+
+## Runden
 
 Die Spiele einer Phase, entweder die *Jetzt spielbaren* (deren Teilnehmer jede
 Runde davor gespielt haben) oder *Nach Runde*. Jeder Teilnehmer hat höchstens
-ein Spiel zugleich spielbar. Wird eine Phase in Gruppen gespielt, kann die Liste
-eine Gruppe zeigen.
+ein Spiel zugleich spielbar. Der Start einer Phase öffnet sie hier.
 
 ## Tabelle
 
@@ -32,6 +44,12 @@ Turnierbaum wählen.
 Eine Phase, in der die Teilnehmer paarweise aufeinandertreffen, z. B. Jeder gegen
 jeden oder zufällige Runden, zeigt eine Kreuztabelle: jedes Ergebnis jedes
 Teilnehmers gegen jeden anderen, und ihre Freilose.
+
+## Einstellungen
+
+Wie die Phase gespielt wird, wie eingerichtet; *Phase bearbeiten* ändert es,
+solange die gespielten Ergebnisse noch passen (siehe
+[Fehler korrigieren](mistakes.md)).
 
 ## Rangliste
 

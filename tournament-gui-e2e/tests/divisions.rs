@@ -86,7 +86,7 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
             )
             .await?;
         gui.click("Start anyway").await?;
-        gui.expect_bar_phase(Some("Knockout")).await?;
+        gui.expect_place("Knockout").await?;
         gui.expect_standings_headings(&["Standings"]).await?;
         // with a match for third place
         for number in 16..=23 {
@@ -140,7 +140,7 @@ async fn knockouts_in_blocks_play_for_places_of_their_own() {
         gui.page
             .expect_texts(By::Css(".winners-banner h2"), &["Finished"])
             .await?;
-        gui.click("Bracket").await?;
+        gui.show_view("Bracket").await?;
         gui.page
             .expect_texts(
                 By::Css("h2[id^='bracket']"),
@@ -177,14 +177,14 @@ async fn each_table_shows_what_it_is_ranked_by_and_what_the_operator_ticks() {
         gui.expect_compared_headers(&["Name", "Group", "P/M", "Points", "W-D-L", "Played"])
             .await?;
 
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.page.check_accessibility().await?;
         gui.toggle_named(WDL_IN_GROUPS).await?;
         gui.expect_named_checkbox(WDL_IN_GROUPS, false, false)
             .await?;
         gui.click("Save changes").await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
         gui.expect_division_standings_headers('a', &["Rank", "Name", "Points", "SB", "Played"])
             .await?;
         gui.expect_compared_headers(&["Name", "Group", "P/M", "Points", "W-D-L", "Played"])
@@ -196,19 +196,19 @@ async fn each_table_shows_what_it_is_ranked_by_and_what_the_operator_ticks() {
         )
         .await?;
 
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.choose_plugin("metrics", "Buchholz").await?;
         gui.expect_named_checkbox(BUCHHOLZ_IN_GROUPS, true, false)
             .await?;
         gui.click("Save changes").await?;
-        gui.click("Matches & standings").await?;
+        gui.show_view("Rounds").await?;
         gui.expect_division_standings_headers(
             'a',
             &["Rank", "Name", "Points", "SB", "W-D-L", "Bh", "Played"],
         )
         .await?;
-        gui.click("Phase").await?;
+        gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.click_labelled("Remove Buchholz").await?;
         gui.click("Save changes").await?;

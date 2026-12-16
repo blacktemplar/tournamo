@@ -32,9 +32,11 @@ use crate::{
     competition::Ctx,
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::focus_later,
+    go_to,
     i18n::t,
     icons, level,
     phases::{StartPhaseButton, phase_id_text, sources_text},
+    places::Place,
 };
 
 /// The form of a new phase, `form` or else one of its own, and the button adding it; once added,
@@ -375,25 +377,26 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
     }
 }
 
-/// A phase that has not started after the start of the competition: how it is played, where its
-/// entrants come from, and the button starting it.
+/// A phase that has not started: how it is played, where its entrants come from, and once the
+/// competition is started the button starting it.
 #[component]
 pub fn PendingPhase(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
     let session = ctx.session.read();
     let phases = session.phases();
+    let started = session.competition().is_started();
     let Some(overview) = phases.iter().find(|overview| overview.id == phase).cloned() else {
         return rsx! {};
     };
     drop(session);
     let tr = ctx.translator.read();
     rsx! {
-        div { class: "columns play",
-            div { class: "column wide",
-                section { class: "card", aria_labelledby: "phase",
-                    h2 { id: "phase", tabindex: "-1", {tr.phase_name(&overview.name)} }
-                    p { class: "sources", {sources_text(&tr, &phases, &overview.sources)} }
-                    PhaseSummary { phase }
+        div { class: "narrow-page",
+            section { class: "card", aria_labelledby: "phase",
+                h2 { id: "phase", tabindex: "-1", {tr.phase_name(&overview.name)} }
+                p { class: "sources", {sources_text(&tr, &phases, &overview.sources)} }
+                PhaseSummary { phase }
+                if started {
                     div { class: "start",
                         StartPhaseButton { phase, primary: true }
                     }
@@ -574,8 +577,9 @@ fn UnstartPhase(phase: PhaseId) -> Element {
     let unstart = move || {
         if ctx.act(|session| session.unstart_phase(phase)).is_some() {
             if with_competition {
+                // back in the setup, the overview, where an entrant is added
+                go_to(&ctx.fragment(Place::Overview));
                 ctx.announce(Announcement::Unstarted);
-                // back in the setup, where an entrant is added
                 focus_later(&["#entrant-name"]);
             } else {
                 ctx.announce(Announcement::UnstartedPhase(name.clone()));

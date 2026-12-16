@@ -3267,27 +3267,39 @@ every size, laid out more densely where a list or column has room (container
 queries), so that no mode needs choosing and a small event on a big screen gets
 the same overview as a large one.
 
-- **One sticky bar on top**: back to the list, the competition's name, its
-  actions (undo, redo, export; icons only on narrow screens), and the view
-  switch below it, so undo is always at hand; `scroll-padding-top` keeps
-  keyboard targets clear. The language and theme are in the footer.
-- **Going somewhere apart from changing something**: after the start, the
-  links to the phases and the ranking stand on the left of their line, the
-  entrants and adding a phase, quiet as the bar's actions, at its end.
-- **Cards in columns where there is room**: the setup's entrants beside the
-  phase from 64rem, stacked below; after the start matches beside standings,
-  and below 60rem buttons choose which is shown (the other hidden by CSS only).
-  How the phase is played, the bracket and the cross table are views of the
-  switch at every width, since below the standings they were out of sight.
-- **Once started, the whole width**: the setup, the list of competitions and
-  the help keep a width for reading (90rem, 48rem), a competition being played
-  uses the screen (`main.full`, `--page-width`, which the bar lines up with),
-  since its matches, standings and bracket are what grows with the event. From
-  100rem the standings take three fifths, their metrics and groups being what
-  needs the room; the groups' standings stand side by side where their column
-  has room for several (24rem each), so that eight groups are seen at once.
-  Names in the standings keep their line where the table has room (30rem),
-  wrapping only where the metrics would otherwise be out of sight.
+- **Places of their own**: a competition has the same places before and after
+  its start, each with its fragment (`#<key>` the overview, `/entrants`,
+  `/phases`, `/ranking`, `/<phase number>/<view>/<group letter>`), so that a
+  reload, the browser's back button and links keep them: the overview (before
+  the start the entrants beside how they play, as one page to set up; after it
+  the phases with how far each is), the entrants, each phase, and the ranking
+  once started. A phase not started shows how it is played; a started one its
+  views as tabs (*Standings*, *Bracket* or *Cross table*, *Rounds*,
+  *Settings*), all of them on the page and hidden while not shown, so that what
+  a view was left at (the round chosen, a result typed) stays while another is
+  looked at. A phase reopens in the view seen last in the tab. Groups are never
+  a place: chips below the tabs show one group or all, in every view, kept in
+  the URL while switching views.
+- **Where there is room (64rem) a sidebar** of the places: back to the list,
+  the competition's name and state, the overview, the entrants with their
+  count, each phase with its state (by icon and colour) and matches played,
+  adding a phase, the ranking. **Narrower, one bar at the bottom**, the same on
+  every place: the overview, the phases (straight to the only one, else their
+  list) and the entrants; the arrow of the bar on top leads from a phase up to
+  the list of phases, not to all competitions.
+- **One sticky bar on top**: the place's title (with the competition's name
+  below it where there is no sidebar), its actions (undo, redo, export; icons
+  only on narrow screens), and a phase's tabs below it, so undo is always at
+  hand; `scroll-padding-top` keeps keyboard targets clear. The language and
+  theme are in the footer.
+- **The whole width**: a competition uses the screen beside the sidebar
+  (`--page-width`, which the bar lines up with), since its matches, standings
+  and bracket are what grows with the event; pages of a list (entrants, phases,
+  ranking, a phase's settings) keep a width for reading (52rem), as the list of
+  competitions and the help do (48rem). The groups' standings stand side by side
+  where there is room for several (24rem each), so that eight groups are seen at
+  once. Names in the standings keep their line where the table has room
+  (30rem), wrapping only where the metrics would otherwise be out of sight.
 - **The entrants grow with the page** (no inner scroll box), the field below
   them keeping the focus; a line each (number, name, seed, rating, renaming and
   removing as icons, in columns that line up), the controls below the name only
@@ -3340,13 +3352,31 @@ the same overview as a large one.
   Every pair meets WCAG AA (text 4.5:1, control borders and focus ring 3:1);
   what is chosen is tinted and bold, not colour alone. Animations end at once
   under `prefers-reduced-motion`.
+- **Tokens come in two tiers**: the brand (`--brand-*`: the accent and its
+  shades, the font, the roundness), which a host's theme would set in a
+  stylesheet of its own, and the semantic tokens the rules use, named by role
+  and derived from the brand or neutral. Sizes of text are a scale
+  (`--text-xs` to `--text-2xl`); cards lift off the page by a soft shadow in
+  the light and by a hairline in the dark, which shows no shadow; joined
+  buttons are a pill, unlike a single button; a phase's state is coloured too
+  (running green, waiting amber, done in the accent), its icon telling it
+  without colour. The stylesheets are not in cascade layers yet: the components' styles
+  (`src/components`, CSS modules) are unlayered and would then win over every
+  rule of the page that changes them; layers wait for themes.
 
-Rejected: a match to play on one line at every width (cramped on a phone, and
-beside the standings before they had the width of the screen); several cards
-per line (less room for names, numbers run across and down); a density chosen
-by the operator or by the size of the event (one more setting, and the room is
-what decides); a draggable split (rarely found, hard to
-make accessible); sticky add-phase buttons (covered the focused field).
+Rejected: one screen of a competition with the links to its phases on a line
+under the bar and the matches beside the standings (a large event's phases and
+views no longer fit one screen); views of the competition first (*Matches*,
+*Standings*, each split by phase: standings mean nothing across phases); a
+drawer beside the phone's bottom bar, and a switcher of phases behind a phase's
+title (hidden); a phase's views as separate pages mounted anew (what a view was
+left at would be lost on every look at another). Rejected too: a match to play
+on one line at every width (cramped on a phone, and beside the standings before
+they had the width of the screen); several cards per line (less room for names,
+numbers run across and down); a density chosen by the operator or by the size of
+the event (one more setting, and the room is what decides); a draggable split
+(rarely found, hard to make accessible); sticky add-phase buttons (covered the
+focused field).
 
 ### Offline and installing
 
@@ -3370,15 +3400,16 @@ The page is a PWA (files in `tournament-gui/public/`, copied next to
   debug symbols otherwise) with the `wasm-release` profile (`opt-level = "s"`,
   LTO, one codegen unit), at about the speed of `release`; `"z"` is smaller but
   much slower. CI keeps the wasm within a budget (`tournament-gui/check-size.sh`,
-  1.9 MB with gzip): a guard against a change making it much larger, not a
+  2 MB with gzip): a guard against a change making it much larger, not a
   target, since the page is installed once and cached; a page for visitors,
   who load it once, would need a budget of its own. Raised from 1.5 MB, from
-  1.6 MB, from 1.7 MB and from 1.8 MB as the page grew by its features (the
-  Monster DYP's draw by about 17 KB, absences and late entrants by about 37 KB
-  each, FIDE's tie-breaks for rounds not played and their modifiers by about
-  28 KB, pairing rounds when asked by about 59 KB, nearly all of it the frozen
-  copies of the Dutch system 1 and the Monster DYP 2 that saved phases replay
-  with, with no new dependency), in steps of 100 KB, keeping room for a few more
+  1.6 MB, from 1.7 MB, from 1.8 MB and from 1.9 MB as the page grew by its
+  features (the Monster DYP's draw by about 17 KB, absences and late entrants
+  by about 37 KB each, FIDE's tie-breaks for rounds not played and their
+  modifiers by about 28 KB, pairing rounds when asked by about 59 KB, nearly
+  all of it the frozen copies of the Dutch system 1 and the Monster DYP 2 that
+  saved phases replay with, a place of its own for each part of a competition
+  by about 10 KB, with no new dependency), in steps of 100 KB, keeping room for a few more
   without letting through a large new dependency. Frozen copies of released
   plugins (see [Versions of a plugin](#versions-of-a-plugin)) are a cost the
   page keeps paying until their version is dropped.

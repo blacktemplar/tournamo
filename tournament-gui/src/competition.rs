@@ -1,11 +1,12 @@
-//! The screen of the competition open: entering it before the start, playing it after.
+//! The screen of the competition open, at the place of it the URL names (see [`places`]): what
+//! is set up before the start, what is played after it.
 //!
 //! One tab at a time changes a competition, the one holding its lock, see
 //! [`tournament_browser::lock`]. It saves after each change and then tells the other tabs on the
 //! channel [`SAVED`]. Another tab shows it read-only, catches up whenever told, and takes over
 //! once the lock is released, e.g. when the tab changing it is closed.
 
-use std::{cell::RefCell, convert::Infallible, num::NonZeroUsize, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, convert::Infallible, num::NonZeroUsize, rc::Rc};
 
 use dioxus::{core::spawn_forever, prelude::*};
 use futures_util::{
@@ -26,8 +27,10 @@ use tournament_browser::{
 };
 use tournament_engine::{PhaseId, plugin_factory::schema::Level};
 
+#[cfg(doc)]
+use crate::places;
 use crate::{
-    Notices, Page, PlayedOtherwise,
+    Notices, Page, PlayedOtherwise, Shown,
     announcement::Announcement,
     bracket::Bracket,
     capitalized,
@@ -40,9 +43,10 @@ use crate::{
     i18n::t,
     icons,
     phase::{PendingPhase, PhaseSummary},
-    phases::{PhaseLinks, Ranking, StartPhaseButton},
+    phases::{Ranking, StartPhaseButton},
+    places::{DivisionChips, PhaseList, PhaseTabs, Place, Sidebar, TabBar, View},
     play::{Rounds, Standings, divisions_of},
-    setup::{Entrants, Phases},
+    setup::{EntrantList, Entrants, Phases},
     winners_text,
 };
 
@@ -71,9 +75,16 @@ pub struct Ctx {
     announcement: Signal<Option<Announcement>>,
     /// When this tab last reported a result, in milliseconds since the epoch.
     reported_at: Signal<Option<f64>>,
+    /// The competition's key, which the URLs of its places start with.
+    key: CompetitionKey,
+    /// The place shown, as the URL names it.
+    place: Memo<Place>,
     /// The phase shown, as the URL names it, or else the one shown first; `None` while there is
-    /// none.
+    /// none, or another place is shown.
     phase: Memo<Option<PhaseId>>,
+    /// The view of each phase seen last in this tab, and the division shown alone there, if any,
+    /// which a link to the phase shows again.
+    seen: Signal<HashMap<PhaseId, (View, Option<usize>)>>,
     /// How many settings of a phase the forms and the setup show: those of the level the
     /// competition opened at, until the operator chooses another.
     pub level: Signal<Level>,
@@ -91,10 +102,111 @@ impl Ctx {
         *self.phase.read()
     }
 
-    /// The first division of the phase shown, the only one of most phases: every division of a
-    /// phase has the same chart.
-    pub fn division(&self) -> Option<DivisionRef> {
-        self.phase().map(DivisionRef::first)
+    /// The place shown, see [`Self::place`](Ctx#structfield.place).
+    pub fn place(&self) -> Place {
+        *self.place.read()
+    }
+
+    /// The fragment of the URL showing `place` of the competition.
+    pub fn fragment(&self, place: Place) -> String {
+        let chart = match place {
+            Place::Phase { number, .. } => self
+                .phase_numbered(number)
+                .and_then(|phase| self.session.read().chart(DivisionRef::first(phase))),
+            _ => None,
+        };
+        place.fragment(self.key, chart)
+    }
+
+    /// The phase numbered `number` from 1, or the one shown first for `None`.
+    fn phase_numbered(&self, number: Option<NonZeroUsize>) -> Option<PhaseId> {
+        let session = self.session.read();
+        match number {
+            Some(number) => session.phases().get(number.get() - 1).map(|phase| phase.id),
+            None => session.shown_first(),
+        }
+    }
+
+    /// The fragment of the URL of a link to the phase at `index` from 0: the view of it seen last,
+    /// and the division shown alone there.
+    pub fn phase_link(&self, index: usize) -> String {
+        let phase = self
+            .session
+            .read()
+            .phases()
+            .get(index)
+            .map(|phase| phase.id);
+        let (view, division) = phase
+            .and_then(|phase| self.seen.peek().get(&phase).copied())
+            .unwrap_or((View::Standings, None));
+        self.fragment(Place::Phase {
+            number: NonZeroUsize::new(index + 1),
+            view: Some(view),
+            division,
+        })
+    }
+
+    /// The view of the phase `phase` a link to it shows: the one seen last in this tab, else its
+    /// standings.
+    pub fn view_of(&self, phase: PhaseId) -> View {
+        self.seen
+            .peek()
+            .get(&phase)
+            .map_or(View::Standings, |(view, _)| *view)
+    }
+
+    /// The view of the phase shown: as the URL names it, else as [`Self::view_of`] says; the
+    /// standings for a chart the phase does not have, e.g. after it changed to a format without.
+    pub fn view(&self) -> Option<View> {
+        let Place::Phase { view, .. } = self.place() else {
+            return None;
+        };
+        let phase = self.phase()?;
+        let view = view.unwrap_or_else(|| self.view_of(phase));
+        let chart = self.session.read().chart(DivisionRef::first(phase));
+        Some(match view {
+            View::Chart if chart.is_none() => View::Standings,
+            view => view,
+        })
+    }
+
+    /// The place of the phase shown in its view `view`, the same division shown alone.
+    pub fn place_of_view(&self, view: View) -> Place {
+        match self.place() {
+            Place::Phase {
+                number, division, ..
+            } => Place::Phase {
+                number,
+                view: Some(view),
+                division,
+            },
+            place => place,
+        }
+    }
+
+    /// The place of the phase shown in the same view, only its division `division` shown, or all
+    /// of them for `None`.
+    pub fn place_of_division(&self, division: Option<usize>) -> Place {
+        match (self.place(), self.view()) {
+            (Place::Phase { number, .. }, Some(view)) => Place::Phase {
+                number,
+                view: Some(view),
+                division,
+            },
+            (place, _) => place,
+        }
+    }
+
+    /// The division of the phase shown that is shown alone, as the URL names it, if the phase,
+    /// which has `divisions`, has it; `None` while all of them are shown.
+    pub fn division_shown(&self, divisions: usize) -> Option<usize> {
+        match self.place() {
+            Place::Phase {
+                division: Some(division),
+                ..
+            } if division < divisions && divisions > 1 => Some(division),
+            _ => None,
+        }
     }
 
     /// Whether this tab changes the competition, rather than showing what another tab does.
@@ -295,6 +407,10 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
             .expect("a competition loaded is shown once");
         let level = Signal::new(session.opening_level());
         let session = Signal::new(session);
+        let place = Memo::new(move || match *page.screen.read() {
+            crate::Screen::Competition(_, place) => place,
+            _ => Place::Overview,
+        });
         Ctx {
             level,
             session,
@@ -304,16 +420,19 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
             error: page.error,
             announcement: Signal::new(None),
             reported_at: Signal::new(None),
+            key: competition,
+            place,
             phase: Memo::new(move || {
-                let number = match *page.screen.read() {
-                    crate::Screen::Competition(_, Place::Phase(number, _)) => number,
-                    _ => None,
+                let Place::Phase { number, .. } = place() else {
+                    return None;
                 };
                 let session = session.read();
-                number
-                    .and_then(|number| session.phases().get(number.get() - 1).map(|phase| phase.id))
-                    .or_else(|| session.shown_first())
+                match number {
+                    Some(number) => session.phases().get(number.get() - 1).map(|phase| phase.id),
+                    None => session.shown_first(),
+                }
             }),
+            seen: Signal::new(HashMap::new()),
         }
     });
     use_hook(move || ctx.save());
@@ -335,21 +454,40 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
     });
     use_future(move || follow(ctx, competition));
     use_future(move || follow_name(ctx, competition));
+    // the view of a phase seen last, which a link to it shows again
+    use_effect(move || {
+        let (Place::Phase { division, .. }, Some(phase), Some(view)) =
+            (ctx.place(), ctx.phase(), ctx.view())
+        else {
+            return;
+        };
+        let mut seen = ctx.seen;
+        if seen.peek().get(&phase) != Some(&(view, division)) {
+            seen.write().insert(phase, (view, division));
+        }
+    });
     let mut shown = page.shown;
     use_effect(move || {
         let session = ctx.session.read();
-        let phase = if session.competition().is_started() && session.phases().len() > 1 {
-            match *page.screen.read() {
-                crate::Screen::Competition(_, Place::Ranking) => Some(ShownPhase::Ranking),
-                _ => ctx
-                    .phase()
+        let tr = ctx.translator.read();
+        let place = ctx.place();
+        let (title, up) = match place {
+            Place::Overview => (tr.get("overview"), None),
+            Place::Entrants => (tr.get("entrants"), None),
+            Place::Phases => (tr.get("phases"), None),
+            Place::Ranking => (tr.get("ranking"), Some(ctx.fragment(Place::Phases))),
+            Place::Phase { .. } => (
+                ctx.phase()
                     .and_then(|phase| session.name_of_phase(phase))
-                    .map(ShownPhase::Phase),
-            }
-        } else {
-            None
+                    .map_or_else(|| tr.get("phases"), |name| tr.phase_name(&name)),
+                Some(ctx.fragment(Place::Phases)),
+            ),
         };
-        let heading = Some((session.name().to_owned(), phase));
+        let heading = Some(Shown {
+            competition: session.name().to_owned(),
+            title,
+            up,
+        });
         if *shown.peek() != heading {
             shown.set(heading);
         }
@@ -381,6 +519,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
             .collect::<Vec<_>>()
             .join(", ")
     });
+    let place = ctx.place();
     rsx! {
         // in the bar the header starts
         nav { class: "bar bar-actions", aria_label: tr.get("competition-actions"),
@@ -429,11 +568,11 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 span { class: "bar-label", {tr.get("export")} }
             }
         }
+        Sidebar {}
         // busy until the browser says whether it keeps what is stored, which the warning above
         // everything else may say
-        // once started, as wide as the screen, so that an organizer sees as much of it as fits
         main {
-            class: if started { "full" },
+            class: "competition",
             tabindex: "-1",
             aria_busy: page.persisted.read().is_none().then_some("true"),
             Notices { export: move |()| export() }
@@ -470,15 +609,46 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
             for text in ctx.announcement.read().iter().map(|announcement| announcement.text(&tr)) {
                 div { key: "{text}", class: "toast", aria_hidden: "true", "{text}" }
             }
-            if started {
-                Started { competition }
-            } else {
-                div { class: "columns setup",
-                    Entrants {}
-                    Phases {}
-                }
+            match place {
+                Place::Overview if started => rsx! {
+                    Overview {}
+                },
+                // before the start what is set up, the entrants and how they play, side by side
+                Place::Overview => rsx! {
+                    div { class: "columns setup",
+                        Entrants {}
+                        Phases {}
+                    }
+                },
+                Place::Entrants if started => rsx! {
+                    EntrantList {}
+                },
+                Place::Entrants => rsx! {
+                    div { class: "narrow-page", Entrants {} }
+                },
+                Place::Phases => rsx! {
+                    div { class: "narrow-page", PhaseList { adding: true } }
+                },
+                Place::Ranking if started => rsx! {
+                    if let Some(winners) = ctx.session.read().competition_winners() {
+                        div { class: "narrow-page", Finished { winners } }
+                    }
+                    Ranking {}
+                },
+                Place::Ranking => rsx! {
+                    div { class: "narrow-page", PhaseList { adding: false } }
+                },
+                Place::Phase { .. } => rsx! {
+                    if let Some(phase) = ctx.phase() {
+                        // made anew for another phase, so that what it shows starts out anew
+                        PhasePage { key: "{phase:?}", phase }
+                    } else {
+                        div { class: "narrow-page", PhaseList { adding: true } }
+                    }
+                },
             }
         }
+        TabBar {}
         Dialog {
             open: Some(undoing_start()),
             on_open_change: move |open: bool| undoing_start.set(open),
@@ -490,6 +660,10 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                     onclick: move |_| {
                         undoing_start.set(false);
                         undo(ctx);
+                        // what is set up shows in the overview
+                        if !ctx.session.peek().competition().is_started() {
+                            go_to(&ctx.fragment(Place::Overview));
+                        }
                     },
                     {tr.get("undo-start")}
                 }
@@ -506,264 +680,92 @@ fn undo(ctx: Ctx) {
     }
 }
 
-/// What of the competition the URL names after its key, see [`Screen`](crate::Screen).
-#[derive(Clone, Copy, PartialEq)]
-pub enum Place {
-    /// A phase, by its number from 1, or else the one shown first, and the view of it.
-    Phase(Option<NonZeroUsize>, View),
-    /// The ranking of the competition.
-    Ranking,
-}
-
-impl Place {
-    /// The place `fragment`, what the URL holds after the key and a `/`, names: `ranking`, or the
-    /// number of a phase and its view, either left out, e.g. `2/standings`, `2` or `standings`.
-    pub fn in_fragment(fragment: &str) -> Option<Self> {
-        if fragment == RANKING {
-            return Some(Self::Ranking);
-        }
-        let (number, view) = match fragment.split_once('/') {
-            Some((number, view)) => (Some(number.parse().ok()?), view),
-            None => match fragment.parse() {
-                Ok(number) => (Some(number), ""),
-                Err(_) => (None, fragment),
-            },
-        };
-        let view = if view.is_empty() {
-            View::Matches
-        } else {
-            View::in_fragment(view)?
-        };
-        Some(Self::Phase(number, view))
-    }
-}
-
-/// What the URL names the ranking of the competition by.
-const RANKING: &str = "ranking";
-
-/// The fragment of the URL showing `view` of the phase `number`, from 1, of the competition `key`,
-/// which has `phases` phases: the number is left out where it has one.
-pub fn phase_fragment(
-    key: CompetitionKey,
-    number: usize,
-    phases: usize,
-    view: Option<&str>,
-) -> String {
-    let mut fragment = key.to_string();
-    if phases > 1 {
-        fragment.push_str(&format!("/{number}"));
-    }
-    if let Some(view) = view {
-        fragment.push_str(&format!("/{view}"));
-    }
-    fragment
-}
-
-/// The fragment of the URL showing the ranking of the competition `key`.
-pub fn ranking_fragment(key: CompetitionKey) -> String {
-    format!("{key}/{RANKING}")
-}
-
-/// What the bar says is shown after the name of the competition, see [`Page`].
-#[derive(Clone, PartialEq)]
-pub enum ShownPhase {
-    Phase(tournament_app::view::PhaseName),
-    Ranking,
-}
-
-/// The screen after the start: the links to the phases where there are several, then the phase
-/// shown, or the ranking.
+/// The overview of a competition once started: who won once it is finished, and its phases.
 #[component]
-fn Started(competition: CompetitionKey) -> Element {
+fn Overview() -> Element {
     let ctx = use_context::<Ctx>();
-    let page = use_context::<Page>();
-    let ranking = matches!(
-        *page.screen.read(),
-        crate::Screen::Competition(_, Place::Ranking)
-    );
-    let phase = ctx.phase();
-    let state = phase.and_then(|phase| {
-        let phases = ctx.session.read().phases();
-        phases
-            .into_iter()
-            .find(|overview| overview.id == phase)
-            .map(|overview| overview.state)
-    });
     let winners = ctx.session.read().competition_winners();
     rsx! {
-        // above the phases: the winners are the competition's, not those of the phase shown
-        if let Some(winners) = winners {
-            Finished { winners }
-        }
-        PhaseLinks { competition, ranking }
-        if ranking {
-            Ranking {}
-        } else if let Some(phase) = phase {
-            if matches!(state, Some(PhaseState::NotStarted { .. })) {
-                PendingPhase { key: "{phase:?}", phase }
-            } else {
-                // made anew for another phase, so that what it shows starts out anew
-                Play { key: "{phase:?}" }
+        div { class: "narrow-page",
+            if let Some(winners) = winners {
+                Finished { winners }
             }
+            PhaseList { adding: false }
         }
     }
 }
 
-/// What the screen of a phase after its start shows: the matches or the standings, both side by
-/// side where there is room for two columns, the chart of the phase, or how the phase is played.
-/// The URL names it, see [`Screen`](crate::Screen).
-#[derive(Clone, Copy, PartialEq)]
-pub enum View {
-    Matches,
-    Standings,
-    Chart,
-    Phase,
-}
-
-impl View {
-    /// The view `fragment` names, see [`Self::fragment_of`].
-    pub fn in_fragment(fragment: &str) -> Option<Self> {
-        match fragment {
-            "standings" => Some(Self::Standings),
-            "bracket" | "cross-table" => Some(Self::Chart),
-            "phase" => Some(Self::Phase),
-            _ => None,
-        }
-    }
-
-    /// What the URL names it by after the competition's key, `None` for the matches, which the
-    /// key alone shows. The chart is named by what it is, which `chart` says.
-    fn fragment_of(self, chart: Option<Chart>) -> Option<&'static str> {
-        match self {
-            Self::Matches => None,
-            Self::Standings => Some("standings"),
-            Self::Chart => Some(match chart {
-                Some(Chart::CrossTable) => "cross-table",
-                _ => "bracket",
-            }),
-            Self::Phase => Some("phase"),
-        }
-    }
-}
-
-/// The screen after the start: the matches and next to them the standings, or in their place the
-/// chart of the phase (its bracket or its cross table) or how the phase is played, on the full
-/// width. Buttons on top choose what is shown: the matches, the standings, the chart or the phase
-/// where there is room for one column only, else the two columns, the chart or the phase.
-/// Everything stays on the page, hidden while not shown.
+/// The page of the phase `phase`: before its start how it is played and, once the competition
+/// is started, the button starting it; after its start its views as tabs, the one the URL names
+/// shown, and the chips choosing the division shown alone where it has several.
 #[component]
-fn Play() -> Element {
+fn PhasePage(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
-    let page = use_context::<Page>();
-    // as the URL names it, so that a reload and going back and forth keep it
-    let (key, shown) = match *page.screen.read() {
-        crate::Screen::Competition(key, Place::Phase(_, view)) => (key, view),
-        _ => return rsx! {},
-    };
-    let Some(division) = ctx.division() else {
+    let started = ctx
+        .session
+        .read()
+        .competition()
+        .phase(&phase)
+        .is_some_and(|phase| phase.is_started());
+    if !started {
+        return rsx! {
+            PendingPhase { phase }
+        };
+    }
+    let Some(view) = ctx.view() else {
         return rsx! {};
     };
-    let (number, phases) = {
-        let phases = ctx.session.read().phases();
-        let number = phases
-            .iter()
-            .position(|phase| phase.id == division.phase)
-            .map_or(1, |index| index + 1);
-        (number, phases.len())
-    };
-    let chart = ctx.session.read().chart(division);
-    let divisions = divisions_of(&ctx.session.read(), &ctx.translator.read(), division.phase);
-    // a phase without a chart shows the matches, e.g. after the phase changed to one without
-    let current = match shown {
-        View::Chart if chart.is_none() => View::Matches,
-        view => view,
-    };
-    let show = move |view: View| {
-        ctx.forget_announcement();
-        go_to(&phase_fragment(
-            key,
-            number,
-            phases,
-            view.fragment_of(chart),
-        ))
-    };
+    let divisions = divisions_of(&ctx.session.read(), &ctx.translator.read(), phase);
+    let chart = ctx.session.read().chart(DivisionRef::first(phase));
+    let only = ctx.division_shown(divisions.len());
+    let shown: Vec<_> = divisions
+        .into_iter()
+        .enumerate()
+        .filter(|(index, _)| only.is_none_or(|only| only == *index))
+        .map(|(_, division)| division)
+        .collect();
     let tr = ctx.translator.read();
-    let column = |column| {
-        if current == column {
-            "column"
-        } else {
-            "column hidden-narrow"
-        }
-    };
-    let columns_shown = matches!(current, View::Matches | View::Standings);
     rsx! {
-        div {
-            class: "segmented view-switch",
-            role: "group",
-            aria_label: tr.get("view"),
-            button {
-                class: "narrow-only",
-                aria_pressed: current == View::Matches,
-                onclick: move |_| show(View::Matches),
-                {tr.get("matches")}
-            }
-            button {
-                class: "narrow-only",
-                aria_pressed: current == View::Standings,
-                onclick: move |_| show(View::Standings),
-                {tr.get("standings")}
-            }
-            button {
-                class: "wide-only",
-                aria_pressed: columns_shown,
-                onclick: move |_| show(View::Matches),
-                {tr.get("matches-and-standings")}
-            }
-            if let Some(chart) = chart {
-                button {
-                    aria_pressed: current == View::Chart,
-                    onclick: move |_| show(View::Chart),
+        PhaseTabs { phase, shown: view }
+        // whichever view is shown, so that the next phase is started from where the last result
+        // was reported
+        PhaseFinished {}
+        if view != View::Settings {
+            DivisionChips { phase }
+        }
+        // every view on the page, hidden while not shown, so that what it shows stays as it was
+        // left, e.g. the round chosen, while another view is looked at
+        div { hidden: view != View::Standings,
+            Standings { only }
+        }
+        if let Some(chart) = chart {
+            div { hidden: view != View::Chart,
+                for (division , heading) in shown {
                     match chart {
-                        Chart::Bracket => tr.get("bracket"),
-                        Chart::CrossTable => tr.get("cross-table"),
+                        Chart::CrossTable => rsx! {
+                            CrossTable { key: "{division.division}", division, heading }
+                        },
+                        Chart::Bracket => rsx! {
+                            Bracket { key: "{division.division}", division, heading }
+                        },
                     }
                 }
-            }
-            button {
-                aria_pressed: current == View::Phase,
-                onclick: move |_| show(View::Phase),
-                {tr.get("phase-heading")}
             }
         }
-        div { class: "columns play",
-            div { class: column(View::Matches), hidden: !columns_shown, Rounds {} }
-            div { class: column(View::Standings), hidden: !columns_shown, Standings {} }
-            if let Some(chart) = chart {
-                div { class: "column wide", hidden: current != View::Chart,
-                    for (division , heading) in divisions {
-                        match chart {
-                            Chart::Bracket => rsx! {
-                                Bracket { key: "{division.division}", division, heading }
-                            },
-                            Chart::CrossTable => rsx! {
-                                CrossTable { key: "{division.division}", division, heading }
-                            },
-                        }
-                    }
-                }
-            }
-            div { class: "column wide", hidden: current != View::Phase,
-                section { class: "card", aria_labelledby: "phase",
-                    h2 { id: "phase", {tr.get("phase-heading")} }
-                    PhaseSummary { phase: division.phase }
-                }
+        div { hidden: view != View::Rounds,
+            Rounds { only }
+        }
+        div { class: "narrow-page", hidden: view != View::Settings,
+            section { class: "card", aria_labelledby: "phase",
+                h2 { id: "phase", {tr.get("phase-heading")} }
+                PhaseSummary { phase }
             }
         }
     }
 }
 
 /// What the screen of a finished phase says: that the phase is finished and the phases that can
-/// start now; nothing once the competition is finished, whose winners [`Finished`] shows.
+/// start now; once the competition is finished, who won it instead.
 #[component]
 pub fn PhaseFinished() -> Element {
     let ctx = use_context::<Ctx>();
@@ -771,9 +773,10 @@ pub fn PhaseFinished() -> Element {
         return rsx! {};
     };
     let session = ctx.session.read();
-    // the winners are shown above the phases, see `Started`
-    if session.competition_winners().is_some() {
-        return rsx! {};
+    if let Some(winners) = session.competition_winners() {
+        return rsx! {
+            Finished { winners }
+        };
     }
     let phases = session.phases();
     let Some(PhaseState::Finished { can_start }) = phases

@@ -20,7 +20,7 @@ use crate::{
     absences::{AbsencesDialog, kind_name},
     announcement::Announcement,
     capitalized,
-    competition::{Ctx, PhaseFinished},
+    competition::Ctx,
     copy::CopyTable,
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
@@ -45,7 +45,7 @@ pub enum Focus {
 }
 
 #[component]
-pub fn Rounds() -> Element {
+pub fn Rounds(only: Option<usize>) -> Element {
     let ctx = use_context::<Ctx>();
     // the list the operator chose, if any
     let mut chosen = use_signal(|| None::<Shown>);
@@ -60,14 +60,12 @@ pub fn Rounds() -> Element {
     } else {
         String::new()
     };
-    // the division whose matches alone are shown, all of them if `None`
-    let mut only = use_signal(|| None::<usize>);
     let Some(phase) = ctx.phase() else {
         return rsx! {};
     };
     let divisions = divisions_of(&ctx.session.read(), &ctx.translator.read(), phase);
     // a division no longer there, e.g. after the phase was changed, shows them all
-    let division = only().filter(|index| *index < divisions.len());
+    let division = only.filter(|index| *index < divisions.len());
     let of = MatchesOf { phase, division };
     let Some(view) = ctx.session.read().rounds_view(of, chosen(), &typed) else {
         return rsx! {};
@@ -147,27 +145,6 @@ pub fn Rounds() -> Element {
                 aria_label: tr.get("rounds"),
                 // nothing to choose from before the first round is paired
                 hidden: entered.is_some() || rounds.is_empty(),
-                if divisions.len() > 1 {
-                    div {
-                        class: "segmented divisions",
-                        role: "group",
-                        aria_label: tr.get("divisions-shown"),
-                        button {
-                            aria_pressed: division.is_none(),
-                            onclick: move |_| only.set(None),
-                            {tr.get("all-divisions")}
-                        }
-                        for (index , (shown , heading)) in divisions.iter().cloned().enumerate() {
-                            button {
-                                key: "{index}",
-                                aria_pressed: division == Some(index),
-                                aria_label: heading,
-                                onclick: move |_| only.set(Some(index)),
-                                {shown.letter()}
-                            }
-                        }
-                    }
-                }
                 div {
                     class: "segmented",
                     role: "group",
@@ -922,10 +899,11 @@ pub fn id_suffix(division: DivisionRef, heading: &Option<String>) -> String {
     }
 }
 
-/// What a finished phase says, then the standings of each division of the phase shown, then for
-/// each rank of parallel divisions a cut goes through, its rows compared across the divisions.
+/// The standings of each division of the phase shown, or of the division `only` alone, then,
+/// while all are shown, for each rank of parallel divisions a cut goes through, its rows compared
+/// across the divisions.
 #[component]
-pub fn Standings() -> Element {
+pub fn Standings(only: Option<usize>) -> Element {
     let ctx = use_context::<Ctx>();
     let Some(phase) = ctx.phase() else {
         return rsx! {};
@@ -933,13 +911,18 @@ pub fn Standings() -> Element {
     let (divisions, compared) = {
         let session = ctx.session.read();
         let tr = ctx.translator.read();
-        (divisions_of(&session, &tr, phase), session.compared(phase))
+        let compared = if only.is_none() {
+            session.compared(phase)
+        } else {
+            Vec::new()
+        };
+        (divisions_of(&session, &tr, phase), compared)
     };
+    let divisions = divisions
+        .into_iter()
+        .filter(|(division, _)| only.is_none_or(|only| only == division.division));
     rsx! {
-        // above the standings rather than above the matches, which it would push down below the
-        // tap that finished them
-        PhaseFinished {}
-        // side by side where the column has room for several, so that the groups are seen at once
+        // side by side where there is room for several, so that the groups are seen at once
         div { class: "division-standings",
             for (division , heading) in divisions {
                 DivisionStandings {

@@ -1,0 +1,549 @@
+//! The places of a competition and the ways between them.
+//!
+//! A competition has the same places before and after its start ([`Place`], named by the URL
+//! after its key): its overview, its entrants, its phases (each a page of its own, with its views
+//! as tabs once it is started), and its ranking once started. Where the screen has room a sidebar
+//! ([`Sidebar`]) leads to each; on a tablet or phone a bar at the bottom ([`TabBar`]) leads to the
+//! overview, the phases and the entrants, and a phase's page goes back up to the list of phases by
+//! the arrow of the bar on top.
+
+use std::num::NonZeroUsize;
+
+use dioxus::prelude::*;
+use tournament_app::{
+    storage::CompetitionKey,
+    view::{Chart, DivisionRef, PhaseOverview, PhaseState, division_letter},
+};
+use tournament_engine::PhaseId;
+
+use crate::{
+    competition::Ctx,
+    go_to,
+    i18n::t,
+    icons,
+    phase::AddPhaseDialog,
+    phases::{StartPhaseButton, sources_text},
+    play::divisions_of,
+};
+
+/// What of a competition the URL names after its key and a `/`, see [`Place::in_fragment`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Place {
+    /// What the competition stands at, and before its start how it is set up; the key alone.
+    Overview,
+    Entrants,
+    /// The list of its phases, the top of the phone's tab of the phases.
+    Phases,
+    Ranking,
+    /// A phase.
+    Phase {
+        /// Its number from 1, or else the phase shown first.
+        number: Option<NonZeroUsize>,
+        /// Its view, or else the one seen last of it (see [`Ctx::view_of`]).
+        view: Option<View>,
+        /// The division shown alone, by its index, or else all of them.
+        division: Option<usize>,
+    },
+}
+
+/// What the URL names the places by, see [`Place::in_fragment`].
+const ENTRANTS: &str = "entrants";
+const PHASES: &str = "phases";
+const RANKING: &str = "ranking";
+
+impl Place {
+    /// The place `fragment`, what the URL holds after the key and a `/`, names: nothing for the
+    /// overview, `entrants`, `phases`, `ranking`, or a phase by its number, its view and the
+    /// letter of the division shown alone, the latter two left out from the end, e.g.
+    /// `2/standings/c`, `2/rounds` or `2`. A view without a number is of the phase shown first,
+    /// as the URLs of older versions name it.
+    pub fn in_fragment(fragment: &str) -> Option<Self> {
+        match fragment {
+            "" => return Some(Self::Overview),
+            ENTRANTS => return Some(Self::Entrants),
+            PHASES => return Some(Self::Phases),
+            RANKING => return Some(Self::Ranking),
+            _ => {}
+        }
+        let mut parts = fragment.split('/').peekable();
+        let number = match parts.peek().map(|part| part.parse::<NonZeroUsize>()) {
+            Some(Ok(number)) => {
+                parts.next();
+                Some(number)
+            }
+            _ => None,
+        };
+        let view = match parts.next() {
+            None | Some("") => None,
+            Some(view) => Some(View::in_fragment(view)?),
+        };
+        let division = match parts.next() {
+            None | Some("") => None,
+            Some(letters) => Some(division_of_letters(letters)?),
+        };
+        Some(Self::Phase {
+            number,
+            view,
+            division,
+        })
+    }
+
+    /// The fragment of the URL showing this place of the competition `key`, `chart` being the
+    /// chart of the phase shown, which names its view.
+    pub fn fragment(self, key: CompetitionKey, chart: Option<Chart>) -> String {
+        let place = match self {
+            Self::Overview => return key.to_string(),
+            Self::Entrants => ENTRANTS.to_owned(),
+            Self::Phases => PHASES.to_owned(),
+            Self::Ranking => RANKING.to_owned(),
+            Self::Phase {
+                number,
+                view,
+                division,
+            } => {
+                let mut place = number.map_or(1, NonZeroUsize::get).to_string();
+                if let Some(view) = view {
+                    place.push('/');
+                    place.push_str(view.fragment_of(chart));
+                    if let Some(division) = division {
+                        place.push('/');
+                        place.push_str(&division_letter(division).to_lowercase());
+                    }
+                }
+                place
+            }
+        };
+        format!("{key}/{place}")
+    }
+
+    /// Whether this is a place of the phases: their list, the ranking or a phase, which the
+    /// phone's tab of the phases leads to.
+    fn of_phases(self) -> bool {
+        matches!(self, Self::Phases | Self::Ranking | Self::Phase { .. })
+    }
+}
+
+/// The index of the division known by `letters`, see
+/// [`division_letter`], in either case.
+fn division_of_letters(letters: &str) -> Option<usize> {
+    let mut number = 0usize;
+    for letter in letters.chars() {
+        let letter = letter.to_ascii_uppercase();
+        if !letter.is_ascii_uppercase() {
+            return None;
+        }
+        number = number
+            .checked_mul(26)?
+            .checked_add(usize::from(letter as u8 - b'A') + 1)?;
+    }
+    number.checked_sub(1)
+}
+
+/// A view of a started phase, a tab of its page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum View {
+    Standings,
+    /// Its bracket or its cross table, as its format has one.
+    Chart,
+    /// Its matches, round by round, and those that can be played now.
+    Rounds,
+    /// How it is played.
+    Settings,
+}
+
+impl View {
+    /// The view `fragment` names, see [`Self::fragment_of`]; `phase` too, the settings' name in
+    /// the URLs of older versions.
+    fn in_fragment(fragment: &str) -> Option<Self> {
+        match fragment {
+            "standings" => Some(Self::Standings),
+            "bracket" | "cross-table" => Some(Self::Chart),
+            "rounds" => Some(Self::Rounds),
+            "settings" | "phase" => Some(Self::Settings),
+            _ => None,
+        }
+    }
+
+    /// What the URL names it by. The chart is named by what it is, which `chart` says.
+    fn fragment_of(self, chart: Option<Chart>) -> &'static str {
+        match self {
+            Self::Standings => "standings",
+            Self::Chart => match chart {
+                Some(Chart::CrossTable) => "cross-table",
+                _ => "bracket",
+            },
+            Self::Rounds => "rounds",
+            Self::Settings => "settings",
+        }
+    }
+}
+
+/// Goes to `place` of the competition open, as an entry of the history; what the last action did
+/// is no longer said, since it would read as being about what is shown there.
+pub fn go_to_place(ctx: Ctx, place: Place) {
+    ctx.forget_announcement();
+    go_to(&ctx.fragment(place));
+}
+
+/// The places of the competition where the screen has room: the way back to all competitions,
+/// the name of the competition, its overview, its entrants, its phases, each with how far it is,
+/// adding one, and its ranking once started.
+#[component]
+pub fn Sidebar() -> Element {
+    let ctx = use_context::<Ctx>();
+    let place = ctx.place();
+    let session = ctx.session.read();
+    let name = session.name().to_owned();
+    let started = session.competition().is_started();
+    let entrants = session.entrants().len();
+    let phases = session.phases();
+    drop(session);
+    let shown = ctx.phase();
+    let tr = ctx.translator.read();
+    let current = |here: bool| here.then_some("page");
+    rsx! {
+        nav { class: "sidebar", aria_label: tr.get("competition-places"),
+            a { class: "back", href: "#",
+                icons::ChevronLeft {}
+                {tr.get("all-competitions")}
+            }
+            p { class: "sidebar-name competition-name", "{name}" }
+            p { class: "sidebar-state",
+                {t!(tr, "entrants-count", count = entrants)}
+                " · "
+                if started {
+                    {tr.get("competition-running")}
+                } else {
+                    {tr.get("competition-setting-up")}
+                }
+            }
+            ul { class: "nav-list",
+                li {
+                    a {
+                        href: "#{ctx.fragment(Place::Overview)}",
+                        onclick: move |_| ctx.forget_announcement(),
+                        aria_current: current(place == Place::Overview),
+                        icons::Home {}
+                        span { class: "nav-label", {tr.get("overview")} }
+                    }
+                }
+                li {
+                    a {
+                        href: "#{ctx.fragment(Place::Entrants)}",
+                        onclick: move |_| ctx.forget_announcement(),
+                        aria_current: current(place == Place::Entrants),
+                        icons::Users {}
+                        span { class: "nav-label", {tr.get("entrants")} }
+                        span { class: "nav-count", "{entrants}" }
+                    }
+                }
+            }
+            if !phases.is_empty() || started {
+                p { id: "sidebar-phases", class: "nav-heading", {tr.get("phases")} }
+                ul { class: "nav-list", aria_labelledby: "sidebar-phases",
+                    for (index , phase) in phases.iter().enumerate() {
+                        li { key: "{index}",
+                            a {
+                                class: "phase-link",
+                                href: "#{ctx.phase_link(index)}",
+                                onclick: move |_| ctx.forget_announcement(),
+                                aria_current: current(
+                                    matches!(place, Place::Phase { .. }) && shown == Some(phase.id),
+                                ),
+                                StateIcon { state: phase.state.clone() }
+                                span { class: "nav-label", {tr.phase_name(&phase.name)} }
+                                if let Some(progress) = progress(phase) {
+                                    span { class: "nav-count", {progress} }
+                                }
+                            }
+                        }
+                    }
+                    if started && ctx.actions().add_phase {
+                        li { AddPhaseDialog {} }
+                    }
+                }
+            }
+            if started {
+                ul { class: "nav-list",
+                    li {
+                        a {
+                            class: "phase-link",
+                            href: "#{ctx.fragment(Place::Ranking)}",
+                            onclick: move |_| ctx.forget_announcement(),
+                            aria_current: current(place == Place::Ranking),
+                            icons::Trophy {}
+                            span { class: "nav-label", {tr.get("ranking")} }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// How far `phase` is, as a list of the phases shows it beside its name: the matches with a
+/// result of all its matches once started.
+fn progress(phase: &PhaseOverview) -> Option<String> {
+    if phase.divisions.is_empty() {
+        return None;
+    }
+    let played: usize = phase.divisions.iter().map(|division| division.played).sum();
+    let matches: usize = phase
+        .divisions
+        .iter()
+        .map(|division| division.matches)
+        .sum();
+    Some(format!("{played}/{matches}"))
+}
+
+/// The places of the competition where the screen is narrow, a bar at its bottom: the overview,
+/// the phases (the only one straight away), and the entrants.
+#[component]
+pub fn TabBar() -> Element {
+    let ctx = use_context::<Ctx>();
+    let place = ctx.place();
+    let phases = ctx.session.read().phases().len();
+    let tr = ctx.translator.read();
+    let current = |here: bool| here.then_some("page");
+    // where the tab of the phases leads: the only phase, else their list
+    let to_phases = if phases == 1 {
+        ctx.phase_link(0)
+    } else {
+        ctx.fragment(Place::Phases)
+    };
+    rsx! {
+        nav { class: "tab-bar", aria_label: tr.get("competition-places"),
+            a {
+                href: "#{ctx.fragment(Place::Overview)}",
+                onclick: move |_| ctx.forget_announcement(),
+                aria_current: current(place == Place::Overview),
+                icons::Home {}
+                span { class: "nav-label", {tr.get("overview")} }
+            }
+            a {
+                href: "#{to_phases}",
+                onclick: move |_| ctx.forget_announcement(),
+                aria_current: current(place.of_phases()),
+                icons::Layers {}
+                span { class: "nav-label", {tr.get("phases")} }
+            }
+            a {
+                href: "#{ctx.fragment(Place::Entrants)}",
+                onclick: move |_| ctx.forget_announcement(),
+                aria_current: current(place == Place::Entrants),
+                icons::Users {}
+                span { class: "nav-label", {tr.get("entrants")} }
+            }
+        }
+    }
+}
+
+/// The state of a phase as an icon, named for screen readers.
+#[component]
+pub fn StateIcon(state: PhaseState) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let (icon, class, text) = match state {
+        PhaseState::NotStarted { .. } => {
+            (rsx! { icons::Circle {} }, "waiting", "phase-not-started")
+        }
+        PhaseState::Running => (rsx! { icons::HalfCircle {} }, "live", "phase-running"),
+        PhaseState::Finished { .. } => (rsx! { icons::Check {} }, "done", "phase-done"),
+    };
+    rsx! {
+        span { class: "phase-state {class}",
+            {icon}
+            span { class: "visually-hidden", {tr.get(text)} " " }
+        }
+    }
+}
+
+/// The phases of the competition, each a link to it with its state, how far it is and where its
+/// entrants come from, and the buttons starting those that can start now; then, once started,
+/// the ranking, and where `adding`, the button adding a phase.
+#[component]
+pub fn PhaseList(adding: bool) -> Element {
+    let ctx = use_context::<Ctx>();
+    let session = ctx.session.read();
+    let phases = session.phases();
+    let started = session.competition().is_started();
+    drop(session);
+    let tr = ctx.translator.read();
+    rsx! {
+        section { class: "card", aria_labelledby: "phase-list-heading",
+            h2 { id: "phase-list-heading", tabindex: "-1", {tr.get("phases")} }
+            if phases.is_empty() {
+                p { class: "empty", {tr.get("no-phases")} }
+            }
+            ul { class: "phase-list",
+                for (index , phase) in phases.iter().enumerate() {
+                    li { key: "{index}",
+                        a {
+                            href: "#{ctx.phase_link(index)}",
+                            onclick: move |_| ctx.forget_announcement(),
+                            StateIcon { state: phase.state.clone() }
+                            span { class: "nav-label", {tr.phase_name(&phase.name)} }
+                            if let Some(progress) = progress(phase) {
+                                span { class: "nav-count",
+                                    {t!(tr, "matches-played", played = progress.as_str())}
+                                }
+                            }
+                            icons::ChevronRight {}
+                        }
+                        if phases.len() > 1 {
+                            p { class: "sources", {sources_text(&tr, &phases, &phase.sources)} }
+                        }
+                        if started && can_start(&phase.state) && ctx.changes() {
+                            div { class: "start-buttons",
+                                StartPhaseButton { phase: phase.id, primary: true }
+                            }
+                        }
+                    }
+                }
+                if started {
+                    li {
+                        a {
+                            href: "#{ctx.fragment(Place::Ranking)}",
+                            onclick: move |_| ctx.forget_announcement(),
+                            icons::Trophy {}
+                            span { class: "nav-label", {tr.get("ranking")} }
+                            icons::ChevronRight {}
+                        }
+                    }
+                }
+            }
+            if adding && started && ctx.actions().add_phase {
+                AddPhaseDialog {}
+            }
+        }
+    }
+}
+
+/// Whether a phase in `state` can start now: not started, waiting for no phase.
+fn can_start(state: &PhaseState) -> bool {
+    matches!(state, PhaseState::NotStarted { waiting_for } if waiting_for.is_empty())
+}
+
+/// The views of the started phase `phase`, a tab each: its standings, its chart where it has one,
+/// its rounds and how it is played; `shown` is the one shown.
+#[component]
+pub fn PhaseTabs(phase: PhaseId, shown: View) -> Element {
+    let ctx = use_context::<Ctx>();
+    let chart = ctx.session.read().chart(DivisionRef::first(phase));
+    let tr = ctx.translator.read();
+    let mut views = vec![(View::Standings, tr.get("standings"))];
+    if let Some(chart) = chart {
+        views.push((
+            View::Chart,
+            match chart {
+                Chart::Bracket => tr.get("bracket"),
+                Chart::CrossTable => tr.get("cross-table"),
+            },
+        ));
+    }
+    views.push((View::Rounds, tr.get("rounds")));
+    views.push((View::Settings, tr.get("settings")));
+    rsx! {
+        nav { class: "view-switch", aria_label: tr.get("views-of-phase"),
+            for (view , label) in views {
+                a {
+                    key: "{view:?}",
+                    href: "#{ctx.fragment(ctx.place_of_view(view))}",
+                    onclick: move |_| ctx.forget_announcement(),
+                    aria_current: (view == shown).then_some("page"),
+                    {label}
+                }
+            }
+        }
+    }
+}
+
+/// The divisions of the phase shown, a chip each to show it alone, and one to show them all;
+/// nothing where the phase has one.
+#[component]
+pub fn DivisionChips(phase: PhaseId) -> Element {
+    let ctx = use_context::<Ctx>();
+    let divisions = divisions_of(&ctx.session.read(), &ctx.translator.read(), phase);
+    if divisions.len() < 2 {
+        return rsx! {};
+    }
+    let shown = ctx.division_shown(divisions.len());
+    let tr = ctx.translator.read();
+    rsx! {
+        div {
+            class: "segmented divisions",
+            role: "group",
+            aria_label: tr.get("divisions-shown"),
+            button {
+                aria_pressed: shown.is_none(),
+                onclick: move |_| go_to_place(ctx, ctx.place_of_division(None)),
+                {tr.get("all-divisions")}
+            }
+            for (index , (division , heading)) in divisions.into_iter().enumerate() {
+                button {
+                    key: "{index}",
+                    aria_pressed: shown == Some(index),
+                    aria_label: heading,
+                    onclick: move |_| go_to_place(ctx, ctx.place_of_division(Some(index))),
+                    {division.letter()}
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[cfg(target_arch = "wasm32")]
+    use wasm_bindgen_test::wasm_bindgen_test as test;
+
+    use super::*;
+
+    #[test]
+    fn a_fragment_names_its_place() {
+        assert_eq!(Place::in_fragment(""), Some(Place::Overview));
+        assert_eq!(Place::in_fragment("entrants"), Some(Place::Entrants));
+        assert_eq!(Place::in_fragment("phases"), Some(Place::Phases));
+        assert_eq!(Place::in_fragment("ranking"), Some(Place::Ranking));
+        assert_eq!(
+            Place::in_fragment("2/standings/c"),
+            Some(Place::Phase {
+                number: NonZeroUsize::new(2),
+                view: Some(View::Standings),
+                division: Some(2),
+            })
+        );
+        assert_eq!(
+            Place::in_fragment("1"),
+            Some(Place::Phase {
+                number: NonZeroUsize::new(1),
+                view: None,
+                division: None,
+            })
+        );
+        // as older versions named the settings, without a number where there was one phase
+        assert_eq!(
+            Place::in_fragment("phase"),
+            Some(Place::Phase {
+                number: None,
+                view: Some(View::Settings),
+                division: None,
+            })
+        );
+        assert_eq!(Place::in_fragment("2/nothing"), None);
+        assert_eq!(Place::in_fragment("2/rounds/3"), None);
+    }
+
+    #[test]
+    fn letters_name_a_division_as_shown() {
+        for index in [0, 1, 25, 26, 27, 701, 702] {
+            let letters = division_letter(index);
+            assert_eq!(division_of_letters(&letters), Some(index), "{letters}");
+            assert_eq!(
+                division_of_letters(&letters.to_lowercase()),
+                Some(index),
+                "{letters}"
+            );
+        }
+    }
+}

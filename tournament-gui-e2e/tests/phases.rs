@@ -36,7 +36,7 @@ async fn a_competition_of_two_phases_is_played_through() {
         gui.click("Start").await?;
         gui.expect_phase_links(&["1 · Round robin", "Final", "Ranking"], "1 · Round robin")
             .await?;
-        gui.expect_bar_phase(Some("1 · Round robin")).await?;
+        gui.expect_place("1 · Round robin").await?;
         // tied, yet the lot has set the first two apart
         gui.expect_cuts(&["Places 1–2 go on to Final"]).await?;
 
@@ -51,16 +51,20 @@ async fn a_competition_of_two_phases_is_played_through() {
         gui.page.check_accessibility().await?;
         gui.click("Start anyway").await?;
 
-        gui.expect_bar_phase(Some("Final")).await?;
+        gui.expect_place("Final").await?;
         gui.expect_focus("Matches").await?;
         gui.enter_result("7 1").await?;
         gui.page
             .expect_texts(By::Css(".winners-banner h2"), &["Finished"])
             .await?;
-        // the competition's winners, above its phases
-        assert!(gui.page.top_of(".winners-banner").await? < gui.page.top_of(".phase-links").await?);
+        // the competition's winners, in its overview above its phases
+        gui.go_to("Overview").await?;
+        gui.page
+            .expect_texts(By::Css(".winners-banner h2"), &["Finished"])
+            .await?;
+        assert!(gui.page.top_of(".winners-banner").await? < gui.page.top_of(".phase-list").await?);
         gui.go_to_phase("Ranking").await?;
-        gui.expect_bar_phase(Some("Ranking")).await?;
+        gui.expect_place("Ranking").await?;
         gui.page
             .expect_texts(By::Css(".winners-banner h2"), &["Finished"])
             .await?;
@@ -84,6 +88,7 @@ async fn a_result_is_not_reopened_once_the_next_phase_started() {
         gui.click("Start Final").await?;
         gui.click("Start anyway").await?;
         gui.go_to_phase("1 · Round robin").await?;
+        gui.show_view("Rounds").await?;
 
         gui.click_labelled("Reopen match 6").await?;
 
@@ -95,7 +100,7 @@ async fn a_result_is_not_reopened_once_the_next_phase_started() {
         gui.click("Undo").await?;
         gui.expect_announcement("Undone: the start of Final.")
             .await?;
-        gui.expect_bar_phase(Some("1 · Round robin")).await?;
+        gui.expect_place("1 · Round robin").await?;
         gui.click_labelled("Reopen match 6").await?;
         gui.expect_announcement("Match 6 is open again.").await
     })
@@ -168,7 +173,7 @@ async fn the_start_waits_for_a_new_phase_to_be_added_or_discarded() {
         gui.expect_focus("Add phase").await?;
         gui.expect_start_refusal(None).await?;
         gui.click("Start").await?;
-        gui.expect_bar_phase(Some("1 · Round robin")).await
+        gui.expect_place("1 · Round robin").await
     })
     .await;
 }
@@ -185,15 +190,15 @@ async fn the_start_of_a_phase_is_undone_after_a_reload() {
         gui.click("Start Final").await?;
         gui.click("Start anyway").await?;
         gui.page.reload().await?;
-        gui.expect_bar_phase(Some("Final")).await?;
+        gui.expect_place("Final").await?;
         gui.go_to_phase("1 · Round robin").await?;
-        gui.expect_bar_phase(Some("1 · Round robin")).await?;
-        gui.click("Phase").await?;
+        gui.expect_place("1 · Round robin").await?;
+        gui.show_view("Settings").await?;
         // the final took its entrants from the round robin
         gui.expect_disabled("Undo the start").await?;
         gui.go_to_phase("Final").await?;
-        gui.expect_bar_phase(Some("Final")).await?;
-        gui.click("Phase").await?;
+        gui.expect_place("Final").await?;
+        gui.show_view("Settings").await?;
         gui.page.check_accessibility().await?;
 
         gui.click_labelled("Undo the start: Final").await?;
@@ -201,7 +206,9 @@ async fn the_start_of_a_phase_is_undone_after_a_reload() {
         gui.expect_announcement("The start of Final is undone.")
             .await?;
         gui.expect_focus("Final").await?;
+        // in the view seen last of it
         gui.go_to_phase("1 · Round robin").await?;
+        gui.show_view("Rounds").await?;
         gui.click_labelled("Reopen match 6").await?;
         gui.expect_announcement("Match 6 is open again.").await
     })
@@ -216,8 +223,8 @@ async fn undoing_the_start_of_the_first_phase_goes_back_to_the_setup() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
         gui.click("Start").await?;
-        gui.expect_bar_phase(Some("1 · Round robin")).await?;
-        gui.click("Phase").await?;
+        gui.expect_place("1 · Round robin").await?;
+        gui.show_view("Settings").await?;
 
         gui.click_labelled("Undo the start: 1 · Round robin")
             .await?;
@@ -261,21 +268,22 @@ async fn a_reload_stays_on_the_phase_shown() {
         round_robin_and_final(&gui).await?;
         gui.click("Start").await?;
         gui.go_to_phase("Final").await?;
-        gui.expect_bar_phase(Some("Final")).await?;
+        gui.expect_place("Final").await?;
         gui.page.check_accessibility().await?;
 
         gui.page.reload().await?;
 
-        gui.expect_bar_phase(Some("Final")).await?;
+        gui.expect_place("Final").await?;
         gui.expect_phase_links(&["1 · Round robin", "Final", "Ranking"], "Final")
             .await
     })
     .await;
 }
 
+/// On a phone the tab of the phases leads straight to the only phase, in the view seen last.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn a_competition_of_one_phase_shows_no_links_to_phases() {
+async fn the_tab_of_the_phases_leads_to_the_only_phase_as_seen_last() {
     run_in_new_competition(async |gui| {
         for name in ["Alice", "Bob"] {
             gui.add_entrant(name).await?;
@@ -284,8 +292,14 @@ async fn a_competition_of_one_phase_shows_no_links_to_phases() {
         gui.click("Start").await?;
 
         gui.expect_focus("Matches").await?;
-        gui.expect_phase_links(&[], "").await?;
-        gui.expect_bar_phase(None).await
+        gui.expect_phase_links(&["1 · Round robin", "Ranking"], "1 · Round robin")
+            .await?;
+        gui.page.resize(390, 844).await?;
+        gui.go_to("Overview").await?;
+        gui.expect_place("Overview").await?;
+        gui.go_to("Phases").await?;
+        gui.expect_place("1 · Round robin").await?;
+        gui.expect_view("Rounds").await
     })
     .await;
 }
@@ -309,7 +323,7 @@ async fn a_phase_without_a_tie_at_its_cut_starts_at_once() {
 
         gui.click("Start Final").await?;
 
-        gui.expect_bar_phase(Some("Final")).await?;
+        gui.expect_place("Final").await?;
         gui.expect_focus("Matches").await
     })
     .await;

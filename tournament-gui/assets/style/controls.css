@@ -202,12 +202,17 @@ input::placeholder {
   margin-left: -1px;
 }
 
+/* rounded off at its ends, a pill, unlike a single button */
 .segmented button:first-child {
-  border-radius: var(--radius) 0 0 var(--radius);
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
 }
 
 .segmented button:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+.segmented button:only-child {
+  border-radius: var(--radius-pill);
 }
 
 /* the groups to filter the matches by wrap, rather than widening the page, where there are more

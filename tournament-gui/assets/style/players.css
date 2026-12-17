@@ -1,9 +1,15 @@
 /* A phase's players (players.rs): its absences and late entrants beside who plays */
 
-/* side by side where there is room, who plays the wider */
+/* side by side where there is room, together at least as wide as the view; who plays as wide as
+ * its table needs, at most what is left of the page */
 @media (width >= 64rem) {
   .columns.players {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 20rem) minmax(min(100%, calc(var(--view-width) - 21rem)), max-content);
+  }
+
+  .columns.players > .card.fits {
+    width: auto;
+    min-width: 0;
   }
 }
 

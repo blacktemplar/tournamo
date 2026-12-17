@@ -237,50 +237,48 @@ pub fn Ranking() -> Element {
     .collect();
     let copy_label = t!(tr, "copy-table", table = tr.get("ranking").as_str());
     rsx! {
-        div { class: "narrow-page",
-            section { class: "card fits", aria_labelledby: "ranking",
-                    h2 { id: "ranking", tabindex: "-1", {tr.get("ranking")} }
-                    if !ranking.is_final {
-                        p { class: "hint", {tr.get("ranking-provisional")} }
+        section { class: "card fits", aria_labelledby: "ranking",
+            h2 { id: "ranking", tabindex: "-1", {tr.get("ranking")} }
+            if !ranking.is_final {
+                p { class: "hint", {tr.get("ranking-provisional")} }
+            }
+            for why in &waiting {
+                p { class: "hint", {tr.sentence(why)} }
+            }
+            div {
+                class: "scroll",
+                role: "group",
+                tabindex: "0",
+                aria_labelledby: "ranking",
+                table { id: "ranking-list", class: "standing-list ranking-list",
+                    caption { class: "visually-hidden", {tr.get("ranking")} }
+                    thead {
+                        tr {
+                            th { class: "rank", scope: "col", {tr.get("place")} }
+                            th { class: "name", scope: "col", {tr.get("name")} }
+                            th { class: "phase", scope: "col", {tr.get("phase-reached")} }
+                        }
                     }
-                    for why in &waiting {
-                        p { class: "hint", {tr.sentence(why)} }
-                    }
-                    div {
-                        class: "scroll",
-                        role: "group",
-                        tabindex: "0",
-                        aria_labelledby: "ranking",
-                        table { id: "ranking-list", class: "standing-list ranking-list",
-                            caption { class: "visually-hidden", {tr.get("ranking")} }
-                            thead {
-                                tr {
-                                    th { class: "rank", scope: "col", {tr.get("place")} }
-                                    th { class: "name", scope: "col", {tr.get("name")} }
-                                    th { class: "phase", scope: "col", {tr.get("phase-reached")} }
-                                }
-                            }
-                            tbody {
-                                for row in ranking.rows {
-                                    tr { class: if row.medal.is_some() { "podium" },
-                                        td { class: "rank",
-                                            if let Some(medal) = row.medal {
-                                                MedalOf { medal, rank: row.place.get() }
-                                            } else {
-                                                span { class: "place", "{row.place}" }
-                                            }
-                                        }
-                                        th { class: "name", scope: "row",
-                                            {team_name(&tr, &row.entrants)}
-                                        }
-                                        td { class: "phase words", {reached(&row)} }
+                    tbody {
+                        for row in ranking.rows {
+                            tr { class: if row.medal.is_some() { "podium" },
+                                td { class: "rank",
+                                    if let Some(medal) = row.medal {
+                                        MedalOf { medal, rank: row.place.get() }
+                                    } else {
+                                        span { class: "place", "{row.place}" }
                                     }
                                 }
+                                th { class: "name", scope: "row",
+                                    {team_name(&tr, &row.entrants)}
+                                }
+                                td { class: "phase words", {reached(&row)} }
                             }
                         }
                     }
-                    CopyTable { label: copy_label, rows: copied }
                 }
+            }
+            CopyTable { label: copy_label, rows: copied }
         }
     }
 }

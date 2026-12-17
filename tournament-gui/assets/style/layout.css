@@ -103,8 +103,8 @@
   }
 }
 
-/* the standings of the groups side by side where there is room for several, each as wide as the
- * table of a group with a few metrics; one below the other on a phone */
+/* the standings of the groups side by side where there is room for several, each at least as
+ * wide as the table of a group with a few metrics; one below the other on a phone */
 
 .division-standings {
   display: grid;
@@ -121,14 +121,15 @@
   margin-top: var(--space-4);
 }
 
-/* A card of a table (the standings, the ranking, a cross table, who plays) as wide as its table
- * needs rather than as the page, so that a row reads across at a glance: at least as wide as a
- * column of the groups side by side, at most as wide as the page, its table then scrolling. What
- * else it says wraps within that width rather than widening it. The groups side by side fill
- * their columns, so that they line up. */
+/* Every view is as wide as the view width (`--view-width`, less only where the screen is
+ * narrower), wider only where what it shows needs it, at most as wide as the page: a list, a form,
+ * the matches never need more (`.narrow-page`). A card of a table (the standings, the ranking, a
+ * cross table, who plays) or of a bracket is as wide as that needs, so that a row reads across at
+ * a glance and the views of a phase line up where it needs no more; at most the page, scrolling
+ * then. What else it says wraps within that width rather than widening it. */
 .card.fits {
   width: fit-content;
-  min-width: min(100%, 24rem);
+  min-width: min(100%, var(--view-width));
   max-width: 100%;
 }
 
@@ -138,6 +139,16 @@
 
 .side-by-side > .card.fits {
   width: auto;
+}
+
+/* The standings of groups side by side (`--groups` their number) fill columns of the same width,
+ * so that they line up, each column at most `--group-width` where all of them fit in a row: the
+ * view as wide as its groups need, at least the view width. */
+.division-standings.side-by-side {
+  max-width: max(
+    var(--view-width),
+    var(--groups) * var(--group-width) + (var(--groups) - 1) * var(--space-4)
+  );
 }
 
 /* Names are never cut: they wrap, even within a word. */

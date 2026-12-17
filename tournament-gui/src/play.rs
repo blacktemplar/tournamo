@@ -151,7 +151,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
     rsx! {
         // the same element either way, so that the entry keeps the focus as what it fits shows
         section {
-            class: if cards { "rounds-head" } else { "card" },
+            class: if cards { "rounds-head narrow-page" } else { "card narrow-page" },
             aria_labelledby: "matches",
             div { class: "card-heading",
                 // focused at the start
@@ -1167,10 +1167,13 @@ pub fn Standings(only: Option<usize>) -> Element {
         .into_iter()
         .filter(|(division, _)| only.is_none_or(|only| only == division.division))
         .collect();
-    let several = divisions.len() > 1;
+    let groups = divisions.len();
+    let several = groups > 1;
     rsx! {
         // side by side where there is room for several, so that the groups are seen at once
-        div { class: if several { "division-standings side-by-side" } else { "division-standings" },
+        div {
+            class: if several { "division-standings side-by-side" } else { "division-standings" },
+            style: "--groups: {groups}",
             for (division , heading) in divisions {
                 DivisionStandings {
                     key: "{division.division}",

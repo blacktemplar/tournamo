@@ -34,7 +34,7 @@ pub fn Overview() -> Element {
     let podium = ctx.session.read().podium();
     rsx! {
         if let Some(winners) = winners {
-            div { class: "narrow-page", Finished { winners } }
+            Finished { winners }
         }
         // what needs the operator first, where there is room beside the phases
         div { class: "columns overview",

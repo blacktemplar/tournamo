@@ -159,9 +159,9 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     };
     rsx! {
         if let Some(winners) = winners {
-            div { class: "narrow-page", Finished { winners } }
+            Finished { winners }
         }
-        section { class: "card floor", aria_labelledby: "matches",
+        section { class: "card floor narrow-page", aria_labelledby: "matches",
             div { class: "card-heading",
                 // focused at the start
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }

@@ -244,9 +244,9 @@
   }
 }
 
-/* a page of a list rather than of tables side by side, e.g. the entrants, as wide as reads well */
+/* a view whose content never needs more than the view's width, e.g. a list or the matches */
 .narrow-page {
-  max-width: 52rem;
+  max-width: var(--view-width);
 }
 
 /* the phases, a line each leading to it, with where its entrants come from and its start */

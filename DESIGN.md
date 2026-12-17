@@ -3386,16 +3386,23 @@ the same overview as a large one.
   of the bar, a competition's at the bottom of its sidebar; where there is no
   room for the sidebar, in a menu "…" at the right of the bar. Not in a
   footer, which a phone shows only after scrolling all the way down.
-- **The whole width**: a competition uses the screen beside the sidebar
-  (`--page-width`, which the bar lines up with), since its matches, standings
-  and bracket are what grows with the event; pages of a list (entrants, phases,
-  ranking, a phase's settings) keep a width for reading (52rem), as the list of
-  competitions and the help do (48rem). The groups' standings stand side by side
-  where there is room for several (24rem each), so that eight groups are seen at
-  once, the metrics of a narrow column scrolling. Otherwise a table (standings,
-  ranking, cross table, who plays) is only as wide as it needs, its card with
-  it (at least 24rem), so that a row reads across at a glance rather than
-  spread over the screen. Names in the standings keep their line where the
+- **One width for every view, more where it is needed**: a competition may use
+  the screen beside the sidebar (`--page-width`, which the bar lines up with),
+  since its standings and brackets are what grows with the event, but a view
+  is as wide as the view width (`--view-width`, 52rem, a width for reading)
+  unless what it shows needs more, so that the page keeps still as the
+  operator goes from one view to another rather than each filling the screen
+  (the list of competitions and the help, without a sidebar, keep 48rem). A
+  list, a form, the matches (the floor, a phase's rounds) and the overview
+  (the phases with what needs the operator beside them) never need more. A
+  table (standings, ranking, cross table, who plays) and a bracket are as wide
+  as they need, their card with them, so that a row reads across at a glance
+  rather than spread over the screen. Groups side by side fill columns of the
+  same width, so that they line up, at most 40rem each (`--group-width`):
+  their standings where there is room for several (24rem each), so that eight
+  groups are seen at once, the metrics of a narrow column scrolling, as many
+  columns as groups while they fit; their rounds as many columns as fit, each
+  as wide as a match's line needs (36rem). Names in the standings keep their line where the
   table has room (30rem of a group's column; else a screen of 40rem), wrapping
   only where the metrics would otherwise be out of sight.
 - **The entrants grow with the page** (no inner scroll box), the field below

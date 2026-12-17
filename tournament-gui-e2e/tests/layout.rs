@@ -511,6 +511,41 @@ async fn start_round_robin_of(gui: &Gui, names: &[&str]) -> WebDriverResult<()> 
     gui.start().await
 }
 
+/// On a wide screen, the standings are only as wide as their table needs, so that a row reads
+/// across at a glance, the long name on one line, nothing scrolling.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_standings_are_only_as_wide_as_they_need() {
+    run_in_new_competition(async |gui| {
+        gui.page.resize(1920, 1000).await?;
+        start_round_robin_of(&gui, &[LONG_NAME, "Bob", "Carol", "Dave"]).await?;
+        gui.show_view("Standings").await?;
+
+        let card = gui.page.rects_of(".division-standings > .card").await?[0];
+        let main = gui.page.rects_of("main").await?[0];
+        assert!(card.width() < main.width() / 2.0, "{card:?} in {main:?}");
+        let [scroll_width, client_width, name_height, rank_height] = gui
+            .driver
+            .execute(
+                "const scroll = document.querySelector('.division-standings .scroll');
+                 const row = scroll.querySelector('tbody tr');
+                 return [scroll.scrollWidth, scroll.clientWidth,
+                         row.querySelector('.name').offsetHeight,
+                         row.querySelector('.rank').offsetHeight];",
+                Vec::new(),
+            )
+            .await?
+            .convert::<[f64; 4]>()?;
+        assert!(
+            scroll_width <= client_width,
+            "{scroll_width} > {client_width}"
+        );
+        assert_eq!(name_height, rank_height, "the name on one line");
+        Ok(())
+    })
+    .await;
+}
+
 /// On a phone the standings show what decides the rank right after the names, and what only
 /// breaks ties after it, where the table scrolls; before an entrant plays, its metrics recede.
 #[tokio::test]

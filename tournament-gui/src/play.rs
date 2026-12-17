@@ -1163,12 +1163,14 @@ pub fn Standings(only: Option<usize>) -> Element {
         };
         (divisions_of(&session, &tr, phase), compared)
     };
-    let divisions = divisions
+    let divisions: Vec<_> = divisions
         .into_iter()
-        .filter(|(division, _)| only.is_none_or(|only| only == division.division));
+        .filter(|(division, _)| only.is_none_or(|only| only == division.division))
+        .collect();
+    let several = divisions.len() > 1;
     rsx! {
         // side by side where there is room for several, so that the groups are seen at once
-        div { class: "division-standings",
+        div { class: if several { "division-standings side-by-side" } else { "division-standings" },
             for (division , heading) in divisions {
                 DivisionStandings {
                     key: "{division.division}",
@@ -1274,7 +1276,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
         .collect();
     let copy_label = t!(tr, "copy-table", table = title.as_str());
     rsx! {
-        section { class: "card", aria_labelledby: "{heading_id}",
+        section { class: "card fits", aria_labelledby: "{heading_id}",
             h2 { id: "{heading_id}", {title.clone()} }
             // scrolls sideways if its columns do not fit, the names staying in sight
             div {
@@ -1373,7 +1375,7 @@ fn ComparedStandings(compared: Compared) -> Element {
         .map(|column| capitalized(&tr.column_header(column)))
         .collect();
     rsx! {
-        section { class: "card compared", aria_labelledby: "{id}",
+        section { class: "card fits compared", aria_labelledby: "{id}",
             h2 { id: "{id}", {t!(tr, "compared-heading", rank = compared.rank.get())} }
             p { class: "hint", {tr.get("compared-hint")} }
             div {

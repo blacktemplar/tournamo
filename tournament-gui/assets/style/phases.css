@@ -132,6 +132,12 @@ fieldset.sources legend {
   white-space: normal;
 }
 
+/* in a table as wide as it needs, as wide as the table, so that it does not widen it */
+.card.fits:not(.side-by-side > *) .cut-text {
+  display: flex;
+  contain: inline-size;
+}
+
 .cut-text .icon {
   flex: none;
   width: 1em;

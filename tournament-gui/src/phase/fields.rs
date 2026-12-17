@@ -522,10 +522,12 @@ fn PluginField(
         .as_ref()
         .and_then(|chosen| plugin_description(&tr, &chosen.plugin));
     rsx! {
-        div { class: "field",
-            span { class: "label", id: "{id}-label", "{label}" }
-            {about}
-            " "
+        // the label and the choice on the grid of the labels and the inputs of the form
+        div { class: "field plugin-field",
+            span { class: "field-label",
+                span { class: "label", id: "{id}-label", "{label}" }
+                {about}
+            }
             Select {
                 id: "{id}",
                 labelled_by: "{id}-label",

@@ -1542,6 +1542,16 @@ impl Gui {
         Ok(())
     }
 
+    /// Waits until the headings of the sections of the form of the phase read `headings`, as shown.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they read instead.
+    pub async fn expect_form_sections(&self, headings: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css(".form-section > h3"), headings)
+            .await
+    }
+
     /// Waits until the form of the phase says how many settings the level hides that differ from
     /// the defaults, `text`, or says nothing about them for `None`.
     ///

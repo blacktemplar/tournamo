@@ -30,7 +30,10 @@ A level only hides settings; what is hidden keeps its value. Each page of the
 reference lists the settings of a format or plugin with the level it is shown
 from.
 
-The settings of a phase itself:
+The form of a phase groups its settings in three sections: *Who plays* (name,
+where its entrants come from, teams, groups, draw, seeding), *How matches are
+played* (format, match format, roles of the sides) and *Standings* (their
+order, the metrics, how groups are compared). The settings of a phase itself:
 
 | Setting | What it means |
 |---|---|

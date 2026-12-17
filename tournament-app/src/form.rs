@@ -51,11 +51,13 @@ mod entry;
 mod expected;
 mod marks;
 pub mod metrics;
+mod sections;
 pub(crate) mod template;
 
 use edit::{Answering, Generator};
 pub use marks::Mark;
 pub use metrics::{MetricOption, MetricRow};
+pub use sections::{Section, by_section};
 pub use template::TemplateForm;
 
 /// The plugins of a phase being configured, see the [module](self), with its name and where it

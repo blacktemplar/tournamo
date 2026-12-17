@@ -34,6 +34,22 @@ async fn a_format_brings_what_it_recommends() {
     .await;
 }
 
+/// The form lays out its settings in sections, each under a heading of its own: who plays, how
+/// the matches are played, the standings.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_settings_of_a_phase_are_in_sections() {
+    run_in_new_competition(async |gui| {
+        gui.choose_level("Expert").await?;
+
+        // as shown, in capitals
+        gui.expect_form_sections(&["WHO PLAYS", "HOW MATCHES ARE PLAYED", "STANDINGS"])
+            .await?;
+        gui.page.check_accessibility().await
+    })
+    .await;
+}
+
 /// The form shows the settings of the level chosen, until the competition opens again at the
 /// level it was set up at; below expert, it says how many it hides that differ from the defaults.
 #[tokio::test]

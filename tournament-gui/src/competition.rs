@@ -44,6 +44,7 @@ use crate::{
     i18n::t,
     icons,
     overview::Overview,
+    page_links::PageMenu,
     phase::{PendingPhase, PhaseSummary, Unadded},
     phases::{Ranking, StartPhaseButton},
     places::{DivisionChips, PhaseList, PhaseTabs, Place, Sidebar, TabBar, View},
@@ -575,6 +576,8 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 icons::Export {}
                 span { class: "bar-label", {tr.get("export")} }
             }
+            // where the sidebar does not show the page's links
+            PageMenu {}
         }
         Sidebar {}
         // busy until the browser says whether it keeps what is stored, which the warning above

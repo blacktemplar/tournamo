@@ -682,7 +682,7 @@ async fn the_bar_lines_up_with_the_page_on_a_wide_screen() {
         gui.page.resize(1920, 1000).await?;
 
         let back = gui.page.rects_of(".bar h1").await?[0];
-        let actions = gui.page.rects_of(".bar-actions button").await?;
+        let actions = gui.page.rects_of(".bar-actions > button").await?;
         let cards = gui.page.rects_of("main .card").await?;
 
         let left = cards
@@ -941,7 +941,6 @@ async fn the_page_prints_the_competition_without_its_controls() {
                 "header.bar",
                 ".sidebar",
                 ".tab-bar",
-                "footer",
                 ".view-switch",
                 ".match",
                 ".copy",

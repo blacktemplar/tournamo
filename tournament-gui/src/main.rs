@@ -4,10 +4,9 @@
 //!
 //! The competitions are stored in the browser's IndexedDB, see [`tournament_browser`]. The page
 //! starts with the list of them ([`competitions`]); the one open is named after the `#` of the URL
-//! and saved after each change ([`competition`]); `#help` is the [`help`], which the footer links
-//! to beside the source code, and `#help-<section>` a section of it. Everything the page says goes
-//! through a
-//! [`Translator`] of the language chosen, see [`i18n`].
+//! and saved after each change ([`competition`]); `#help` is the [`help`], which every screen links
+//! to beside the source code ([`page_links`]), and `#help-<section>` a section of it. Everything
+//! the page says goes through a [`Translator`] of the language chosen, see [`i18n`].
 //!
 //! The page is an app that works offline and can be installed: `public/` holds its manifest, the
 //! service worker `sw.js` that keeps it, and `pwa.js`, which registers the worker and keeps the
@@ -31,6 +30,7 @@ mod late_entrants;
 mod level;
 mod notices;
 mod overview;
+mod page_links;
 mod phase;
 mod phases;
 mod places;
@@ -58,6 +58,7 @@ use crate::{
     help::Help,
     i18n::t,
     notices::{Notices, PlayedOtherwise},
+    page_links::{PageLinks, PageMenu},
     places::Place,
     theme::Theme,
 };
@@ -319,7 +320,6 @@ fn App() -> Element {
         } else {
             Competitions {}
         }
-        Footer {}
     }
 }
 
@@ -350,8 +350,9 @@ fn go_to(fragment: &str) {
 
 /// The top of every screen: its heading, the place of the competition shown and the name of the
 /// competition, the help's, or else the application's, and while a competition or the help is
-/// shown the way back: up to the place above, or to all competitions. The screen of a competition
-/// follows it with its actions, in the same bar.
+/// shown the way back: up to the place above, or to all competitions; at its end the page's links
+/// ([`PageLinks`], or the [`PageMenu`] where the screen is narrow). The screen of a competition
+/// follows it with its actions and the menu, in the same bar.
 #[component]
 fn Header() -> Element {
     let page = use_context::<Page>();
@@ -405,73 +406,11 @@ fn Header() -> Element {
                     }
                 }
             }
-        }
-    }
-}
-
-/// The bottom of every screen: the choice of the language and of the colours, the help, the
-/// manual and the source code.
-#[component]
-fn Footer() -> Element {
-    let page = use_context::<Page>();
-    let tr = page.translator.read();
-    let language = tr.language();
-    rsx! {
-        footer {
-            a { href: "#{HELP}",
-                icons::Help {}
-                {tr.get("help")}
-            }
-            // in a tab of its own, as the help's links to it, see `help::manual`
-            a {
-                href: help::manual(language, "index.html"),
-                target: "_blank",
-                rel: "noopener",
-                icons::Book {}
-                {tr.get("manual")}
-            }
-            a { href: REPOSITORY,
-                icons::GitHub {}
-                {tr.get("source-code")}
-            }
-            label {
-                {tr.get("language")}
-                " "
-                select {
-                    id: "language",
-                    onchange: move |event| {
-                        if let Some(chosen) = Language::from_tag(&event.value()) {
-                            page.choose_language(chosen);
-                        }
-                    },
-                    for option in Language::ALL {
-                        option {
-                            value: option.tag(),
-                            lang: option.tag(),
-                            selected: option == language,
-                            {option.name()}
-                        }
-                    }
-                }
-            }
-            label {
-                {tr.get("theme")}
-                " "
-                select {
-                    id: "theme",
-                    onchange: move |event| {
-                        if let Some(chosen) = Theme::from_tag(&event.value()) {
-                            page.choose_theme(chosen);
-                        }
-                    },
-                    for option in Theme::ALL {
-                        option {
-                            value: option.tag(),
-                            selected: option == *page.theme.read(),
-                            {tr.get(option.message())}
-                        }
-                    }
-                }
+            // a competition's in its sidebar, else at the end of its actions; each shown by the
+            // width of the screen, see `page_links`
+            if !matches!(*page.screen.read(), Screen::Competition(..)) {
+                PageLinks {}
+                PageMenu {}
             }
         }
     }

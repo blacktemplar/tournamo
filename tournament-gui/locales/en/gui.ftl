@@ -51,6 +51,8 @@ source-code = Source code
 ## The help
 
 help = Help
+# the menu of the help, the manual, the source code, the language and the colours, where the sidebar does not show them
+page-menu = More
 # the title of the page while the help is shown
 help-title = Help – Tournamo
 help-running = Running a competition
@@ -85,7 +87,7 @@ help-open-source-text = Tournamo is free, open-source software, licensed under M
 help-version = This is version { $version }.
 # the list of links below a section of the help to the pages of the manual on it, for screen readers
 in-manual = In the manual
-# the manual, online, which the footer and the help link to, and the pages of it they link to
+# the manual, online, which every screen and the help link to, and the pages of it they link to
 manual = Manual
 manual-running = Running a competition
 manual-mistakes = Fixing mistakes

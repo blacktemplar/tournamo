@@ -57,8 +57,7 @@ table,
   font-variant-numeric: tabular-nums;
 }
 
-/* the page: the bar on top (the header, and after it the competition's actions), then the screen,
- * then the footer */
+/* the page: the bar on top (the header, and after it the competition's actions), then the screen */
 #main {
   /* how wide the page's content is at most, which the bar lines its content up with */
   --page-width: 90rem;
@@ -68,7 +67,7 @@ table,
   container-type: inline-size;
   min-height: 100vh;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
 }
 
 #main > :not(.bar),

@@ -21,6 +21,7 @@ use crate::{
     go_to,
     i18n::t,
     icons,
+    page_links::PageLinks,
     phase::AddPhaseDialog,
     phases::{StartPhaseButton, sources_text},
     play::divisions_of,
@@ -232,7 +233,7 @@ pub fn go_to_place(ctx: Ctx, place: Place) {
 
 /// The places of the competition where the screen has room: the way back to all competitions,
 /// the name of the competition, its overview, its entrants, its phases, each with how far it is,
-/// adding one, and its ranking once started.
+/// adding one, and its ranking once started; at its bottom the page's links.
 #[component]
 pub fn Sidebar() -> Element {
     let ctx = use_context::<Ctx>();
@@ -347,6 +348,7 @@ pub fn Sidebar() -> Element {
                     }
                 }
             }
+            PageLinks {}
         }
     }
 }

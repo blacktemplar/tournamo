@@ -46,6 +46,8 @@ pub enum Focus {
     Edit(MatchId),
     /// The heading of the matches shown, once none of them is left without a result.
     Heading,
+    /// The pairing of the match in a bracket.
+    Pairing(MatchId),
 }
 
 /// The matches of the phase shown, or of its division `only`, round by round, and what concerns a

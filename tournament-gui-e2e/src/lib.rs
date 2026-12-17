@@ -3150,6 +3150,17 @@ impl Gui {
     /// Reports that the side drawn on top of the match numbered `number` in the bracket won, by a
     /// click on its name.
     pub async fn win_in_bracket(&self, number: &str) -> WebDriverResult<()> {
+        self.click_in_pairing(number).await
+    }
+
+    /// Opens the dialog entering the result of the match numbered `number` in the bracket, whose
+    /// match format enters more than who won, by a click on its pairing.
+    pub async fn open_result_in_bracket(&self, number: &str) -> WebDriverResult<()> {
+        self.click_in_pairing(number).await
+    }
+
+    /// Clicks the first button of the pairing of the match numbered `number` in the bracket.
+    async fn click_in_pairing(&self, number: &str) -> WebDriverResult<()> {
         // the number's own text, after the hidden word "Match"
         let number = format!("span[@class = 'number'][normalize-space(text()) = '{number}']");
         let pairing = format!("//div[contains(@class, 'pairing')][{number}]");

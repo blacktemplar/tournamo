@@ -181,7 +181,8 @@
 }
 
 /* with several groups, the heading of the matches and the entry above a card per group, each
- * with its own rounds, side by side where there is room for their matches on a line each */
+ * with its own rounds, side by side where there is room for their matches on a line each, as many
+ * columns of at most `--group-width` as fit, which is all a match's line needs */
 .rounds-head .card-heading {
   margin-bottom: 0;
 }
@@ -191,7 +192,7 @@
   align-items: start;
   margin-top: var(--space-4);
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 36rem), var(--group-width)));
 }
 
 .division-rounds > .card + .card {

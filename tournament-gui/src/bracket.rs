@@ -68,7 +68,7 @@ pub fn Bracket(division: DivisionRef, heading: Option<String>) -> Element {
     });
     let (more_left, more_right) = more();
     rsx! {
-        section { class: "card", aria_labelledby: "{id}",
+        section { class: "card fits", aria_labelledby: "{id}",
             h2 { id: "{id}", {heading.clone().unwrap_or_else(|| tr.get("bracket"))} }
             if let Some(hint) = hint {
                 p { class: "hint", {hint} }

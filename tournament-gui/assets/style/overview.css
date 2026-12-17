@@ -76,7 +76,12 @@ a.button {
   }
 }
 
-/* While running: what needs the operator first, beside the phases where there is room for both */
+/* While running: what needs the operator first, beside the phases where there is room for both,
+ * both within the view width */
+.columns.overview {
+  max-width: var(--view-width);
+}
+
 @media (width >= 64rem) {
   .columns.overview {
     grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);

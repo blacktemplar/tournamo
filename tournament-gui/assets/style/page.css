@@ -61,6 +61,10 @@ table,
 #main {
   /* how wide the page's content is at most, which the bar lines its content up with */
   --page-width: 90rem;
+  /* how wide a view is, unless what it shows needs more (layout.css) */
+  --view-width: 52rem;
+  /* how wide a group's column is at most where groups stand side by side (layout.css) */
+  --group-width: 40rem;
 
   display: grid;
   /* its width, `cqw`, without the scroll bar's, for the bar to line up with the page */

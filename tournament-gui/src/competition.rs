@@ -646,7 +646,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 },
                 Place::Ranking if started => rsx! {
                     if let Some(winners) = ctx.session.read().competition_winners() {
-                        div { class: "narrow-page", Finished { winners } }
+                        Finished { winners }
                     }
                     Ranking {}
                 },

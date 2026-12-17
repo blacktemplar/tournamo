@@ -511,8 +511,61 @@ async fn start_round_robin_of(gui: &Gui, names: &[&str]) -> WebDriverResult<()> 
     gui.start().await
 }
 
-/// On a wide screen, the standings are only as wide as their table needs, so that a row reads
-/// across at a glance, the long name on one line, nothing scrolling.
+/// How wide a view is where what it shows needs no more (`--view-width`, 52rem), in pixels.
+const VIEW_WIDTH: f64 = 52.0 * 16.0;
+
+/// How wide the cards the page shows are together, from the left edge of the leftmost to the right
+/// edge of the rightmost, but for the banner saying who won.
+async fn width_of_cards(gui: &Gui) -> WebDriverResult<f64> {
+    let rects: Vec<_> = gui
+        .page
+        .rects_of("main .card:not(.winners-banner)")
+        .await?
+        .into_iter()
+        .filter(|rect| rect.width() > 0.0)
+        .collect();
+    let left = rects
+        .iter()
+        .map(|rect| rect.left)
+        .fold(f64::INFINITY, f64::min);
+    let right = rects
+        .iter()
+        .map(|rect| rect.right)
+        .fold(f64::NEG_INFINITY, f64::max);
+    Ok(right - left)
+}
+
+/// On a wide screen, every view is as wide as the others where what it shows needs no more: the
+/// overview, the matches and each view of a phase, so that the page keeps still as the operator
+/// goes from one to another, rather than each filling the screen.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_views_are_as_wide_as_each_other() {
+    run_in_new_competition(async |gui| {
+        gui.page.resize(1920, 1000).await?;
+        start_round_robin_of(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
+
+        let mut widths = Vec::new();
+        for view in ["Standings", "Cross table", "Rounds", "Players", "Settings"] {
+            gui.show_view(view).await?;
+            widths.push((view, width_of_cards(&gui).await?));
+        }
+        for place in ["Matches", "Overview"] {
+            gui.go_to(place).await?;
+            gui.expect_place(place).await?;
+            widths.push((place, width_of_cards(&gui).await?));
+        }
+        for (view, width) in widths {
+            assert!((width - VIEW_WIDTH).abs() < 1.0, "{view}: {width}");
+        }
+        Ok(())
+    })
+    .await;
+}
+
+/// On a wide screen, the standings are only as wide as their table needs, at least as wide as
+/// any view, so that a row reads across at a glance, the long name on one line, nothing
+/// scrolling.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_standings_are_only_as_wide_as_they_need() {
@@ -522,8 +575,7 @@ async fn the_standings_are_only_as_wide_as_they_need() {
         gui.show_view("Standings").await?;
 
         let card = gui.page.rects_of(".division-standings > .card").await?[0];
-        let main = gui.page.rects_of("main").await?[0];
-        assert!(card.width() < main.width() / 2.0, "{card:?} in {main:?}");
+        assert!((card.width() - VIEW_WIDTH).abs() < 1.0, "{card:?}");
         let [scroll_width, client_width, name_height, rank_height] = gui
             .driver
             .execute(
@@ -718,16 +770,19 @@ async fn the_bar_lines_up_with_the_page_on_a_wide_screen() {
 
         let back = gui.page.rects_of(".bar h1").await?[0];
         let actions = gui.page.rects_of(".bar-actions > button").await?;
-        let cards = gui.page.rects_of("main .card").await?;
+        // the page's content within its padding, which the views are no wider than
+        let main = gui.page.rects_of("main").await?[0];
+        let padding = 16.0;
 
-        let left = cards
-            .iter()
-            .map(|card| card.left)
-            .fold(f64::INFINITY, f64::min);
-        let right = cards.iter().map(|card| card.right).fold(0.0, f64::max);
-        assert!((back.left - left).abs() <= 1.0, "{back:?}, {cards:?}");
+        assert!(
+            (back.left - (main.left + padding)).abs() <= 1.0,
+            "{back:?}, {main:?}"
+        );
         let last = actions.last().unwrap();
-        assert!((last.right - right).abs() <= 1.0, "{last:?}, {cards:?}");
+        assert!(
+            (last.right - (main.right - padding)).abs() <= 1.0,
+            "{last:?}, {main:?}"
+        );
         Ok(())
     })
     .await;

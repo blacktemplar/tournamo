@@ -42,8 +42,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   their phase is edited, which updates it to pairing when asked.
 
 - **More of a competition at once on a big screen.** Once started, a
-  competition uses the whole width of the screen; the standings of the groups
-  stand side by side where there is room, and names in the standings and the
+  competition uses the width of the screen where what it shows needs it; the
+  standings of the groups stand side by side where there is room, and names in the standings and the
   ranking no longer break over two lines where the table has room for them.
   Each entrant of the setup takes one line, removing it is the bin icon.
 - **A round at a glance.** Where the list of matches has room (a laptop beside
@@ -122,6 +122,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   (unless groups stand side by side), the ranking, the cross table and who
   plays no longer stretch over the whole width, which spread a row's numbers
   far from its name.
+- **Every view as wide as the others.** On a wide screen the overview, the
+  matches, a phase's rounds, its bracket and its other views no longer each
+  fill the screen: they are all as wide as a list of entrants, wider only
+  where a table, a bracket or groups side by side need it, so that the page
+  keeps still from one view to the next.
 - **The levels of the settings are a switch.** *Basic*, *Advanced* and
   *Expert* are a pill-shaped track, the level chosen raised on it, beside the
   heading of *How it is played* and above the form of a phase, rather than a

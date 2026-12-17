@@ -30,27 +30,53 @@ fieldset.field.choice legend {
   width: 8rem;
 }
 
-/* the labels in a column wide enough for most, so that the inputs of a plugin's fields line up;
- * one column on a phone */
-.number-field {
+/* the sections of the form (phase/mod.rs), each under a quiet heading with a line below it */
+.form-section > h3 {
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  margin: var(--space-6) 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.form-section:first-of-type > h3 {
+  margin-top: var(--space-2);
+}
+
+/* the labels in a column wide enough for most, so that the inputs and choices line up, also those
+ * of a plugin's fields; what follows them, e.g. a plugin's fields or issues, below both; one column
+ * on a phone */
+.number-field,
+.plugin-field {
   display: grid;
   align-items: center;
   gap: var(--space-1) var(--space-3);
   grid-template-columns: minmax(0, 15rem) auto;
+  justify-items: start;
 }
 
-.number-field > :not(.number-label, input) {
+.number-field > :not(.number-label, input, .answer),
+.plugin-field > :nth-child(n + 3) {
   grid-column: 1 / -1;
+  justify-self: stretch;
 }
 
 @media (width < 30rem) {
-  .number-field {
+  .number-field,
+  .plugin-field {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .field .label {
   margin-right: var(--space-2);
+}
+
+/* a list heads its items */
+.field.list .label {
   font-weight: 600;
 }
 
@@ -366,9 +392,11 @@ input[type="checkbox"].by-rule:checked::before {
   border-collapse: collapse;
 }
 
+/* its labels wrap, unlike the cells of the standings, rather than running into their inputs */
 .metrics-table th,
 .metrics-table td {
   padding: var(--space-1) var(--space-2);
+  white-space: normal;
   text-align: center;
   vertical-align: middle;
 }
@@ -382,6 +410,13 @@ input[type="checkbox"].by-rule:checked::before {
 .metrics-table thead th {
   font-size: 0.9em;
   font-weight: 600;
+}
+
+/* a header on its line where there is room, which a phone leaves to the metrics */
+@media (width >= 40rem) {
+  .metrics-table thead th {
+    white-space: nowrap;
+  }
 }
 
 .metrics-table thead th:first-child {

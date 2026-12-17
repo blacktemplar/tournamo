@@ -122,6 +122,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   *Expert* are a pill-shaped track, the level chosen raised on it, beside the
   heading of *How it is played* and above the form of a phase, rather than a
   row of radio buttons after "Settings shown".
+- **The settings of a phase are in sections.** The form of a phase groups its
+  settings under three headings, *Who plays*, *How matches are played* and
+  *Standings*, its labels and choices lined up in two columns; the long label
+  of a metric's setting wraps rather than running into its field.
 - **A long table keeps its header in sight.** Standings, the ranking and the
   players longer than the screen scroll within their card, their header row
   staying on top.

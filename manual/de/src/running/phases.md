@@ -31,7 +31,11 @@ Eine Stufe blendet Einstellungen nur aus; was ausgeblendet ist, behält seinen
 Wert. Jede Seite unter „Nachschlagen“ listet die Einstellungen eines Formats oder
 Bausteins mit der Stufe, ab der sie angezeigt werden.
 
-Die Einstellungen einer Phase selbst:
+Das Formular einer Phase ordnet seine Einstellungen in drei Abschnitte: *Wer
+spielt* (Name, woher die Teilnehmer kommen, Teams, Gruppen, Auslosung,
+Setzung), *Wie gespielt wird* (Format, Spielformat, Rollen der Seiten) und
+*Tabelle* (ihre Reihenfolge, die Kennzahlen, wie Gruppen verglichen werden). Die
+Einstellungen einer Phase selbst:
 
 | Einstellung | Bedeutung |
 |---|---|

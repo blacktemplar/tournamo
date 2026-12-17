@@ -325,6 +325,10 @@ earlier-version = (earlier version)
 outdated-plugins = This phase is played with an earlier version of { $plugins }. Updated, it is played with the latest version, if its results fit that.
 update-plugins = Update to the latest version
 # the choice of how many settings of a phase the forms show, remembered in the browser
+# the sections of the form of a phase
+section-who-plays = Who plays
+section-how-played = How matches are played
+section-standings = Standings
 levels = Settings shown
 level-basic = Basic
 # the basic view of the phases before the start: settings of the whole competition, then each phase

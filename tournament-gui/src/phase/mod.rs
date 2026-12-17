@@ -11,7 +11,7 @@ mod template;
 use dioxus::prelude::*;
 use tournament_app::{
     error::PhaseDraftError,
-    form::{FormView, Hidden, Path, PhaseForm},
+    form::{FormView, Hidden, Path, PhaseForm, Section, by_section},
     i18n::{Arg, Message as _, Text},
     view::{Count, MatchesOf},
 };
@@ -657,6 +657,25 @@ pub(super) fn Form(
         followed,
         ..
     } = form.read().view_at(*ctx.level.read());
+    // the sections with a field shown, and who plays always, with the name and the sources
+    let mut sections: Vec<_> = by_section(fields)
+        .into_iter()
+        .filter(|(section, fields)| *section == Section::WhoPlays || !fields.is_empty())
+        .map(|(section, fields)| (section, fields, None))
+        .collect();
+    if let Some(followed) = followed {
+        let at = followed.at.as_ref().and_then(|at| {
+            sections
+                .iter()
+                .position(|(_, fields, _)| fields.iter().any(|field| field.path == *at))
+        });
+        if let Some((_, _, said)) = at
+            .or(sections.len().checked_sub(1))
+            .and_then(|index| sections.get_mut(index))
+        {
+            *said = Some(followed);
+        }
+    }
     let outdated = (!outdated.is_empty()).then(|| {
         t!(
             tr,
@@ -689,12 +708,24 @@ pub(super) fn Form(
                     }
                 }
             }
-            Entry { edited, entry, disabled }
-            Fields {
-                form: edited,
-                fields,
-                disabled,
-                followed,
+            // what followed the last change is said in the section of the field changed, or else
+            // below the last
+            for (section , fields , followed) in sections {
+                section {
+                    key: "{section.message()}",
+                    class: "form-section",
+                    aria_labelledby: edited.element(section.message()),
+                    h3 { id: edited.element(section.message()), {tr.get(section.message())} }
+                    if section == Section::WhoPlays {
+                        Entry { edited, entry: entry.clone(), disabled }
+                    }
+                    Fields {
+                        form: edited,
+                        fields,
+                        disabled,
+                        followed,
+                    }
+                }
             }
             HiddenSettings { id: edited.element("hidden-settings"), hidden }
             Issues { id: edited.element("phase-issues"), issues }

@@ -1,7 +1,9 @@
 # Nachzügler
 
-Wer nach dem Start kommt, wird unter *Nachzügler* bei den Spielen einer
-laufenden Phase hinzugefügt, mit Namen und Wertungszahl. Das geht, wo die Phase
+Wer nach dem Start kommt, wird mit *Hinzufügen* unter *Teilnehmer* einer
+laufenden Phase hinzugefügt (gewählt, wo mehrere ihn aufnehmen), mit Namen und
+Wertungszahl; die *Spieler* der Phase listen, wer später dazugekommen ist und
+welche Runden er verpasst hat. Das geht, wo die Phase
 ihre Teilnehmer aus der Anmeldung nimmt, einzelne Teilnehmer wertet (keine Teams)
 und ihr Format Nachzügler zulässt (siehe die Tabelle unten).
 

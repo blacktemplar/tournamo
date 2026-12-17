@@ -1,8 +1,10 @@
 # Abwesenheiten
 
 Wer Runden verpasst, z. B. am ersten Tag früher geht und am zweiten wieder da
-ist, wird unter *Abwesenheiten* bei den Spielen als abwesend eingetragen: ab
-einer Runde, bis zu einer Runde oder bis zum Ende, und *Als* was:
+ist, wird mit *Als abwesend eintragen* unter *Spieler* der Phase als abwesend
+eingetragen, oder bei seinem Namen unter *Teilnehmer* (mit der Wahl der Phase,
+wo er in mehreren spielt): ab einer Runde, bis zu einer Runde oder bis zum
+Ende, und *Als* was:
 
 - **abwesend**: ohne Freilos, so viel wert, wie die
   [Punkte](../reference/metrics.md#punkte) einer Abwesenheit geben
@@ -31,7 +33,9 @@ einer Runde, bis zu einer Runde oder bis zum Ende, und *Als* was:
 
 ## Ändern oder zurücknehmen
 
-Unter *Abwesenheiten* lässt sich eine Abwesenheit früher beenden (*Ändern* ihrer
+Die *Spieler* der Phase listen ihre Abwesenheiten; unter *Teilnehmer* sagt
+eine Marke beim Namen, wo jemand abwesend ist, und führt dorthin. Unter
+*Spieler* lässt sich eine Abwesenheit früher beenden (*Ändern* ihrer
 letzten Runde) oder zurücknehmen (*Zurücknehmen*), solange kein späteres
 Ergebnis von ihr abhängt: z. B. ist die nächste Runde eines Schweizer Systems,
 die ohne ihn ausgelost wurde, im Weg.

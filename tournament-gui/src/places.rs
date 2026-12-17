@@ -188,6 +188,8 @@ pub enum View {
     Chart,
     /// Its matches, round by round, and those that can be played now.
     Rounds,
+    /// Who plays in it: its absences, who joined it late, its teams.
+    Players,
     /// How it is played.
     Settings,
 }
@@ -200,6 +202,7 @@ impl View {
             "standings" => Some(Self::Standings),
             "bracket" | "cross-table" => Some(Self::Chart),
             "rounds" => Some(Self::Rounds),
+            "players" => Some(Self::Players),
             "settings" | "phase" => Some(Self::Settings),
             _ => None,
         }
@@ -214,6 +217,7 @@ impl View {
                 _ => "bracket",
             },
             Self::Rounds => "rounds",
+            Self::Players => "players",
             Self::Settings => "settings",
         }
     }
@@ -595,7 +599,7 @@ fn can_start(state: &PhaseState) -> bool {
 }
 
 /// The views of the started phase `phase`, a tab each: its standings, its chart where it has one,
-/// its rounds and how it is played; `shown` is the one shown.
+/// its rounds, its players and how it is played; `shown` is the one shown.
 #[component]
 pub fn PhaseTabs(phase: PhaseId, shown: View) -> Element {
     let ctx = use_context::<Ctx>();
@@ -612,6 +616,7 @@ pub fn PhaseTabs(phase: PhaseId, shown: View) -> Element {
         ));
     }
     views.push((View::Rounds, tr.get("rounds")));
+    views.push((View::Players, tr.get("players")));
     views.push((View::Settings, tr.get("settings")));
     rsx! {
         nav { class: "view-switch", aria_label: tr.get("views-of-phase"),
@@ -689,6 +694,14 @@ mod tests {
                 number: NonZeroUsize::new(1),
                 view: None,
                 division: None,
+            })
+        );
+        assert_eq!(
+            Place::in_fragment("2/players/b"),
+            Some(Place::Phase {
+                number: NonZeroUsize::new(2),
+                view: Some(View::Players),
+                division: Some(1),
             })
         );
         // as older versions named the settings, without a number where there was one phase

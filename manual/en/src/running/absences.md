@@ -1,8 +1,9 @@
 # Absences
 
 An entrant who misses rounds, e.g. leaves early on the first day and is back
-on the second, is marked absent under *Absences* by the matches: from a round,
-until a round or to the end, and *As* what:
+on the second, is marked absent with *Mark absent* in the phase's *Players*, or
+by their name under *Entrants* (choosing the phase where they play in several):
+from a round, until a round or to the end, and *As* what:
 
 - **absent**: without a bye, worth what the [points](../reference/metrics.md#points)
   give an absence (nothing by default);
@@ -25,7 +26,9 @@ until a round or to the end, and *As* what:
 
 ## Changing or taking it back
 
-Under *Absences*, an absence can be ended earlier (*Change* its last round) or
+The phase's *Players* list its absences; under *Entrants*, a tag by the name
+says where someone is absent and leads there. In *Players*, an absence can be
+ended earlier (*Change* its last round) or
 taken back (*Take back*), as long as no later result depends on it: e.g. the
 next round of a Swiss system drawn without them is in the way.
 

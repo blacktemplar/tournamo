@@ -55,11 +55,25 @@ alle für sie. Die Schaltfläche nennt, wer in der Runde abwesend ist. Hat die
 Phase Gruppen, lost jede Gruppe ihre Runden für sich aus. Passt keine Paarung
 mehr zu den Regeln, endet die Phase dort.
 
-*Auslosung von Runde N zurücknehmen* nimmt die Auslosung zurück, solange kein
-Spiel der Runde ein Ergebnis hat, z. B. um jemanden, der inzwischen gegangen
+*Auslosung von Runde N zurücknehmen*, im Menü *Runde* über den Spielen in den
+*Runden* der Phase, nimmt die Auslosung zurück, solange kein Spiel der Runde ein
+Ergebnis hat, z. B. um jemanden, der inzwischen gegangen
 ist, als abwesend einzutragen; danach wird die Runde neu ausgelost. Ein
 Ergebnis der Runde davor lässt sich erst wieder öffnen, wenn die Runde danach
 nicht mehr ausgelost ist, da sie auf ihm beruht.
+
+## Die Spiele einer Runde ändern
+
+*Spiele ändern*, im selben Menü, ändert die Spiele der gezeigten Runde von
+Hand, z. B. damit zwei Mitglieder eines Vereins nicht aufeinandertreffen, oder
+um einen Fehler der Auslosung zu beheben: zwei Teams wählen und *Tauschen*,
+jedes nimmt den Platz des anderen ein, in einem Spiel, auf einer Seite oder mit
+einem Freilos; so oft wie nötig tauschen, dann *Spiele ändern*. Spiele mit
+Ergebnis bleiben, wie sie sind, und spätere Runden werden auf den geänderten
+Spielen ausgelost. *Rückgängig* ändert sie zurück. Das geht in Formaten, die
+Runde für Runde auslosen oder jede Runde beim Start ansetzen (Schweizer
+Systeme, Rundenturniere, zufällige Runden), nicht in einem K.-o.-System, das
+seinen Turnierbaum behält.
 
 ## Freilose
 

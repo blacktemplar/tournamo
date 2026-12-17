@@ -1,6 +1,7 @@
-//! The absences of the teams of a started phase, in a dialog: marking a team absent from rounds,
-//! with a bye asked for where the format gives one, and taking an absence back or ending it
-//! earlier. Its matches of those rounds without a result are lost by forfeit.
+//! The absences of the teams of started phases: marking a team absent from rounds, with a bye
+//! asked for where the format gives one, in a dialog opened from a phase's players or from an
+//! entrant, and the list of a phase's absences, each taken back or ended earlier there. Its
+//! matches of those rounds without a result are lost by forfeit.
 
 use std::num::NonZeroU32;
 
@@ -9,7 +10,7 @@ use tournament_app::{
     i18n::{Text, Translator},
     view::AbsenceRow,
 };
-use tournament_engine::{AbsenceKind, PhaseId};
+use tournament_engine::{AbsenceKind, EntrantId, PhaseId};
 
 use crate::{
     announcement::Announcement,
@@ -20,188 +21,281 @@ use crate::{
     team_name,
 };
 
-/// The button opening the dialog of the absences of the phase `phase`, and the dialog.
+/// The dialog marking a team absent while `open`: of one of `phases`, chosen where there are
+/// several, the team of `entrant` chosen first, if given. Closing it moves the focus to
+/// `opener`, a CSS selector.
 #[component]
-pub fn AbsencesDialog(phase: PhaseId) -> Element {
+pub fn MarkAbsentDialog(
+    open: Signal<bool>,
+    phases: Vec<PhaseId>,
+    entrant: Option<EntrantId>,
+    opener: String,
+) -> Element {
     let ctx = use_context::<Ctx>();
-    let mut open = use_signal(|| false);
-    // why marking one was refused, until the next try
-    let mut error = use_signal(|| None::<Text>);
-    // what the form of a new absence holds: the team by its index, the rounds as typed, the kind
-    let mut team = use_signal(|| 0_usize);
-    let mut from = use_signal(String::new);
-    let mut until = use_signal(String::new);
-    let mut kind = use_signal(|| AbsenceKind::Absent);
-    let (teams, absences, kinds, first_open) = {
-        let session = ctx.session.read();
-        (
-            session.phase_teams(phase),
-            session.absences(phase),
-            session.absence_kinds(phase),
-            session.first_open_round(phase),
-        )
-    };
-    // only changed by the tab that changes the competition
-    let disabled = !ctx.changes();
     let tr = ctx.translator.read();
-    let names: Vec<String> = teams.iter().map(|team| team_name(&tr, team)).collect();
-    let mut close = move || {
+    let close = use_callback(move |()| {
         open.set(false);
-        focus_later(&["#absences-button"]);
-    };
-    let mut mark = move || {
-        let Some(entrant) = teams.get(team()).and_then(|team| team.first()) else {
-            return;
-        };
-        let entrant = entrant.id;
-        let (Some(first), Ok(last)) = (round_typed(&from()), last_round_typed(&until())) else {
-            error.set(Some(Text::new("absence-round-not-taken")));
-            return;
-        };
-        let kind = kind();
-        match ctx.try_act(|session| session.mark_absent(phase, entrant, first, last, kind)) {
-            Ok(row) => {
-                error.set(None);
-                ctx.announce(Announcement::MarkedAbsent(row));
-                focus_later(&["#absent-team"]);
-            }
-            Err(why) => error.set(Some(why)),
-        }
-    };
+        focus_later(&[&opener]);
+    });
     rsx! {
-        button {
-            id: "absences-button",
-            r#type: "button",
-            class: "quiet small",
-            onclick: move |_| {
-                error.set(None);
-                team.set(0);
-                from.set(first_open.to_string());
-                until.set(String::new());
-                kind.set(AbsenceKind::Absent);
-                open.set(true);
-                focus_later(&["#absent-team"]);
-            },
-            {tr.get("absences")}
-        }
         Dialog {
             open: Some(open()),
             on_open_change: move |is_open: bool| {
                 if !is_open {
-                    close();
+                    close(());
                 }
             },
-            DialogTitle { {tr.get("absences")} }
+            DialogTitle { {tr.get("mark-absent")} }
             DialogDescription { {tr.get("absences-description")} }
+            // made anew each time it opens, so that it starts out empty
             if open() {
-                div { class: "dialog-form",
-                    if absences.is_empty() {
-                        p { class: "empty", {tr.get("no-absences")} }
-                    } else {
-                        ul { id: "absence-list", class: "absence-list",
-                            for (position , row) in absences.into_iter().enumerate() {
-                                AbsenceItem { key: "{position}", row, position, disabled }
+                MarkAbsentForm { phases, entrant, close: move |()| close(()) }
+            }
+        }
+    }
+}
+
+/// The form of [`MarkAbsentDialog`], calling `close` once done or cancelled.
+#[component]
+fn MarkAbsentForm(
+    phases: Vec<PhaseId>,
+    entrant: Option<EntrantId>,
+    close: EventHandler<()>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    // why marking one was refused, until the next try
+    let mut error = use_signal(|| None::<Text>);
+    // the phase, by its index in `phases`
+    let mut chosen = use_signal(|| 0_usize);
+    let phase = phases.get(chosen()).copied();
+    let Some(phase) = phase else {
+        return rsx! {};
+    };
+    let (teams, kinds, first_open) = {
+        let session = ctx.session.read();
+        (
+            session.phase_teams(phase),
+            session.absence_kinds(phase),
+            session.first_open_round(phase),
+        )
+    };
+    // the team of the entrant, else the first
+    let team_of_entrant = teams
+        .iter()
+        .position(|team| team.iter().any(|row| Some(row.id) == entrant))
+        .unwrap_or(0);
+    // what the form holds: the team by its index, the rounds as typed, the kind; each `None`
+    // until changed, so that a phase chosen gives its own
+    let mut team = use_signal(|| None::<usize>);
+    let mut from = use_signal(|| None::<String>);
+    let mut until = use_signal(String::new);
+    let mut kind = use_signal(|| AbsenceKind::Absent);
+    let team_index = team().unwrap_or(team_of_entrant);
+    let from_typed = from().unwrap_or_else(|| first_open.to_string());
+    // only changed by the tab that changes the competition
+    let disabled = !ctx.changes();
+    let tr = ctx.translator.read();
+    let names: Vec<String> = teams.iter().map(|team| team_name(&tr, team)).collect();
+    let phase_names: Vec<String> = {
+        let session = ctx.session.read();
+        phases
+            .iter()
+            .map(|phase| {
+                session
+                    .name_of_phase(*phase)
+                    .map(|name| tr.phase_name(&name))
+                    .unwrap_or_default()
+            })
+            .collect()
+    };
+    let mut mark = {
+        let from_typed = from_typed.clone();
+        move || {
+            let Some(entrant) = teams.get(team_index).and_then(|team| team.first()) else {
+                return;
+            };
+            let entrant = entrant.id;
+            let (Some(first), Ok(last)) = (round_typed(&from_typed), last_round_typed(&until()))
+            else {
+                error.set(Some(Text::new("absence-round-not-taken")));
+                return;
+            };
+            let kind = kind();
+            match ctx.try_act(|session| session.mark_absent(phase, entrant, first, last, kind)) {
+                Ok(row) => {
+                    ctx.announce(Announcement::MarkedAbsent(row));
+                    close.call(());
+                }
+                Err(why) => error.set(Some(why)),
+            }
+        }
+    };
+    rsx! {
+        form {
+            id: "absence-form",
+            class: "dialog-form",
+            onmounted: move |_| focus_later(&["#absent-phase", "#absent-team"]),
+            onsubmit: move |event| {
+                event.prevent_default();
+                mark();
+            },
+            if phases.len() > 1 {
+                div { class: "field",
+                    label { r#for: "absent-phase", {tr.get("absent-phase")} }
+                    select {
+                        id: "absent-phase",
+                        disabled,
+                        onchange: move |event| {
+                            if let Ok(index) = event.value().parse() {
+                                chosen.set(index);
+                                team.set(None);
+                                from.set(None);
+                                kind.set(AbsenceKind::Absent);
                             }
-                        }
-                    }
-                    form {
-                        id: "absence-form",
-                        onsubmit: move |event| {
-                            event.prevent_default();
-                            mark();
                         },
-                        h3 { {tr.get("mark-absent-heading")} }
-                        div { class: "field number-field",
-                            label { r#for: "absent-team", {tr.get("absent-entrant")} }
-                            select {
-                                id: "absent-team",
-                                disabled,
-                                onchange: move |event| {
-                                    if let Ok(index) = event.value().parse() {
-                                        team.set(index);
-                                    }
-                                },
-                                for (index , name) in names.iter().enumerate() {
-                                    option {
-                                        key: "{index}",
-                                        value: "{index}",
-                                        selected: index == team(),
-                                        "{name}"
-                                    }
-                                }
-                            }
-                        }
-                        div { class: "field number-field",
-                            label { r#for: "absent-from", {tr.get("absent-from")} }
-                            input {
-                                id: "absent-from",
-                                class: "number",
-                                r#type: "text",
-                                inputmode: "numeric",
-                                autocomplete: "off",
-                                disabled,
-                                value: "{from}",
-                                oninput: move |event| from.set(event.value()),
-                            }
-                        }
-                        div { class: "field number-field",
-                            label { r#for: "absent-until", {tr.get("absent-until")} }
-                            input {
-                                id: "absent-until",
-                                class: "number",
-                                r#type: "text",
-                                inputmode: "numeric",
-                                autocomplete: "off",
-                                aria_describedby: "absent-until-hint",
-                                disabled,
-                                value: "{until}",
-                                oninput: move |event| until.set(event.value()),
-                            }
-                            span { id: "absent-until-hint", class: "hint",
-                                {tr.get("absent-until-hint")}
-                            }
-                        }
-                        div { class: "field number-field",
-                            label { r#for: "absent-kind", {tr.get("absent-as")} }
-                            select {
-                                id: "absent-kind",
-                                disabled,
-                                onchange: move |event| {
-                                    if let Some(chosen) = AbsenceKind::ALL
-                                        .into_iter()
-                                        .find(|kind| kind_key(*kind) == event.value())
-                                    {
-                                        kind.set(chosen);
-                                    }
-                                },
-                                for offered in kinds {
-                                    option {
-                                        key: "{kind_key(offered)}",
-                                        value: kind_key(offered),
-                                        selected: offered == kind(),
-                                        {tr.get(kind_key(offered))}
-                                    }
-                                }
-                            }
-                        }
-                        div { class: "dialog-buttons",
-                            p { class: "error", role: "alert",
-                                if let Some(why) = error() {
-                                    {tr.sentence(&why)}
-                                }
-                            }
-                            button { r#type: "submit", class: "primary", disabled,
-                                {tr.get("mark-absent")}
-                            }
-                            button {
-                                r#type: "button",
-                                onclick: move |_| close(),
-                                {tr.get("close")}
+                        for (index , name) in phase_names.iter().enumerate() {
+                            option {
+                                key: "{index}",
+                                value: "{index}",
+                                selected: index == chosen(),
+                                "{name}"
                             }
                         }
                     }
                 }
             }
+            div { class: "field number-field",
+                label { r#for: "absent-team", {tr.get("absent-entrant")} }
+                select {
+                    id: "absent-team",
+                    disabled,
+                    onchange: move |event| {
+                        if let Ok(index) = event.value().parse() {
+                            team.set(Some(index));
+                        }
+                    },
+                    for (index , name) in names.iter().enumerate() {
+                        option {
+                            key: "{index}",
+                            value: "{index}",
+                            selected: index == team_index,
+                            "{name}"
+                        }
+                    }
+                }
+            }
+            div { class: "field number-field",
+                label { r#for: "absent-from", {tr.get("absent-from")} }
+                input {
+                    id: "absent-from",
+                    class: "number",
+                    r#type: "text",
+                    inputmode: "numeric",
+                    autocomplete: "off",
+                    disabled,
+                    value: "{from_typed}",
+                    oninput: move |event| from.set(Some(event.value())),
+                }
+            }
+            div { class: "field number-field",
+                label { r#for: "absent-until", {tr.get("absent-until")} }
+                input {
+                    id: "absent-until",
+                    class: "number",
+                    r#type: "text",
+                    inputmode: "numeric",
+                    autocomplete: "off",
+                    aria_describedby: "absent-until-hint",
+                    disabled,
+                    value: "{until}",
+                    oninput: move |event| until.set(event.value()),
+                }
+                span { id: "absent-until-hint", class: "hint", {tr.get("absent-until-hint")} }
+            }
+            div { class: "field number-field",
+                label { r#for: "absent-kind", {tr.get("absent-as")} }
+                select {
+                    id: "absent-kind",
+                    disabled,
+                    onchange: move |event| {
+                        if let Some(chosen) = AbsenceKind::ALL
+                            .into_iter()
+                            .find(|kind| kind_key(*kind) == event.value())
+                        {
+                            kind.set(chosen);
+                        }
+                    },
+                    for offered in kinds {
+                        option {
+                            key: "{kind_key(offered)}",
+                            value: kind_key(offered),
+                            selected: offered == kind(),
+                            {tr.get(kind_key(offered))}
+                        }
+                    }
+                }
+            }
+            div { class: "dialog-buttons",
+                p { class: "error", role: "alert",
+                    if let Some(why) = error() {
+                        {tr.sentence(&why)}
+                    }
+                }
+                button { r#type: "submit", class: "primary", disabled, {tr.get("mark-absent")} }
+                button { r#type: "button", onclick: move |_| close.call(()), {tr.get("cancel")} }
+            }
+        }
+    }
+}
+
+/// The absences of the phase `phase`, each taken back or ended earlier in place, with the button
+/// marking another.
+#[component]
+pub fn Absences(phase: PhaseId) -> Element {
+    let ctx = use_context::<Ctx>();
+    let open = use_signal(|| false);
+    let absences = ctx.session.read().absences(phase);
+    let disabled = !ctx.changes();
+    let tr = ctx.translator.read();
+    rsx! {
+        section { class: "card absences", aria_labelledby: "absences",
+            div { class: "card-heading",
+                h2 { id: "absences", tabindex: "-1", {tr.get("absences")} }
+                MarkAbsentButton { open }
+            }
+            if absences.is_empty() {
+                p { class: "empty", {tr.get("no-absences")} }
+            } else {
+                ul { id: "absence-list", class: "absence-list",
+                    for (position , row) in absences.into_iter().enumerate() {
+                        AbsenceItem { key: "{position}", row, position, disabled }
+                    }
+                }
+            }
+            p { class: "hint", {tr.get("absences-description")} }
+            MarkAbsentDialog {
+                open,
+                phases: vec![phase],
+                entrant: None,
+                opener: "#mark-absent-button",
+            }
+        }
+    }
+}
+
+/// The button opening the dialog marking a team of the phase shown absent.
+#[component]
+fn MarkAbsentButton(open: Signal<bool>) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    rsx! {
+        button {
+            id: "mark-absent-button",
+            r#type: "button",
+            class: "small",
+            disabled: !ctx.changes(),
+            onclick: move |_| open.set(true),
+            {tr.get("mark-absent")}
         }
     }
 }
@@ -237,7 +331,7 @@ fn AbsenceItem(row: AbsenceRow, position: usize, disabled: bool) -> Element {
             Ok(()) => {
                 error.set(None);
                 ctx.announce(Announcement::TookBackAbsence(row));
-                focus_later(&["#absent-team"]);
+                focus_later(&["#absences"]);
             }
             Err(why) => error.set(Some(why)),
         }

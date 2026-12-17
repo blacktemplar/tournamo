@@ -893,20 +893,23 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
 
+        gui.show_view("Players").await?;
         gui.mark_absent("Alice", "1", None, "absent").await?;
+        gui.expect_announcement("Marked absent: Alice: from round 1 on, absent.")
+            .await?;
         gui.expect_absences(&["Alice: from round 1 on, absent"])
             .await?;
         gui.page.check_accessibility().await?;
-        gui.click_in_dialog("Close").await?;
-        gui.expect_no_dialog().await?;
+        gui.show_view("Rounds").await?;
         gui.expect_results(&["Bob won by forfeit"]).await?;
         gui.expect_decided_by_absence(1).await?;
 
-        gui.click("Absences").await?;
-        gui.click_labelled("Take back the absence of Alice").await?;
+        gui.show_view("Players").await?;
+        gui.take_back_absence("Alice").await?;
         gui.expect_announcement("The absence of Alice is taken back.")
             .await?;
-        gui.click_in_dialog("Close").await?;
+        gui.expect_absences(&[]).await?;
+        gui.show_view("Rounds").await?;
         gui.expect_results(&[]).await?;
         gui.expect_decided_by_absence(0).await
     })
@@ -929,8 +932,6 @@ async fn a_swiss_round_is_paired_when_asked() {
         gui.expect_matches(&[]).await?;
 
         gui.mark_absent("Eve", "1", Some("1"), "absent").await?;
-        gui.click_in_dialog("Close").await?;
-        gui.expect_no_dialog().await?;
         gui.page
             .expect_texts(
                 By::Css(".pair-round p"),
@@ -957,7 +958,7 @@ async fn a_swiss_round_is_paired_when_asked() {
 }
 
 /// A result of the round before a round paired is reopened only once that round is unpaired,
-/// which its button does while none of its matches has a result.
+/// which its menu does while none of its matches has a result.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
@@ -971,8 +972,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.show_view("Rounds").await?;
         gui.click("Pair round 1").await?;
         gui.expect_matches(&["1", "2"]).await?;
-        gui.page
-            .expect_texts(By::Css(".pair-round button"), &["Unpair round 1"])
+        gui.expect_round_menu(&["Unpair round 1", "Change matches"])
             .await?;
         gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
             .await?;
@@ -984,12 +984,37 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.expect_error("Round 2 is paired after this; unpair it first.")
             .await?;
         gui.choose_round("Round 2 (2 open)").await?;
-        gui.click("Unpair round 2").await?;
+        gui.choose_in_round_menu("Unpair round 2").await?;
         gui.expect_announcement("Round 2 is unpaired, to pair again.")
             .await?;
         gui.page.check_accessibility().await?;
         gui.click_labelled("Reopen match 1").await?;
         gui.expect_announcement("Match 1 is open again.").await
+    })
+    .await;
+}
+
+/// The matches of a round are changed by swapping two teams in the round's menu, and undo
+/// changes them back.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_matches_of_a_round_are_changed_by_swapping_teams() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
+
+        gui.choose_in_round_menu("Change matches").await?;
+        gui.page.check_accessibility().await?;
+        gui.click_in_dialog("Cancel").await?;
+        gui.expect_no_dialog().await?;
+
+        gui.change_matches(None, &[("Alice", "Bob")]).await?;
+        gui.expect_announcement("The matches of round 1 are changed.")
+            .await?;
+        gui.page.check_accessibility().await?;
+
+        gui.click("Undo").await?;
+        gui.expect_announcement("Undone: changing the matches of round 1.")
+            .await
     })
     .await;
 }
@@ -1020,8 +1045,8 @@ async fn a_withdrawn_entrant_loses_by_forfeit_until_the_withdrawal_is_taken_back
     .await;
 }
 
-/// Someone arriving after the start joins a Monster DYP drawn by points under its matches, and
-/// undo takes them back.
+/// Someone arriving after the start joins a Monster DYP drawn by points under the entrants, the
+/// phase's players saying so, and undo takes them back.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
@@ -1041,6 +1066,9 @@ async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
         gui.page.check_accessibility().await?;
         gui.click_in_dialog("Close").await?;
         gui.expect_no_dialog().await?;
+        gui.show_floor().await?;
+        gui.expect_joined_late(&["Eve · missed round 1 as half-point bye"])
+            .await?;
         gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave", "Eve"])
             .await?;
 
@@ -1066,6 +1094,7 @@ async fn a_late_entrant_joins_a_round_robin() {
         gui.add_late_entrant("Eve", "", None).await?;
         gui.expect_announcement("Eve joins late.").await?;
         gui.click_in_dialog("Close").await?;
+        gui.show_floor().await?;
         gui.expect_standings_entrants(None, &["Alice", "Bob", "Carol", "Dave", "Eve"])
             .await?;
         gui.page.check_accessibility().await

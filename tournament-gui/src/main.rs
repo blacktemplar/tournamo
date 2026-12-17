@@ -35,7 +35,9 @@ mod phase;
 mod phases;
 mod places;
 mod play;
+mod players;
 mod result;
+mod round_menu;
 mod setup;
 mod theme;
 mod toggletip;
@@ -64,7 +66,7 @@ use crate::{
 const COMPONENTS_THEME: Asset = asset!("/assets/dx-components-theme.css");
 /// The page's own style, by screen (`assets/style/`), in the order of the cascade: where two rules
 /// of the same specificity meet, the later one wins.
-const STYLES: [Asset; 20] = [
+const STYLES: [Asset; 21] = [
     asset!("/assets/style/tokens.css"),
     asset!("/assets/style/page.css"),
     asset!("/assets/style/controls.css"),
@@ -83,6 +85,7 @@ const STYLES: [Asset; 20] = [
     asset!("/assets/style/bracket.css"),
     asset!("/assets/style/standings.css"),
     asset!("/assets/style/cross-table.css"),
+    asset!("/assets/style/players.css"),
     asset!("/assets/style/phases.css"),
     asset!("/assets/style/print.css"),
 ];

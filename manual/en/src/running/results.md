@@ -53,10 +53,23 @@ for it. The button names who is absent from the round. Where the phase has
 groups, each group pairs its rounds on its own. Where no pairing fits the rules
 any more, the phase ends there.
 
-*Unpair round N* takes the pairing back while none of the round's matches has
-a result, e.g. to mark someone absent from it who left in the meantime; then
-pair it again. A result of the round before can be reopened only once the
-round after it is unpaired, since that round was paired on it.
+*Unpair round N*, in the *Round* menu above the matches in the phase's
+*Rounds*, takes the pairing back while none of the round's matches has a
+result, e.g. to mark someone absent from it who left in the meantime; then pair
+it again. A result of the round before can be reopened only once the round
+after it is unpaired, since that round was paired on it.
+
+## Changing the matches of a round
+
+*Change matches*, in the same menu, changes the matches of the round shown by
+hand, e.g. so that two members of a club do not meet, or to undo a pairing
+mistake: pick two teams and *Swap* them, each taking the other's place, in a
+match, on a side, or with a bye; swap as often as needed, then *Change
+matches*. Matches with a result stay as they are, and later rounds
+are paired on the matches as changed. *Undo* changes them back. This works in
+formats that pair round by round or schedule every round at the start (Swiss
+systems, round robins, random rounds), not in a knockout, which keeps its
+bracket.
 
 ## Byes
 

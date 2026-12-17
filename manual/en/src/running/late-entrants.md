@@ -1,7 +1,8 @@
 # Late entrants
 
-Someone arriving after the start is added under *Late entrant* by the matches
-of a running phase, with their name and rating. This works where the phase
+Someone arriving after the start is added with *Add* under *Entrants*, with
+their name and rating, to a running phase (chosen where several take them); the
+phase's *Players* list who joined late and the rounds they missed. This works where the phase
 takes its entrants from the registration, ranks single entrants (no teams), and
 its format takes late entrants (see the table below).
 

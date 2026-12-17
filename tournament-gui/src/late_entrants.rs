@@ -1,5 +1,6 @@
-//! Entrants arriving after the start, in a dialog: added to a running phase whose format takes
-//! them, e.g. one drawing its rounds one at a time, a round robin or random rounds.
+//! Entrants arriving after the start, in a dialog under the entrants: added to a running phase
+//! whose format takes them, e.g. one drawing its rounds one at a time, a round robin or random
+//! rounds, chosen where several do.
 
 use dioxus::prelude::*;
 use tournament_app::{i18n::Text, view::LateEntry};
@@ -11,21 +12,40 @@ use crate::{
     competition::Ctx,
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::focus_later,
+    icons,
     play::divisions_of,
 };
 
-/// The button opening the dialog adding an entrant arriving late to the phase `phase`, which
-/// takes them as `entry` says, and the dialog.
+/// The button opening the dialog adding an entrant arriving late to one of the phases of
+/// `entries`, each taking them as its entry says, and the dialog.
 #[component]
-pub fn LateEntrantDialog(phase: PhaseId, entry: LateEntry) -> Element {
+pub fn LateEntrantDialog(entries: Vec<(PhaseId, LateEntry)>) -> Element {
     let ctx = use_context::<Ctx>();
     let mut open = use_signal(|| false);
+    // the phase they join, by its index in `entries`
+    let mut chosen = use_signal(|| 0_usize);
+    let phase_names: Vec<String> = {
+        let session = ctx.session.read();
+        let tr = ctx.translator.read();
+        entries
+            .iter()
+            .map(|(phase, _)| {
+                session
+                    .name_of_phase(*phase)
+                    .map(|name| tr.phase_name(&name))
+                    .unwrap_or_default()
+            })
+            .collect()
+    };
     // why adding one was refused, until the next try
     let mut error = use_signal(|| None::<Text>);
     // what the form holds: the name and rating as typed, the kind of the rounds missed
     let mut name = use_signal(String::new);
     let mut rating = use_signal(String::new);
     let mut missed = use_signal(|| AbsenceKind::Absent);
+    let Some((phase, entry)) = entries.get(chosen()).or(entries.first()).cloned() else {
+        return rsx! {};
+    };
     let tr = ctx.translator.read();
     // where the format leaves no round out, there is nothing to choose
     let choose_missed = entry.kinds.len() > 1;
@@ -60,16 +80,21 @@ pub fn LateEntrantDialog(phase: PhaseId, entry: LateEntry) -> Element {
         button {
             id: "late-entrant-button",
             r#type: "button",
-            class: "quiet small",
+            class: "small",
+            disabled,
+            // the name starting with what shows
+            aria_label: tr.get("add-a-late-entrant"),
             onclick: move |_| {
                 error.set(None);
                 name.set(String::new());
                 rating.set(String::new());
                 missed.set(AbsenceKind::Absent);
+                chosen.set(0);
                 open.set(true);
                 focus_later(&["#late-name"]);
             },
-            {tr.get("late-entrant")}
+            icons::Plus {}
+            {tr.get("add")}
         }
         Dialog {
             open: Some(open()),
@@ -88,6 +113,29 @@ pub fn LateEntrantDialog(phase: PhaseId, entry: LateEntry) -> Element {
                         event.prevent_default();
                         add();
                     },
+                    if phase_names.len() > 1 {
+                        div { class: "field",
+                            label { r#for: "late-phase", {tr.get("late-entrant-phase")} }
+                            select {
+                                id: "late-phase",
+                                disabled,
+                                onchange: move |event| {
+                                    if let Ok(index) = event.value().parse() {
+                                        chosen.set(index);
+                                        missed.set(AbsenceKind::Absent);
+                                    }
+                                },
+                                for (index , phase_name) in phase_names.iter().enumerate() {
+                                    option {
+                                        key: "{index}",
+                                        value: "{index}",
+                                        selected: index == chosen(),
+                                        "{phase_name}"
+                                    }
+                                }
+                            }
+                        }
+                    }
                     div { class: "field",
                         label { r#for: "late-name", {tr.get("late-entrant-name")} }
                         input {

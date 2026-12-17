@@ -19,6 +19,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
   *Keep only what it now shows*. A competition that cannot be played through at
   all offers to export what is stored of it where it fails to open.
 
+- **The matches of a round are changed by hand.** *Change matches*, in the
+  new *Round* menu above the matches of a phase's *Rounds* (the CLI's `swap`),
+  swaps two teams at a time, each taking the other's place in
+  a match, on a side or with a bye, e.g. so that two members of a club do not
+  meet; matches with a result stay, and later rounds are paired on the matches
+  as changed. Swiss systems, round robins and random rounds take it, a knockout
+  does not. *Unpair round N* moved into the same menu.
+
 ### Changed
 
 - **A Swiss system pairs each round when asked.** The Dutch system and a
@@ -79,6 +87,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   many matches are ready, beside the phases, each with its round and a bar of
   its matches played, and of groups how far each group is; once finished, the
   podium.
+- **A phase's players have a tab of their own.** *Players* lists the phase's
+  absences (marked, changed and taken back there rather than in a dialog under
+  its rounds), who joined late with the rounds they missed, and every team with
+  whether it plays the round to come. After the start, *Entrants* marks an
+  entrant absent by their name, tags those absent with a link to the phase, and
+  adds an entrant arriving late with *Add* (no longer under the rounds).
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

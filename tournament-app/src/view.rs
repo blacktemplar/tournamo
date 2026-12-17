@@ -111,6 +111,9 @@ pub struct RoundsView {
     /// The rounds that can be unpaired now, of the divisions shown, see
     /// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
     pub to_unpair: Vec<RoundOf>,
+    /// The round shown of each division shown whose matches can be changed by hand, see
+    /// [`Session::rounds_to_change`](crate::session::Session::rounds_to_change).
+    pub to_change: Vec<RoundOf>,
     /// The round shown when the operator chose none: the first with a match without a result, or
     /// else the last.
     pub current: NonZeroU32,
@@ -1238,6 +1241,30 @@ pub struct AbsenceRow {
     pub kind: AbsenceKind,
     /// The absence, to take back or change.
     pub absence: Absence,
+}
+
+/// Who plays in a phase, see [`Session::players`](crate::session::Session::players).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Players {
+    /// The round to come, which [`PlayerRow::absent`] is of.
+    pub round: NonZeroU32,
+    pub rows: Vec<PlayerRow>,
+}
+
+/// A team of a phase, as its players show it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PlayerRow {
+    pub entrants: Vec<EntrantRow>,
+    /// The division it plays in, where the phase has several.
+    pub division: Option<DivisionRef>,
+    /// What it is absent as from [`Players::round`], if it is.
+    pub absent: Option<AbsenceKind>,
+    /// Whether it withdrew from the competition.
+    pub withdrawn: bool,
+    /// Whether it joined after the start.
+    pub joined_late: bool,
+    /// The rounds it missed since it joined late, each run of them as an absence.
+    pub missed: Vec<AbsenceRow>,
 }
 
 /// The parts of `r#match`, of the template `root`, each side won, as [`MatchRow::parts_won`]

@@ -22,7 +22,7 @@
   border-bottom: 1px solid var(--border);
   counter-increment: entrant;
   gap: 0 var(--space-2);
-  grid-template-columns: 2em minmax(7em, 1fr) repeat(5, auto);
+  grid-template-columns: 2em minmax(7em, 1fr) repeat(6, auto);
 }
 
 #entrant-list li::before {
@@ -57,9 +57,23 @@
   grid-column: 6;
 }
 
+#entrant-list .mark-absent {
+  grid-column: 7;
+  white-space: nowrap;
+}
+
 #entrant-list .withdraw,
 #entrant-list .remove {
-  grid-column: 7;
+  grid-column: 8;
+}
+
+/* where the entrant is absent, on a line of its own below the name */
+#entrant-list .absent-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  grid-column: 2 / -1;
+  grid-row: 2;
 }
 
 #entrant-list .rename-entrant {
@@ -83,7 +97,7 @@
  * started competition: the controls below it, to the right */
 @container entrants (width < 22rem) {
   #entrant-list:is(.rated, .started) li {
-    grid-template-columns: 2em minmax(0, 1fr) repeat(5, auto);
+    grid-template-columns: 2em minmax(0, 1fr) repeat(6, auto);
   }
 
   #entrant-list:is(.rated, .started) .name {
@@ -95,8 +109,12 @@
     justify-self: start;
   }
 
-  #entrant-list:is(.rated, .started) :is(.withdrawn-tag, .seed, .rating, .rename, .withdraw, .remove) {
+  #entrant-list:is(.rated, .started) :is(.withdrawn-tag, .seed, .rating, .rename, .mark-absent, .withdraw, .remove) {
     grid-row: 2;
+  }
+
+  #entrant-list.started .absent-tags {
+    grid-row: 3;
   }
 
   #entrant-list:is(.rated, .started) .rating-error {
@@ -141,6 +159,21 @@
 
 #entrant-list .rating-error:empty {
   display: contents;
+}
+
+/* where an entrant is absent, a link to the players of the phase */
+.absent-tag {
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--warning-subtle);
+  color: var(--warning);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.absent-tag:hover {
+  text-decoration: underline;
 }
 
 /* an entrant who withdrew, next to their name in the list and in the standings */

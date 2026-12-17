@@ -3150,11 +3150,21 @@ The home of a competition, what an organiser looks at first: what is left to do.
   of its entrants it comes after. Rounds are a division's (a group of five plays
   five rounds, one of four three), so the floor has none: each line names its
   phase (where several run), its group and its round. A phase's *Rounds* keep
-  every match, round by round, with pairing and unpairing a round, the absences
-  and the late entrants. They open at the current round and keep it as results
+  every match, round by round, with pairing and unpairing a round. They open at the current round and keep it as results
   come in, so that the last result of a round stays where it was reported, to
   be reopened at once, rather than the next round taking its place; a result
   typed in shows the round of its match.
+- **Who plays is a phase's *Players*, reached from the entrants.** Absences
+  count in a phase's rounds, so they are listed, marked, changed and taken back
+  in its *Players* (`Session::players`: every team in its seeding order, by
+  division, with what it is in the round to come, `first_open_round`; who joined
+  late, with the rounds missed, `DivisionData::missed`). The entrants after the
+  start reach the same dialog by a name (`Session::playing_in`: the running
+  phases with the entrant; the phase chosen where several), tag who is absent
+  (`Session::absences_of`) with a link to those players, and add a late entrant
+  (`Session::late_entries`: the phases taking one, chosen where several do), a
+  person joining the competition rather than a phase's business. Names and
+  ratings stay the entrants'; *Players* only show them.
 - **Ready matches by urgency, a suggestion never logged**, so that no group
   holds up the end: (1) the most matches a side has left in its division, since
   a side plays one at a time and its division cannot finish before its busiest
@@ -3185,10 +3195,19 @@ The home of a competition, what an organiser looks at first: what is left to do.
 - **A round to pair is a button below the round** (*Pair round N*, per
   division, naming who is absent from it), where a format pairs when asked
   (see [Pairing when asked](#pairing-when-asked)), above the matches of the
-  floor too, and so is unpairing the latest round while none of its matches
-  has a result (*Unpair round N*, under that round); the absences are open before
+  floor too; unpairing the latest round while none of its matches has a
+  result is in the round's menu (*Unpair round N*); the absences are open before
   it, round 1 included, and the list of competitions says the round is to pair
   (`Progress::Playing` with no match open, which older versions read too).
+- **What else concerns a round is in its menu**, in the heading of a phase's
+  *Rounds* (not after the stepper, so that the next stop after *Next round* is
+  the round's first match): unpairing it and changing its matches by hand
+  (`Session::rounds_to_change`: a division's round with a match without a
+  result, where the format takes changes of its matches). Changing them is a
+  dialog swapping two teams at a time (`RoundPairing::swap`, then
+  `Session::change_round` once), so that every step keeps one match or bye per
+  team and the operator sees the round as it would be before it is changed;
+  picking a match and its sides anew would let them leave a team out.
 - **What an action did is announced** in a live region, kept as data and said
   when shown, so it follows a language change.
 - **Undoing the start asks first** (`Session::next_undo`): it leaves play for the

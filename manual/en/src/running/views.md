@@ -47,7 +47,7 @@ is more than one phase or group, *Phase* shows those of one alone, e.g. for a
 helper looking after some of the hall.
 
 A started phase shows its views as tabs: *Standings*, its *Bracket* or *Cross
-table* where it has one, *Rounds* and *Settings*. Where it is played in groups,
+table* where it has one, *Rounds*, *Players* and *Settings*. Where it is played in groups,
 the chips below the tabs show one group or *All*, in every view; the choice
 stays while switching tabs. A phase opens again in the view last seen of it.
 
@@ -57,9 +57,15 @@ Every match of the phase, round by round, the finished ones too: the place to
 read a round again or correct a result. It opens at the current round and stays
 there as results come in, so that a result just reported can be reopened at
 once; a result typed in shows the round of its match, and the arrows go to the
-round before and after. A round is paired and unpaired here
-too, and the [absences](absences.md) and [late entrants](late-entrants.md) of
-the phase are entered here.
+round before and after. A round is paired here too; the *Round* menu above
+the arrows unpairs it and [changes its matches](results.md#changing-the-matches-of-a-round).
+
+## Players
+
+Who plays in the phase: its [absences](absences.md), marked, changed and taken
+back here; who [joined late](late-entrants.md), with the rounds they missed;
+and every team, with its rating, its group and whether it plays the round to
+come, is absent from it or withdrew.
 
 ## Standings
 

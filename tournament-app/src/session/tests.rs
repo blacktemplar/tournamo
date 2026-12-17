@@ -63,6 +63,7 @@ mod overview;
 mod phase;
 mod phases;
 mod played;
+mod players;
 mod report;
 mod rounds;
 mod scale;

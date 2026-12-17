@@ -125,6 +125,21 @@ async fn undo_says_what_it_covers() {
     .await;
 }
 
+/// Where the system asks for less motion, the toast still shows, without fading.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_toast_shows_without_motion() {
+    run_in_new_competition(async |gui| {
+        gui.page.emulate_reduced_motion().await?;
+        start_round_robin(&gui, &["Alice", "Bob", "Carol"]).await?;
+
+        gui.click("Draw").await?;
+
+        gui.expect_toast("Match 1: Draw.").await
+    })
+    .await;
+}
+
 /// What a result did shows in a toast, and it does not move the matches, so that the next tap lands
 /// where it was aimed. The finish may: it happens once, and the winners are the competition's, so
 /// they are shown above everything of a phase.
@@ -324,11 +339,32 @@ async fn a_column_of_the_standings_says_what_it_shows() {
     .await;
 }
 
-/// The entry of results typed in is closed until opened, and stays as the operator left it.
+/// Where there is room, the entry of results typed in is always shown, and `/` focuses it.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_entry_of_results_stays_as_it_was_left() {
+async fn the_entry_of_results_is_shown_where_there_is_room_and_focused_by_slash() {
     run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+        gui.expect_result_entry_open(true).await?;
+
+        gui.press_slash().await?;
+
+        gui.expect_focus_on_result_entry().await?;
+        gui.type_text("ali").await?;
+        gui.expect_result_preview(Some("Reports match 1: Alice won."))
+            .await?;
+        gui.page.check_accessibility().await
+    })
+    .await;
+}
+
+/// On a phone the entry of results typed in is folded until unfolded, and stays as the operator
+/// left it; `/` unfolds it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_entry_of_results_stays_as_it_was_left_on_a_phone() {
+    run_in_new_competition(async |gui| {
+        gui.page.resize(390, 844).await?;
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
         gui.expect_result_entry_open(false).await?;
 
@@ -340,16 +376,21 @@ async fn the_entry_of_results_stays_as_it_was_left() {
         gui.expect_result_entry_open(true).await?;
         gui.toggle_result_entry().await?;
         gui.page.reload().await?;
-        gui.expect_result_entry_open(false).await
+        gui.expect_result_entry_open(false).await?;
+        gui.press_slash().await?;
+        gui.expect_result_entry_open(true).await?;
+        gui.expect_focus_on_result_entry().await
     })
     .await;
 }
 
-/// Opening the entry of results moves the focus into it, so that what is typed next goes there.
+/// Unfolding the entry of results on a phone moves the focus into it, so that what is typed next
+/// goes there.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn opening_the_entry_of_results_focuses_it() {
     run_in_new_competition(async |gui| {
+        gui.page.resize(390, 844).await?;
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
 
         gui.toggle_result_entry().await?;
@@ -369,8 +410,6 @@ async fn opening_the_entry_of_results_focuses_it() {
 async fn the_hint_of_the_entry_of_results_is_a_sentence() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob"]).await?;
-
-        gui.toggle_result_entry().await?;
 
         gui.page
             .expect_texts(
@@ -395,7 +434,6 @@ async fn the_hint_of_the_entry_of_results_is_a_sentence() {
 async fn the_entry_of_results_folds_its_hint_and_goes_once_finished() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob", "Carol"]).await?;
-        gui.toggle_result_entry().await?;
         gui.expect_result_entry_hint_folded(false).await?;
 
         gui.enter_result("1 1").await?;
@@ -972,7 +1010,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.show_view("Rounds").await?;
         gui.click("Pair round 1").await?;
         gui.expect_matches(&["1", "2"]).await?;
-        gui.expect_round_menu(&["Unpair round 1", "Change matches"])
+        gui.expect_round_menu(None, &["Unpair round 1", "Change matches"])
             .await?;
         gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
             .await?;
@@ -984,7 +1022,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.expect_error("Round 2 is paired after this; unpair it first.")
             .await?;
         gui.choose_round("Round 2 (2 open)").await?;
-        gui.choose_in_round_menu("Unpair round 2").await?;
+        gui.choose_in_round_menu(None, "Unpair round 2").await?;
         gui.expect_announcement("Round 2 is unpaired, to pair again.")
             .await?;
         gui.page.check_accessibility().await?;
@@ -1002,7 +1040,7 @@ async fn the_matches_of_a_round_are_changed_by_swapping_teams() {
     run_in_new_competition(async |gui| {
         start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
 
-        gui.choose_in_round_menu("Change matches").await?;
+        gui.choose_in_round_menu(None, "Change matches").await?;
         gui.page.check_accessibility().await?;
         gui.click_in_dialog("Cancel").await?;
         gui.expect_no_dialog().await?;

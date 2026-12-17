@@ -523,6 +523,10 @@ unpair-round-in = Unpair round { $round } in { $division }
 # the menu of the round shown, beside its stepper
 round-menu = Round
 round-menu-label = Round: more actions
+round-menu-label-in = Round { $round } of { $division }: more actions
+# the state of a round in the card of a group
+round-finished = finished
+round-playing = playing
 change-matches = Change matches
 # $division: the heading of a division, e.g. “Group A”
 change-matches-in = Change matches of { $division }
@@ -676,6 +680,9 @@ bracket-not-needed = not needed
 # what opens the field reporting results typed in
 type-results = Type in results
 enter-result = Enter a result
+type-a-result = Type a result, e.g. 3 1
+# the key that focuses the entry of results, shown in it
+result-entry-shortcut = Press / to type a result
 # what the toggletip holding the hint below is about, once a result typed in was reported
 typing-results = typing in results
 # $draws: yes if a match may end in a draw, else no

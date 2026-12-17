@@ -633,8 +633,57 @@ pub fn PhaseTabs(phase: PhaseId, shown: View) -> Element {
     }
 }
 
+/// Makes a swipe sideways across the views of a phase (`.phase-views`) show the division after
+/// or before the one shown, as its chip would, e.g. on a phone, where one is shown at a time: a
+/// quick stroke, mostly sideways, not starting in what scrolls sideways itself, e.g. a table, nor
+/// in a field.
+pub fn use_division_swipe() {
+    use_hook(|| {
+        _ = document::eval(
+            r#"
+            let start = null;
+            // whether `element`, within `views`, or anything around it there scrolls sideways
+            const scrollsSideways = (element, views) => {
+                for (; element && element !== views; element = element.parentElement) {
+                    const overflow = getComputedStyle(element).overflowX;
+                    if ((overflow === "auto" || overflow === "scroll")
+                        && element.scrollWidth > element.clientWidth) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            document.addEventListener("touchstart", (event) => {
+                start = null;
+                const target = event.target;
+                if (event.touches.length !== 1 || !(target instanceof Element)) return;
+                const views = target.closest(".phase-views");
+                if (!views || target.closest("input, textarea, select, [role=dialog]")) return;
+                if (scrollsSideways(target, views)) return;
+                const touch = event.touches[0];
+                start = { x: touch.clientX, y: touch.clientY, time: event.timeStamp };
+            }, { passive: true });
+            document.addEventListener("touchcancel", () => { start = null; }, { passive: true });
+            document.addEventListener("touchend", (event) => {
+                if (!start) return;
+                const touch = event.changedTouches[0];
+                const [dx, dy] = [touch.clientX - start.x, touch.clientY - start.y];
+                const quick = event.timeStamp - start.time < 800;
+                start = null;
+                if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+                const chips = [...document.querySelectorAll(".segmented.divisions button")];
+                const at = chips.findIndex((chip) => chip.ariaPressed === "true");
+                // a stroke to the left brings in the next one, from the right
+                chips[at + (dx < 0 ? 1 : -1)]?.click();
+            }, { passive: true });
+            "#,
+        );
+    });
+}
+
 /// The divisions of the phase shown, a chip each to show it alone, and one to show them all;
-/// nothing where the phase has one.
+/// nothing where the phase has one. A swipe sideways goes to the chip after or before, see
+/// [`use_division_swipe`].
 #[component]
 pub fn DivisionChips(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();

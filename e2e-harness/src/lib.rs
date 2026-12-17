@@ -949,6 +949,22 @@ impl Page {
         Ok(())
     }
 
+    /// Makes the page ask for less motion, as the system's setting does: `(prefers-reduced-motion:
+    /// reduce)` matches from now on.
+    pub async fn emulate_reduced_motion(&self) -> WebDriverResult<()> {
+        self.driver
+            .cdp()
+            .send_raw(
+                "Emulation.setEmulatedMedia",
+                serde_json::json!({
+                    "features": [{ "name": "prefers-reduced-motion", "value": "reduce" }],
+                }),
+            )
+            .await?;
+        Self::pause().await;
+        Ok(())
+    }
+
     /// Makes the page take the pointer for a finger, as on a phone or a tablet: `(pointer: coarse)`
     /// matches from now on.
     ///

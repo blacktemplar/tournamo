@@ -51,8 +51,53 @@
   gap: var(--space-2);
 }
 
-.result-entry input {
+.result-entry .entry-field {
+  position: relative;
+  display: flex;
   flex: 1 1 8rem;
+}
+
+.result-entry input {
+  flex: 1;
+}
+
+/* the key focusing the entry, inside the field at its right while nothing is typed, unless the
+ * pointer is a finger, where a keyboard is unlikely */
+.result-entry .shortcut {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  display: none;
+  min-width: 1.5em;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+@media not (pointer: coarse) {
+  .result-entry:has(input:placeholder-shown) .shortcut {
+    display: block;
+  }
+}
+
+/* where there is room, the entry is always shown, with no button folding it; on a phone it folds
+ * away behind that button */
+@media (width >= 40rem) {
+  #result-entry-toggle {
+    display: none;
+  }
+}
+
+@media (width < 40rem) {
+  .result-entry.folded {
+    display: none;
+  }
 }
 
 .result-entry .hint,
@@ -162,6 +207,79 @@
   padding: 0 var(--space-2);
 }
 
+/* with several groups, the heading of the matches and the entry above a card per group, each
+ * with its own rounds, side by side where there is room for their matches on a line each */
+.rounds-head .card-heading {
+  margin-bottom: 0;
+}
+
+.division-rounds {
+  display: grid;
+  align-items: start;
+  margin-top: var(--space-4);
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr));
+}
+
+.division-rounds > .card + .card {
+  margin-top: 0;
+}
+
+.division-rounds h3 {
+  margin: 0;
+}
+
+.division-rounds .card-heading > h3 {
+  margin-right: auto;
+}
+
+.current-round {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* each round of a group under its name in small capitals, with whether it is finished or playing
+ * on the right */
+.round + .round {
+  margin-top: var(--space-4);
+}
+
+.round-name {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.round-state {
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* a round still to come folded to a line of its pairings, which opens to its matches */
+details.round summary {
+  cursor: pointer;
+}
+
+details.round summary .round-name {
+  display: inline;
+  margin-right: var(--space-2);
+}
+
+details.round .pairings {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+details.round[open] .pairings {
+  display: none;
+}
+
 /* the menu of the round shown, at the right of the heading of the matches: its actions in a panel
  * right below the button, its right edge at the button's, over what follows */
 .round-menu {
@@ -187,6 +305,20 @@
 
 .round-menu .menu-panel[hidden] {
   display: none;
+}
+
+/* the panel drops in as it opens */
+.round-menu .menu-panel {
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+@starting-style {
+  .round-menu .menu-panel {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
 }
 
 .round-menu .menu-panel button {
@@ -770,5 +902,18 @@
   .match.finished .by-absence {
     grid-column: 2;
     grid-row: 4;
+  }
+}
+
+/* a result just reported: the match settles into its finished line, tinted for a moment, so that
+ * the eye follows it */
+.match.settling {
+  animation: settle 150ms ease-out;
+}
+
+@keyframes settle {
+  from {
+    background: var(--accent-subtle);
+    transform: scale(0.98);
   }
 }

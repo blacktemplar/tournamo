@@ -44,10 +44,28 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
         gui.show_view("Rounds").await?;
         gui.expect_standings_headings(&["Group A", "Group B", "Group C"])
             .await?;
-        // group A has three entrants, so one match of it can be played, and two of each other
-        gui.expect_division_tags(&["A", "B", "B", "C", "C"]).await?;
+        // a card for each group with its rounds, those to come folded
+        gui.expect_round_cards(&["Group A", "Group B", "Group C"])
+            .await?;
         gui.click_labelled("Group B").await?;
-        gui.expect_division_tags(&["B", "B"]).await?;
+        gui.expect_round_cards(&["Group B"]).await?;
+        // a swipe sideways shows the group after or before
+        gui.swipe(-120).await?;
+        gui.expect_round_cards(&["Group C"]).await?;
+        gui.swipe(120).await?;
+        gui.expect_round_cards(&["Group B"]).await?;
+        // a tap is no swipe
+        gui.swipe(0).await?;
+        gui.expect_round_cards(&["Group B"]).await?;
+        gui.expect_rounds_of("Group B", &["Round 1 playing", "Round 2", "Round 3"])
+            .await?;
+        // the menu of a group's card concerns its current round
+        gui.expect_round_menu(Some("Group B"), &["Change matches of Group B"])
+            .await?;
+        gui.choose_in_round_menu(Some("Group B"), "Change matches of Group B")
+            .await?;
+        gui.click_in_dialog("Cancel").await?;
+        gui.expect_no_dialog().await?;
         gui.page.check_accessibility().await?;
         gui.click("All").await?;
 

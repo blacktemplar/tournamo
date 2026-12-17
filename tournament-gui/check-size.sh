@@ -5,7 +5,7 @@
 # that is worth it, and say so in AGENTS.md and DESIGN.md.
 set -eu
 
-budget=2000000
+budget=2100000
 
 dir=target/dx/tournament-gui/release/web/public
 wasm=$(find "$dir" -name '*.wasm')

@@ -409,6 +409,10 @@ unpair-round = Auslosung von Runde { $round } zurücknehmen
 unpair-round-in = Auslosung von Runde { $round } in { $division } zurücknehmen
 round-menu = Runde
 round-menu-label = Runde: weitere Aktionen
+round-menu-label-in = Runde { $round } von { $division }: weitere Aktionen
+# the state of a round in the card of a group
+round-finished = beendet
+round-playing = läuft
 change-matches = Spiele ändern
 change-matches-in = Spiele von { $division } ändern
 change-matches-title = Die Spiele von Runde { $round } ändern
@@ -508,6 +512,9 @@ if-needed = falls nötig
 bracket-not-needed = nicht nötig
 type-results = Ergebnisse eintippen
 enter-result = Ergebnis eingeben
+type-a-result = Ergebnis eintippen, z. B. 3 1
+# the key that focuses the entry of results, shown in it
+result-entry-shortcut = / drücken, um ein Ergebnis einzutippen
 typing-results = das Eintippen von Ergebnissen
 enter-result-hint = Tippe die Nummer des Spiels, dann 1, wenn die linke Seite gewonnen hat{ $draws ->
         [yes] , X für ein Unentschieden

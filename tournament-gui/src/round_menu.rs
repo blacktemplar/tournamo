@@ -21,13 +21,17 @@ use crate::{
 
 /// The menu of the round shown: unpairing it, of each division of `to_unpair`, and changing its
 /// matches, of each division of `to_change`, each named by the heading of its division in
-/// `headings` where the phase has several. Nothing where there is nothing to do.
+/// `headings` where the phase has several. Nothing where there is nothing to do. The menu of one
+/// division's card, of its round `of`, an icon beside the round, is named by the round and the
+/// division, and its ids end in `suffix`.
 #[component]
 pub fn RoundMenu(
     to_unpair: Vec<RoundOf>,
     to_change: Vec<RoundOf>,
     headings: Vec<Option<String>>,
     focus: Signal<Option<Focus>>,
+    #[props(default)] of: Option<(u32, String)>,
+    #[props(default)] suffix: String,
 ) -> Element {
     let ctx = use_context::<Ctx>();
     let mut open = use_signal(|| false);
@@ -39,9 +43,23 @@ pub fn RoundMenu(
     }
     let tr = ctx.translator.read();
     let heading_of = |of: &RoundOf| headings.get(of.division.division).cloned().flatten();
-    let mut close_menu = move || {
-        open.set(false);
-        focus_later(&["#round-menu-button"]);
+    let button = format!("round-menu-button{suffix}");
+    let panel = format!("round-menu{suffix}");
+    let label = match &of {
+        Some((round, division)) => t!(
+            tr,
+            "round-menu-label-in",
+            round = *round,
+            division = division.as_str()
+        ),
+        None => tr.get("round-menu-label"),
+    };
+    let mut close_menu = {
+        let button = button.clone();
+        move || {
+            open.set(false);
+            focus_later(&[&format!("#{button}")]);
+        }
     };
     rsx! {
         div {
@@ -53,17 +71,22 @@ pub fn RoundMenu(
                 }
             },
             button {
-                id: "round-menu-button",
+                id: button,
                 r#type: "button",
-                class: "small",
-                aria_label: tr.get("round-menu-label"),
+                class: if of.is_some() { "small quiet icon-only" } else { "small" },
+                aria_label: label.clone(),
+                title: of.is_some().then_some(label),
                 aria_expanded: open(),
-                aria_controls: "round-menu",
+                aria_controls: panel.clone(),
                 onclick: move |_| open.toggle(),
-                {tr.get("round-menu")}
-                icons::ChevronDown {}
+                if of.is_some() {
+                    icons::Ellipsis {}
+                } else {
+                    {tr.get("round-menu")}
+                    icons::ChevronDown {}
+                }
             }
-            ul { id: "round-menu", class: "menu-panel", hidden: !open(),
+            ul { id: panel, class: "menu-panel", hidden: !open(),
                 for of in to_unpair {
                     li { key: "unpair-{of.division.division}",
                         UnpairRound {

@@ -52,8 +52,9 @@ einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert
 Eine begonnene Phase zeigt ihre Ansichten als Reiter: *Tabelle*, ihren
 *Turnierbaum* oder ihre *Kreuztabelle*, wo sie eine hat, *Runden*, *Spieler*
 und *Einstellungen*. Wird sie in Gruppen gespielt, zeigen die Chips unter den
-Reitern eine Gruppe oder *Alle*, in jeder Ansicht; die Wahl bleibt beim Wechsel
-der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
+Reitern eine Gruppe oder *Alle*, in jeder Ansicht (auf einem Handy führt auch
+ein Wischen zur Seite zur nächsten oder vorigen Gruppe); die Wahl bleibt beim
+Wechsel der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
 
 ## Runden
 
@@ -65,6 +66,15 @@ führen zur Runde davor und danach; ein eingetipptes Ergebnis zeigt die Runde
 seines Spiels. Hier wird auch eine Runde
 ausgelost; das Menü *Runde* über den Spielen nimmt die Auslosung zurück und
 [ändert ihre Spiele](results.md#die-spiele-einer-runde-ändern).
+
+Wird die Phase in Gruppen gespielt, hat jede Gruppe eine eigene Karte, nebeneinander,
+wo Platz ist, da jede Gruppe ihre eigenen Runden spielt (eine Gruppe von fünf
+spielt fünf, eine von vier drei). Eine Karte listet die Runden der Gruppe
+untereinander, jede mit dem Hinweis, ob sie beendet ist oder läuft, bis zur
+laufenden Runde; eine spätere Runde ist zu einer Zeile ihrer Paarungen
+zusammengeklappt, die sich zu ihren Spielen öffnet, bis eines davon ein
+Ergebnis hat. Das *…* neben der laufenden Runde der Karte ist ihr Menü *Runde*.
+Ein Chip zeigt die Karte einer Gruppe allein.
 
 ## Spieler
 
@@ -81,7 +91,8 @@ Die Tabelle jeder Gruppe, die Besten zuerst, gereiht nach der
 Platz sagt, wer in eine spätere Phase weiterkommt, z. B. „Plätze 1–2 kommen
 weiter in K.-o.-Phase“. Die Spalten zeigen, wonach die Tabelle reiht und
 woraus das berechnet wird; das „i“ neben einer kurzen Überschrift wie SB sagt,
-was sie zählt.
+was sie zählt. Eine lange Tabelle rollt in ihrer Karte, ihre Kopfzeile bleibt
+dabei sichtbar.
 
 Nimmt eine spätere Phase nur einige Teilnehmer eines Platzes aus mehreren
 Gruppen (z. B. die besten zwei von drei Dritten), werden die Zeilen dieses

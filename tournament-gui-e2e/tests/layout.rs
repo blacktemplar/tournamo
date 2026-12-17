@@ -556,6 +556,44 @@ async fn the_standings_scroll_inside_their_card_on_a_phone() {
     .await;
 }
 
+/// A long table of standings scrolls within its card, its header row in sight below the tabs.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_header_of_long_standings_stays_in_sight() {
+    run_in_new_competition(async |gui| {
+        let names: Vec<_> = (1..=40).map(|number| format!("Player {number}")).collect();
+        gui.paste_entrant_names(&names.join("\n")).await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Standings").await?;
+
+        gui.page
+            .expect_script(
+                r#"
+                const box = document.querySelector(".scroll:has(> .standing-list)");
+                box.scrollIntoView();
+                box.scrollTop = box.scrollHeight;
+                if (box.scrollTop === 0) return "the table does not scroll within its card";
+                const { top, bottom } = box.getBoundingClientRect();
+                const header = box.querySelector("thead th.name").getBoundingClientRect().top;
+                const tabs = document.querySelector(".view-switch").getBoundingClientRect().bottom;
+                if (Math.abs(header - top) > 1) {
+                    return `its header is at ${header}, the table at ${top}`;
+                }
+                if (top + 1 < tabs || bottom > innerHeight + 1) {
+                    return `the table is at ${top} to ${bottom}, the tabs end at ${tabs}, the \
+                        window at ${innerHeight}`;
+                }
+                return null;
+                "#,
+                vec![],
+                "the header of the standings must stay in sight",
+            )
+            .await
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn entrants_break_no_word_before_the_start_on_a_tablet() {
@@ -748,7 +786,7 @@ async fn a_checkbox_is_big_enough_to_tap() {
 }
 
 /// The views are tabs, underlined when chosen, unlike the switch of the groups shown, whose buttons
-/// are joined; the round is chosen from a list looking like the choices of the phase.
+/// are joined; the filter of the floor is a list looking like the choices of the phase.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_views_look_unlike_the_switch_within_a_card() {
@@ -759,15 +797,18 @@ async fn the_views_look_unlike_the_switch_within_a_card() {
         gui.enter("divisions", "2").await?;
         gui.add_phase().await?;
         gui.start().await?;
-        gui.show_by_round().await?;
+        gui.show_view("Rounds").await?;
 
         let tab = ".view-switch [aria-current=page]";
         let switch = ".segmented.divisions [aria-pressed=true]";
         assert_eq!(gui.page.style_of(tab, "border-top-width").await?, "0px");
         assert_ne!(gui.page.style_of(tab, "border-bottom-width").await?, "0px");
         assert_ne!(gui.page.style_of(switch, "border-top-width").await?, "0px");
-        let round = gui.page.rects_of("#round").await?[0];
-        let round_radius = gui.page.style_of("#round", "border-radius").await?;
+        // a choice in a toolbar, the filter of the floor
+        gui.show_floor().await?;
+        let filter = gui.page.rects_of("#floor-filter").await?[0];
+        let filter_radius = gui.page.style_of("#floor-filter", "border-radius").await?;
+        gui.go_to_phase("1 · Round robin").await?;
         gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
         gui.expect_focus_on_choice("format").await?;
@@ -775,11 +816,11 @@ async fn the_views_look_unlike_the_switch_within_a_card() {
         let choice = gui.page.rects_of("#field-format").await?[0];
         assert_eq!(
             gui.page.style_of("#field-format", "border-radius").await?,
-            round_radius
+            filter_radius
         );
         assert!(
-            (choice.height() - round.height()).abs() <= 1.0,
-            "{choice:?}, {round:?}"
+            (choice.height() - filter.height()).abs() <= 1.0,
+            "{choice:?}, {filter:?}"
         );
         Ok(())
     })

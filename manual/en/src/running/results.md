@@ -7,7 +7,8 @@ ways to report a result:
 - **In the row of the match**: choose the side that won, or *Draw* where the
   format allows draws. A match format with scores (e.g. sets) has fields for
   them right there.
-- **Typed in**: open *Type in results* and type the number of the match and the
+- **Typed in**: in the field above the matches (`/` takes you there; on a
+  phone, open *Type in results* first), type the number of the match and the
   winner's side, `3 1` for the left side of match 3, `3 2` for the right one,
   `3 x` for a draw; or part of the winner's name, e.g. `ali`, with the number
   of the match where the name fits several (`ali 5`). Scores follow, the left
@@ -54,7 +55,7 @@ groups, each group pairs its rounds on its own. Where no pairing fits the rules
 any more, the phase ends there.
 
 *Unpair round N*, in the *Round* menu above the matches in the phase's
-*Rounds*, takes the pairing back while none of the round's matches has a
+*Rounds* (with groups, the *…* of the group's card), takes the pairing back while none of the round's matches has a
 result, e.g. to mark someone absent from it who left in the meantime; then pair
 it again. A result of the round before can be reopened only once the round
 after it is unpaired, since that round was paired on it.

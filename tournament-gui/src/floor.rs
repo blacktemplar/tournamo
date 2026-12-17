@@ -35,14 +35,10 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     let ctx = use_context::<Ctx>();
     let focus = use_signal(|| None::<Focus>);
     let on_heading_mounted = use_focus(focus, Focus::Heading);
-    // whether the entry of results typed in is shown, and what is typed into it
+    // whether the entry of results typed in is unfolded where it folds, and what is typed into it
     let typing = use_signal(|| remembered(RESULT_ENTRY_OPEN));
     let entry = use_signal(String::new);
-    let typed = if typing() {
-        entry.read().clone()
-    } else {
-        String::new()
-    };
+    let typed = entry.read().clone();
     let session = ctx.session.read();
     let tr = ctx.translator.read();
     let phases = session.phases();
@@ -186,11 +182,12 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                 // focused at the start
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
                 if open {
-                    ResultEntryToggle { open: typing }
+                    ResultEntryToggle { open: typing, entry }
                 }
             }
-            if typing() && open {
+            if open {
                 ResultEntry {
+                    folded: !typing(),
                     scope,
                     draws: floor.draws,
                     scores: floor.scores,

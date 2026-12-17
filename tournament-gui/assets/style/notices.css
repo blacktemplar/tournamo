@@ -114,10 +114,17 @@
   }
 }
 
+/* in over 150ms of its 4s, rising into place, out over the last 15% */
 @keyframes toast {
-  0%,
+  0% {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+
+  3.75%,
   85% {
     opacity: 1;
+    translate: 0 0;
   }
 
   100% {
@@ -126,8 +133,11 @@
   }
 }
 
+/* without motion, shown and gone at once, rather than cut to the instant the page gives every
+ * other animation (page.css), which would hide it at once */
 @media (prefers-reduced-motion: reduce) {
   .toast {
+    animation-duration: 4s !important;
     animation-timing-function: step-end;
   }
 }

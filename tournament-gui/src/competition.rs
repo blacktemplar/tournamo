@@ -732,31 +732,34 @@ fn PhasePage(phase: PhaseId) -> Element {
         if view != View::Settings {
             DivisionChips { phase }
         }
-        // every view on the page, hidden while not shown, so that what it shows stays as it was
-        // left, e.g. the round chosen, while another view is looked at
-        div { hidden: view != View::Standings,
-            Standings { only }
-        }
-        if let Some(chart) = chart {
-            div { hidden: view != View::Chart,
-                for (division , heading) in shown {
-                    match chart {
-                        Chart::CrossTable => rsx! {
-                            CrossTable { key: "{division.division}", division, heading }
-                        },
-                        Chart::Bracket => rsx! {
-                            Bracket { key: "{division.division}", division, heading }
-                        },
+        // a swipe sideways across them shows the division after or before
+        div { class: "phase-views",
+            // every view on the page, hidden while not shown, so that what it shows stays as it was
+            // left, e.g. the round chosen, while another view is looked at
+            div { hidden: view != View::Standings,
+                Standings { only }
+            }
+            if let Some(chart) = chart {
+                div { hidden: view != View::Chart,
+                    for (division , heading) in shown {
+                        match chart {
+                            Chart::CrossTable => rsx! {
+                                CrossTable { key: "{division.division}", division, heading }
+                            },
+                            Chart::Bracket => rsx! {
+                                Bracket { key: "{division.division}", division, heading }
+                            },
+                        }
                     }
                 }
             }
-        }
-        div { hidden: view != View::Rounds,
-            Rounds { only, shown: view == View::Rounds }
-        }
-        // made anew as shown, since it keeps nothing a look elsewhere should leave as it was
-        if view == View::Players {
-            Players { only }
+            div { hidden: view != View::Rounds,
+                Rounds { only, shown: view == View::Rounds }
+            }
+            // made anew as shown, since it keeps nothing a look elsewhere should leave as it was
+            if view == View::Players {
+                Players { only }
+            }
         }
         div { class: "narrow-page", hidden: view != View::Settings,
             section { class: "card", aria_labelledby: "phase",

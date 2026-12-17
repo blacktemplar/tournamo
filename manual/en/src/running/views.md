@@ -48,7 +48,8 @@ helper looking after some of the hall.
 
 A started phase shows its views as tabs: *Standings*, its *Bracket* or *Cross
 table* where it has one, *Rounds*, *Players* and *Settings*. Where it is played in groups,
-the chips below the tabs show one group or *All*, in every view; the choice
+the chips below the tabs show one group or *All*, in every view (on a phone,
+a swipe sideways goes to the next or previous group too); the choice
 stays while switching tabs. A phase opens again in the view last seen of it.
 
 ## Rounds
@@ -59,6 +60,14 @@ there as results come in, so that a result just reported can be reopened at
 once; a result typed in shows the round of its match, and the arrows go to the
 round before and after. A round is paired here too; the *Round* menu above
 the arrows unpairs it and [changes its matches](results.md#changing-the-matches-of-a-round).
+
+Where the phase is played in groups, each group has a card of its own, side by
+side where there is room, since each group plays its own rounds (a group of
+five plays five, one of four three). A card lists the group's rounds one below
+the other, each saying whether it is finished or playing, up to the current
+round; a later round is folded to a line of its pairings, which opens to its
+matches, until one of them has a result. The *…* beside the card's current
+round is its *Round* menu. A chip shows one group's card alone.
 
 ## Players
 
@@ -73,7 +82,8 @@ The standings of each group, best first, ranked by the
 [order of the standings](../reference/standings.md). A line below a place says
 who goes on to a later phase, e.g. “Places 1–2 go on to Knockout”. The columns
 show what the standings are ranked by and what that is calculated from; the
-“i” next to a short header, e.g. SB, says what it counts.
+“i” next to a short header, e.g. SB, says what it counts. A long table scrolls
+within its card, its header row staying in sight.
 
 Where a later phase takes only some entrants of one place across several
 groups (e.g. the best two of three thirds), the rows of that place are compared

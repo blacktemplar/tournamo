@@ -93,12 +93,33 @@ later one: a file whose `"format"` changes is migrated, not refused.
   whether it plays the round to come. After the start, *Entrants* marks an
   entrant absent by their name, tags those absent with a link to the phase, and
   adds an entrant arriving late with *Add* (no longer under the rounds).
+- **Each group has its own rounds.** Where a phase is played in groups, its
+  *Rounds* show a card per group, side by side where there is room, rather
+  than one list of every group's matches with one choice of round: each card
+  lists its group's rounds up to the current one, the later rounds folded to a
+  line of their pairings, and its *…* is the menu of the group's round.
+- **Some motion, where the system allows it.** A result just reported
+  settles into its line, the toast rises into place and the *Round* menu drops
+  in, each in 150 ms; none where the system asks for less motion.
+- **A swipe goes to the next group.** On a phone, swiping sideways across a
+  phase played in groups shows the next or previous group, as its chip does.
+- **The field typing in results is always there.** Where there is room, the
+  field above the matches is shown without opening it, and `/` takes the focus
+  there; on a phone it still folds behind *Type in results*.
+- **A long table keeps its header in sight.** Standings, the ranking and the
+  players longer than the screen scroll within their card, their header row
+  staying on top.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without
   groups, e.g. a knockout, the matches left by number and stage, e.g. "match 4 (Third
   place)", or their count where there are many. The ranking says the same for
   each phase entrants wait for.
+
+### Fixed
+
+- **The toast shows where the system asks for less motion.** What a result
+  did was gone at once there; now it shows for as long, without fading.
 
 ## [0.6.0] - 2026-12-10
 

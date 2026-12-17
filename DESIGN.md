@@ -3153,7 +3153,14 @@ The home of a competition, what an organiser looks at first: what is left to do.
   every match, round by round, with pairing and unpairing a round. They open at the current round and keep it as results
   come in, so that the last result of a round stays where it was reported, to
   be reopened at once, rather than the next round taking its place; a result
-  typed in shows the round of its match.
+  typed in shows the round of its match. Where the phase has several
+  divisions, a card per division (`Session::division_rounds`) instead of one
+  list with one stepper, since rounds of different divisions mean nothing side
+  by side: each card lists its rounds up to the current one, and any later one
+  with a result, in full, the others folded to a line of their pairings (a
+  `details`, which opens to their matches: a round robin schedules them all at
+  the start, and a match ahead of its turn is still reported there), its menu
+  concerning its current round; the matches a typed result fits stay one list.
 - **Who plays is a phase's *Players*, reached from the entrants.** Absences
   count in a phase's rounds, so they are listed, marked, changed and taken back
   in its *Players* (`Session::players`: every team in its seeding order, by
@@ -3189,7 +3196,10 @@ The home of a competition, what an organiser looks at first: what is left to do.
   as an entrant says them; the match's own or else one per part, as the CLI
   takes them. A result typed must be the one they say, if any: overriding the
   scores, rare, belongs in the result dialog. While typing, the list shows the matches
-  it fits and the field says what Enter does (`Session::read_entered`). Result
+  it fits and the field says what Enter does (`Session::read_entered`). The
+  field is always shown where there is room, `/` focusing it from anywhere but
+  a field or a dialog (as in GitHub or YouTube); on a phone, where few results
+  are typed, it folds behind *Type in results*, which the browser remembers. Result
   buttons move the focus to the next match without a result, so it never falls
   back to the page's start.
 - **A round to pair is a button below the round** (*Pair round N*, per
@@ -3355,7 +3365,10 @@ the same overview as a large one.
   a view was left at (the round chosen, a result typed) stays while another is
   looked at. A phase reopens in the view seen last in the tab. Groups are never
   a place: chips below the tabs show one group or all, in every view, kept in
-  the URL while switching views.
+  the URL while switching views. A quick swipe sideways across the views
+  clicks the chip after or before (`places::use_division_swipe`, a listener of
+  the page): not one starting in what scrolls sideways itself (a table, the
+  bracket), which takes the stroke.
 - **Where there is room (64rem) a sidebar** of the places: back to the list,
   the competition's name and state, the overview, the matches with how many
   are ready, the entrants with their count, before the start how it is played,
@@ -3416,11 +3429,15 @@ the same overview as a large one.
   possible. So result buttons say only "Wins", named "Alice wins" by
   `aria-label`.
 - **Rounds are stepped through** (a select between previous/next), since a round
-  robin of 40 has 39 rounds.
+  robin of 40 has 39 rounds; a division's card among several lists them, since a
+  group is small.
 - **The matches waiting are lines without buttons**, folded below those ready
   (number, sides, group, round, what they come after): reporting one ahead of
   its turn is rare, and the typed entry or the phase's rounds still do it.
-- **Standings** scroll sideways with the names sticky, abbreviate long headers
+- **Standings** scroll sideways with the names sticky, and a long table scrolls
+  within a box as high as the screen below the tabs, its header row sticky (a
+  header cannot stick to the page from within a box scrolling sideways, so a
+  long table scrolls on its own, as a spreadsheet does); they abbreviate long headers
   as chess does (`SB`, `Bh`, the `.column` translation) with the whole name and
   the calculator's settings in the header's toggletip, and count matches
   played.
@@ -3431,8 +3448,11 @@ the same overview as a large one.
   chosen (`theme.rs`, `<html data-theme>`, applied by an inline script before
   the first paint). No rule names a colour. Neutral greys and one navy accent.
   Every pair meets WCAG AA (text 4.5:1, control borders and focus ring 3:1);
-  what is chosen is tinted and bold, not colour alone. Animations end at once
-  under `prefers-reduced-motion`.
+  what is chosen is tinted and bold, not colour alone. Motion is short (150 ms:
+  a result settling into its line, `Ctx::since_report` telling the match just
+  reported, the toast, a menu opening by `@starting-style`) and ends at once
+  under `prefers-reduced-motion`, except the toast, which then shows and goes
+  without fading.
 - **Tokens come in two tiers**: the brand (`--brand-*`: the accent and its
   shades, the font, the roundness), which a host's theme would set in a
   stylesheet of its own, and the semantic tokens the rules use, named by role
@@ -3483,16 +3503,18 @@ The page is a PWA (files in `tournament-gui/public/`, copied next to
   debug symbols otherwise) with the `wasm-release` profile (`opt-level = "s"`,
   LTO, one codegen unit), at about the speed of `release`; `"z"` is smaller but
   much slower. CI keeps the wasm within a budget (`tournament-gui/check-size.sh`,
-  2 MB with gzip): a guard against a change making it much larger, not a
+  2.1 MB with gzip): a guard against a change making it much larger, not a
   target, since the page is installed once and cached; a page for visitors,
   who load it once, would need a budget of its own. Raised from 1.5 MB, from
-  1.6 MB, from 1.7 MB, from 1.8 MB and from 1.9 MB as the page grew by its
+  1.6 MB, from 1.7 MB, from 1.8 MB, from 1.9 MB and from 2 MB as the page grew by its
   features (the Monster DYP's draw by about 17 KB, absences and late entrants
   by about 37 KB each, FIDE's tie-breaks for rounds not played and their
   modifiers by about 28 KB, pairing rounds when asked by about 59 KB, nearly
   all of it the frozen copies of the Dutch system 1 and the Monster DYP 2 that
   saved phases replay with, a place of its own for each part of a competition
-  by about 10 KB, with no new dependency), in steps of 100 KB, keeping room for a few more
+  by about 10 KB, the floor, the overview, the players and the round menu, a
+  card of rounds per group, the typed entry always shown, swiping and motion by
+  about 90 KB together, with no new dependency), in steps of 100 KB, keeping room for a few more
   without letting through a large new dependency. Frozen copies of released
   plugins (see [Versions of a plugin](#versions-of-a-plugin)) are a cost the
   page keeps paying until their version is dropped.

@@ -11,7 +11,7 @@ use super::*;
 use crate::{
     error::{StartError, StartPhaseError},
     form::{Editable as _, End},
-    view::{Advance, Advancing, Cut, division_letter},
+    view::{Advance, Advancing, Cut, DivisionRounds, division_letter},
 };
 
 const SIX: [&str; 6] = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"];
@@ -576,4 +576,81 @@ fn a_phase_is_refused_its_start_with_too_few_entrants_for_its_groups() {
             needed: 4
         })
     ));
+}
+
+/// The record of group A of two groups of three, just started.
+fn record_of_a(session: &Session) -> DivisionRounds {
+    session
+        .division_rounds(DivisionRef {
+            phase: session.first(),
+            division: 0,
+        })
+        .unwrap()
+}
+
+/// Which rounds of `record` are folded, in order.
+fn folded(record: &DivisionRounds) -> Vec<bool> {
+    record.rounds.iter().map(|round| round.folded).collect()
+}
+
+#[test]
+fn a_group_shows_its_rounds_up_to_the_current_one_and_folds_the_later_ones() {
+    let mut session = Given::new().entrants(&SIX).divisions(2).started();
+    let groups = session.first();
+    let record = record_of_a(&session);
+    assert_eq!(record.current.get(), 1);
+    assert_eq!(folded(&record), [false, true, true]);
+    assert!(record.rounds.iter().all(|round| round.matches.len() == 1));
+    assert!(
+        record
+            .rounds
+            .iter()
+            .all(|round| round.matches.iter().all(|listed| listed.row.division == 0)),
+        "only the group's own matches"
+    );
+
+    let first = record.rounds[0].matches[0].row.id;
+    session.report(groups, first, MatchResult::AWins).unwrap();
+
+    let record = record_of_a(&session);
+    assert_eq!(record.current.get(), 2);
+    assert_eq!(folded(&record), [false, false, true]);
+}
+
+#[test]
+fn a_later_round_with_a_result_is_not_folded() {
+    let mut session = Given::new().entrants(&SIX).divisions(2).started();
+    let groups = session.first();
+    let last = record_of_a(&session).rounds[2].matches[0].row.id;
+
+    session.report(groups, last, MatchResult::AWins).unwrap();
+
+    let record = record_of_a(&session);
+    assert_eq!(record.current.get(), 1);
+    assert_eq!(folded(&record), [false, true, false]);
+}
+
+#[test]
+fn the_focus_goes_on_from_a_round_to_the_next() {
+    let session = Given::new().entrants(&SIX).divisions(2).started();
+    let record = record_of_a(&session);
+    let id = |round: usize| record.rounds[round].matches[0].row.id;
+
+    let next: Vec<_> = record
+        .rounds
+        .iter()
+        .map(|round| round.matches[0].next_open)
+        .collect();
+
+    assert_eq!(next, [Some(id(1)), Some(id(2)), Some(id(0))]);
+}
+
+#[test]
+fn a_division_not_there_has_no_record() {
+    let session = Given::new().entrants(&SIX).divisions(2).started();
+    let missing = DivisionRef {
+        phase: session.first(),
+        division: 2,
+    };
+    assert!(session.division_rounds(missing).is_none());
 }

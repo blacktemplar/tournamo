@@ -2324,17 +2324,48 @@ impl Gui {
         .await
     }
 
-    /// Waits until the matches listed are tagged with the letters of their divisions `letters`,
-    /// in order, as they are where the phase has several divisions.
+    /// Waits until the rounds show a card per division under the headings `headings`, as they do
+    /// where the phase has several divisions.
     ///
     /// # Panics
     /// Panics if they are not in time.
-    pub async fn expect_division_tags(&self, letters: &[&str]) -> WebDriverResult<()> {
+    pub async fn expect_round_cards(&self, headings: &[&str]) -> WebDriverResult<()> {
         self.in_view("rounds", async || {
             self.page
-                .expect_texts(
-                    By::Css("#match-list .division-tag > [aria-hidden]"),
-                    letters,
+                .expect_texts(By::Css(".division-rounds .card-heading h3"), headings)
+                .await
+        })
+        .await
+    }
+
+    /// Waits until the card of the division headed `heading` among the rounds shows the rounds
+    /// `rounds`, in order, each by its name and its state, e.g. "Round 1 finished", a round folded
+    /// by its name alone.
+    ///
+    /// # Panics
+    /// Panics if they are not in time.
+    pub async fn expect_rounds_of(&self, heading: &str, rounds: &[&str]) -> WebDriverResult<()> {
+        self.in_view("rounds", async || {
+            self.page
+                .expect_script(
+                    r#"
+                    const [heading, rounds] = arguments;
+                    // as it reads, without the marks isolating a variable
+                    const text = (element) => element.textContent
+                        .replace(/[\u2068\u2069]/g, "")
+                        .replace(/\s+/g, " ")
+                        .trim();
+                    const card = [...document.querySelectorAll(".division-rounds > section")]
+                        .find((card) => text(card.querySelector("h3")) === heading);
+                    const found = card
+                        ? [...card.querySelectorAll(".round-name")].map(text)
+                        : [];
+                    return JSON.stringify(found) === JSON.stringify(rounds)
+                        ? null
+                        : JSON.stringify(found);
+                    "#,
+                    vec![heading.into(), rounds.into()],
+                    &format!("the card {heading} must show the rounds {rounds:?}"),
                 )
                 .await
         })
@@ -3145,11 +3176,11 @@ impl Gui {
     }
 
     /// Types `entry` into the entry of results, in place of what was typed before, without
-    /// reporting it; opens the entry first if it is closed.
+    /// reporting it; unfolds the entry first where it is folded, on a phone.
     pub async fn type_result(&self, entry: &str) -> WebDriverResult<()> {
         self.show_rounds().await?;
-        let open = By::Css("#result-entry-toggle[aria-expanded=true]");
-        if self.driver.find(open).await.is_err() {
+        let shown = self.page.query(By::Id("result-entry")).first().await?;
+        if !shown.is_displayed().await? {
             self.toggle_result_entry().await?;
         }
         let input = self.page.query(By::Id("result-entry")).first().await?;
@@ -3207,7 +3238,8 @@ impl Gui {
             .await
     }
 
-    /// Opens the entry of results typed in if it is closed, or else closes it.
+    /// Unfolds the entry of results typed in if it is folded, or else folds it, as on a phone,
+    /// where it folds.
     pub async fn toggle_result_entry(&self) -> WebDriverResult<()> {
         self.show_rounds().await?;
         self.page
@@ -3220,19 +3252,26 @@ impl Gui {
         Ok(())
     }
 
-    /// Waits until the entry of results typed in is open, if `open`, or else closed, and the button
-    /// showing it says so.
+    /// Waits until the entry of results typed in is shown, if `open`, or else folded; where it
+    /// folds, on a phone, until the button unfolding it says so too.
     ///
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_result_entry_open(&self, open: bool) -> WebDriverResult<()> {
-        self.page
-            .expect(
-                By::Css(format!("#result-entry-toggle[aria-expanded={open}]")),
-                |query| query,
-                &format!("the button showing the entry of results expanded: {open}"),
-            )
+        let toggle = self
+            .page
+            .query(By::Id("result-entry-toggle"))
+            .first()
             .await?;
+        if toggle.is_displayed().await? {
+            self.page
+                .expect(
+                    By::Css(format!("#result-entry-toggle[aria-expanded={open}]")),
+                    |query| query,
+                    &format!("the button showing the entry of results expanded: {open}"),
+                )
+                .await?;
+        }
         let input = By::Id("result-entry");
         if open {
             return self
@@ -3346,6 +3385,42 @@ impl Gui {
     /// Presses `key` where the focus is, e.g. [`Key::Enter`] on a button.
     pub async fn press(&self, key: Key) -> WebDriverResult<()> {
         self.driver.active_element().await?.send_keys(key).await?;
+        Page::pause().await;
+        Ok(())
+    }
+
+    /// Swipes a finger `dx` pixels sideways (to the left where negative) across the views of the
+    /// phase shown, starting at the heading of the view, by touch events of the page itself, since
+    /// WebDriver's touch emulation leaves later pointer actions hanging.
+    pub async fn swipe(&self, dx: i32) -> WebDriverResult<()> {
+        self.driver
+            .execute(
+                r#"
+                const target = [...document.querySelectorAll(".phase-views h2")]
+                    .find((heading) => heading.checkVisibility());
+                const { left, top, width, height } = target.getBoundingClientRect();
+                const [x, y] = [left + width / 2, top + height / 2];
+                const touch = (clientX) =>
+                    new Touch({ identifier: 1, target, clientX, clientY: y });
+                const fire = (type, at, touches) => target.dispatchEvent(new TouchEvent(type, {
+                    bubbles: true,
+                    touches: touches ? [touch(at)] : [],
+                    changedTouches: [touch(at)],
+                }));
+                fire("touchstart", x, true);
+                fire("touchmove", x + arguments[0], true);
+                fire("touchend", x + arguments[0], false);
+                "#,
+                vec![dx.into()],
+            )
+            .await?;
+        Page::pause().await;
+        Ok(())
+    }
+
+    /// Types `/`, as on a keyboard, wherever the focus is.
+    pub async fn press_slash(&self) -> WebDriverResult<()> {
+        self.driver.action_chain().send_keys("/").perform().await?;
         Page::pause().await;
         Ok(())
     }
@@ -4245,44 +4320,67 @@ impl Gui {
             .await
     }
 
-    /// Opens the menu of the round shown in the phase's rounds, unless it is open.
-    async fn open_round_menu(&self) -> WebDriverResult<()> {
+    /// The button opening the menu of the round shown in the phase's rounds, or, where the phase
+    /// has several divisions, of the current round of the division headed `division`.
+    fn round_menu_button(division: Option<&str>) -> By {
+        match division {
+            None => By::Id("round-menu-button"),
+            Some(division) => By::XPath(format!(
+                "//*[contains(@class, 'division-rounds')]/section[{}='{division}']\
+                 //button[starts-with(@id, 'round-menu-button')]",
+                without_isolation_marks("normalize-space(.//h3)")
+            )),
+        }
+    }
+
+    /// Opens the menu of [`Self::round_menu_button`], unless it is open, and returns its button.
+    async fn open_round_menu(&self, division: Option<&str>) -> WebDriverResult<WebElement> {
         self.show_rounds().await?;
         let button = self
             .page
-            .query(By::Id("round-menu-button"))
+            .query(Self::round_menu_button(division))
             .and_displayed()
             .first()
             .await?;
         if button.attr("aria-expanded").await?.as_deref() != Some("true") {
             self.click_in_sight(&button).await?;
         }
-        Ok(())
+        Ok(button)
     }
 
     /// Waits until the menu of the round shown offers `items`, e.g. `"Unpair round 1"`, in
-    /// order, then closes it again.
+    /// order, or where the phase has several divisions, the menu of the card of the division
+    /// headed `division`, then closes it again.
     ///
     /// # Panics
     /// Panics if it does not in time, with what it offers instead.
-    pub async fn expect_round_menu(&self, items: &[&str]) -> WebDriverResult<()> {
-        self.open_round_menu().await?;
+    pub async fn expect_round_menu(
+        &self,
+        division: Option<&str>,
+        items: &[&str],
+    ) -> WebDriverResult<()> {
+        let button = self.open_round_menu(division).await?;
+        let panel = button.attr("aria-controls").await?.unwrap_or_default();
         self.page
-            .expect_texts(By::Css("#round-menu button"), items)
+            .expect_texts(By::Css(format!("#{panel} button")), items)
             .await?;
-        self.click_in_sight(&self.page.query(By::Id("round-menu-button")).first().await?)
-            .await
+        self.click_in_sight(&button).await
     }
 
-    /// Chooses `item` of the menu of the round shown, e.g. `"Unpair round 2"`.
-    pub async fn choose_in_round_menu(&self, item: &str) -> WebDriverResult<()> {
-        self.open_round_menu().await?;
+    /// Chooses `item` of the menu of the round shown, e.g. `"Unpair round 2"`, or where the phase
+    /// has several divisions, of the card of the division headed `division`.
+    pub async fn choose_in_round_menu(
+        &self,
+        division: Option<&str>,
+        item: &str,
+    ) -> WebDriverResult<()> {
+        self.open_round_menu(division).await?;
         self.click(item).await
     }
 
-    /// Changes the matches of the round shown, of the division headed `division` where the phase
-    /// has several: swaps each pair of teams of `swaps`, by their names, in turn, then changes the
-    /// round to the matches swapped.
+    /// Changes the matches of the round shown, or of the current round of the division headed
+    /// `division` where the phase has several: swaps each pair of teams of `swaps`, by their
+    /// names, in turn, then changes the round to the matches swapped.
     pub async fn change_matches(
         &self,
         division: Option<&str>,
@@ -4292,7 +4390,7 @@ impl Gui {
             Some(division) => format!("Change matches of {division}"),
             None => "Change matches".to_owned(),
         };
-        self.choose_in_round_menu(&item).await?;
+        self.choose_in_round_menu(division, &item).await?;
         for (a, b) in swaps {
             self.choose_in_dialog("swap-first", a).await?;
             self.choose_in_dialog("swap-second", b).await?;

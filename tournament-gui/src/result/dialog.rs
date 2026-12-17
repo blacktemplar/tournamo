@@ -29,7 +29,8 @@ use crate::{
 /// The button entering the result of the match `row` in a dialog, and the dialog; once reported,
 /// the focus moves to `after_report`. Beside the values of a [`QuickResult`], it opens with them,
 /// `from`, and only offers more, not taking the focus once a result is reported. If `edit`, the
-/// match is finished, and the dialog opens at its result and replaces it.
+/// match is finished, and the dialog opens at its result and replaces it. With a `face`, the
+/// button shows it rather than saying what it does, e.g. the pairing in a bracket.
 #[component]
 pub fn EnterResult(
     row: MatchRow,
@@ -38,6 +39,7 @@ pub fn EnterResult(
     from: Option<Signal<Option<ResultForm>>>,
     #[props(default)] edit: bool,
     #[props(default)] other: bool,
+    face: Option<Element>,
 ) -> Element {
     let ctx = use_context::<Ctx>();
     // the form while the dialog is open
@@ -77,7 +79,10 @@ pub fn EnterResult(
     } else {
         ("open-result", t!(tr, "open-result-of", number = row.number))
     };
-    let class = if more {
+    let faced = face.is_some();
+    let class = if faced {
+        "pairing-entry"
+    } else if more {
         "details quiet small"
     } else if other {
         "other-result quiet small"
@@ -95,8 +100,9 @@ pub fn EnterResult(
             class,
             r#type: "button",
             disabled,
-            aria_label: aria_label.clone(),
-            title: (edit || other).then_some(aria_label),
+            // what a face shows is part of its name, said after what the button does
+            aria_label: (!faced).then(|| aria_label.clone()),
+            title: (edit || other || faced).then(|| aria_label.clone()),
             onmounted: move |event| {
                 // the focus goes to the buttons of the result, beside which this one is
                 if !more && !other {
@@ -119,7 +125,10 @@ pub fn EnterResult(
                     focus_later(&["#result-form input", "#result-form select"]);
                 }
             },
-            if edit {
+            if let Some(face) = face {
+                span { class: "visually-hidden", "{aria_label}: " }
+                {face}
+            } else if edit {
                 icons::Pencil {}
             } else if other {
                 // where the match is a row, its end has room for the ellipsis alone

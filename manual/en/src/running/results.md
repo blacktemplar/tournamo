@@ -15,7 +15,8 @@ ways to report a result:
   side's first after a number, the winner's first after a name: `3 21-17 19-21`,
   `ali 21-17`. Below the field, Tournamo says which match it would report and
   how, before you confirm.
-- **In the bracket** of a knockout: choose the winner.
+- **In the bracket** of a knockout: choose the winner; where the match format
+  enters scores, choosing the match opens the dialog.
 - **In the dialog** (*Enter result*, or *Other result…*, which is *…* where a
   match takes one line): every value of the
   match format, and whether a side did not turn up (*Forfeit*).

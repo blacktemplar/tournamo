@@ -591,6 +591,36 @@ async fn a_knockout_shows_the_score_in_its_bracket() {
     .await;
 }
 
+/// In a bracket whose matches enter a score, a click on a pairing opens the dialog entering its
+/// result, and the focus comes back to the pairing once it is reported.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_score_is_entered_from_the_bracket() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.choose_plugin("match_format", "Score").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Bracket").await?;
+        gui.expect_bracket_hint("Choosing a match opens its result to enter.")
+            .await?;
+
+        gui.open_result_in_bracket("1").await?;
+        gui.enter_value("Score of Alice", "3").await?;
+        gui.enter_value("Score of Bob", "1").await?;
+        gui.report_in_dialog().await?;
+
+        gui.expect_no_dialog().await?;
+        gui.expect_bracket_scores_either_way("3–1").await?;
+        gui.expect_focus_in_bracket("1").await?;
+        gui.page.check_accessibility().await
+    })
+    .await;
+}
+
 /// A finished match shows what was reported for it in a dialog of its own, read-only.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

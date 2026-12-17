@@ -104,6 +104,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   in, each in 150 ms; none where the system asks for less motion.
 - **A swipe goes to the next group.** On a phone, swiping sideways across a
   phase played in groups shows the next or previous group, as its chip does.
+- **Scores are entered from the bracket.** In a knockout whose match format
+  enters more than who won, e.g. a score or games, a click on a match to play
+  opens the dialog entering its result, and the hint above the bracket says so
+  rather than asking for the name of the side that won.
 - **The field typing in results is always there.** Where there is room, the
   field above the matches is shown without opening it, and `/` takes the focus
   there; on a phone it still folds behind *Type in results*.

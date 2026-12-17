@@ -3,19 +3,21 @@
 //! screen reader gets.
 //!
 //! The result of a match is reported by a click on the side that won, whose name is a button
-//! until then; the focus stays on the pairing, which now shows the result, rather than moving to a
-//! side of the next match, which a second Enter would report without the operator having read it.
-//! A finished match is reopened by the button below its number.
+//! until then, or, where its match format enters more than who won, e.g. a score, by a click on
+//! the pairing, which opens the dialog entering it; the focus stays on the pairing, which now shows
+//! the result, rather than moving to a side of the next match, which a second Enter would report
+//! without the operator having read it. A finished match is reopened by the button below its
+//! number.
 
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::Translator,
     view::{
-        BracketColumn, BracketEntry, BracketLine, BracketPairing, BracketPart, BracketSection,
-        BracketSource, DivisionRef, MatchRow, StageName, Unplayed,
+        Bracket as BracketView, BracketColumn, BracketEntry, BracketLine, BracketPairing,
+        BracketPart, BracketSection, BracketSource, DivisionRef, MatchRow, StageName, Unplayed,
     },
 };
-use tournament_engine::{MatchId, MatchResult};
+use tournament_engine::MatchResult;
 
 use crate::{
     announcement::Announcement,
@@ -23,17 +25,10 @@ use crate::{
     focus::{move_focus, use_focus},
     i18n::t,
     icons,
-    play::id_suffix,
-    result::ResultDetails,
+    play::{Focus, id_suffix},
+    result::{EnterResult, ResultDetails},
     result_text, scores_text, team_name,
 };
-
-/// What gets the focus once the page shows a result reported in the bracket.
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Focus {
-    /// The pairing of the match reported; a pairing of no match, `None`, is never asked for.
-    Pairing(Option<MatchId>),
-}
 
 /// The bracket of `division`, if the format of its phase plays one, under `heading` if the phase
 /// has several divisions.
@@ -62,14 +57,21 @@ pub fn Bracket(division: DivisionRef, heading: Option<String>) -> Element {
     };
     let id = format!("bracket{}", id_suffix(division, &heading));
     let tr = ctx.translator.read();
-    // said only to the tab that reports, while there is something to report
-    let reports = ctx.actions().report;
+    // said only to the tab that reports, while there is something to report, as it reports: by
+    // who won, or in a dialog where the match format enters more, the same for every match
+    let hint = ctx.actions().report.then(|| {
+        if enters_more(&bracket) {
+            tr.get("bracket-enter-hint")
+        } else {
+            tr.get("bracket-report-hint")
+        }
+    });
     let (more_left, more_right) = more();
     rsx! {
         section { class: "card", aria_labelledby: "{id}",
             h2 { id: "{id}", {heading.clone().unwrap_or_else(|| tr.get("bracket"))} }
-            if reports {
-                p { class: "hint", {tr.get("bracket-report-hint")} }
+            if let Some(hint) = hint {
+                p { class: "hint", {hint} }
             }
             // every section in one, scrolling sideways together if its columns do not fit; the
             // page scrolls it down
@@ -211,8 +213,9 @@ fn Stage(stage: Option<StageName>, nested: bool) -> Element {
 fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
     let ctx = use_context::<Ctx>();
     let id = pairing.r#match.as_ref().map(|row| row.id);
-    // focused once its result is reported, so that the focus stays where it was
-    let on_mounted = use_focus(focus, Focus::Pairing(id));
+    // focused once its result is reported, so that the focus stays where it was; a pairing of no
+    // match waits for the heading of a list of matches, which the bracket never asks for
+    let on_mounted = use_focus(focus, id.map_or(Focus::Heading, Focus::Pairing));
     let tr = ctx.translator.read();
     // its slot kept, so that the others stay where the lines meet them
     match pairing.unplayed {
@@ -250,18 +253,20 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
     } else {
         ""
     };
-    // only reported by the tab that changes the competition, and only by who won: a result with
-    // more, e.g. a score, is entered in the list of matches
-    let to_report = (result.is_none() && ctx.changes())
+    // only reported by the tab that changes the competition: by who won, or in the dialog where it
+    // enters more, e.g. a score
+    let open = (result.is_none() && ctx.changes())
         .then(|| pairing.r#match.clone())
-        .flatten()
-        .filter(|row| !row.details);
+        .flatten();
+    let playable = if open.is_some() { "playable" } else { "" };
+    let (to_report, to_enter) = match open {
+        Some(row) if row.details => (None, Some(row)),
+        open => (open, None),
+    };
     let scores = pairing
         .r#match
         .as_ref()
         .and_then(|row| scores_text(&tr, row));
-    // to be played now, which stands out of those waiting
-    let playable = if to_report.is_some() { "playable" } else { "" };
     // reopened in its number's place, so that the bracket keeps its size; refused, the page says
     // which results are in the way
     let to_reopen = pairing
@@ -272,7 +277,7 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
     let reopen = move |phase, id| {
         if let Some(reopened) = ctx.act(move |session| session.undo_report(phase, id)) {
             ctx.announce(Announcement::Reopened(reopened));
-            move_focus(focus, Focus::Pairing(Some(id)));
+            move_focus(focus, Focus::Pairing(id));
         }
     };
     let side = |side: usize| {
@@ -326,6 +331,17 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
                 }
                 if let Some(row) = to_report {
                     WinButtons { row, after_bye: pairing.after_bye, focus }
+                } else if let Some(row) = to_enter {
+                    EnterResult {
+                        after_report: Focus::Pairing(row.id),
+                        row,
+                        focus,
+                        face: rsx! {
+                            {side(0)}
+                            span { class: "visually-hidden", {tr.get("versus")} }
+                            {side(1)}
+                        },
+                    }
                 } else {
                     {side(0)}
                     span { class: "visually-hidden", {tr.get("versus")} }
@@ -380,7 +396,7 @@ fn WinButtons(row: MatchRow, after_bye: [bool; 2], focus: Signal<Option<Focus>>)
         move |_| {
             if let Some(reported) = ctx.act(move |session| session.report(phase, id, result)) {
                 ctx.announce(Announcement::Reported(reported));
-                move_focus(focus, Focus::Pairing(Some(id)));
+                move_focus(focus, Focus::Pairing(id));
             }
         }
     };
@@ -417,6 +433,23 @@ fn WinButtons(row: MatchRow, after_bye: [bool; 2], focus: Signal<Option<Focus>>)
         span { class: "visually-hidden", {tr.get("versus")} }
         {button(b, b_wins, MatchResult::BWins, after_bye[1])}
     }
+}
+
+/// Whether the matches of `bracket` enter more than who won, e.g. a score, as its match format
+/// says, which is that of every match in it.
+fn enters_more(bracket: &BracketView) -> bool {
+    bracket
+        .sections
+        .iter()
+        .flat_map(|section| &section.columns)
+        .flat_map(|column| {
+            column
+                .pairings
+                .iter()
+                .chain(column.below.iter().flat_map(|below| &below.pairings))
+        })
+        .filter_map(|pairing| pairing.r#match.as_ref())
+        .any(|row| row.details)
 }
 
 /// Who takes a side, or where they come from while it is not decided.

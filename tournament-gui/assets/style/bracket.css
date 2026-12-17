@@ -274,6 +274,34 @@
   }
 }
 
+/* a match entering more than who won, e.g. a score: both sides one button opening the dialog,
+ * tinted under the pointer like the buttons of the sides, the pairing keeping its size */
+.pairing button.pairing-entry {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 var(--space-1);
+  border: 0;
+  margin: 0 calc(-1 * var(--space-1));
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  text-align: left;
+}
+
+.pairing button.pairing-entry:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--accent-subtle);
+}
+
+@media (pointer: coarse) {
+  .pairing button.pairing-entry {
+    min-height: 88px;
+  }
+}
+
 /* where a side comes from: wrapping within the narrowest column, rather than widening its column
  * for a long stage ("Winner of Quarterfinals (1)"), so that a knockout of 16 fits a tablet */
 .pairing .side.pending {

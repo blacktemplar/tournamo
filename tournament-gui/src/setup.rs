@@ -664,18 +664,20 @@ pub fn Phases() -> Element {
     let basic = *ctx.level.read() == Level::Basic;
     rsx! {
         section { class: "card", aria_labelledby: "phase",
-            // focused once the phase is added, unless it can start
-            h2 { id: "phase", tabindex: "-1",
-                if several {
-                    {tr.get("phases")}
-                } else {
-                    {tr.get("phase-heading")}
+            div { class: "card-heading",
+                // focused once the phase is added, unless it can start
+                h2 { id: "phase", tabindex: "-1",
+                    if several {
+                        {tr.get("phases")}
+                    } else {
+                        {tr.get("phase-heading")}
+                    }
                 }
+                LevelChoice {}
             }
             p {
                 HelpLink { section: help::FORMATS, text: tr.get("formats-explained") }
             }
-            LevelChoice {}
             if has_phase {
                 BasedOn {}
                 if basic {

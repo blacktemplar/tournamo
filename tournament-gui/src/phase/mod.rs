@@ -710,19 +710,22 @@ pub fn LevelChoice() -> Element {
     let tr = ctx.translator.read();
     let chosen = *ctx.level.read();
     rsx! {
+        // a track of the levels, the chosen one raised on it, which needs no words on the
+        // screen to say what it chooses
         fieldset { class: "levels",
-            legend { {tr.get("levels")} }
-            for option in level::ALL {
-                label { key: "{level::message(option)}",
-                    input {
-                        r#type: "radio",
-                        name: "level",
-                        value: level::message(option),
-                        checked: option == chosen,
-                        onchange: move |_| ctx.choose_level(option),
+            legend { class: "visually-hidden", {tr.get("levels")} }
+            span { class: "level-track",
+                for option in level::ALL {
+                    label { key: "{level::message(option)}",
+                        input {
+                            r#type: "radio",
+                            name: "level",
+                            value: level::message(option),
+                            checked: option == chosen,
+                            onchange: move |_| ctx.choose_level(option),
+                        }
+                        {tr.get(level::message(option))}
                     }
-                    " "
-                    {tr.get(level::message(option))}
                 }
             }
         }

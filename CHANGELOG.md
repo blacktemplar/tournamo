@@ -118,6 +118,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   it, at the right of the bar on top or at the bottom of a competition's
   sidebar; where the screen is too narrow for the sidebar, in a menu behind
   "…" at the right of the bar.
+- **The levels of the settings are a switch.** *Basic*, *Advanced* and
+  *Expert* are a pill-shaped track, the level chosen raised on it, beside the
+  heading of *How it is played* and above the form of a phase, rather than a
+  row of radio buttons after "Settings shown".
 - **A long table keeps its header in sight.** Standings, the ranking and the
   players longer than the screen scroll within their card, their header row
   staying on top.

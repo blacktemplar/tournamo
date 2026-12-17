@@ -79,7 +79,10 @@ async fn a_tap_beside_a_dialog_only_closes_it() {
 
         // held as long as a finger rests, longer than the backdrop takes to fade
         gui.page
-            .tap("footer a[href='#help']", Duration::from_millis(300))
+            .tap(
+                ".bar .page-links a[href='#help']",
+                Duration::from_millis(300),
+            )
             .await?;
 
         // closed by the click, so the click is over

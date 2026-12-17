@@ -36,6 +36,8 @@ source-code = Quellcode
 ## The help
 
 help = Hilfe
+# the menu of the help, the manual, the source code, the language and the colours, where the sidebar does not show them
+page-menu = Mehr
 help-title = Hilfe – Tournamo
 help-running = Ein Turnier durchführen
 help-running-steps = Ein Turnier läuft in vier Schritten ab; bis zum Start zeigt seine Übersicht die ersten drei, jeden abgehakt, sobald er erledigt ist:
@@ -69,7 +71,7 @@ help-open-source-text = Tournamo ist freie Open-Source-Software unter der MIT- o
 help-version = Dies ist Version { $version }.
 # the list of links below a section of the help to the pages of the manual on it, for screen readers
 in-manual = Im Handbuch
-# the manual, online, which the footer and the help link to, and the pages of it they link to
+# the manual, online, which every screen and the help link to, and the pages of it they link to
 manual = Handbuch
 manual-running = Ein Turnier durchführen
 manual-mistakes = Fehler korrigieren

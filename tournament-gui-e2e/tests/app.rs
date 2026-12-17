@@ -46,7 +46,7 @@ async fn the_tab_is_titled_by_the_place_and_the_competition() {
 
         gui.page.expect_title("Tournamo").await?;
         gui.expect_focus_on("main").await?;
-        gui.follow("Help").await?;
+        gui.follow_page_link("Help").await?;
         gui.expect_focus_on("main").await
     })
     .await;

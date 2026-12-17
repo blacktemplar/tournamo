@@ -255,6 +255,64 @@ pub fn GitHub() -> Element {
     }
 }
 
+/// The language: a globe.
+#[component]
+pub fn Globe() -> Element {
+    rsx! {
+        Icon {
+            circle { cx: "12", cy: "12", r: "10" }
+            path { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" }
+            path { d: "M2 12h20" }
+        }
+    }
+}
+
+/// Light colours: a sun.
+#[component]
+pub fn Sun() -> Element {
+    rsx! {
+        Icon {
+            circle { cx: "12", cy: "12", r: "4" }
+            path { d: "M12 2v2" }
+            path { d: "M12 20v2" }
+            path { d: "m4.93 4.93 1.41 1.41" }
+            path { d: "m17.66 17.66 1.41 1.41" }
+            path { d: "M2 12h2" }
+            path { d: "M20 12h2" }
+            path { d: "m6.34 17.66-1.41 1.41" }
+            path { d: "m19.07 4.93-1.41 1.41" }
+        }
+    }
+}
+
+/// Dark colours: a moon.
+#[component]
+pub fn Moon() -> Element {
+    rsx! {
+        Icon {
+            path { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" }
+        }
+    }
+}
+
+/// The colours of the system: a screen.
+#[component]
+pub fn Monitor() -> Element {
+    rsx! {
+        Icon {
+            rect {
+                x: "2",
+                y: "3",
+                width: "20",
+                height: "14",
+                rx: "2",
+            }
+            path { d: "M8 21h8" }
+            path { d: "M12 17v4" }
+        }
+    }
+}
+
 /// The overview of a competition: a house.
 #[component]
 pub fn Home() -> Element {

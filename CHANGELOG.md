@@ -111,6 +111,13 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The field typing in results is always there.** Where there is room, the
   field above the matches is shown without opening it, and `/` takes the focus
   there; on a phone it still folds behind *Type in results*.
+- **The help, the language and the colours are always at hand.** Rather than
+  in a footer at the very bottom of the page, the help, the manual, the source
+  code, the language (a globe) and the colours (a sun, a moon or a screen for
+  the system's) show as a row of icons, each named where the pointer rests on
+  it, at the right of the bar on top or at the bottom of a competition's
+  sidebar; where the screen is too narrow for the sidebar, in a menu behind
+  "…" at the right of the bar.
 - **A long table keeps its header in sight.** Standings, the ranking and the
   players longer than the screen scroll within their card, their header row
   staying on top.

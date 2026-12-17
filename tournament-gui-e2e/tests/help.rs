@@ -1,4 +1,4 @@
-//! The help, which the footer of every screen links to beside the source code.
+//! The help, which every screen links to beside the source code.
 
 use tournament_gui_e2e::{run, run_in_new_competition, thirtyfour::By};
 
@@ -12,7 +12,7 @@ const REPOSITORY: &str = "https://github.com/blacktemplar/tournamo";
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_help_says_where_the_competitions_are_kept() {
     run_in_new_competition(async |gui| {
-        gui.follow("Help").await?;
+        gui.follow_page_link("Help").await?;
 
         gui.page.expect_title("Help – Tournamo").await?;
         gui.page
@@ -90,18 +90,22 @@ async fn the_help_explains_how_a_competition_is_run() {
     .await;
 }
 
-/// The footer and the help link to the manual, deployed next to the page in the language shown:
+/// Every screen and the help link to the manual, deployed next to the page in the language shown:
 /// the help below each section, and each entry of its glossary to where the manual describes it.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_help_links_to_the_manual() {
     run(async |gui| {
-        let manual = gui.page.query(By::LinkText("Manual")).first().await?;
+        let manual = gui
+            .page
+            .query(By::Css(".page-links a[aria-label='Manual']"))
+            .first()
+            .await?;
         assert_eq!(
             manual.attr("href").await?.as_deref(),
             Some("manual/en/index.html")
         );
-        gui.follow("Help").await?;
+        gui.follow_page_link("Help").await?;
 
         let linked = async |xpath: &str| {
             let link = gui.page.query(By::XPath(xpath)).first().await?;
@@ -130,14 +134,42 @@ async fn the_help_links_to_the_manual() {
     .await;
 }
 
-/// Every screen's footer links to the source code.
+/// Every screen links to the source code: where the screen is wide by an icon at the end of the
+/// bar on top or, on a competition, at the bottom of its sidebar; where it is narrow in the menu of
+/// the bar, which a press outside closes.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_footer_links_to_the_source_code() {
+async fn every_screen_links_to_the_source_code() {
     run(async |gui| {
+        let icon = async || {
+            let source = gui
+                .page
+                .query(By::Css(".page-links a[aria-label='Source code']"))
+                .and_displayed()
+                .first()
+                .await?;
+            source.attr("href").await
+        };
+        assert_eq!(icon().await?.as_deref(), Some(REPOSITORY));
+        gui.new_competition("Cup").await?;
+        assert_eq!(icon().await?.as_deref(), Some(REPOSITORY));
+
+        gui.page.resize(390, 844).await?;
+        gui.open_page_menu().await?;
         let source = gui.page.query(By::LinkText("Source code")).first().await?;
         assert_eq!(source.attr("href").await?.as_deref(), Some(REPOSITORY));
-        Ok(())
+        gui.page
+            .query(By::Css(".bar h1"))
+            .first()
+            .await?
+            .click()
+            .await?;
+        gui.page
+            .query(By::Id("page-menu"))
+            .and_not_displayed()
+            .first()
+            .await
+            .map(drop)
     })
     .await;
 }

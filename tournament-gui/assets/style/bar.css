@@ -102,23 +102,169 @@ header.bar:has(+ .bar-actions) {
   }
 }
 
-footer {
+/* the page's links where the screen is narrow, as narrow as a competition's sidebar does not show
+ * (page_links.rs, `PageMenu`): "…" at the end of the bar, a competition's after its actions; its
+ * panel right below it, its right edge at the button's, over what follows. Where it is wide, the
+ * row of icons instead: at the end of the bar, a competition's in its sidebar */
+.page-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.bar-actions .page-menu {
+  margin-left: 0;
+}
+
+.bar .page-links {
+  padding-top: 0;
+  margin-top: 0;
+  margin-left: auto;
+  gap: var(--space-1);
+}
+
+@media (width >= 64rem) {
+  .page-menu {
+    display: none;
+  }
+}
+
+@media (width < 64rem) {
+  .bar .page-links {
+    display: none;
+  }
+}
+
+.page-menu .menu-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  display: grid;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  margin: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.page-menu .menu-panel[hidden] {
+  display: none;
+}
+
+/* it drops in as it opens */
+@starting-style {
+  .page-menu .menu-panel {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+/* each a row as high as a control, its icon before its name; a choice its select after it */
+.page-menu .menu-panel a,
+.page-menu .menu-choice label {
   display: flex;
-  flex-wrap: wrap;
+  min-height: var(--control);
+  align-items: center;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  color: var(--text);
+  gap: var(--space-2);
+  text-decoration: none;
+}
+
+.page-menu .menu-panel a:hover {
+  background: var(--hover);
+}
+
+/* the selects of the choices in a column of their own, as wide as the wider */
+.page-menu .menu-panel {
+  grid-template-columns: auto auto;
+}
+
+.page-menu .menu-panel li {
+  grid-column: 1 / -1;
+}
+
+.page-menu .menu-choice {
+  display: grid;
+  align-items: center;
+  column-gap: var(--space-3);
+  grid-template-columns: subgrid;
+}
+
+.page-menu .menu-choice label {
+  padding-right: 0;
+}
+
+.page-menu .menu-choice select {
+  width: 100%;
+}
+
+/* a row of icons at the bottom of the sidebar (or at the end of the bar, above), each named where
+ * the pointer rests on it (page_links.rs, `PageLinks`) */
+.page-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-4);
+  margin-top: auto;
+}
+
+.page-links .icon-link,
+.page-links .icon-select {
+  position: relative;
+  display: inline-flex;
+  width: var(--control);
+  height: var(--control);
   align-items: center;
   justify-content: center;
-  padding: var(--space-4);
+  border-radius: var(--radius);
   color: var(--text-muted);
-  gap: var(--space-2) var(--space-6);
 }
 
-footer select {
-  margin-left: var(--space-2);
+.page-links .icon-link:hover,
+.page-links .icon-select:hover {
+  background: var(--hover);
+  color: var(--text);
 }
 
-/* the help and the source code, with their icons; as high as a control, so that they are easy to
- * tap */
-footer a,
+/* the select takes the whole icon, which shows through it, its own text hidden; its options in
+ * the colours of the page, which the browser may otherwise take from the select */
+.page-links .icon-select select {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  inset: 0;
+}
+
+.page-links .icon-select select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.page-links .icon-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.page-links .icon-select .icon {
+  pointer-events: none;
+}
+
+/* the links of the help, with their icons; as high as a control, so that they are easy to tap */
 .help a {
   display: inline-flex;
   min-height: var(--control);

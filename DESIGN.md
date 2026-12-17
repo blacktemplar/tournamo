@@ -3381,8 +3381,11 @@ the same overview as a large one.
 - **One sticky bar on top**: the place's title (with the competition's name
   below it where there is no sidebar), its actions (undo, redo, export; icons
   only on narrow screens), and a phase's tabs below it, so undo is always at
-  hand; `scroll-padding-top` keeps keyboard targets clear. The language and
-  theme are in the footer.
+  hand; `scroll-padding-top` keeps keyboard targets clear. The help, the
+  manual, the source code, the language and the theme are icons at the right
+  of the bar, a competition's at the bottom of its sidebar; where there is no
+  room for the sidebar, in a menu "…" at the right of the bar. Not in a
+  footer, which a phone shows only after scrolling all the way down.
 - **The whole width**: a competition uses the screen beside the sidebar
   (`--page-width`, which the bar lines up with), since its matches, standings
   and bracket are what grows with the event; pages of a list (entrants, phases,

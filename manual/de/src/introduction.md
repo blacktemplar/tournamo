@@ -8,7 +8,8 @@ in deinem Browser und braucht kein Konto.
 Dieses Handbuch beschreibt alles, was du als Turnierleitung wissen willst: wie
 ein Turnier vom ersten Teilnehmer bis zur Rangliste abläuft und wie sich jedes
 Format, jedes Spielformat, jede Auslosung und jede Feinwertung verhält. Die Hilfe
-in Tournamo („So funktioniert es“ unten auf jeder Seite) ist die Kurzfassung und
+in Tournamo (das Fragezeichen oben rechts oder unten in der Seitenleiste, am Handy
+im Menü „…“ oben rechts) ist die Kurzfassung und
 funktioniert auch offline; dieses Handbuch gibt es nur online.
 
 - Neu bei Tournamo? Beginne mit [Dein erstes Turnier](first-competition.md).

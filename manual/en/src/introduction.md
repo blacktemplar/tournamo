@@ -6,8 +6,9 @@ foosball. It runs in your browser and needs no account.
 
 This manual describes everything an operator may want to know: how to run a
 competition from the first entrant to the final ranking, and how each format,
-match format, draw and tie break behaves. The help inside Tournamo (“How it
-works” at the bottom of every page) is the short version, and works offline;
+match format, draw and tie break behaves. The help inside Tournamo (the question mark
+at the top right of the page or at the bottom of the sidebar, on a phone in
+the menu "…" at the top right) is the short version, and works offline;
 this manual is online only.
 
 - New to Tournamo? Start with [Your first competition](first-competition.md).

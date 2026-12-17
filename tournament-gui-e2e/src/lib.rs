@@ -137,6 +137,48 @@ impl Gui {
         Ok(())
     }
 
+    /// Follows the page's link named `name`, `"Help"`, `"Manual"` or `"Source code"`: its icon
+    /// where the screen is wide (in the bar on top, or at the bottom of a competition's sidebar),
+    /// else in the menu of the bar.
+    pub async fn follow_page_link(&self, name: &str) -> WebDriverResult<()> {
+        let icon = By::Css(format!(".page-links a[aria-label='{name}']"));
+        if self.shown(icon.clone()).await? {
+            self.page
+                .query(icon)
+                .and_displayed()
+                .first()
+                .await?
+                .click()
+                .await?;
+            Page::pause().await;
+            Ok(())
+        } else {
+            self.open_page_menu().await?;
+            self.follow(name).await
+        }
+    }
+
+    /// Opens the menu of the bar on top holding the page's links and choices, where the screen is
+    /// too narrow for their icons, unless it is open.
+    pub async fn open_page_menu(&self) -> WebDriverResult<()> {
+        let button = self
+            .page
+            .query(By::Id("page-menu-button"))
+            .and_displayed()
+            .first()
+            .await?;
+        if button.attr("aria-expanded").await?.as_deref() != Some("true") {
+            button.click().await?;
+            Page::pause().await;
+        }
+        self.page
+            .query(By::Id("page-menu"))
+            .and_displayed()
+            .first()
+            .await?;
+        Ok(())
+    }
+
     /// Waits until the competitions listed are `names`, in this order.
     ///
     /// # Panics
@@ -3793,14 +3835,34 @@ impl Gui {
     }
 
     /// Chooses the option with the text `text` of the select whose id is `id`.
+    /// Chooses `text` in the page's choice `id`, `"language"` or `"theme"`: its icon where the
+    /// screen is wide, else in the menu of the bar on top, which it closes again.
     async fn choose(&self, id: &str, text: &str) -> WebDriverResult<()> {
         self.to_phases().await?;
+        let in_menu = !self.shown(By::Id(id)).await?;
+        let id = if in_menu {
+            self.open_page_menu().await?;
+            format!("menu-{id}")
+        } else {
+            id.to_owned()
+        };
         let select = self.page.query(By::Id(id)).first().await?;
         SelectElement::new(&select)
             .await?
             .select_by_visible_text(text)
             .await?;
         Page::pause().await;
+        if in_menu {
+            // by its button, as the menu was opened, though named in the language chosen
+            self.page
+                .query(By::Id("page-menu-button"))
+                .and_displayed()
+                .first()
+                .await?
+                .click()
+                .await?;
+            Page::pause().await;
+        }
         Ok(())
     }
 

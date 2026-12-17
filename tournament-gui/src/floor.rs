@@ -1,6 +1,7 @@
 //! The floor: the matches to play now of every running phase, or of one, or of a group of one, the
 //! most urgent first (see [`Session::floor`](tournament_app::session::Session::floor)), what the
-//! phases need of the operator to go on, and the matches waiting for others, folded.
+//! phases need of the operator to go on, and the matches waiting for others, folded, which can be
+//! reported as well.
 
 use std::{collections::HashMap, num::NonZeroUsize};
 
@@ -145,23 +146,6 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             numbers = numbers.join(", ")
         )
     };
-    // each match waiting: its id, number and sides, where it is played and its round, and what it
-    // waits for
-    let waiting: Vec<_> = floor
-        .waiting
-        .iter()
-        .map(|waiting| {
-            let row = &waiting.row;
-            let mut meta = context(row.phase, row.division);
-            meta.push(match &row.stage {
-                Some(stage) => tr.stage(stage),
-                None => t!(tr, "round", round = row.round),
-            });
-            let sides = (team_name(&tr, &row.a), team_name(&tr, &row.b));
-            (row.id, row.number, sides, meta, waits_for(&waiting.after))
-        })
-        .collect();
-    let versus = format!(" {} ", tr.get("versus"));
     // where the focus goes once a result is reported by the buttons of a match
     let after = |next: Option<MatchId>| next.map_or(Focus::Heading, Focus::Report);
     let left = |left: &MatchesLeft| match &left.team {
@@ -296,30 +280,23 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                         }
                     }
                 }
-                if !waiting.is_empty() {
+                if !floor.waiting.is_empty() {
                     details { class: "waiting",
-                        summary { {t!(tr, "waiting-heading", count = waiting.len())} }
-                        // a line each, without buttons, since they are played later
-                        ul { id: "waiting-list",
-                            for (id , number , (a , b) , meta , note) in waiting {
-                                li { key: "{id:?}", class: "waiting-match",
-                                    span { class: "match-label",
-                                        {tr.get("match")}
-                                        " "
-                                        span { class: "number", "{number}" }
-                                    }
-                                    span { class: "sides",
-                                        {a}
-                                        span { aria_hidden: "true", " – " }
-                                        span { class: "visually-hidden", {versus.clone()} }
-                                        {b}
-                                    }
-                                    span { class: "meta",
-                                        for (index , part) in meta.into_iter().enumerate() {
-                                            span { key: "{index}", {part} }
-                                        }
-                                        span { class: "note", {note} }
-                                    }
+                        summary { {t!(tr, "waiting-heading", count = floor.waiting.len())} }
+                        // reported like those ready: their order is only a suggestion
+                        ol { id: "waiting-list", class: "match-list",
+                            for waiting in floor.waiting {
+                                MatchLine {
+                                    key: "{waiting.row.id:?}",
+                                    division: None,
+                                    with_round: true,
+                                    with_stage: waiting.row.stage.is_some(),
+                                    context: context(waiting.row.phase, waiting.row.division),
+                                    note: waits_for(&waiting.after),
+                                    focus,
+                                    after_report: Focus::Heading,
+                                    to_report: false,
+                                    row: waiting.row,
                                 }
                             }
                         }

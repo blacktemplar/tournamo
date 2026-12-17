@@ -46,7 +46,8 @@ sie am besten gespielt werden, damit keine Gruppe das Ende aufhält:
 Jedes davon kann gespielt werden, egal an welcher Stelle. Jedes Spiel nennt
 seine Gruppe und Runde und seine Phase, wo mehrere laufen. Die Spiele, die auf
 andere *Warten*, sind darunter eingeklappt, jedes mit den Spielen, nach denen
-es kommt. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
+es kommt; die Reihenfolge ist nur ein Vorschlag, also werden sie genauso
+eingetragen, wo sie früher gespielt werden. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
 einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert.
 
 Eine begonnene Phase zeigt ihre Ansichten als Reiter: *Tabelle*, ihren

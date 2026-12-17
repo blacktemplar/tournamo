@@ -2202,6 +2202,24 @@ impl Gui {
             .await
     }
 
+    /// Opens the floor's matches waiting and reports the first as won by its first side, whoever
+    /// the draw put there.
+    pub async fn win_first_waiting(&self) -> WebDriverResult<()> {
+        let folded = By::Css("details.waiting:not([open]) > summary");
+        if let Some(summary) = self.driver.find_all(folded).await?.into_iter().next() {
+            self.click_in_sight(&summary).await?;
+        }
+        let button = self
+            .page
+            .query(By::Css(
+                "#waiting-list li.match:not(.finished) .report button",
+            ))
+            .and_displayed()
+            .first()
+            .await?;
+        self.click_in_sight(&button).await
+    }
+
     /// Waits until the floor or a phase's views show, then goes from the floor to the phase's
     /// views as [`leave_floor`](Self::leave_floor) does.
     async fn show_phase_views(&self) -> WebDriverResult<()> {

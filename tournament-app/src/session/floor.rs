@@ -24,7 +24,8 @@ impl Session {
     /// [`Self::read_entered`]: nothing typed, or only spaces, shows the floor.
     ///
     /// A match is ready if it is the next of each of its entrants in its division, as
-    /// [`Self::playable`] has it, else waiting. The ready matches are in the order of urgency:
+    /// [`Self::playable`] has it, else waiting; the order is a suggestion, waiting matches can be
+    /// reported too. The ready matches are in the order of urgency:
     ///
     /// 1. the most matches a side of it has left to play in its division (a side plays one match
     ///    at a time, so that its division cannot finish before its busiest side has played them
@@ -59,7 +60,11 @@ impl Session {
             )
         });
         waiting.sort_by_key(|waiting: &WaitingMatch| waiting.row.number);
-        let rows = ready.iter().map(|(row, _)| row);
+        // any of them can be reported, also those waiting
+        let rows = ready
+            .iter()
+            .map(|(row, _)| row)
+            .chain(waiting.iter().map(|waiting| &waiting.row));
         let draws = rows.clone().any(|row| row.draws);
         let scores = rows.clone().any(|row| row.details);
         // the matches left lead only where some have more than others

@@ -74,7 +74,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   Each names its group and round, and its phase where several are under way;
   *Phase* narrows the list to a phase or one of its groups. *Pair round N* and
   starting the next phase stand above the matches, and the matches waiting for
-  others are folded below them, each saying what it comes after. The start, and
+  others are folded below them, each saying what it comes after; the order is
+  only a suggestion, so they are reported there as well. The start, and
   starting a phase, lead there, and results typed in find the matches of every
   phase. A phase's *Rounds* now show every match round by round, without
   *Playable now*.

@@ -154,41 +154,14 @@
   font-weight: 600;
 }
 
-/* a line each: its number, its sides, where it is played and what it waits for */
+/* reported like those ready, below their fold */
 #waiting-list {
-  padding: 0;
-  margin: var(--space-2) 0 0;
-  list-style: none;
+  margin-top: var(--space-2);
 }
 
-.waiting-match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  padding-block: var(--space-2);
-  border-top: 1px solid var(--border);
-  gap: 0 var(--space-3);
-}
-
-.waiting-match .match-label {
+/* what it waits for is no reason to play it first */
+#waiting-list .match .meta .note {
   color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.waiting-match .sides {
-  font-weight: 600;
-}
-
-.waiting-match .meta {
-  display: flex;
-  flex-wrap: wrap;
-  color: var(--text-muted);
-  font-size: 0.9em;
-  gap: 0 var(--space-3);
-}
-
-.waiting-match .note {
-  font-weight: 600;
 }
 
 /* why a match to play comes where it comes, e.g. the matches left to its players */

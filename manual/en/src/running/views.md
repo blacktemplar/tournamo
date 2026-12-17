@@ -42,7 +42,9 @@ end:
 
 Any of them can be played, whatever its place. Each match names its group and
 round, and its phase where several are under way. The matches *Waiting* for
-others are folded below, each saying the matches it comes after. Where there
+others are folded below, each saying the matches it comes after; the order is
+only a suggestion, so they are reported the same way where they are played
+earlier. Where there
 is more than one phase or group, *Phase* shows those of one alone, e.g. for a
 helper looking after some of the hall.
 

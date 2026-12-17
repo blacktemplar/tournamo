@@ -48,6 +48,25 @@ async fn the_matches_ready_come_most_urgent_first() {
     .await;
 }
 
+/// A match waiting for others can be reported all the same: the order is only a suggestion.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_match_waiting_is_reported_too() {
+    run_in_new_competition(async |gui| {
+        two_groups(&gui).await?;
+        gui.start().await?;
+        gui.expect_floor_headings(&["Ready (3)", "Waiting (6)"])
+            .await?;
+
+        gui.win_first_waiting().await?;
+
+        gui.expect_floor_headings(&["Ready (3)", "Waiting (5)"])
+            .await?;
+        gui.page.check_accessibility().await
+    })
+    .await;
+}
+
 /// The filter shows the matches of one group alone, kept in the URL over a reload.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

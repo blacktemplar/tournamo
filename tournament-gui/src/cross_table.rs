@@ -29,7 +29,7 @@ pub fn CrossTable(division: DivisionRef, heading: Option<String>) -> Element {
     let totals = table.rows.iter().any(|row| row.total.is_some());
     let title = heading.clone().unwrap_or_else(|| tr.get("cross-table"));
     rsx! {
-        section { class: "card", aria_labelledby: "{id}",
+        section { class: "card fits", aria_labelledby: "{id}",
             h2 { id: "{id}", "{title}" }
             // scrolls sideways if its columns do not fit, the names staying in sight
             div {

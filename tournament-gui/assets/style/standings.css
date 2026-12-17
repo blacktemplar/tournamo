@@ -165,14 +165,28 @@ td.name {
   z-index: 2;
 }
 
+/* the header whose toggletip shows, over the others, which its text reaches across */
+.scroll > table > thead th:has(.toggletip:is([data-opened], :hover, :focus-within)) {
+  z-index: 3;
+}
+
 /* where the table has room, a name keeps its line, which reads better than names broken over two
- * lines; the names wrap only where the metrics would otherwise be out of sight, e.g. on a phone */
-.scroll:has(> .standing-list) {
+ * lines; the names wrap only where the metrics would otherwise be out of sight, e.g. on a phone.
+ * The room of a group side by side with others is that of its column; a table as wide as it
+ * needs (layout.css, `.card.fits`) has the screen's, since its width is its content's */
+.side-by-side .scroll:has(> .standing-list) {
   container-type: inline-size;
 }
 
 @container (width >= 30rem) {
   .standing-list .name {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
+@media (width >= 40rem) {
+  .card.fits:not(.side-by-side > *) .standing-list .name {
     max-width: none;
     white-space: nowrap;
   }
@@ -193,9 +207,8 @@ td.name {
   min-width: 7rem;
 }
 
-/* the ranking: the phase reached follows the name, rather than at the far edge of the table */
+/* the ranking: the phase reached reads as words */
 .ranking-list .phase {
-  width: 100%;
   text-align: left;
 }
 

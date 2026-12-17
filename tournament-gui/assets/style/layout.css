@@ -121,6 +121,25 @@
   margin-top: var(--space-4);
 }
 
+/* A card of a table (the standings, the ranking, a cross table, who plays) as wide as its table
+ * needs rather than as the page, so that a row reads across at a glance: at least as wide as a
+ * column of the groups side by side, at most as wide as the page, its table then scrolling. What
+ * else it says wraps within that width rather than widening it. The groups side by side fill
+ * their columns, so that they line up. */
+.card.fits {
+  width: fit-content;
+  min-width: min(100%, 24rem);
+  max-width: 100%;
+}
+
+.card.fits > p {
+  contain: inline-size;
+}
+
+.side-by-side > .card.fits {
+  width: auto;
+}
+
 /* Names are never cut: they wrap, even within a word. */
 .name,
 .side {

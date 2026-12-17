@@ -118,6 +118,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   it, at the right of the bar on top or at the bottom of a competition's
   sidebar; where the screen is too narrow for the sidebar, in a menu behind
   "…" at the right of the bar.
+- **A table is only as wide as it needs.** On a wide screen, the standings
+  (unless groups stand side by side), the ranking, the cross table and who
+  plays no longer stretch over the whole width, which spread a row's numbers
+  far from its name.
 - **The levels of the settings are a switch.** *Basic*, *Advanced* and
   *Expert* are a pill-shaped track, the level chosen raised on it, beside the
   heading of *How it is played* and above the form of a phase, rather than a

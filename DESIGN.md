@@ -3392,8 +3392,12 @@ the same overview as a large one.
   ranking, a phase's settings) keep a width for reading (52rem), as the list of
   competitions and the help do (48rem). The groups' standings stand side by side
   where there is room for several (24rem each), so that eight groups are seen at
-  once. Names in the standings keep their line where the table has room
-  (30rem), wrapping only where the metrics would otherwise be out of sight.
+  once, the metrics of a narrow column scrolling. Otherwise a table (standings,
+  ranking, cross table, who plays) is only as wide as it needs, its card with
+  it (at least 24rem), so that a row reads across at a glance rather than
+  spread over the screen. Names in the standings keep their line where the
+  table has room (30rem of a group's column; else a screen of 40rem), wrapping
+  only where the metrics would otherwise be out of sight.
 - **The entrants grow with the page** (no inner scroll box), the field below
   them keeping the focus; a line each (number, name, seed, rating, renaming and
   removing as icons, in columns that line up), the controls below the name only

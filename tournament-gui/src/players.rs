@@ -115,7 +115,7 @@ fn WhoPlays(round: u32, rows: Vec<PlayerRow>, all: bool) -> Element {
     let groups = all && rows.iter().any(|row| row.division.is_some());
     let count = rows.len();
     rsx! {
-        section { class: "card who-plays", aria_labelledby: "who-plays",
+        section { class: "card fits who-plays", aria_labelledby: "who-plays",
             h2 { id: "who-plays",
                 {tr.get("who-plays")}
                 " "

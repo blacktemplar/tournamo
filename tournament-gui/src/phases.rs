@@ -238,7 +238,7 @@ pub fn Ranking() -> Element {
     let copy_label = t!(tr, "copy-table", table = tr.get("ranking").as_str());
     rsx! {
         div { class: "narrow-page",
-            section { class: "card", aria_labelledby: "ranking",
+            section { class: "card fits", aria_labelledby: "ranking",
                     h2 { id: "ranking", tabindex: "-1", {tr.get("ranking")} }
                     if !ranking.is_final {
                         p { class: "hint", {tr.get("ranking-provisional")} }

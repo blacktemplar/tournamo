@@ -406,20 +406,92 @@ input[type="checkbox"].by-rule:checked::before {
   max-width: min(28rem, calc(100% - 2rem));
 }
 
-/* how many settings the form shows (phase/mod.rs), on a line of its own above them */
+/* how many settings the form shows (phase/mod.rs), on a line of its own above them: a track,
+ * the level chosen raised on it as a pill, its legend for screen readers alone, each level's
+ * radio taking its whole segment, without a look of its own, so that the segment is what is
+ * clicked and what shows the focus */
 fieldset.levels {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-4);
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
   margin: 0 0 var(--space-3);
   padding: 0;
   border: 0;
   color: inherit;
 }
 
-fieldset.levels legend {
-  float: left;
-  padding: 0;
+/* beside the heading of a card, on its line */
+.card-heading > fieldset.levels {
+  margin: 0;
+}
+
+
+/* wrapping only where even a phone's narrower segments do not fit, e.g. in German */
+.level-track {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--hover);
+  gap: 2px;
+}
+
+.level-track label {
+  position: relative;
+  display: inline-flex;
+  min-height: calc(var(--control) - 6px);
+  align-items: center;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: var(--text-sm);
   font-weight: 600;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+.level-track label:hover {
+  color: var(--text);
+}
+
+.level-track label:has(input:checked) {
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--accent);
+}
+
+.level-track input {
+  position: absolute;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  inset: 0;
+}
+
+@media (width < 30rem) {
+  .level-track label {
+    padding: 0 var(--space-2);
+  }
+}
+
+@media (width < 24rem) {
+  .level-track label {
+    padding: 0 var(--space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-track label {
+    transition: none;
+  }
 }

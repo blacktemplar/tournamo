@@ -11,11 +11,11 @@ async fn round_robin_and_final(gui: &Gui) -> WebDriverResult<()> {
         gui.add_entrant(name).await?;
     }
     gui.choose_format("Round robin").await?;
-    gui.click("Add phase").await?;
+    gui.add_phase().await?;
     gui.open_new_phase("Final").await?;
     gui.choose_format("Single elimination").await?;
     gui.enter_place(0, "to", "2").await?;
-    gui.click("Add phase").await?;
+    gui.add_phase().await?;
     gui.expect_announcement("The phase is added.").await
 }
 
@@ -33,7 +33,7 @@ async fn draw_round_robin(gui: &Gui) -> WebDriverResult<()> {
 async fn a_competition_of_two_phases_is_played_through() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.expect_place("Matches").await?;
         gui.expect_phase_links(&["1 · Round robin", "Final", "Ranking"], "")
             .await?;
@@ -84,7 +84,7 @@ async fn a_competition_of_two_phases_is_played_through() {
 async fn a_result_is_not_reopened_once_the_next_phase_started() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         draw_round_robin(&gui).await?;
         gui.click("Start Final").await?;
         gui.click("Start anyway").await?;
@@ -118,12 +118,12 @@ async fn a_result_is_corrected_in_place_once_the_next_phase_started() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Round robin").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.open_new_phase("Final").await?;
         gui.choose_format("Single elimination").await?;
         gui.enter_place(0, "to", "2").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         // Alice and Bob go on
         gui.win_playable_in_order(&["Alice", "Bob", "Carol"])
             .await?;
@@ -164,7 +164,7 @@ async fn the_start_waits_for_a_new_phase_to_be_added_or_discarded() {
         gui.expect_start_refusal(Some("Add the new phase, or discard it, first."))
             .await?;
         gui.page.check_accessibility().await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.expect_phase_list(&[
             ("1 · Round robin", "Everyone registered"),
             ("Final", "Places 1–2 of 1 · Round robin"),
@@ -173,7 +173,7 @@ async fn the_start_waits_for_a_new_phase_to_be_added_or_discarded() {
         gui.click("Discard").await?;
         gui.expect_focus("Add phase").await?;
         gui.expect_start_refusal(None).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.expect_place("Matches").await
     })
     .await;
@@ -186,7 +186,7 @@ async fn the_start_waits_for_a_new_phase_to_be_added_or_discarded() {
 async fn the_start_of_a_phase_is_undone_after_a_reload() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         draw_round_robin(&gui).await?;
         gui.click("Start Final").await?;
         gui.click("Start anyway").await?;
@@ -223,7 +223,7 @@ async fn the_start_of_a_phase_is_undone_after_a_reload() {
 async fn undoing_the_start_of_the_first_phase_goes_back_to_the_setup() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.go_to_phase("1 · Round robin").await?;
         gui.show_view("Settings").await?;
 
@@ -234,7 +234,10 @@ async fn undoing_the_start_of_the_first_phase_goes_back_to_the_setup() {
 
         gui.expect_announcement("The start is undone: the competition is back at its setup.")
             .await?;
-        gui.expect_focus_on_entrant_name().await?;
+        gui.expect_focus_on("#get-ready").await?;
+        gui.expect_steps_done(&["Entrants", "How it is played"])
+            .await?;
+        gui.go_to_how_played().await?;
         gui.page
             .expect_texts(By::Css("#phases h3"), &["1 · Round robin", "Final"])
             .await
@@ -267,7 +270,7 @@ async fn a_phase_is_removed_and_brought_back_by_undo() {
 async fn a_reload_stays_on_the_phase_shown() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.go_to_phase("Final").await?;
         gui.expect_place("Final").await?;
         gui.page.check_accessibility().await?;
@@ -289,8 +292,8 @@ async fn the_tab_of_the_phases_leads_to_the_only_phase_as_seen_last() {
         for name in ["Alice", "Bob"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.expect_focus("Matches").await?;
         gui.show_view("Cross table").await?;
@@ -315,12 +318,12 @@ async fn a_phase_without_a_tie_at_its_cut_starts_at_once() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Round robin").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.open_new_phase("Final").await?;
         gui.choose_format("Single elimination").await?;
         gui.enter_place(0, "to", "4").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         draw_round_robin(&gui).await?;
 
         gui.click("Start Final").await?;
@@ -339,8 +342,8 @@ async fn the_dialog_adding_a_phase_asks_before_discarding_changes() {
         for name in ["Alice", "Bob"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.open_new_phase("Final").await?;
 
         gui.press(Key::Escape).await?;

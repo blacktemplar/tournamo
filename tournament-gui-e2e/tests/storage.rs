@@ -396,8 +396,8 @@ async fn a_competition_replaying_otherwise_than_it_was_played_says_so() {
         gui.add_entrant("Alice").await?;
         gui.add_entrant("Bob").await?;
         gui.choose_format("Round robin").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.click_labelled("Bob wins").await?;
         gui.expect_results(&["Bob won"]).await?;
         gui.follow("All competitions").await?;

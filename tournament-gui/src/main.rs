@@ -30,6 +30,7 @@ mod install;
 mod late_entrants;
 mod level;
 mod notices;
+mod overview;
 mod phase;
 mod phases;
 mod places;
@@ -63,7 +64,7 @@ use crate::{
 const COMPONENTS_THEME: Asset = asset!("/assets/dx-components-theme.css");
 /// The page's own style, by screen (`assets/style/`), in the order of the cascade: where two rules
 /// of the same specificity meet, the later one wins.
-const STYLES: [Asset; 19] = [
+const STYLES: [Asset; 20] = [
     asset!("/assets/style/tokens.css"),
     asset!("/assets/style/page.css"),
     asset!("/assets/style/controls.css"),
@@ -74,6 +75,7 @@ const STYLES: [Asset; 19] = [
     asset!("/assets/style/layout.css"),
     asset!("/assets/style/competitions.css"),
     asset!("/assets/style/setup.css"),
+    asset!("/assets/style/overview.css"),
     asset!("/assets/style/toggletip.css"),
     asset!("/assets/style/phase.css"),
     asset!("/assets/style/matches.css"),

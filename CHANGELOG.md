@@ -70,6 +70,15 @@ later one: a file whose `"format"` changes is migrated, not refused.
   starting a phase, lead there, and results typed in find the matches of every
   phase. A phase's *Rounds* now show every match round by round, without
   *Playable now*.
+- **The overview says what is left to do.** Before the start it is a checklist:
+  *Entrants*, *How it is played*, each a page of its own and ticked once done,
+  and *Start*, which says why the competition cannot start yet, or how long its
+  first phase takes. What is set up of the phases and not added yet stays while
+  another page is looked at. Once started, *Needs you now* lists the rounds to
+  pair, the phases that can start (with a tie their cut goes through) and how
+  many matches are ready, beside the phases, each with its round and a bar of
+  its matches played, and of groups how far each group is; once finished, the
+  podium.
 - **A phase waiting for another says what it waits for.** Instead of a count
   of matches played, its *Start* names, of groups, the groups with matches
   left and how many each has, e.g. "3 matches in group A"; of a phase without

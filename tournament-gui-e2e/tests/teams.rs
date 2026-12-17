@@ -22,12 +22,12 @@ async fn pairs_play_together_and_are_split_up_in_a_later_phase() {
     run_in_new_competition(async |gui| {
         drawn_pairs(&gui, &SIX, "Round robin").await?;
         gui.page.check_accessibility().await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.open_new_phase("Singles").await?;
         gui.choose_plugin("teams", "Everyone on their own").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
-        gui.click("Start").await?;
+        gui.start().await?;
         gui.expect_standings_team_sizes(&[2, 2, 2]).await?;
         gui.page.check_accessibility().await?;
         for number in 1..=3 {
@@ -50,8 +50,8 @@ async fn a_result_is_typed_with_the_name_of_either_member() {
             "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi",
         ];
         drawn_pairs(&gui, &eight, "Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         let (number, member) = gui.last_member_of_first_side().await?;
 
         gui.enter_result(&member).await?;
@@ -74,7 +74,7 @@ async fn an_odd_number_of_entrants_is_not_drawn_into_pairs() {
              out even.",
         ))
         .await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
         gui.expect_start_refusal(Some(
             "1 · Round robin cannot form its teams (drawn pairs) of 5 entrants, as the number \
@@ -83,6 +83,7 @@ async fn an_odd_number_of_entrants_is_not_drawn_into_pairs() {
         .await?;
         gui.expect_disabled("Start").await?;
         gui.add_entrant("Frank").await?;
+        gui.go_to_how_played().await?;
         gui.expect_start_refusal(None).await?;
         gui.expect_phase_scale(Some(
             "With 6 entrants in 3 teams, the phase takes 3 rounds and 3 matches.",

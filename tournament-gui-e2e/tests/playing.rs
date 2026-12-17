@@ -9,8 +9,8 @@ async fn start_round_robin(gui: &Gui, names: &[&str]) -> WebDriverResult<()> {
         gui.add_entrant(name).await?;
     }
     gui.choose_format("Round robin").await?;
-    gui.click("Add phase").await?;
-    gui.click("Start").await?;
+    gui.add_phase().await?;
+    gui.start().await?;
     gui.show_view("Rounds").await
 }
 
@@ -161,7 +161,7 @@ async fn a_double_click_is_no_refused_repeat() {
         for name in ["Alice", "Bob"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
         gui.double_click("Start").await?;
 
@@ -510,8 +510,8 @@ async fn the_bracket_shows_who_meets_whom() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.show_view("Bracket").await?;
         gui.expect_bracket_stages(&["Semifinals", "Final", "Third place"])
@@ -543,8 +543,8 @@ async fn results_are_reported_and_reopened_in_the_bracket() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_view("Bracket").await?;
         gui.expect_bracket_hint("Choosing the name of the side that won reports the result.")
             .await?;
@@ -587,8 +587,8 @@ async fn reopening_a_result_a_later_one_depends_on_names_that_one() {
         }
         gui.choose_format("Single elimination").await?;
         gui.toggle("Match for third place").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         for entry in ["1 1", "2 1", "3 1"] {
             gui.enter_result(entry).await?;
         }
@@ -613,8 +613,8 @@ async fn editing_a_result_later_ones_no_longer_fit_names_them() {
         }
         gui.choose_format("Single elimination").await?;
         gui.toggle("Match for third place").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         for entry in ["1 1", "2 1", "3 1"] {
             gui.enter_result(entry).await?;
         }
@@ -644,8 +644,8 @@ async fn the_rounds_of_a_knockout_are_named_by_their_stages() {
         }
         // with the match for third place, which shares its round with the final
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_view("Rounds").await?;
 
         gui.page
@@ -676,8 +676,8 @@ async fn the_view_chosen_is_in_the_url() {
         }
         gui.choose_how_played(OWN_PHASES).await?;
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         let key = gui.page.fragment().await?;
         let key = key.split('/').next().unwrap();
 
@@ -697,8 +697,8 @@ async fn the_view_chosen_is_in_the_url() {
         }
         gui.choose_how_played(OWN_PHASES).await?;
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.expect_place("Matches").await?;
         gui.go_to_phase("1 · Single elimination").await?;
         gui.expect_view("Standings").await
@@ -799,8 +799,10 @@ async fn undoing_the_start_is_asked_about_first() {
         gui.click("Undo").await?;
         gui.click_in_dialog("Undo the start").await?;
         gui.expect_no_dialog().await?;
-        gui.expect_entrants(&["Alice", "Bob"]).await?;
-        gui.expect_announcement("Undone: the start.").await
+        gui.expect_announcement("Undone: the start.").await?;
+        gui.expect_steps_done(&["Entrants", "How it is played"])
+            .await?;
+        gui.expect_entrants(&["Alice", "Bob"]).await
     })
     .await;
 }
@@ -921,8 +923,8 @@ async fn a_swiss_round_is_paired_when_asked() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Dutch system").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_view("Rounds").await?;
         gui.expect_matches(&[]).await?;
 
@@ -964,8 +966,8 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Dutch system").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_view("Rounds").await?;
         gui.click("Pair round 1").await?;
         gui.expect_matches(&["1", "2"]).await?;
@@ -1029,8 +1031,8 @@ async fn a_late_entrant_joins_a_phase_drawn_round_by_round() {
         }
         gui.choose_format("Monster DYP").await?;
         gui.toggle("Opponents by points").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.click("Pair round 1").await?;
 
         gui.add_late_entrant("Eve", "1500", Some("half-point bye"))
@@ -1058,8 +1060,8 @@ async fn a_late_entrant_joins_a_round_robin() {
         for name in ["Alice", "Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.add_late_entrant("Eve", "", None).await?;
         gui.expect_announcement("Eve joins late.").await?;

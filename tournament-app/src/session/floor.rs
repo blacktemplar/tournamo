@@ -124,8 +124,10 @@ impl Session {
             .sum()
     }
 
-    /// What the phases in `scope` need of the operator now, see [`Floor::due`].
-    fn due(&self, scope: Scope) -> Vec<Due> {
+    /// What the phases in `scope` need of the operator before their matches go on: the rounds to
+    /// pair, and the phases that can start where `scope` is the competition or a phase, in the
+    /// order of the phases.
+    pub fn due(&self, scope: Scope) -> Vec<Due> {
         let competition = self.competition();
         competition
             .phases()

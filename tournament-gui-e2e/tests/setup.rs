@@ -1,5 +1,5 @@
 use tournament_gui_e2e::{
-    Key, run_in_competition_to_set_up, run_in_new_competition, thirtyfour::By,
+    Key, OWN_PHASES, run_in_competition_to_set_up, run_in_new_competition, thirtyfour::By,
 };
 
 #[tokio::test]
@@ -29,11 +29,11 @@ async fn the_keyboard_skips_the_bars_and_the_list_of_entrants() {
         gui.page.expect_in_view(":focus").await?;
         gui.press(Key::Enter).await?;
         gui.expect_focus_on("main").await?;
-        gui.tab_to("Skip to the phases").await?;
+        gui.tab_to("Skip to the new entrant").await?;
         gui.page.expect_in_view(":focus").await?;
         gui.page.check_accessibility().await?;
         gui.press(Key::Enter).await?;
-        gui.expect_focus_on("#phase").await
+        gui.expect_focus_on_entrant_name().await
     })
     .await;
 }
@@ -47,8 +47,8 @@ async fn a_name_is_corrected_after_the_start() {
         for name in ["Alice", "Bbo"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.go_to("Entrants").await?;
         gui.expect_entrants(&["Alice", "Bbo"]).await?;
@@ -90,11 +90,52 @@ async fn a_name_like_one_entered_is_pointed_out_and_refused() {
     .await;
 }
 
-/// A new competition opens with the focus in the field of the first entrant's name.
+/// A new competition opens at its checklist, nothing done yet, whose first step leads to the
+/// field of the first entrant's name.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn a_new_competition_opens_at_its_first_entrant() {
-    run_in_competition_to_set_up(async |gui| gui.expect_focus_on_entrant_name().await).await;
+async fn a_new_competition_opens_at_its_checklist() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.expect_place("Overview").await?;
+        gui.expect_steps_done(&[]).await?;
+        gui.page.check_accessibility().await?;
+
+        gui.click_labelled("Add entrants").await?;
+
+        gui.expect_place("Entrants").await?;
+        gui.expect_focus_on_entrant_name().await
+    })
+    .await;
+}
+
+/// The checklist ticks the entrants once two are entered and how it is played once a phase is
+/// added, and starts the competition then.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_checklist_follows_the_setup_up_to_the_start() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.add_entrant("Alice").await?;
+        gui.go_to("Overview").await?;
+        gui.expect_steps_done(&[]).await?;
+        gui.add_entrant("Bob").await?;
+        gui.go_to("Overview").await?;
+        gui.expect_steps_done(&["Entrants"]).await?;
+        gui.expect_start_refusal(Some("The competition has no phase yet."))
+            .await?;
+
+        gui.click_labelled("Choose how it is played").await?;
+        gui.choose_how_played(OWN_PHASES).await?;
+        gui.add_phase().await?;
+        gui.go_to("Overview").await?;
+
+        gui.expect_steps_done(&["Entrants", "How it is played"])
+            .await?;
+        gui.expect_start_refusal(None).await?;
+        gui.page.check_accessibility().await?;
+        gui.click("Start").await?;
+        gui.expect_focus("Matches").await
+    })
+    .await;
 }
 
 /// Adding or removing an entrant is announced; after a removal, the focus moves on to the entrant
@@ -181,10 +222,10 @@ async fn the_start_moves_the_focus_to_the_matches() {
         for name in ["Alice", "Bob", "Carol"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
         gui.expect_announcement("The phase is added.").await?;
 
-        gui.click("Start").await?;
+        gui.start().await?;
 
         gui.expect_focus("Matches").await?;
         gui.expect_announcement("Started: 3 matches to play.").await
@@ -196,6 +237,7 @@ async fn the_start_moves_the_focus_to_the_matches() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn an_entrant_without_a_name_is_refused_with_why() {
     run_in_new_competition(async |gui| {
+        gui.go_to("Entrants").await?;
         gui.click("Add entrant").await?;
 
         gui.expect_field_error("entrant-name", "An entrant name must not be empty.")
@@ -235,14 +277,16 @@ async fn a_name_entered_already_is_refused_at_its_field() {
 async fn the_start_says_why_it_is_not_possible_yet() {
     run_in_new_competition(async |gui| {
         gui.add_entrant("Alice").await?;
+        gui.go_to("Overview").await?;
         gui.expect_start_refusal(Some("The competition has no phase yet."))
             .await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
         gui.expect_start_refusal(Some("A competition needs at least two entrants."))
             .await?;
         gui.expect_disabled("Start").await?;
         gui.add_entrant("Bob").await?;
+        gui.go_to("Overview").await?;
         gui.expect_start_refusal(None).await
     })
     .await;
@@ -257,12 +301,13 @@ async fn the_start_says_how_many_entrants_the_format_needs() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Monster DYP").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
         gui.expect_start_refusal(Some("The format needs at least 4 entrants."))
             .await?;
         gui.expect_disabled("Start").await?;
         gui.add_entrant("Dave").await?;
+        gui.go_to("Overview").await?;
         gui.expect_start_refusal(None).await
     })
     .await;
@@ -330,7 +375,7 @@ async fn adding_the_phase_moves_the_focus_to_the_start() {
         gui.add_entrant("Alice").await?;
         gui.add_entrant("Bob").await?;
 
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
         gui.expect_focus("Start").await
     })
@@ -343,12 +388,13 @@ async fn starting_needs_a_phase() {
     run_in_new_competition(async |gui| {
         gui.add_entrant("Alice").await?;
         gui.add_entrant("Bob").await?;
+        gui.go_to("Overview").await?;
         gui.expect_disabled("Start").await?;
 
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
+        gui.add_phase().await?;
 
-        gui.click("Start").await
+        gui.start().await
     })
     .await;
 }

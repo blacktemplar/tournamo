@@ -6,7 +6,23 @@ room they are listed on the left, the matches with how many can be played now,
 each phase with how many of its matches are played; on a phone the bar at the
 bottom leads to the overview, the matches, the phases (straight to the only
 one) and the entrants, and the arrow on top of a phase back to the list of
-phases.
+phases. Before the start, *How it is played* (on a phone the tab of the phases)
+is where the phases are set up.
+
+## Overview
+
+The home of a competition. Before the start, a checklist: *Entrants* (ticked
+once there are two), *How it is played* (ticked once a phase starts with the
+competition), each leading to its page, and *Start*, which says why it cannot
+start yet, or how many rounds and matches the first phase takes. What is set up
+on a page and not added yet stays while another one is looked at.
+
+Once started, *Needs you now*: the rounds to pair, the phases that can start
+(with a tie their cut goes through, which the lot would decide), and how many
+matches are ready to play, leading to *Matches*. Beside it the phases, each
+with its state, its round and how many of its matches are played, drawn as a
+bar, and of a phase in groups how far each group is. Once finished, who won and
+the podium.
 
 ## Matches
 

@@ -1,0 +1,195 @@
+/* The overview (overview.rs): before the start the steps of setting up, while running what needs
+ * the operator beside the phases, once finished the podium */
+
+/* a link doing what a button does, e.g. leading to the page of a step */
+a.button {
+  text-decoration: none;
+}
+
+/* Before the start: a step a line, its mark (its number, ticked once done), what it is and where
+ * it stands, and what does it at the right, wrapping below where the line is too narrow */
+.checklist {
+  container: checklist / inline-size;
+}
+
+.checklist .steps {
+  padding: 0;
+  margin: var(--space-4) 0 0;
+  list-style: none;
+}
+
+.checklist .step {
+  display: grid;
+  align-items: center;
+  padding: var(--space-3) 0;
+  gap: var(--space-2) var(--space-3);
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+}
+
+.checklist .step + .step {
+  border-top: 1px solid var(--border);
+}
+
+.step-mark {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.step.done .step-mark {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.step-mark .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.step-text h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.step-text .hint {
+  margin: var(--space-1) 0 0;
+}
+
+.step-text .hint p {
+  margin: 0;
+}
+
+@container checklist (width < 30rem) {
+  .checklist .step {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .checklist .step-action {
+    grid-column: 2;
+  }
+}
+
+/* While running: what needs the operator first, beside the phases where there is room for both */
+@media (width >= 64rem) {
+  .columns.overview {
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+  }
+
+  .columns.overview > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .columns.overview > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+.needs .due {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.needs .due .warnings {
+  margin: var(--space-1) 0 0;
+}
+
+.needs-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  gap: var(--space-2) var(--space-4);
+}
+
+.needs-ready p {
+  margin: 0;
+}
+
+/* how far a phase is, drawn below its link: what it has played of its matches */
+.phase-progress {
+  display: block;
+  width: 100%;
+  height: 0.375rem;
+  margin: 0 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-pill);
+  appearance: none;
+  background: var(--border);
+}
+
+.phase-progress::-webkit-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+.phase-progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.phase-progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+/* how far each group of a running phase is, a chip each, those finished ticked by their colour */
+.group-progress {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 0 0 var(--space-2);
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.group-progress li {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.group-progress li > [aria-hidden] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.group-progress li.done {
+  border-color: var(--accent-subtle);
+  background: var(--accent-subtle);
+}
+
+/* Once finished: the first three, a line each */
+.podium-list {
+  padding: 0;
+  margin: var(--space-3) 0 var(--space-4);
+  list-style: none;
+}
+
+.podium-list li {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  gap: var(--space-3);
+}
+
+.podium-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.podium-list .name {
+  overflow-wrap: anywhere;
+}

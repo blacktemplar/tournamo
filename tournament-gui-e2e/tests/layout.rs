@@ -11,8 +11,8 @@ async fn show_bracket(gui: &Gui, format: &str, names: &[&str]) -> WebDriverResul
         gui.add_entrant(name).await?;
     }
     gui.choose_format(format).await?;
-    gui.click("Add phase").await?;
-    gui.click("Start").await?;
+    gui.add_phase().await?;
+    gui.start().await?;
     gui.show_view("Bracket").await?;
     // shown only after the click, which the measurements that follow must wait for
     gui.expect_view("Bracket").await
@@ -71,8 +71,8 @@ async fn the_view_switch_hides_what_scrolls_under_it() {
         for number in 1..=8 {
             gui.add_entrant(&format!("Player {number}")).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_view("Rounds").await?;
 
         gui.page.scroll_by(300).await?;
@@ -96,8 +96,8 @@ async fn the_views_of_a_knockout_fit_the_narrowest_phone() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Single elimination").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         for language in ["English", "Deutsch"] {
             gui.choose_language(language).await?;
@@ -124,8 +124,8 @@ async fn finished_matches_line_up_whatever_their_scores() {
         gui.choose_format("Round robin").await?;
         gui.choose_plugin("match_format", "Best of games").await?;
         gui.enter("match_format.games", "5").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.enter_result("1 21-4 21-3 21-3").await?;
         gui.enter_result("2 21-5 6-21 5-21 21-5 23-21").await?;
         gui.choose_round("Round 1").await?;
@@ -159,8 +159,8 @@ async fn the_page_keeps_its_width_between_views() {
         for number in 1..=24 {
             gui.add_entrant(&format!("Player {number}")).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_view("Rounds").await?;
         let (scrolling, matches) = gui.page.scrolling_and_width().await?;
         assert!(scrolling, "the matches of 24 scroll");
@@ -188,8 +188,8 @@ async fn a_cross_table_scrolls_inside_its_card_on_a_phone() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Round robin").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.show_view("Cross table").await?;
         gui.expect_view("Cross table").await?;
@@ -212,8 +212,8 @@ async fn the_filter_of_eight_groups_fits_a_phone() {
         .await?;
         gui.choose_format("Round robin").await?;
         gui.enter("divisions", "8").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.page.resize(360, 740).await?;
         gui.page.expect_no_sideways_scroll().await
@@ -365,8 +365,8 @@ async fn a_match_with_a_result_breaks_no_name_within_a_word_on_a_phone() {
         for name in ["Player 1", "Player 2", "Player 3", "Player 4"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.click("Draw").await?;
 
@@ -387,8 +387,8 @@ async fn a_match_to_play_breaks_no_name_within_a_word_on_the_narrowest_phone() {
         for name in ["Zimmermann", "Hohenzollern-Sigmaringen", "Dieter", "Bo"] {
             gui.add_entrant(name).await?;
         }
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         gui.page.expect_room_for_words(".match .side").await?;
         gui.page.expect_no_sideways_scroll().await?;
@@ -471,8 +471,8 @@ async fn a_match_to_play_shows_each_value_below_its_name() {
         }
         gui.choose_format("Round robin").await?;
         gui.choose_plugin("match_format", "Best of games").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
 
         for width in [1280, 900, 600] {
             gui.page.resize(width, 900).await?;
@@ -507,8 +507,8 @@ async fn start_round_robin_of(gui: &Gui, names: &[&str]) -> WebDriverResult<()> 
     for name in names {
         gui.add_entrant(name).await?;
     }
-    gui.click("Add phase").await?;
-    gui.click("Start").await
+    gui.add_phase().await?;
+    gui.start().await
 }
 
 /// On a phone the standings show what decides the rank right after the names, and what only
@@ -636,6 +636,11 @@ async fn the_bar_shows_its_labels_until_a_phone() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_bar_lines_up_with_the_page_on_a_wide_screen() {
     run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.page.resize(1920, 1000).await?;
 
         let back = gui.page.rects_of(".bar h1").await?[0];
@@ -752,8 +757,8 @@ async fn the_views_look_unlike_the_switch_within_a_card() {
             gui.add_entrant(name).await?;
         }
         gui.enter("divisions", "2").await?;
-        gui.click("Add phase").await?;
-        gui.click("Start").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
         gui.show_by_round().await?;
 
         let tab = ".view-switch [aria-current=page]";
@@ -849,6 +854,7 @@ async fn removing_and_deleting_are_quiet() {
 async fn the_field_of_a_new_entrant_keeps_room_in_german() {
     run_in_new_competition(async |gui| {
         gui.choose_language("Deutsch").await?;
+        gui.go_to_entrants().await?;
 
         // where the button leaves the field the least room beside it
         for width in [360, 412, 480] {

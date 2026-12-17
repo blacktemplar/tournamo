@@ -4,7 +4,7 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    form::TemplateForm,
+    form::{PhaseForm, TemplateForm},
     i18n::{Message as _, PluginText},
     session::Session,
 };
@@ -28,6 +28,63 @@ enum Played {
     OwnPhases,
 }
 
+/// What is set up of how the competition is played but not added yet, kept while the operator
+/// looks at another place before the start: the choice of [`HowPlayed`] and the form of the phase
+/// or the phases of the template chosen there, and the form of a further phase.
+#[derive(Clone, Copy)]
+pub struct Unadded {
+    chosen: Signal<Option<Played>>,
+    phase: Signal<Option<Signal<PhaseForm>>>,
+    template: Signal<Option<(&'static str, Signal<TemplateForm>)>>,
+    further: Signal<Option<Signal<PhaseForm>>>,
+    /// The scope owning the forms, that of the screen of the competition.
+    owner: ScopeId,
+}
+
+impl Unadded {
+    /// Nothing set up yet, kept as long as the scope it is made in, that of the screen of the
+    /// competition.
+    pub fn new() -> Self {
+        Self {
+            chosen: Signal::new(None),
+            phase: Signal::new(None),
+            template: Signal::new(None),
+            further: Signal::new(None),
+            owner: dioxus::core::current_scope_id(),
+        }
+    }
+
+    /// `value`, kept as long as this.
+    fn keep<T: 'static>(&self, value: T) -> Signal<T> {
+        Signal::new_in_scope(value, self.owner)
+    }
+
+    /// The form of a further phase, while it is open.
+    pub fn further(&self) -> Option<Signal<PhaseForm>> {
+        *self.further.read()
+    }
+
+    /// Opens the form of a further phase, `form`.
+    pub fn open_further(&self, form: PhaseForm) {
+        let mut further = self.further;
+        further.set(Some(self.keep(form)));
+    }
+
+    /// Closes the form of a further phase, e.g. once it is added.
+    pub fn close_further(&self) {
+        let mut further = self.further;
+        further.set(None);
+    }
+
+    /// Forgets how the competition is played, once the phases chosen are added.
+    fn added(&self) {
+        let (mut chosen, mut phase, mut template) = (self.chosen, self.phase, self.template);
+        chosen.set(None);
+        phase.set(None);
+        template.set(None);
+    }
+}
+
 /// The choice of how the competition is played, templates first and own phases last, none
 /// chosen at first unless a phase added by hand was undone, and below it the phases of the
 /// template chosen, or the form of a phase. Choosing own phases shows the advanced settings, which
@@ -35,8 +92,10 @@ enum Played {
 #[component]
 pub fn HowPlayed() -> Element {
     let ctx = use_context::<Ctx>();
+    let unadded = ctx.unadded;
+    let mut chosen = unadded.chosen;
     // the phase whose adding was undone comes back in its form
-    let mut chosen = use_signal(|| {
+    let shown = chosen().or_else(|| {
         ctx.session
             .peek()
             .has_undone_phase()
@@ -53,7 +112,7 @@ pub fn HowPlayed() -> Element {
                             r#type: "radio",
                             name: "how-played",
                             id: "template-{template.id.replace(\"::\", \"-\")}",
-                            checked: chosen() == Some(Played::Template(template.id)),
+                            checked: shown == Some(Played::Template(template.id)),
                             aria_describedby: template
                                 .description
                                 .is_some()
@@ -82,7 +141,7 @@ pub fn HowPlayed() -> Element {
                         r#type: "radio",
                         name: "how-played",
                         id: "own-phases",
-                        checked: chosen() == Some(Played::OwnPhases),
+                        checked: shown == Some(Played::OwnPhases),
                         onchange: move |_| {
                             chosen.set(Some(Played::OwnPhases));
                             if *ctx.level.peek() < Level::Advanced {
@@ -95,10 +154,10 @@ pub fn HowPlayed() -> Element {
                 }
             }
         }
-        match chosen() {
+        match shown {
             None => rsx! {},
             Some(Played::OwnPhases) => rsx! {
-                NewPhase {}
+                OwnPhase {}
             },
             Some(Played::Template(id)) => rsx! {
                 TemplateSetup { key: "{id}", id }
@@ -107,17 +166,63 @@ pub fn HowPlayed() -> Element {
     }
 }
 
+/// The form of the first phase, set up by hand, kept while the operator looks elsewhere.
+#[component]
+fn OwnPhase() -> Element {
+    let ctx = use_context::<Ctx>();
+    let unadded = ctx.unadded;
+    let kept = *unadded.phase.peek();
+    let created = use_hook(|| match kept {
+        Some(form) => Ok(form),
+        None => ctx
+            .session
+            .peek()
+            .phase_form()
+            .map(|form| {
+                let form = unadded.keep(form);
+                let mut phase = unadded.phase;
+                phase.set(Some(form));
+                form
+            })
+            .map_err(|error| error.text()),
+    });
+    match created {
+        Ok(form) => rsx! {
+            NewPhase {
+                form,
+                on_added: move |()| {
+                    unadded.added();
+                    // the form is gone, and with it what had the focus
+                    focus_later(&["#start:enabled", "#phase"]);
+                },
+            }
+        },
+        Err(error) => rsx! {
+            p { class: "error", {ctx.translator.read().sentence(&error)} }
+        },
+    }
+}
+
 /// The phases of the template `id`, each changed as an added phase is, at the level shown, and
-/// the button adding them as they stand.
+/// the button adding them as they stand; kept while the operator looks elsewhere.
 #[component]
 fn TemplateSetup(id: &'static str) -> Element {
     let ctx = use_context::<Ctx>();
-    let created = use_hook(|| {
-        ctx.session
+    let unadded = ctx.unadded;
+    let kept = *unadded.template.peek();
+    let created = use_hook(|| match kept {
+        Some((kept, form)) if kept == id => Ok(form),
+        _ => ctx
+            .session
             .peek()
             .template_form(id, &ctx.translator.peek())
-            .map(Signal::new)
-            .map_err(|error| error.text())
+            .map(|form| {
+                let form = unadded.keep(form);
+                let mut template = unadded.template;
+                template.set(Some((id, form)));
+                form
+            })
+            .map_err(|error| error.text()),
     });
     let actions = ctx.actions();
     let tr = ctx.translator.read();
@@ -167,6 +272,7 @@ fn TemplateSetup(id: &'static str) -> Element {
                             .act(|session| session.add_template_form(&template.peek()))
                         {
                             ctx.announce(Announcement::AddedPhases(ids.len()));
+                            unadded.added();
                             // the choice is gone, and with it what had the focus
                             focus_later(&["#start:enabled", "#phase"]);
                         }

@@ -291,6 +291,18 @@ pub fn Sidebar() -> Element {
                         span { class: "nav-count", "{entrants}" }
                     }
                 }
+                // before the start how it is played is set up on a page of its own
+                if !started {
+                    li {
+                        a {
+                            href: "#{ctx.fragment(Place::Phases)}",
+                            onclick: move |_| ctx.forget_announcement(),
+                            aria_current: current(place == Place::Phases),
+                            icons::Layers {}
+                            span { class: "nav-label", {tr.get("how-it-is-played")} }
+                        }
+                    }
+                }
             }
             if !phases.is_empty() || started {
                 p { id: "sidebar-phases", class: "nav-heading", {tr.get("phases")} }
@@ -341,13 +353,18 @@ fn progress(phase: &PhaseOverview) -> Option<String> {
     if phase.divisions.is_empty() {
         return None;
     }
-    let played: usize = phase.divisions.iter().map(|division| division.played).sum();
-    let matches: usize = phase
+    let (played, matches) = played_of(phase);
+    Some(format!("{played}/{matches}"))
+}
+
+/// The matches of `phase` with a result, and all its matches.
+fn played_of(phase: &PhaseOverview) -> (usize, usize) {
+    phase
         .divisions
         .iter()
-        .map(|division| division.matches)
-        .sum();
-    Some(format!("{played}/{matches}"))
+        .fold((0, 0), |(played, matches), division| {
+            (played + division.played, matches + division.matches)
+        })
 }
 
 /// The places of the competition where the screen is narrow, a bar at its bottom: the overview,
@@ -362,8 +379,11 @@ pub fn TabBar() -> Element {
     let tr = ctx.translator.read();
     let ready_text = t!(tr, "ready-count", count = ready);
     let current = |here: bool| here.then_some("page");
-    // where the tab of the phases leads: the only phase, else their list
-    let to_phases = if phases == 1 {
+    // where the tab of the phases leads: before the start how the competition is played, then the
+    // only phase, else their list
+    let to_phases = if !started {
+        ctx.fragment(Place::Phases)
+    } else if phases == 1 {
         ctx.phase_link(0)
     } else {
         ctx.fragment(Place::Phases)
@@ -434,16 +454,71 @@ pub fn StateIcon(state: PhaseState) -> Element {
 }
 
 /// The phases of the competition, each a link to it with its state, how far it is and where its
-/// entrants come from, and the buttons starting those that can start now; then, once started,
-/// the ranking, and where `adding`, the button adding a phase.
+/// entrants come from, how far each of its groups is while it runs, and the buttons starting
+/// those that can start now; then, once started, the ranking, and where `adding`, the button
+/// adding a phase.
 #[component]
 pub fn PhaseList(adding: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let session = ctx.session.read();
     let phases = session.phases();
     let started = session.competition().is_started();
-    drop(session);
     let tr = ctx.translator.read();
+    // what the link of each phase says beside its name, and its groups while it runs
+    let shown: Vec<_> = phases
+        .iter()
+        .map(|phase| {
+            let meta = match &phase.state {
+                PhaseState::Running => {
+                    let played = progress(phase)
+                        .map(|played| t!(tr, "matches-played", played = played.as_str()));
+                    let round =
+                        session
+                            .current_round(phase.id)
+                            .map(|summary| match &summary.stage {
+                                Some(stage) => tr.stage(stage),
+                                None => t!(tr, "round", round = summary.round.get()),
+                            });
+                    match (round, played) {
+                        (Some(round), Some(played)) => {
+                            Some(t!(tr, "phase-round-played", round = round, played = played))
+                        }
+                        (round, played) => round.or(played),
+                    }
+                }
+                PhaseState::NotStarted { waiting_for } if !waiting_for.is_empty() => {
+                    let names = waiting_for
+                        .iter()
+                        .filter_map(|source| session.name_of_phase(source.phase))
+                        .map(|name| tr.phase_name(&name))
+                        .collect::<Vec<_>>()
+                        .join(&tr.get("list-separator"));
+                    Some(t!(tr, "phase-after", phases = names))
+                }
+                PhaseState::NotStarted { .. } => None,
+                PhaseState::Finished { .. } => Some(tr.get("finished")),
+            };
+            let groups: Vec<_> = if phase.state == PhaseState::Running && phase.divisions.len() > 1
+            {
+                divisions_of(&session, &tr, phase.id)
+                    .into_iter()
+                    .zip(&phase.divisions)
+                    .map(|((division, heading), overview)| {
+                        (
+                            division.letter(),
+                            heading.unwrap_or_default(),
+                            format!("{}/{}", overview.played, overview.matches),
+                            overview.played == overview.matches,
+                        )
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            (meta, groups)
+        })
+        .collect();
+    drop(session);
     rsx! {
         section { class: "card", aria_labelledby: "phase-list-heading",
             h2 { id: "phase-list-heading", tabindex: "-1", {tr.get("phases")} }
@@ -451,22 +526,42 @@ pub fn PhaseList(adding: bool) -> Element {
                 p { class: "empty", {tr.get("no-phases")} }
             }
             ul { class: "phase-list",
-                for (index , phase) in phases.iter().enumerate() {
+                for (index , (phase , (meta , groups))) in phases.iter().zip(shown).enumerate() {
                     li { key: "{index}",
                         a {
                             href: "#{ctx.phase_link(index)}",
                             onclick: move |_| ctx.forget_announcement(),
                             StateIcon { state: phase.state.clone() }
                             span { class: "nav-label", {tr.phase_name(&phase.name)} }
-                            if let Some(progress) = progress(phase) {
-                                span { class: "nav-count",
-                                    {t!(tr, "matches-played", played = progress.as_str())}
-                                }
+                            if let Some(meta) = meta {
+                                span { class: "nav-count", {meta} }
                             }
                             icons::ChevronRight {}
                         }
+                        // what the link says in numbers, drawn
+                        if !phase.divisions.is_empty() {
+                            progress {
+                                class: "phase-progress",
+                                aria_hidden: "true",
+                                max: "{played_of(phase).1.max(1)}",
+                                value: "{played_of(phase).0}",
+                            }
+                        }
                         if phases.len() > 1 {
                             p { class: "sources", {sources_text(&tr, &phases, &phase.sources)} }
+                        }
+                        if !groups.is_empty() {
+                            ul {
+                                class: "group-progress",
+                                aria_label: tr.get("groups-progress"),
+                                for (letter , heading , played , done) in groups {
+                                    li { key: "{letter}", class: if done { "done" },
+                                        span { aria_hidden: "true", "{letter}" }
+                                        span { class: "visually-hidden", "{heading}:" }
+                                        " {played}"
+                                    }
+                                }
+                            }
                         }
                         if started && can_start(&phase.state) && ctx.changes() {
                             div { class: "start-buttons",

@@ -69,7 +69,7 @@ pub fn Entrants() -> Element {
                 p { class: "empty",
                     {tr.get("no-entrants")}
                     " "
-                    HelpLink { section: help::RUNNING, text: tr.get("how-it-works") }
+                    help::HelpButton { section: help::RUNNING, text: tr.get("how-it-works") }
                 }
             } else {
                 div { class: "toolbar",
@@ -110,7 +110,7 @@ pub fn Entrants() -> Element {
                 p { id: "ratings-note", class: "hint",
                     {tr.get("ratings-note")}
                     " "
-                    HelpLink { section: help::SEEDING, text: tr.get("seeding-explained") }
+                    help::HelpButton { section: help::SEEDING, text: tr.get("seeding-explained") }
                 }
             }
             // below the list, so that the entrant just added shows right above the field, which
@@ -605,21 +605,6 @@ fn RatingField(row: EntrantRow, name: String, position: usize) -> Element {
     }
 }
 
-/// A link saying `text` to the section `section` of the help, see [`help`], in a tab of its own,
-/// so that the competition stays open here, and with it what can be undone.
-#[component]
-fn HelpLink(section: &'static str, text: String) -> Element {
-    rsx! {
-        a {
-            class: "help-link",
-            href: "#{section}",
-            target: "_blank",
-            rel: "noopener",
-            {text}
-        }
-    }
-}
-
 /// The text `event` pastes, if it has more than one line that is not blank.
 fn pasted_lines(event: &Event<ClipboardData>) -> Option<String> {
     let data = event.data();
@@ -676,7 +661,7 @@ pub fn Phases() -> Element {
                 LevelChoice {}
             }
             p {
-                HelpLink { section: help::FORMATS, text: tr.get("formats-explained") }
+                help::HelpButton { section: help::FORMATS, text: tr.get("formats-explained") }
             }
             if has_phase {
                 BasedOn {}

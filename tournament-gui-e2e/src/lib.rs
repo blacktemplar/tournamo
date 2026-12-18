@@ -137,11 +137,11 @@ impl Gui {
         Ok(())
     }
 
-    /// Follows the page's link named `name`, `"Help"`, `"Manual"` or `"Source code"`: its icon
-    /// where the screen is wide (in the bar on top, or at the bottom of a competition's sidebar),
-    /// else in the menu of the bar.
+    /// Follows the page's link named `name`, `"Help"` (a button opening it as a dialog),
+    /// `"Manual"` or `"Source code"`: its icon where the screen is wide (in the bar on top, or at
+    /// the bottom of a competition's sidebar), else in the menu of the bar.
     pub async fn follow_page_link(&self, name: &str) -> WebDriverResult<()> {
-        let icon = By::Css(format!(".page-links a[aria-label='{name}']"));
+        let icon = By::Css(format!(".page-links [aria-label='{name}']"));
         if self.shown(icon.clone()).await? {
             self.page
                 .query(icon)
@@ -154,7 +154,17 @@ impl Gui {
             Ok(())
         } else {
             self.open_page_menu().await?;
-            self.follow(name).await
+            self.page
+                .query(By::XPath(format!(
+                    "//ul[@id='page-menu']//*[self::a or self::button][normalize-space()='{name}']"
+                )))
+                .and_displayed()
+                .first()
+                .await?
+                .click()
+                .await?;
+            Page::pause().await;
+            Ok(())
         }
     }
 

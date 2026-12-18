@@ -38,7 +38,6 @@ source-code = Quellcode
 help = Hilfe
 # the menu of the help, the manual, the source code, the language and the colours, where the sidebar does not show them
 page-menu = Mehr
-help-title = Hilfe – Tournamo
 help-running = Ein Turnier durchführen
 help-running-steps = Ein Turnier läuft in vier Schritten ab; bis zum Start zeigt seine Übersicht die ersten drei, jeden abgehakt, sobald er erledigt ist:
 help-running-entrants = Trage unter „Teilnehmer“ die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.

@@ -3084,9 +3084,15 @@ rather than snapshotting fields before they have been chosen.
   may well be a slip.
 - **The help explains every plugin** from the catalog (`Session::glossary`), by
   its translated label and description, so it needs no text of its own per
-  plugin, each linked to its entry in the manual. The phase and the empty list of entrants link to its sections
-  (`#help-<section>`) in a tab of their own, which keeps the session open, and
-  with it what can be undone.
+  plugin, each linked to its entry in the manual. It is a dialog over the
+  screen shown, opened at the top or at a section (the phase and the empty
+  list of entrants open their sections), so closing it leaves the operator
+  where they were, with the session and what can be undone. A URL `#help` or
+  `#help-<section>` opens it as well, over the list or the screen the URL named
+  before, which it names again. Rejected: a screen of its own at `#help`,
+  whose way back led to all competitions also when it was opened from a
+  competition, and whose links from a competition opened a tab of their own to
+  keep the session.
 - **How long a phase takes shows before the start** (`Session::scale`), found
   by playing it out apart from the competition with as many entrants, once
   with every match won by side A and once by side B, so that a number

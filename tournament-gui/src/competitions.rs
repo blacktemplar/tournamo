@@ -73,7 +73,7 @@ pub fn Competitions() -> Element {
                 p { class: "intro",
                     {tr.get("intro")}
                     " "
-                    a { class: "help-link", href: "#{help::RUNNING}", {tr.get("how-it-works")} }
+                    help::HelpButton { section: help::RUNNING, text: tr.get("how-it-works") }
                 }
                 form {
                     class: "row",

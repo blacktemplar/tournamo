@@ -28,11 +28,12 @@ pub fn PageLinks() -> Element {
     let language = tr.language();
     rsx! {
         div { class: "page-links",
-            a {
+            button {
+                r#type: "button",
                 class: "icon-link",
-                href: "#{HELP}",
                 aria_label: "{help}",
                 title: "{help}",
+                onclick: move |_| page.open_help(HELP),
                 icons::Help {}
             }
             a {
@@ -115,7 +116,15 @@ pub fn PageMenu() -> Element {
             // following a link closes it, as the screen changes or another tab opens
             ul { id: "page-menu", class: "menu-panel", hidden: !open(),
                 li {
-                    a { href: "#{HELP}", onclick: move |_| open.set(false),
+                    button {
+                        r#type: "button",
+                        onclick: move |_| {
+                            // the menu closes, so the focus goes back to its button once the help
+                            // closes
+                            open.set(false);
+                            focus_now(MENU_BUTTON);
+                            page.open_help(HELP);
+                        },
                         icons::Help {}
                         {tr.get("help")}
                     }
@@ -152,6 +161,17 @@ pub fn PageMenu() -> Element {
                 }
             }
         }
+    }
+}
+
+/// Moves the focus to the element with the id `id` at once.
+fn focus_now(id: &str) {
+    let element = web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.get_element_by_id(id))
+        .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok());
+    if let Some(element) = element {
+        _ = element.focus();
     }
 }
 

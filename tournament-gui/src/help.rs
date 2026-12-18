@@ -1,10 +1,11 @@
-//! The help, at `#help`: the short version of the manual, which works offline. How a competition
-//! is run, what to do when something goes wrong, what each template, format, criterion of the
-//! standings and metric is, how entrants are seeded, that the competitions are kept in the browser
-//! and nowhere else, what follows from that, the version, where the source code is, and who owns
-//! the page. Each section links to the pages of the manual on it (see [`manual`]), each glossary
-//! entry to its entry there. `#help-<section>` opens it at the section whose heading has that id,
-//! e.g. [`RUNNING`].
+//! The help, a dialog over any screen: the short version of the manual, which works offline. How
+//! a competition is run, what to do when something goes wrong, what each template, format,
+//! criterion of the standings and metric is, how entrants are seeded, that the competitions are
+//! kept in the browser and nowhere else, what follows from that, the version, where the source
+//! code is, and who owns the page. Each section links to the pages of the manual on it (see
+//! [`manual`]), each glossary entry to its entry there. It opens at the section whose heading has
+//! the id asked for, e.g. [`RUNNING`] (see [`HelpButton`]); a URL `#help` or `#help-<section>`
+//! opens it too.
 
 use dioxus::prelude::*;
 use tournament_app::{
@@ -14,7 +15,8 @@ use tournament_app::{
 };
 
 use crate::{
-    Page, REPOSITORY, capitalized,
+    HELP, Page, REPOSITORY, capitalized,
+    components::dialog::{Dialog, DialogTitle},
     i18n::{collation_key, t},
     icons, sentence,
 };
@@ -42,23 +44,52 @@ pub const TEMPLATES: &str = "help-templates";
 /// The fragment of the URL of the section on seeding: ratings, draw and seeding.
 pub const SEEDING: &str = "help-seeding";
 
+/// The help as a dialog over the screen shown, open while [`Page::help`] names where it is
+/// opened at: the id of a section's heading, e.g. [`RUNNING`], or [`HELP`] for its top. Closing it
+/// leaves the screen as it was, the focus back where it was before.
 #[component]
-pub fn Help() -> Element {
-    let page = use_context::<Page>();
-    // at the section the URL names, once it is shown and styled, without which it would be
-    // elsewhere
-    use_effect(|| {
-        document::eval(
-            "const id = decodeURIComponent(location.hash.slice(1));
+pub fn HelpDialog() -> Element {
+    let mut page = use_context::<Page>();
+    let open = page.help.read().is_some();
+    rsx! {
+        Dialog {
+            class: "help-dialog",
+            open: Some(open),
+            on_open_change: move |is_open: bool| {
+                if !is_open {
+                    page.help.set(None);
+                }
+            },
+            if open {
+                HelpContent {}
+            }
+        }
+    }
+}
+
+/// What the help says, scrolled to where [`Page::help`] names once shown.
+#[component]
+fn HelpContent() -> Element {
+    let mut page = use_context::<Page>();
+    // at the section asked for, once it is shown and styled, without which it would be elsewhere
+    // (e.g. opened by the URL as the page loads); again where another one is asked for while open
+    use_effect(move || {
+        // the top, where it opens anyway
+        let Some(at) = page.help.read().clone().filter(|at| at != HELP) else {
+            return;
+        };
+        document::eval(&format!(
+            "const id = {at:?};
             const styles = [...document.querySelectorAll('link[rel=stylesheet]')]
                 .filter((link) => !link.sheet)
-                .map((link) => new Promise((loaded) => {
-                    link.addEventListener('load', loaded, { once: true });
-                    link.addEventListener('error', loaded, { once: true });
-                }));
+                .map((link) => new Promise((loaded) => {{
+                    link.addEventListener('load', loaded, {{ once: true }});
+                    link.addEventListener('error', loaded, {{ once: true }});
+                }}));
             await Promise.all(styles);
-            requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());",
-        );
+            requestAnimationFrame(() =>
+                document.getElementById(id)?.scrollIntoView({{ block: 'start' }}));"
+        ));
     });
     let tr = page.translator.read();
     let glossary = Session::glossary();
@@ -66,9 +97,19 @@ pub fn Help() -> Element {
     // screen reader may say
     let version = t!(tr, "help-version", version = VERSION).replace(['\u{2068}', '\u{2069}'], "");
     rsx! {
-        main { class: "narrow help", tabindex: "-1",
-            section { class: "card", aria_labelledby: RUNNING,
-                h2 { id: RUNNING, {tr.get("help-running")} }
+        // the title and the way out at the top, however far down it is scrolled
+        div { class: "help-header",
+            DialogTitle { {tr.get("help")} }
+            button {
+                r#type: "button",
+                class: "quiet small",
+                onclick: move |_| page.help.set(None),
+                {tr.get("close")}
+            }
+        }
+        div { class: "help",
+            section { aria_labelledby: RUNNING,
+                h3 { id: RUNNING, {tr.get("help-running")} }
                 p { {tr.get("help-running-steps")} }
                 ol {
                     li { {tr.get("help-running-entrants")} }
@@ -84,8 +125,8 @@ pub fn Help() -> Element {
                     ],
                 }
             }
-            section { class: "card", aria_labelledby: TROUBLE,
-                h2 { id: TROUBLE, {tr.get("help-trouble")} }
+            section { aria_labelledby: TROUBLE,
+                h3 { id: TROUBLE, {tr.get("help-trouble")} }
                 p { {tr.get("help-trouble-mistakes")} }
                 p { {tr.get("help-trouble-undo")} }
                 p { {tr.get("help-trouble-people")} }
@@ -98,21 +139,21 @@ pub fn Help() -> Element {
                     ],
                 }
             }
-            section { class: "card", aria_labelledby: FORMATS,
-                h2 { id: FORMATS, {tr.get("help-formats")} }
+            section { aria_labelledby: FORMATS,
+                h3 { id: FORMATS, {tr.get("help-formats")} }
                 p { {tr.get("help-formats-text")} }
                 Glossary { plugins: glossary.formats, entries: Entries::Formats }
-                h3 { id: TEMPLATES, {tr.get("help-templates")} }
+                h4 { id: TEMPLATES, {tr.get("help-templates")} }
                 Glossary {
                     plugins: Session::templates(),
                     entries: Entries::On("reference/templates.html"),
                 }
-                h3 { {tr.get("help-criteria")} }
+                h4 { {tr.get("help-criteria")} }
                 Glossary {
                     plugins: glossary.criteria,
                     entries: Entries::On("reference/criteria.html"),
                 }
-                h3 { {tr.get("help-metrics")} }
+                h4 { {tr.get("help-metrics")} }
                 Glossary {
                     plugins: glossary.metrics,
                     entries: Entries::On("reference/metrics.html"),
@@ -125,26 +166,26 @@ pub fn Help() -> Element {
                     ],
                 }
             }
-            section { class: "card", aria_labelledby: SEEDING,
-                h2 { id: SEEDING, {tr.get("help-seeding")} }
+            section { aria_labelledby: SEEDING,
+                h3 { id: SEEDING, {tr.get("help-seeding")} }
                 p { {tr.get("help-seeding-text")} }
                 InManual { pages: vec![("reference/groups.html", "manual-groups")] }
             }
-            section { class: "card", aria_labelledby: "help-stored",
-                h2 { id: "help-stored", {tr.get("help-stored")} }
+            section { aria_labelledby: "help-stored",
+                h3 { id: "help-stored", {tr.get("help-stored")} }
                 p { {tr.get("help-stored-here")} }
                 p { {tr.get("help-stored-hosting")} }
                 p { {tr.get("help-stored-lost")} }
                 p { {tr.get("help-stored-export")} }
                 InManual { pages: vec![("running/data.html", "manual-data")] }
             }
-            section { class: "card", aria_labelledby: "help-offline",
-                h2 { id: "help-offline", {tr.get("help-offline")} }
+            section { aria_labelledby: "help-offline",
+                h3 { id: "help-offline", {tr.get("help-offline")} }
                 p { {tr.get("help-offline-text")} }
                 p { {tr.get("help-tabs")} }
             }
-            section { class: "card", aria_labelledby: "help-open-source",
-                h2 { id: "help-open-source", {tr.get("help-open-source")} }
+            section { aria_labelledby: "help-open-source",
+                h3 { id: "help-open-source", {tr.get("help-open-source")} }
                 p { {tr.get("help-open-source-text")} }
                 p { {version} }
                 p {
@@ -157,6 +198,21 @@ pub fn Help() -> Element {
                     p { {t!(tr, "help-media-owner", owner = owner)} }
                 }
             }
+        }
+    }
+}
+
+/// A button saying `text` within a line of text, which opens the help at `section`, the id of
+/// the heading of a section, e.g. [`RUNNING`].
+#[component]
+pub fn HelpButton(section: &'static str, text: String) -> Element {
+    let page = use_context::<Page>();
+    rsx! {
+        button {
+            r#type: "button",
+            class: "help-link",
+            onclick: move |_| page.open_help(section),
+            {text}
         }
     }
 }

@@ -35,6 +35,15 @@ Put it into `~/.config/tournamo/gh-token` on the host (`initialize.sh` creates t
 (`ghp_...`), whose `repo` scope cannot be read-only; whether a fine-grained one only reads, it
 cannot tell, so give it no write permission. Without a token, `gh` says so and stops.
 
+## Hosts of this machine
+
+Besides `proxy/allowed-domains.txt`, which every checkout of the repository gets, the proxy lets
+through the hosts in `~/.config/tournamo/allowed-domains.txt` on the host. These are hosts for your
+own work that need not be published, such as the sites of other tournament software. It has the
+same format; `initialize.sh` creates it with only a comment. Edit it on the host, then restart the
+proxies that should take it (`docker restart tournamo-<hash>-proxy-1`). It lies outside the checkout,
+so nothing in the container can add to it.
+
 ## Profiling
 
 `perf` profiles what runs in the container, in user space only. Docker's seccomp profile lets its
@@ -53,7 +62,8 @@ Claude can do anything the user `dev` can do in the container. What it cannot do
 
 - **Reach the network freely.** The container sits on an internal Docker network without a route
   out; the only way out is the proxy (squid), which tunnels HTTPS to the hosts in
-  `proxy/allowed-domains.txt` and refuses everything else. Neither DNS nor any other protocol gets
+  `proxy/allowed-domains.txt` and those of this machine (*Hosts of this machine*) and refuses
+  everything else. Neither DNS nor any other protocol gets
   out, and since it is enforced outside the container, even root inside could not bypass it. Every
   request is logged: `docker logs tournamo-<hash>-proxy-1`. Claude's WebSearch runs on Anthropic's
   side and still works; WebFetch reaches the allowed hosts only.

@@ -1,6 +1,6 @@
 //! The bracket of a phase whose format plays one, e.g. a knockout.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use tournament_engine::{
     Division, Sides, Team, TypeMap,
@@ -90,9 +90,6 @@ impl Session {
         let unplayed: HashMap<PairingId, Unplayed> = pairings
             .iter()
             .filter_map(|pairing| {
-                if only_byes(&pairing.id) {
-                    return Some((pairing.id, Unplayed::Byes));
-                }
                 // waiting for a pairing whose result moved nobody on
                 let decided_without_it =
                     pairing.sides.into_iter().any(|side| {
@@ -111,7 +108,8 @@ impl Session {
             .collect();
 
         // the place each pairing's winner is drawn at next, if that is in the next column; none
-        // from or to a pairing never played
+        // from or to a pairing never played. A pairing of byes leads on as any other, so that the
+        // bracket is drawn as the whole tree.
         let mut next: HashMap<PairingId, Place> = HashMap::new();
         for pairing in &pairings {
             if unplayed.contains_key(&pairing.id) {
@@ -129,42 +127,6 @@ impl Session {
             }
         }
 
-        // Folding a column leaves out its pairings decided by a bye, so it can be folded where its
-        // other pairings all lead to the next column, in whose rows they are drawn. Nothing may
-        // lead into it, whose lines would expect its pairings in rows of their own.
-        let by_bye = |id: &PairingId| by_id[id].r#match.is_none() && a_bye(id);
-        let mut folded = HashSet::new();
-        for (section, (_, columns)) in layout.iter().enumerate() {
-            for (column, (_, ids)) in columns.iter().enumerate() {
-                let led_into = next
-                    .values()
-                    .any(|to| to.section == section && to.column == column);
-                if column + 1 < columns.len()
-                    && !led_into
-                    && ids.iter().any(by_bye)
-                    && ids.iter().all(|id| by_bye(id) || next.contains_key(id))
-                {
-                    folded.insert((section, column));
-                    next.retain(|from, _| !(ids.contains(from) && by_bye(from)));
-                }
-            }
-        }
-        let left_out = |id: &PairingId| {
-            let place = places[id];
-            folded.contains(&(place.section, place.column)) && by_bye(id)
-        };
-        // the place of each pairing drawn among those drawn in its column, from 0, and how many
-        // those are
-        let mut drawn: HashMap<PairingId, (usize, usize)> = HashMap::new();
-        for (_, columns) in &layout {
-            for (_, ids) in columns {
-                let shown: Vec<_> = ids.iter().filter(|id| !left_out(id)).collect();
-                for (index, id) in shown.iter().enumerate() {
-                    drawn.insert(**id, (index, shown.len()));
-                }
-            }
-        }
-
         // a bracket numbers its pairings relative to its division
         let base =
             usize::try_from(division.number_base()).expect("a number of a match fits a usize");
@@ -175,11 +137,12 @@ impl Session {
         };
         let source = |id: PairingId| {
             let pairing = by_id[&id];
-            let (index, count) = drawn[&id];
+            let place = places[&id];
+            let count = layout[place.section].1[place.column].1.len();
             BracketSource {
                 number: number(pairing),
                 stage: stage(division, pairing.annotations),
-                position: (count > 1).then_some(index + 1),
+                position: (count > 1).then_some(place.index + 1),
             }
         };
         // who takes `side`, where the winner of a pairing against a bye is whoever plays the bye
@@ -208,17 +171,7 @@ impl Session {
             };
         };
         let row = |pairing: &Pairing| {
-            let sides = pairing.sides.map(entry);
             let place = places[&pairing.id];
-            let after_bye = Sides::from_fn(|side| {
-                let from_left_out = matches!(
-                    pairing.sides.of(side).from,
-                    Some(Advance::WinnerOf(from)) if left_out(&from)
-                );
-                // not where it is yet to be decided who it is, e.g. the loser of a match not
-                // played yet, where the tag would read as a bye of the side waiting
-                from_left_out && matches!(sides.of(side), BracketEntry::Team(_))
-            });
             let line_out = next.get(&pairing.id).map(|to| {
                 // the places of the pairings whose winners meet in `to`, this one's included
                 let joining: Vec<_> = next
@@ -245,13 +198,7 @@ impl Session {
                         .expect("the bracket only holds matches of its division");
                     self.match_row(of.phase, of.division, division, r#match)
                 }),
-                row: if folded.contains(&(place.section, place.column)) {
-                    next[&pairing.id].index
-                } else {
-                    place.index
-                },
-                sides: sides.into(),
-                after_bye: after_bye.into(),
+                sides: pairing.sides.map(entry).into(),
                 line_out,
                 line_in: next.values().any(|to| *to == place),
                 // until it is scheduled or known not to be played
@@ -265,48 +212,23 @@ impl Session {
             }
         };
         let mut sections: Vec<BracketSection> = Vec::new();
-        for (index, (section, columns)) in layout.iter().enumerate() {
-            let mut columns = columns.iter().enumerate().map(|(column, (stage, ids))| {
-                let rows = if folded.contains(&(index, column)) {
-                    layout[index].1[column + 1].1.len()
-                } else {
-                    ids.len()
-                };
-                BracketColumn {
-                    stage: stage.clone(),
-                    rows,
-                    pairings: ids
-                        .iter()
-                        .filter(|id| !left_out(id))
-                        .map(|id| row(by_id[id]))
-                        .collect(),
-                    below: None,
-                }
+        for (section, columns) in &layout {
+            let mut columns = columns.iter().map(|(stage, ids)| BracketColumn {
+                stage: stage.clone(),
+                pairings: ids.iter().map(|id| row(by_id[id])).collect(),
+                below: None,
             });
             match section {
-                // a column of byes only is left out whole, its stage being played by nobody
                 Section::Part(part) => sections.push(BracketSection {
                     part: *part,
-                    columns: columns
-                        .filter(|column| !column.pairings.is_empty())
-                        .collect(),
+                    columns: columns.collect(),
                 }),
                 Section::Below => {
                     let last = sections
                         .last_mut()
                         .and_then(|section| section.columns.last_mut())
                         .expect("a stage below another follows it");
-                    // a match for third place of three entrants is against nobody: the loser of
-                    // the one semifinal is third without it
-                    last.below = columns
-                        .next()
-                        .filter(|column| {
-                            column
-                                .pairings
-                                .iter()
-                                .any(|pairing| !pairing.sides.contains(&BracketEntry::Bye))
-                        })
-                        .map(Box::new);
+                    last.below = columns.next().map(Box::new);
                 }
             }
         }

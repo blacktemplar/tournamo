@@ -106,6 +106,11 @@ Ein K.-o.-System zeigt auch seinen Turnierbaum: wer auf wen trifft, Runde für
 Runde bis zum Finale, mit den Ergebnissen. Ein Sieger lässt sich direkt im
 Turnierbaum wählen.
 
+Jede Runde zeigt alle Paarungen eines vollen Turnierbaums (2, 4, 8, 16, …
+Teilnehmer). Gibt es weniger Teilnehmer, sind manche Paarungen gegen ein
+*Freilos*: Sie werden nicht gespielt, und der Teilnehmer kommt in die nächste
+Runde, wo ihn der Turnierbaum schon nennt.
+
 ## Kreuztabelle
 
 Eine Phase, in der die Teilnehmer paarweise aufeinandertreffen, z. B. Jeder gegen

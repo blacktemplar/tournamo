@@ -507,7 +507,6 @@ bracket-grand-final = Großes Finale
 bracket-report-hint = Der Name der Seite, die gewonnen hat, trägt das Ergebnis ein, wenn er gewählt wird.
 bracket-enter-hint = Ein Spiel zu wählen öffnet sein Ergebnis zum Eintragen.
 bracket-bye = Freilos
-bracket-after-bye = Freilos
 winner-of-match = Sieger von { $number }
 loser-of-match = Verlierer von { $number }
 winner-of-stage = Sieger: { $stage }

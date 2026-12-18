@@ -395,24 +395,16 @@ pub enum BracketPart {
     GrandFinal,
 }
 
-/// The pairings of a stage of a [`BracketSection`].
-///
-/// A column is drawn as `rows` rows of the same height. Usually each pairing has a row of its own.
-/// A column where some pairings are decided by a bye is folded, to take less room: those pairings
-/// are left out, the side they decide being marked in the next column (see
-/// [`BracketPairing::after_bye`]), and the others are drawn in the rows of the pairings of the next
-/// column their winners play in, two pairings sharing a row where their winners meet.
+/// The pairings of a stage of a [`BracketSection`], each drawn in a row of its own, those decided
+/// by a bye too, so that a column has as many pairings as the whole tree has at its stage.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BracketColumn {
     pub stage: Option<StageName>,
-    /// The number of rows the column is drawn in: the number of its pairings, or of those of the
-    /// next column where it is folded.
-    pub rows: usize,
     /// Top to bottom, so that the winners of two neighbours that meet next are drawn either side
     /// of the pairing they meet in.
     pub pairings: Vec<BracketPairing>,
     /// A stage drawn below the pairings, in the bottom quarter of the column, apart from the lines:
-    /// the match for third place below the final; none where its one pairing is against a bye.
+    /// the match for third place below the final.
     pub below: Option<Box<BracketColumn>>,
 }
 
@@ -425,13 +417,8 @@ pub struct BracketPairing {
     pub number: Option<usize>,
     /// Its match, once scheduled.
     pub r#match: Option<MatchRow>,
-    /// The row of its column it is drawn in, see [`BracketColumn::rows`].
-    pub row: usize,
-    /// Sides A and B.
+    /// Sides A and B; a pairing against a bye is never a match, and its other side moves on.
     pub sides: [BracketEntry; 2],
-    /// Whether each side moved on from a pairing decided by a bye, which the folded column before
-    /// leaves out, see [`BracketColumn`]; only once it is known who it is.
-    pub after_bye: [bool; 2],
     /// The line from it to the pairing its winner plays next, if that is in the next column.
     pub line_out: Option<BracketLine>,
     /// Whether a line comes in from the previous column.
@@ -443,11 +430,9 @@ pub struct BracketPairing {
     pub unplayed: Option<Unplayed>,
 }
 
-/// Why a [`BracketPairing`] is never played.
+/// Why a [`BracketPairing`] is never played, beyond a bye on one of its sides.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Unplayed {
-    /// Both of its sides are byes, so nobody moves on from it.
-    Byes,
     /// It was only played if needed, see [`BracketPairing::only_if_needed`], and was not.
     NotNeeded,
 }

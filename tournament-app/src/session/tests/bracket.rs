@@ -247,45 +247,68 @@ fn a_side_dropping_in_later_after_a_double_forfeit_shows_as_a_bye() {
     assert!(session.bracket(session.only()).is_some());
 }
 
-/// Of five entrants, three have byes in the first round, whose pairings are left out: the first
-/// column is drawn in the rows of the second, its one match level with the pairing it leads to,
-/// which names who moved on by a bye.
+/// Of five entrants, three have byes in the quarterfinals: each of them is a pairing of its own,
+/// against a bye, never a match, whose line leads on to the semifinal, which names who moved on.
 #[test]
-fn a_pairing_decided_by_a_bye_is_left_out_of_its_column() {
+fn a_pairing_against_a_bye_has_its_place_in_the_tree() {
     let session = Given::new()
         .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
-        .format(DoubleElimination::ID)
+        .format(SingleElimination::ID)
         .started();
 
     let bracket = session.bracket(session.only()).unwrap();
 
-    let winners = &bracket.sections[0].columns;
-    assert_eq!(winners[0].rows, 2, "the rows of the second round");
-    let [first] = &winners[0].pairings[..] else {
-        panic!("expected the one match of the first round");
-    };
-    assert_eq!(
-        (first.number, first.row, first.line_out),
-        (Some(1), 0, Some(BracketLine::Straight))
-    );
-    let second: Vec<_> = winners[1]
-        .pairings
+    let knockout = &bracket.sections[0].columns;
+    let stages = knockout
         .iter()
-        .map(|pairing| (pairing.after_bye, pairing.line_in))
-        .collect();
-    assert_eq!(second, [([true, false], true), ([true, true], false)]);
+        .map(|column| english(column.stage.clone()).unwrap());
     assert_eq!(
-        winners[1].rows,
-        winners[1].pairings.len(),
-        "not folded, as a line leads into it"
+        stages.collect::<Vec<_>>(),
+        ["Quarterfinals", "Semifinals", "Final"]
     );
+    let quarterfinals = &knockout[0].pairings;
+    let against_byes: Vec<_> = quarterfinals
+        .iter()
+        .filter(|pairing| pairing.sides.contains(&BracketEntry::Bye))
+        .collect();
+    assert_eq!((quarterfinals.len(), against_byes.len()), (4, 3));
+    for pairing in &against_byes {
+        assert_eq!((pairing.number, &pairing.r#match), (None, &None));
+        assert!(matches!(pairing.sides[0], BracketEntry::Team(_)));
+        assert!(pairing.line_out.is_some());
+    }
+    let lines: Vec<_> = quarterfinals
+        .iter()
+        .map(|pairing| pairing.line_out)
+        .collect();
+    assert_eq!(
+        lines,
+        [Some(BracketLine::Down), Some(BracketLine::Up)].repeat(2)
+    );
+    // each semifinal takes the winners of two quarterfinals, in order, those of byes by name
+    for (index, semifinal) in knockout[1].pairings.iter().enumerate() {
+        assert!(semifinal.line_in);
+        for (side, entry) in semifinal.sides.iter().enumerate() {
+            let quarterfinal = &quarterfinals[2 * index + side];
+            match quarterfinal.number {
+                Some(number) => assert_eq!(
+                    *entry,
+                    BracketEntry::WinnerOf(BracketSource {
+                        number: Some(number),
+                        stage: knockout[0].stage.clone(),
+                        position: Some(2 * index + side + 1),
+                    })
+                ),
+                None => assert_eq!(*entry, quarterfinal.sides[0]),
+            }
+        }
+    }
 }
 
 /// Of three entrants, the loser of the one semifinal is third without a match for third place,
-/// which the bracket leaves out; a side waiting for a loser is not tagged as moving on by a bye
-/// before it is known who it is.
+/// which the bracket shows as its pairing against a bye.
 #[test]
-fn a_match_for_third_place_against_nobody_is_left_out() {
+fn a_match_for_third_place_against_nobody_is_against_a_bye() {
     let session = Given::new()
         .entrants(&["Alice", "Bob", "Carol"])
         .format(SingleElimination::ID)
@@ -295,30 +318,22 @@ fn a_match_for_third_place_against_nobody_is_left_out() {
 
     let last = bracket.sections[0].columns.last().unwrap();
     assert_eq!(english(last.stage.clone()).unwrap(), "Final");
-    assert_eq!(last.below, None);
-    let eleven: Vec<&'static str> = (1..=11)
-        .map(|number| &*format!("Entrant {number}").leak())
-        .collect();
-    let session = Given::new()
-        .entrants(&eleven)
-        .format(DoubleElimination::ID)
-        .started();
-    let bracket = session.bracket(session.only()).unwrap();
-    for pairing in bracket.sections[1]
-        .columns
-        .iter()
-        .flat_map(|column| &column.pairings)
-    {
-        for (side, after_bye) in pairing.sides.iter().zip(pairing.after_bye) {
-            assert!(!after_bye || matches!(side, BracketEntry::Team(_)));
-        }
-    }
+    let (stage, pairings) = column(last.below.as_deref().unwrap());
+    assert_eq!(stage, "Third place");
+    let [sides] = &pairings[..] else {
+        panic!("expected one pairing for third place");
+    };
+    let mut sides = sides.clone();
+    sides.sort();
+    assert_eq!(sides, ["bye", "loser of #1"]);
+    let third = &last.below.as_ref().unwrap().pairings[0];
+    assert_eq!(third.number, None);
 }
 
-/// Of twenty entrants, twelve have byes in the round of 32, which is drawn in the eight rows of
-/// the round of 16, half as high as with a row for each of its pairings.
+/// Of twenty entrants, twelve have byes in the round of 32, which has its sixteen pairings all the
+/// same, four of them matches.
 #[test]
-fn a_knockout_with_many_byes_is_half_as_high() {
+fn a_knockout_with_many_byes_draws_every_pairing() {
     let names: Vec<&'static str> = (1..=20)
         .map(|number| &*format!("Entrant {number}").leak())
         .collect();
@@ -329,19 +344,16 @@ fn a_knockout_with_many_byes_is_half_as_high() {
 
     let bracket = session.bracket(session.only()).unwrap();
 
-    let first = &bracket.sections[0].columns[0];
-    assert_eq!((first.rows, first.pairings.len()), (8, 4));
-    assert!(
-        first
-            .pairings
-            .iter()
-            .all(|pairing| pairing.line_out == Some(BracketLine::Straight))
-    );
+    let first = &bracket.sections[0].columns[0].pairings;
+    let matches = first.iter().filter(|pairing| pairing.number.is_some());
+    assert_eq!((first.len(), matches.count()), (16, 4));
+    assert_eq!(bracket.sections[0].columns[1].pairings.len(), 8);
 }
 
-/// Of five entrants, two byes meet in the first round of the loser bracket, which is left out
-/// whole, and a side waiting for the winner of a pairing against a bye waits for whoever plays the
-/// bye.
+/// Of five entrants, the loser bracket starts with two pairings of the losers of the winner
+/// bracket's first round, only one of whom plays it: a pairing of a bye and that loser, and one of
+/// two byes, which is drawn as such. A side waiting for the winner of a pairing against a bye
+/// waits for whoever plays the bye.
 #[test]
 fn a_bye_is_passed_through_to_whoever_plays_it() {
     let session = Given::new()
@@ -357,21 +369,48 @@ fn a_bye_is_passed_through_to_whoever_plays_it() {
         .map(|column| english(column.stage.clone()).unwrap());
     assert_eq!(
         stages.collect::<Vec<_>>(),
-        ["Losers round 2", "Losers round 3", "Losers final"]
+        [
+            "Losers round 1",
+            "Losers round 2",
+            "Losers round 3",
+            "Losers final"
+        ]
+    );
+    let sides = |column: &BracketColumn| -> Vec<Vec<String>> {
+        // whichever side the draw put the bye on
+        self::column(column)
+            .1
+            .into_iter()
+            .map(|sides| {
+                let mut sides = sides.to_vec();
+                sides.sort();
+                sides
+            })
+            .collect()
+    };
+    assert_eq!(
+        sides(&losers[0]),
+        [vec!["bye", "loser of #1"], vec!["bye", "bye"]]
+    );
+    assert!(
+        losers[0]
+            .pairings
+            .iter()
+            .all(|pairing| pairing.number.is_none())
     );
     assert_eq!(
-        column(&losers[0]).1,
-        [["loser of #1".to_owned(), "loser of #3".to_owned()]],
+        sides(&losers[1]),
+        [
+            vec!["loser of #1", "loser of #3"],
+            vec!["bye", "loser of #2"]
+        ],
         "the losers of the winner bracket, rather than the winners of the byes they get first"
     );
-    // not tagged while it is not known who they are
-    assert_eq!(losers[0].pairings[0].after_bye, [false, false]);
     assert_eq!(
-        column(&losers[1]).1,
-        [["winner of #4".to_owned(), "loser of #2".to_owned()]],
+        sides(&losers[2]),
+        [vec!["loser of #2", "winner of #4"]],
         "whoever gets the bye of the pairing of a bye and the loser of #2"
     );
-    assert_eq!(losers[1].pairings[0].after_bye, [false, false]);
 }
 
 /// Reports side A as the winner of every match playable, as long as there is one, except

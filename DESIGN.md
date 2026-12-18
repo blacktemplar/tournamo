@@ -3257,23 +3257,23 @@ winners (old listings would not read).
   two knockouts (`KnockoutRound`, `DoubleEliminationRound`; any other is one
   knockout section), and columns by stage (third place `below` the final), and works out the lines
   and how an undecided side is named (by match number, else stage and place).
-- **What can only be a bye is worked out from the tree**: a pairing of two byes
-  not left out (below) keeps its slot, empty (`Unplayed::Byes`), so the
-  geometry holds; a side
-  waiting on a pairing against a bye names who plays the bye; a reset says "if
-  needed", then "not needed" (`Unplayed::NotNeeded`).
+- **What can only be a bye is worked out from the tree**: a side waiting on a
+  pairing against a bye names who plays the bye; a reset says "if needed",
+  then "not needed" (`Unplayed::NotNeeded`).
 - **Drawn as columns of equal slots**: each column a grid of `1fr` rows, so a
   pairing is level with the middle of the two it follows from at any size,
   without measuring; lines are pseudo-element borders; long names wrap within
   the narrowest column (`7rem`); all sections scroll sideways together. Read in
   order it is the list of matches by stage, so no text alternative is needed.
-- **Byes take no box**: a column with pairings decided by a bye is folded into
-  the rows of the next one (`BracketColumn::rows`, `BracketPairing::row`),
-  leaving them out and tagging the side they decide (`after_bye`), two
-  pairings sharing a row where their winners meet; a column of byes only is
-  left out. Twenty entrants take eight rows rather than sixteen. Only a column
-  nothing leads into is folded, since the lines into it expect a row per
-  pairing.
+- **A bye is a pairing of its own**: every column has every pairing of the
+  whole tree, as if the field were a power of two, a pairing against a bye
+  ("Alice – bye") or of two byes (in a loser bracket) too, drawn as finished,
+  with no number, its line leading on as any other; the next column names who
+  moved on. That is how brackets are printed, so operators read it at a
+  glance. Rejected: folding a column with pairings decided by a bye into the
+  rows of the next one and tagging the side moving on as "bye" (twenty
+  entrants in eight rows rather than sixteen): smaller, but unusual and
+  unintuitive to read.
 - **A bracket higher than the screen scrolls with the page**; its box scrolls
   only sideways. A box of its own, as high as the screen, kept the stages
   sticky on top, but trapped the wheel in a scrolling page (testers). The
@@ -3293,9 +3293,9 @@ winners (old listings would not read).
   size; typed results stay in the list. A reopen a later result depends on is
   refused naming that match; knowing beforehand would need a trial replay per
   result on every render.
-- **A match for third place against nobody is left out** (three entrants):
-  the loser of the one semifinal is third without it. A side is tagged as
-  moving on by a bye only once it is known who it is.
+- **A match for third place against nobody is drawn against a bye** (three
+  entrants): the loser of the one semifinal is third without it, as the tree
+  shows.
 - **A round playing several stages is named by each** in the list of rounds
   ("Winners semifinals, Losers round 1"), as the bracket names them, without
   its number: the round of the phase matches neither bracket's own count. The

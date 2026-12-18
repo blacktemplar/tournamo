@@ -108,35 +108,6 @@
   padding: var(--space-1) 0;
 }
 
-/* two pairings whose winners meet in the next column, in a row of a column folded into the rows
- * of the next one (bracket.rs), each in a slot of half its height */
-.slots {
-  display: flex;
-}
-
-/* the side of a pairing that moved on by a bye, in place of a pairing against nobody; beside the
- * button of a side, whose name says only who wins */
-.pairing .tagged {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  grid-column: 2;
-}
-
-.pairing .tagged > button.side {
-  flex: 1;
-}
-
-.pairing .tag {
-  padding: 0 var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text-muted);
-  font-size: 0.8em;
-  font-weight: normal;
-  white-space: nowrap;
-}
-
 /* The lines: from the middle of a slot halfway across the gap to the next column, there down or
  * up to the middle between the two slots that meet, which is where the slot they meet in has its
  * middle, and on from there. */

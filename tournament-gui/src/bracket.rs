@@ -144,38 +144,13 @@ fn Section(
 /// drawn below it, if any.
 #[component]
 fn Column(column: BracketColumn, nested: bool, focus: Signal<Option<Focus>>) -> Element {
-    // the pairings of each row, top to bottom
-    let mut rows = vec![Vec::new(); column.rows];
-    for pairing in column.pairings {
-        let row = pairing.row;
-        rows[row].push(pairing);
-    }
     rsx! {
         div { class: "bracket-column",
             Stage { stage: column.stage, nested }
             div { class: "bracket-slots",
                 ol {
-                    for (index , mut pairings) in rows.into_iter().enumerate() {
-                        match pairings.len() {
-                            // the place of pairings left out, kept so that the others stay level
-                            // with those they lead to
-                            0 => rsx! {
-                                li { key: "{index}", class: "slot", aria_hidden: "true" }
-                            },
-                            1 => rsx! {
-                                Pairing { key: "{index}", pairing: pairings.remove(0), focus }
-                            },
-                            // two whose winners meet in the next column, each in half of the row
-                            _ => rsx! {
-                                li { key: "{index}", class: "slots",
-                                    ol {
-                                        for (index , pairing) in pairings.into_iter().enumerate() {
-                                            Pairing { key: "{index}", pairing, focus }
-                                        }
-                                    }
-                                }
-                            },
-                        }
+                    for (index , pairing) in column.pairings.into_iter().enumerate() {
+                        Pairing { key: "{index}", pairing, focus }
                     }
                 }
                 if let Some(below) = column.below {
@@ -218,24 +193,14 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
     let on_mounted = use_focus(focus, id.map_or(Focus::Heading, Focus::Pairing));
     let tr = ctx.translator.read();
     // its slot kept, so that the others stay where the lines meet them
-    match pairing.unplayed {
-        Some(Unplayed::Byes) => {
-            return rsx! {
-                li { class: "slot", aria_hidden: "true",
-                    div { class: "pairing unplayed" }
+    if pairing.unplayed == Some(Unplayed::NotNeeded) {
+        return rsx! {
+            li { class: "slot",
+                div { class: "pairing unplayed",
+                    span { class: "if-needed", {tr.get("bracket-not-needed")} }
                 }
-            };
-        }
-        Some(Unplayed::NotNeeded) => {
-            return rsx! {
-                li { class: "slot",
-                    div { class: "pairing unplayed",
-                        span { class: "if-needed", {tr.get("bracket-not-needed")} }
-                    }
-                }
-            };
-        }
-        None => {}
+            }
+        };
     }
     let line_out = match pairing.line_out {
         None => "",
@@ -245,7 +210,7 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
     };
     let line_in = if pairing.line_in { "line-in" } else { "" };
     let result = pairing.r#match.as_ref().and_then(|row| row.result);
-    // a match with a result recedes, as in the list of matches, and so does a pairing decided by a
+    // a match with a result recedes, as in the list of matches, and so does a pairing against a
     // bye, which has nothing to play
     let bye = pairing.r#match.is_none() && pairing.sides.contains(&BracketEntry::Bye);
     let finished = if result.is_some() || bye {
@@ -295,12 +260,7 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
             }
         };
         rsx! {
-            span { class: "side {second} {class}",
-                {entry_text(&tr, entry)}
-                if pairing.after_bye[side] {
-                    AfterBye {}
-                }
-            }
+            span { class: "side {second} {class}", {entry_text(&tr, entry)} }
         }
     };
     rsx! {
@@ -330,7 +290,7 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
                     span { class: "number", aria_hidden: "true" }
                 }
                 if let Some(row) = to_report {
-                    WinButtons { row, after_bye: pairing.after_bye, focus }
+                    WinButtons { row, focus }
                 } else if let Some(row) = to_enter {
                     EnterResult {
                         after_report: Focus::Pairing(row.id),
@@ -368,22 +328,10 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
     }
 }
 
-/// The tag of a side that moved on by a bye, from a pairing left out of the column before.
-#[component]
-fn AfterBye() -> Element {
-    let ctx = use_context::<Ctx>();
-    let tr = ctx.translator.read();
-    rsx! {
-        span { class: "visually-hidden", "," }
-        " "
-        span { class: "tag", {tr.get("bracket-after-bye")} }
-    }
-}
-
 /// The sides of the match `row`, which has no result yet, each a button reporting that it won (a
-/// knockout has no draws), tagged where it moved on by a bye.
+/// knockout has no draws).
 #[component]
-fn WinButtons(row: MatchRow, after_bye: [bool; 2], focus: Signal<Option<Focus>>) -> Element {
+fn WinButtons(row: MatchRow, focus: Signal<Option<Focus>>) -> Element {
     let ctx = use_context::<Ctx>();
     let (phase, id) = (row.phase, row.id);
     let tr = ctx.translator.read();
@@ -401,13 +349,13 @@ fn WinButtons(row: MatchRow, after_bye: [bool; 2], focus: Signal<Option<Focus>>)
         }
     };
     // the name alone on the screen; what a click does is said under the pointer
-    let button = |name: String, label: String, result, after_bye: bool| {
+    let button = |name: String, label: String, result| {
         let second = if result == MatchResult::BWins {
             "side-b"
         } else {
             ""
         };
-        let button = rsx! {
+        rsx! {
             button {
                 class: "side {second}",
                 aria_label: "{label}",
@@ -415,23 +363,12 @@ fn WinButtons(row: MatchRow, after_bye: [bool; 2], focus: Signal<Option<Focus>>)
                 onclick: report(result),
                 "{name}"
             }
-        };
-        // the tag beside the button, whose name says only who wins
-        if after_bye {
-            rsx! {
-                span { class: "tagged",
-                    {button}
-                    AfterBye {}
-                }
-            }
-        } else {
-            button
         }
     };
     rsx! {
-        {button(a, a_wins, MatchResult::AWins, after_bye[0])}
+        {button(a, a_wins, MatchResult::AWins)}
         span { class: "visually-hidden", {tr.get("versus")} }
-        {button(b, b_wins, MatchResult::BWins, after_bye[1])}
+        {button(b, b_wins, MatchResult::BWins)}
     }
 }
 

@@ -258,12 +258,11 @@ async fn a_bracket_of_sixteen_fits_on_a_tablet() {
     .await;
 }
 
-/// Of twenty entrants, twelve move on by a bye: their pairings are left out, each tagged in the
-/// next round instead, and the round of 32 takes the eight rows of the round of 16, so the bracket
-/// fits the height of a laptop's window, the lines still meeting.
+/// Of twenty entrants, twelve move on by a bye: the round of 32 has all its sixteen pairings, the
+/// twelve against a bye too, as a printed bracket has, the lines still meeting.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn a_bye_is_a_tag_rather_than_a_pairing() {
+async fn a_bye_is_a_pairing_of_its_own() {
     run_in_new_competition(async |gui| {
         let names: Vec<String> = (1..=20).map(|number| format!("Player {number}")).collect();
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -271,15 +270,10 @@ async fn a_bye_is_a_tag_rather_than_a_pairing() {
 
         gui.expect_bracket_lines_meet().await?;
         gui.page
-            .expect_texts(By::Css(".pairing .tag"), &["bye"; 12])
+            .expect_texts(By::Css(".pairing .side.nobody"), &["Bye"; 12])
             .await?;
         let first_column = ".bracket-column:first-child > .bracket-slots > ol > li";
-        assert_eq!(gui.page.rects_of(first_column).await?.len(), 8);
-        let height = gui.page.rects_of(".bracket").await?[0].height();
-        assert!(
-            height < 900.0,
-            "the bracket must be lower than the window, but is {height}px high"
-        );
+        assert_eq!(gui.page.rects_of(first_column).await?.len(), 16);
         gui.page.check_accessibility().await
     })
     .await;
@@ -322,8 +316,10 @@ async fn a_high_bracket_scrolls_with_the_page() {
     .await;
 }
 
-/// The pairings of byes in the first rounds of a double elimination are left out, their places
-/// kept, and the lines still meet.
+/// The pairings against byes in the first rounds of a double elimination of five are drawn, two
+/// byes against each other too, and the lines still meet: three in the winner bracket's first
+/// round, and in the loser bracket a bye against the loser of its one match, two byes, and a bye
+/// against a loser dropping in.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_pairing_never_played_keeps_its_place() {
@@ -332,6 +328,9 @@ async fn a_pairing_never_played_keeps_its_place() {
         show_bracket(&gui, "Double elimination", &names).await?;
 
         gui.expect_bracket_lines_meet().await?;
+        gui.page
+            .expect_texts(By::Css(".pairing .side.nobody"), &["Bye"; 7])
+            .await?;
         gui.page.check_accessibility().await
     })
     .await;

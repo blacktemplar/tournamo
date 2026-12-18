@@ -46,6 +46,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   standings of the groups stand side by side where there is room, and names in the standings and the
   ranking no longer break over two lines where the table has room for them.
   Each entrant of the setup takes one line, removing it is the bin icon.
+- **A bracket shows its byes.** Every round of a knockout's bracket has all
+  its pairings, as a printed bracket does: of five entrants the quarterfinals
+  are four pairings, three of them against a *bye*, whose entrant the
+  semifinals name. Before, those pairings were left out and the entrant tagged
+  "bye" in the next round.
 - **A round at a glance.** Where the list of matches has room (a laptop beside
   the standings, a tablet), a match to play takes one line: the names with
   their buttons between them, any other result behind *…*. A finished match is

@@ -11,11 +11,11 @@ use tournament_engine::{
     undoable_state_machine::Transition as _,
 };
 
-use super::{Session, UndoneReport, refused};
+use super::{Session, UndoneReport, bracket::plays_bracket, refused};
 use crate::{
     error::{EditReportError, Refusal, ReportError, UndoReportError},
     result_form::{ResultForm, ResultView},
-    view::{Edited, Reopened, Reported},
+    view::{DivisionRef, Edited, Finished, Reopened, Reported},
 };
 
 impl Session {
@@ -132,15 +132,44 @@ impl Session {
                     _ => None,
                 })
             })?;
-        let division = &self.phase(phase).expect("still added").divisions()[index];
+        let added = self.phase(phase).expect("still added");
+        let division = &added.divisions()[index];
         let matches = division.data().matches();
         let row = self.match_row(phase, index, division, &matches[&id]);
+        let finished_phase = added.is_finished();
+        let finished = |of: &dyn Fn(&Match) -> bool| {
+            matches
+                .values()
+                .filter(|r#match| of(r#match))
+                .all(|r#match| r#match.result().is_some())
+        };
+        let finished = if finished_phase {
+            None
+        } else if added.divisions().len() > 1 && finished(&|_| true) {
+            Some(Finished::Division)
+        } else if !plays_bracket(division) && finished(&|r#match| r#match.round() == row.round) {
+            Some(Finished::Round(row.round))
+        } else {
+            None
+        };
+        let phase_winners = (finished_phase && added.divisions().len() == 1)
+            .then(|| self.winners(DivisionRef::first(phase)))
+            .flatten();
         Ok(Reported {
-            row,
+            phase_winners,
             new_matches: matches.len() - matches_before,
-            finished_phase: self.phase(phase).is_some_and(|phase| phase.is_finished()),
+            finished_phase,
             winners: self.competition_winners(),
             to_pair: division.round_to_pair(),
+            moves: self.moves(
+                DivisionRef {
+                    phase,
+                    division: index,
+                },
+                id,
+            ),
+            finished,
+            row,
         })
     }
 

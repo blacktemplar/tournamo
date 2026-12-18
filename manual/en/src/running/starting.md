@@ -5,6 +5,11 @@ ratings are equal or missing) and starts every phase that takes its entrants
 from the registration: each forms its teams, deals its groups, and schedules
 its matches.
 
+The start then shows the draw: the phase started in its *Bracket*, *Cross table*
+or *Rounds*, whichever shows who meets whom (see [What a phase shows](views.md));
+where several phases start at once, the *Overview*. Starting a later phase shows
+its draw in the same way.
+
 ## What is drawn
 
 Everything drawn by lot (the order of equal ratings, the groups, drawn pairs,

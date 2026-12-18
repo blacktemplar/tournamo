@@ -343,7 +343,7 @@ fn WinButtons(row: MatchRow, focus: Signal<Option<Focus>>) -> Element {
     let report = move |result| {
         move |_| {
             if let Some(reported) = ctx.act(move |session| session.report(phase, id, result)) {
-                ctx.announce(Announcement::Reported(reported));
+                ctx.announce_reported(reported);
                 move_focus(focus, Focus::Pairing(id));
             }
         }

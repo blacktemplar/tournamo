@@ -33,6 +33,7 @@ async fn everything_is_said_in_the_language_chosen() {
         gui.choose_format("Jeder gegen jeden").await?;
         gui.click("Phase hinzufügen").await?;
         gui.click("Starten").await?;
+        gui.show_view("Runden").await?;
         gui.click_labelled("Alice gewinnt").await?;
         gui.expect_results(&["Alice hat gewonnen"]).await?;
         gui.expect_winners(Some("Sieger: Alice")).await?;
@@ -58,6 +59,7 @@ async fn the_stages_are_said_in_the_language_chosen() {
         gui.click("Phase hinzufügen").await?;
 
         gui.click("Starten").await?;
+        gui.show_view("Runden").await?;
 
         gui.expect_stages(&["Halbfinale", "Halbfinale"]).await?;
         // the round of the loss, as the standings show it

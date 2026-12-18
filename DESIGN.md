@@ -3225,7 +3225,20 @@ The home of a competition, what an organiser looks at first: what is left to do.
   team and the operator sees the round as it would be before it is changed;
   picking a match and its sides anew would let them leave a team out.
 - **What an action did is announced** in a live region, kept as data and said
-  when shown, so it follows a language change.
+  when shown, so it follows a language change. A result says what it did beyond
+  itself (`Reported`): in a bracket, where each side goes (`Session::moves`,
+  following the seats of the bracket through pairings against byes: the next
+  pairing reached, its stage named, a drop into the loser bracket, out); once a
+  round has every result, that it is finished, and to pair the next where the
+  format pairs when asked (not in a bracket, whose rounds are its stages); a
+  group finished among several; the phase's winners once it is finished, unless
+  the competition's winners are said.
+- **The start opens the draw** (`Session::opening_view`): a started phase shows
+  who meets whom in its bracket, else its cross table where its format pairs
+  every round at once, else its rounds; the start of the competition shows it
+  where it started one phase (`Session::opening_after_start`), the overview
+  where it started several; starting a later phase shows its own. The focus
+  goes to the content, so that a screen reader reads on from there.
 - **Undoing the start asks first** (`Session::next_undo`): it leaves play for the
   setup, unexpected when stepping back through results.
 - **Finding an entrant is the browser's find in page**: with 10–20 matches a
@@ -3242,7 +3255,10 @@ The home of a competition, what an organiser looks at first: what is left to do.
 Rejected: single-key shortcuts (clash with screen readers, differ by language,
 a hidden mode); merging search and result entry (an Enter out of habit would
 report, and a read-only tab can search but not report); `Finished` gaining the
-winners (old listings would not read).
+winners (old listings would not read). Opening the floor at the start
+(the draw is what an operator announces first, and a bracket's or cross
+table's draw does not show on the floor); opening the standings where nothing
+else shows the draw (all zero, e.g. of a Monster DYP's random rounds).
 
 ### The bracket
 
@@ -3362,8 +3378,7 @@ the same overview as a large one.
   now* beside the phases with how far each is, see *The overview*), how they
   play before the start (`/phases`, the setup of the phases, whose start is
   there as well, at the end of the last step), once started the matches to
-  play (the floor, where the start and
-  starting a phase lead, its filter a choice of a phase or one of its groups,
+  play (the floor, its filter a choice of a phase or one of its groups,
   shown where there is more than one), the entrants, each phase, and the
   ranking once started. A phase not started shows how it is played; a started one its
   views as tabs (*Standings*, *Bracket* or *Cross table*, *Rounds*,

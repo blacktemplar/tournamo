@@ -42,7 +42,7 @@ help-running = Ein Turnier durchführen
 help-running-steps = Ein Turnier läuft in vier Schritten ab; bis zum Start zeigt seine Übersicht die ersten drei, jeden abgehakt, sobald er erledigt ist:
 help-running-entrants = Trage unter „Teilnehmer“ die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
 help-running-phase = Wähle unter „Wie gespielt wird“, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
-help-running-start = Starte. Die Spiele werden angesetzt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
+help-running-start = Starte. Die Spiele werden angesetzt und die Auslosung gezeigt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
 help-running-results = Melde die Ergebnisse unter „Spiele“, wo die Spiele stehen, die jetzt gespielt werden können, die der Spieler mit den meisten offenen Spielen zuerst: bei jedem Spiel, unter „Ergebnisse eintippen“, z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ über den Spielen verlangst, damit Abwesenheiten noch für sie zählen. Unter „Runden“ einer Phase stehen alle ihre Spiele, Runde für Runde.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
 help-trouble = Wenn etwas schiefgeht
@@ -539,6 +539,20 @@ announce-reported = Spiel { $number }: { $result }.
 announce-new-matches = { $count ->
         [one] Ein weiteres Spiel ist angesetzt.
        *[other] { $count } weitere Spiele sind angesetzt.
+    }
+announce-reaches = { $team } kommt weiter: { $stage }.
+announce-plays-next = { $team } spielt als Nächstes: { $stage }.
+announce-moves-on = { $team } kommt weiter.
+announce-drops = { $team } fällt in die Verliererrunde.
+announce-out = { $team } scheidet aus.
+announce-round-finished = Runde { $round } ist beendet.
+announce-round-finished-in = Runde { $round } in { $division } ist beendet.
+announce-round-finished-to-pair = Runde { $round } ist beendet: Runde { $next } auslosen.
+announce-round-finished-to-pair-in = Runde { $round } in { $division } ist beendet: Runde { $next } auslosen.
+announce-division-finished = { $division } ist beendet.
+announce-phase-won = { $count ->
+        [one] { $winners } gewinnt { $phase }.
+       *[other] { $winners } teilen sich Platz eins in { $phase }.
     }
 announce-all-finished = Jedes Spiel hat ein Ergebnis.
 announce-winners = { $winners }.

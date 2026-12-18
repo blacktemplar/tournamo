@@ -234,6 +234,7 @@ async fn tab_out_of_a_score_completed_moves_into_the_game_it_makes_needed() {
         gui.enter("match_format.winning_score", "21").await?;
         gui.add_phase().await?;
         gui.start().await?;
+        gui.show_floor().await?;
         gui.enter_in_part_in_row("Game 1, match 1", 0, "17").await?;
 
         // the second side, after which Tab would leave the games shown so far
@@ -568,6 +569,7 @@ async fn a_knockout_shows_the_score_in_its_bracket() {
         gui.choose_plugin("match_format", "Score").await?;
         gui.add_phase().await?;
         gui.start().await?;
+        gui.show_floor().await?;
         gui.enter_in_row("Score of Alice, match 1", "3").await?;
         gui.enter_in_row("Score of Bob, match 1", "1").await?;
         gui.click_labelled("Report match 1").await?;

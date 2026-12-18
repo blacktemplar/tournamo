@@ -691,7 +691,7 @@ pub fn ResultEntry(
                         if let Some(mut chosen) = chosen {
                             chosen.set(Some(reported.row.round));
                         }
-                        ctx.announce(Announcement::Reported(reported));
+                        ctx.announce_reported(reported);
                         entry.set(String::new());
                         error.set(None);
                         if !used() {
@@ -931,7 +931,7 @@ fn ReportButtons(
     let report = move |result| {
         move |_| {
             if let Some(reported) = ctx.act(move |session| session.report(phase, id, result)) {
-                ctx.announce(Announcement::Reported(reported));
+                ctx.announce_reported(reported);
                 move_focus(focus, after_report);
             }
         }

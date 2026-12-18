@@ -366,6 +366,7 @@ async fn a_match_with_a_result_breaks_no_name_within_a_word_on_a_phone() {
         }
         gui.add_phase().await?;
         gui.start().await?;
+        gui.show_floor().await?;
 
         gui.click("Draw").await?;
 
@@ -388,6 +389,7 @@ async fn a_match_to_play_breaks_no_name_within_a_word_on_the_narrowest_phone() {
         }
         gui.add_phase().await?;
         gui.start().await?;
+        gui.show_floor().await?;
 
         gui.page.expect_room_for_words(".match .side").await?;
         gui.page.expect_no_sideways_scroll().await?;
@@ -507,7 +509,8 @@ async fn start_round_robin_of(gui: &Gui, names: &[&str]) -> WebDriverResult<()> 
         gui.add_entrant(name).await?;
     }
     gui.add_phase().await?;
-    gui.start().await
+    gui.start().await?;
+    gui.show_floor().await
 }
 
 /// How wide a view is where what it shows needs no more (`--view-width`, 52rem), in pixels.

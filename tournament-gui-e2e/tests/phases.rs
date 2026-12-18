@@ -24,8 +24,10 @@ async fn draw_round_robin(gui: &Gui) -> WebDriverResult<()> {
     for number in 1..=6 {
         gui.enter_result(&format!("{number} x")).await?;
     }
-    gui.expect_announcement("Match 6: Draw. Every match of the phase has a result.")
-        .await
+    gui.expect_announcement(
+        "Match 6: Draw. Alice, Bob, Carol, Dave share first place in 1 · Round robin.",
+    )
+    .await
 }
 
 #[tokio::test]
@@ -34,8 +36,10 @@ async fn a_competition_of_two_phases_is_played_through() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
         gui.start().await?;
-        gui.expect_place("Matches").await?;
-        gui.expect_phase_links(&["1 · Round robin", "Final", "Ranking"], "")
+        // the one phase started, in its cross table
+        gui.expect_place("1 · Round robin").await?;
+        gui.expect_view("Cross table").await?;
+        gui.expect_phase_links(&["1 · Round robin", "Final", "Ranking"], "1 · Round robin")
             .await?;
         gui.go_to_phase("1 · Round robin").await?;
         // tied, yet the lot has set the first two apart
@@ -52,8 +56,9 @@ async fn a_competition_of_two_phases_is_played_through() {
         gui.page.check_accessibility().await?;
         gui.click("Start anyway").await?;
 
-        gui.expect_place("Matches").await?;
-        gui.expect_focus("Matches").await?;
+        gui.expect_place("Final").await?;
+        gui.expect_view("Bracket").await?;
+        gui.expect_focus_on_content().await?;
         gui.enter_result("7 1").await?;
         gui.page
             .expect_texts(By::Css(".winners-banner h2"), &["Finished"])
@@ -174,7 +179,7 @@ async fn the_start_waits_for_a_new_phase_to_be_added_or_discarded() {
         gui.expect_focus("Add phase").await?;
         gui.expect_start_refusal(None).await?;
         gui.start().await?;
-        gui.expect_place("Matches").await
+        gui.expect_place("1 · Round robin").await
     })
     .await;
 }
@@ -191,7 +196,7 @@ async fn the_start_of_a_phase_is_undone_after_a_reload() {
         gui.click("Start Final").await?;
         gui.click("Start anyway").await?;
         gui.page.reload().await?;
-        gui.expect_place("Matches").await?;
+        gui.expect_place("Final").await?;
         gui.go_to_phase("1 · Round robin").await?;
         gui.expect_place("1 · Round robin").await?;
         gui.show_view("Settings").await?;
@@ -295,8 +300,8 @@ async fn the_tab_of_the_phases_leads_to_the_only_phase_as_seen_last() {
         gui.add_phase().await?;
         gui.start().await?;
 
-        gui.expect_focus("Matches").await?;
-        gui.show_view("Cross table").await?;
+        gui.expect_view("Cross table").await?;
+        gui.show_view("Standings").await?;
         gui.expect_phase_links(&["1 · Round robin", "Ranking"], "1 · Round robin")
             .await?;
         gui.page.resize(390, 844).await?;
@@ -304,7 +309,7 @@ async fn the_tab_of_the_phases_leads_to_the_only_phase_as_seen_last() {
         gui.expect_place("Overview").await?;
         gui.go_to("Phases").await?;
         gui.expect_place("1 · Round robin").await?;
-        gui.expect_view("Cross table").await
+        gui.expect_view("Standings").await
     })
     .await;
 }
@@ -328,8 +333,8 @@ async fn a_phase_without_a_tie_at_its_cut_starts_at_once() {
 
         gui.click("Start Final").await?;
 
-        gui.expect_place("Matches").await?;
-        gui.expect_focus("Matches").await
+        gui.expect_place("Final").await?;
+        gui.expect_focus_on_content().await
     })
     .await;
 }

@@ -12,12 +12,13 @@ use std::num::NonZeroUsize;
 use dioxus::prelude::*;
 use tournament_app::{
     storage::CompetitionKey,
-    view::{Chart, DivisionRef, PhaseOverview, PhaseState, division_letter},
+    view::{Chart, DivisionRef, OpeningView, PhaseOverview, PhaseState, division_letter},
 };
 use tournament_engine::PhaseId;
 
 use crate::{
     competition::Ctx,
+    focus::focus_later,
     go_to,
     i18n::t,
     icons,
@@ -222,6 +223,40 @@ impl View {
             Self::Settings => "settings",
         }
     }
+}
+
+impl From<OpeningView> for View {
+    fn from(opening: OpeningView) -> Self {
+        match opening {
+            OpeningView::Bracket | OpeningView::CrossTable => Self::Chart,
+            OpeningView::Rounds => Self::Rounds,
+        }
+    }
+}
+
+/// Goes to what a start opens: the page of the phase it started alone at `opening`, its view that
+/// shows what was drawn, see
+/// [`Session::opening_view`](tournament_app::session::Session::opening_view); the overview for
+/// `None`, where it started several phases, which it shows side by side. The focus goes to the
+/// page, the button starting being gone.
+pub fn go_to_opening(ctx: Ctx, opening: Option<(PhaseId, OpeningView)>) {
+    let place = opening
+        .and_then(|(phase, view)| {
+            let index = ctx
+                .session
+                .peek()
+                .phases()
+                .iter()
+                .position(|overview| overview.id == phase)?;
+            Some(Place::Phase {
+                number: NonZeroUsize::new(index + 1),
+                view: Some(view.into()),
+                division: None,
+            })
+        })
+        .unwrap_or(Place::Overview);
+    go_to_place(ctx, place);
+    focus_later(&["main"]);
 }
 
 /// Goes to `place` of the competition open, as an entry of the history; what the last action did

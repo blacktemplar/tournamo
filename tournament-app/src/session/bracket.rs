@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use tournament_engine::{
-    Division, Sides, Team, TypeMap,
+    Division, MatchId, MatchResult, RankingId, Sides, Team, TypeMap,
     plugins::phase_format::{
         Advance, BracketPairing as Pairing, BracketSide, DoubleEliminationRound, KnockoutRound,
         PairingId, Seat,
@@ -12,8 +12,8 @@ use tournament_engine::{
 
 use super::{Session, views::stage};
 use crate::view::{
-    Bracket, BracketColumn, BracketEntry, BracketLine, BracketPairing, BracketPart, BracketSection,
-    BracketSource, DivisionRef, Unplayed,
+    Bracket, BracketColumn, BracketEntry, BracketLine, BracketMove, BracketPairing, BracketPart,
+    BracketSection, BracketSource, DivisionRef, MovedTo, Unplayed,
 };
 
 /// What a pairing is laid out with.
@@ -233,6 +233,88 @@ impl Session {
             }
         }
         Some(Bracket { sections })
+    }
+}
+
+impl Session {
+    /// Where the teams of the match `id` of the division `of` go in its bracket now that it has a
+    /// result, the winner first: on to the pairing they play next, past any pairing against a bye,
+    /// as its side is taken now; the loser out if none is, the winner without a move. Nothing if
+    /// its format plays no bracket, the match has no result or it was lost by both sides.
+    pub(super) fn moves(&self, of: DivisionRef, id: MatchId) -> Vec<BracketMove> {
+        let Some(division) = self.division(of) else {
+            return Vec::new();
+        };
+        let Some(bracket) = division.format().bracket() else {
+            return Vec::new();
+        };
+        let data = division.data();
+        let Some(winner) = data.matches()[&id].result().and_then(MatchResult::winner) else {
+            return Vec::new();
+        };
+        let pairings = bracket.pairings();
+        let Some(played) = pairings.iter().find(|pairing| pairing.r#match == Some(id)) else {
+            return Vec::new();
+        };
+        // the pairing whose side `advance` takes, with that side, if `ranking` took it
+        let taken_by = |advance: Advance, ranking: RankingId| {
+            pairings.iter().find_map(|pairing| {
+                let team = [Team::A, Team::B].into_iter().find(|team| {
+                    let side = pairing.sides.of(*team);
+                    let seated = match side.seat {
+                        Some(Seat::Ranking(seated) | Seat::Forfeited(seated)) => Some(seated),
+                        _ => None,
+                    };
+                    side.from == Some(advance) && seated == Some(ranking)
+                })?;
+                Some((pairing, team))
+            })
+        };
+        // where `ranking` plays next after taking the side `advance` leads to, past pairings
+        // against a bye, which it wins without playing
+        let next = |mut advance: Advance, ranking: RankingId| loop {
+            let (pairing, team) = taken_by(advance, ranking)?;
+            let other = pairing.sides.of(team.opponent());
+            if other.bye || matches!(other.seat, Some(Seat::Bye | Seat::Forfeited(_))) {
+                advance = Advance::WinnerOf(pairing.id);
+                if taken_by(advance, ranking).is_some() {
+                    continue;
+                }
+            }
+            return Some(pairing);
+        };
+        let seated = |team: Team| match played.sides.of(team).seat {
+            Some(Seat::Ranking(ranking)) => Some(ranking),
+            _ => None,
+        };
+        let (Some(won), Some(lost)) = (seated(winner), seated(winner.opponent())) else {
+            return Vec::new();
+        };
+        let part = |pairing: &Pairing| section(pairing.annotations);
+        let to_winner = next(Advance::WinnerOf(played.id), won)
+            .map(|pairing| MovedTo::Reaches(stage(division, pairing.annotations)));
+        let to_loser = match next(Advance::LoserOf(played.id), lost) {
+            Some(pairing)
+                if part(pairing) == Section::Part(BracketPart::Losers)
+                    && part(played) != Section::Part(BracketPart::Losers) =>
+            {
+                MovedTo::DropsToLosers
+            }
+            Some(pairing) => MovedTo::PlaysNext(stage(division, pairing.annotations)),
+            None => MovedTo::Out,
+        };
+        let mut moves = Vec::new();
+        if let Some(to) = to_winner {
+            moves.push(BracketMove {
+                team: self.team(data, &[won]),
+                to,
+            });
+        }
+        moves.push(BracketMove {
+            team: self.team(data, &[lost]),
+            to: to_loser,
+        });
+        moves
     }
 }
 

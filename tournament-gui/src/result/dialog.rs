@@ -158,15 +158,14 @@ pub fn EnterResult(
                         };
                         let done = if edit {
                             ctx.try_act(|session| session.edit_report(&form))
-                                .map(Announcement::Edited)
+                                .map(|edited| ctx.announce(Announcement::Edited(edited)))
                         } else {
                             ctx.try_act(|session| session.report_form(&form))
-                                .map(Announcement::Reported)
+                                .map(|reported| ctx.announce_reported(reported))
                         };
                         match done {
-                            Ok(announcement) => {
+                            Ok(()) => {
                                 entering.set(None);
-                                ctx.announce(announcement);
                                 move_focus(focus, after_report);
                             }
                             Err(refused) => {

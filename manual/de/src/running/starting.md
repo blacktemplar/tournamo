@@ -5,6 +5,11 @@ dem Los, wo Wertungszahlen gleich sind oder fehlen) und startet jede Phase, die
 ihre Teilnehmer aus der Anmeldung nimmt: Jede bildet ihre Teams, verteilt ihre
 Gruppen und setzt ihre Spiele an.
 
+Danach zeigt der Start die Auslosung: die gestartete Phase in ihrem *Turnierbaum*,
+ihrer *Kreuztabelle* oder ihren *Runden*, je nachdem, was zeigt, wer auf wen trifft
+(siehe [Was eine Phase zeigt](views.md)); starten mehrere Phasen zugleich, die
+*Übersicht*. Der Start einer späteren Phase zeigt ihre Auslosung ebenso.
+
 ## Was gelost wird
 
 Alles, was gelost wird (die Reihenfolge gleicher Wertungszahlen, die Gruppen,

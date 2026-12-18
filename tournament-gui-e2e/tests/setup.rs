@@ -133,7 +133,7 @@ async fn the_checklist_follows_the_setup_up_to_the_start() {
         gui.expect_start_refusal(None).await?;
         gui.page.check_accessibility().await?;
         gui.click("Start").await?;
-        gui.expect_focus("Matches").await
+        gui.expect_focus_on_content().await
     })
     .await;
 }
@@ -214,10 +214,11 @@ async fn an_entrant_is_renamed_in_place() {
     .await;
 }
 
-/// The start moves the focus to the matches, and says how many there are to play.
+/// The start shows the draw of the one phase started, a round robin's in its cross table, and says
+/// how many matches there are to play.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_start_moves_the_focus_to_the_matches() {
+async fn the_start_shows_the_draw() {
     run_in_new_competition(async |gui| {
         for name in ["Alice", "Bob", "Carol"] {
             gui.add_entrant(name).await?;
@@ -227,7 +228,9 @@ async fn the_start_moves_the_focus_to_the_matches() {
 
         gui.start().await?;
 
-        gui.expect_focus("Matches").await?;
+        gui.expect_place("1 · Round robin").await?;
+        gui.expect_view("Cross table").await?;
+        gui.expect_focus_on_content().await?;
         gui.expect_announcement("Started: 3 matches to play.").await
     })
     .await;

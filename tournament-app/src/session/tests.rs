@@ -59,6 +59,7 @@ mod entry;
 mod floor;
 mod late_entrants;
 mod match_format;
+mod opening;
 mod overview;
 mod phase;
 mod phases;

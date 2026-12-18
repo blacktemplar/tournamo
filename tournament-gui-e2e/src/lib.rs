@@ -2957,33 +2957,23 @@ impl Gui {
                             problems.push(`${at}: the row is not as high as the column's first`);
                         }
                         const next = columns[c + 1];
-                        // a column folded into the rows of the next one, or one of as many
-                        // pairings, leads to the pairing of the same row, else to that of the
-                        // two rows meeting
+                        // a column of as many pairings as the next leads to the pairing of the
+                        // same row, else to that of the two rows meeting
                         const to = () =>
                             next[rows.length === next.length ? r : Math.floor(r / 2)];
-                        // two pairings in the halves of a row of a folded column
-                        const pair = row.classList.contains("slots");
-                        const slots = pair ? [...row.querySelectorAll(":scope > ol > li")] : [row];
-                        slots.forEach((slot, s) => {
-                            if (!slot.querySelector(".pairing")) {
-                                return;
-                            }
-                            const box = slot.getBoundingClientRect();
-                            const pairing = slot.querySelector(".pairing").getBoundingClientRect();
-                            if (off(pairing.left, box.left) || off(pairing.right, box.right)) {
-                                problems.push(`${at}: the pairing is narrower than its slot`);
-                            }
-                            if (slot.classList.contains("line-straight")
-                                && off(middle(slot), middle(to()))) {
-                                problems.push(`${at}: the line misses the pairing it leads to`);
-                            }
-                            const below = pair ? slots[s + 1] : rows[r + 1];
-                            if (slot.classList.contains("line-down")
-                                && off((middle(slot) + middle(below)) / 2, middle(to()))) {
-                                problems.push(`${at}: the lines miss the pairing they lead to`);
-                            }
-                        });
+                        const box = row.getBoundingClientRect();
+                        const pairing = row.querySelector(".pairing").getBoundingClientRect();
+                        if (off(pairing.left, box.left) || off(pairing.right, box.right)) {
+                            problems.push(`${at}: the pairing is narrower than its slot`);
+                        }
+                        if (row.classList.contains("line-straight")
+                            && off(middle(row), middle(to()))) {
+                            problems.push(`${at}: the line misses the pairing it leads to`);
+                        }
+                        if (row.classList.contains("line-down")
+                            && off((middle(row) + middle(rows[r + 1])) / 2, middle(to()))) {
+                            problems.push(`${at}: the lines miss the pairing they lead to`);
+                        }
                     }));
                 });
                 return problems;

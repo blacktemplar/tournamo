@@ -96,6 +96,11 @@ across the groups, and the comparison shows who goes on as things stand.
 A knockout also shows its bracket: who meets whom, round by round, up to the
 final, with the results. A winner can be chosen right in the bracket.
 
+Each round shows every pairing of a full bracket (2, 4, 8, 16, … entrants).
+Where there are fewer entrants, some pairings are against a *bye*: they are not
+played, and the entrant moves on to the next round, where the bracket already
+names them.
+
 ## Cross table
 
 A phase whose entrants meet in pairs, e.g. a round robin or random rounds,

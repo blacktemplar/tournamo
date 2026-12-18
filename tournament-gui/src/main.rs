@@ -4,8 +4,9 @@
 //!
 //! The competitions are stored in the browser's IndexedDB, see [`tournament_browser`]. The page
 //! starts with the list of them ([`competitions`]); the one open is named after the `#` of the URL
-//! and saved after each change ([`competition`]); `#help` is the [`help`], which every screen links
-//! to beside the source code ([`page_links`]), and `#help-<section>` a section of it. Everything
+//! and saved after each change ([`competition`]); the [`help`] is a dialog over any of them, which
+//! every screen opens beside the source code ([`page_links`]), as does a URL `#help` or
+//! `#help-<section>`. Everything
 //! the page says goes through a [`Translator`] of the language chosen, see [`i18n`].
 //!
 //! The page is an app that works offline and can be installed: `public/` holds its manifest, the
@@ -55,7 +56,7 @@ use tournament_engine::{MatchResult, uuid::Uuid};
 use crate::{
     competition::Competition,
     competitions::Competitions,
-    help::Help,
+    help::HelpDialog,
     i18n::t,
     notices::{Notices, PlayedOtherwise},
     page_links::{PageLinks, PageMenu},
@@ -111,17 +112,36 @@ enum Screen {
     List,
     /// The list of competitions, for a fragment naming nothing, which it says.
     Unknown,
-    Help,
     /// A competition, `#<key>`, and the place of it shown, `#<key>/<place>` (see
     /// [`Place::in_fragment`]), its overview without a place or with one it does not name.
     Competition(CompetitionKey, Place),
 }
 
-/// Whether the URL names a section of the help, e.g. `#help-running`.
-fn names_help_section() -> bool {
-    web_sys::window()
-        .and_then(|window| window.location().hash().ok())
-        .is_some_and(|hash| hash.starts_with(&format!("#{HELP}-")))
+/// Where the help is opened at if the URL names it after its `#`: [`HELP`] for its top, or a
+/// section of it by the id of its heading, e.g. `help-running`.
+fn help_in_url() -> Option<String> {
+    let hash = web_sys::window()?.location().hash().ok()?;
+    let fragment = hash.strip_prefix('#').unwrap_or(&hash);
+    (fragment == HELP || fragment.starts_with(&format!("{HELP}-"))).then(|| fragment.to_owned())
+}
+
+/// Puts `hash` (with its `#`, or empty) in the URL in place of what it has after its `#`,
+/// without an entry of the history and without the page following the change.
+fn replace_hash(hash: &str) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let location = window.location();
+    let (Ok(path), Ok(search), Ok(history)) =
+        (location.pathname(), location.search(), window.history())
+    else {
+        return;
+    };
+    _ = history.replace_state_with_url(
+        &wasm_bindgen::JsValue::NULL,
+        "",
+        Some(&format!("{path}{search}{hash}")),
+    );
 }
 
 impl Screen {
@@ -140,12 +160,9 @@ impl Screen {
             return Self::List;
         };
         let fragment = hash.strip_prefix('#').unwrap_or(&hash);
-        if fragment.is_empty() {
+        // the help opens over the list, see `help_in_url`
+        if fragment.is_empty() || help_in_url().is_some() {
             return Self::List;
-        }
-        // or a section of it, by the id of its heading
-        if fragment == HELP || fragment.starts_with(&format!("{HELP}-")) {
-            return Self::Help;
         }
         let (key, place) = fragment.split_once('/').unwrap_or((fragment, ""));
         match Uuid::parse_str(key) {
@@ -181,6 +198,8 @@ struct Page {
     shown: Signal<Option<Shown>>,
     /// What the page shows.
     screen: Signal<Screen>,
+    /// Where the help shown over it is opened at, see [`HelpDialog`]; `None` while it is closed.
+    help: Signal<Option<String>>,
     /// Whether the competition opened next was just imported, which its screen says.
     imported: Signal<bool>,
 }
@@ -200,6 +219,11 @@ impl Page {
     fn choose_theme(mut self, theme: Theme) {
         self.theme.set(theme);
         theme::remember(theme);
+    }
+
+    /// Opens the help at `at`: the id of the heading of a section, or [`HELP`] for its top.
+    fn open_help(mut self, at: &str) {
+        self.help.set(Some(at.to_owned()));
     }
 
     /// Asks the browser to keep what is stored, unless it was asked already.
@@ -231,7 +255,14 @@ fn App() -> Element {
         installable: Signal::new(install::offered()),
         shown: Signal::new(None),
         screen: Signal::new(Screen::in_url()),
+        help: Signal::new(help_in_url()),
         imported: Signal::new(false),
+    });
+    // the help opened by the URL shows over the list, which the URL names instead
+    use_hook(|| {
+        if page.help.peek().is_some() {
+            replace_hash("");
+        }
     });
     toggletip::use_toggletips();
     focus::use_result_entry_shortcut();
@@ -259,23 +290,30 @@ fn App() -> Element {
     use_future(move || async move {
         let window = web_sys::window().expect("the page runs in a window");
         let mut changes = Events::new(&window, "hashchange");
+        // what the URL named before, which it names again once it opened the help over it
+        let mut before_hash = window.location().hash().unwrap_or_default();
         while changes.next().await.is_some() {
+            if let Some(at) = help_in_url() {
+                page.open_help(&at);
+                replace_hash(&before_hash);
+                continue;
+            }
+            before_hash = window.location().hash().unwrap_or_default();
             page.error.set(None);
             let screen = Screen::in_url();
             let before = *page.screen.peek();
             let other = !screen.is_part_of(before);
             page.screen.set(screen);
             // another place opens at its top, as another page does, rather than as far down as
-            // the place before was scrolled; the browser scrolls to a section of the help itself
-            if screen != before && !names_help_section() {
+            // the place before was scrolled
+            if screen != before {
                 window.scroll_to_with_x_and_y(0.0, 0.0);
             }
-            // on the list or the help, the focus starts at its top, rather than on the page's
-            // body, as a page loaded does; not where the URL names a section of the help, which
-            // the browser scrolls to. A competition moves it on itself once loaded, e.g. into
-            // the field of a new entrant. Not where it was moved meanwhile, e.g. into the field
-            // naming a new competition.
-            if other && !matches!(screen, Screen::Competition(..)) && !names_help_section() {
+            // on the list, the focus starts at its top, rather than on the page's body, as a page
+            // loaded does. A competition moves it on itself once loaded, e.g. into the field of
+            // a new entrant. Not where it was moved meanwhile, e.g. into the field naming a new
+            // competition.
+            if other && !matches!(screen, Screen::Competition(..)) {
                 focus::focus_later_unless_moved(&["main"]);
             }
         }
@@ -306,10 +344,7 @@ fn App() -> Element {
         }
         // the same for every screen, so that its elements stay while the screens change
         Header {}
-        // the help also where nothing can be stored
-        if *page.screen.read() == Screen::Help {
-            Help {}
-        } else if !stored {
+        if !stored {
             // busy until the database opens, or fails to
             main { tabindex: "-1", aria_busy: page.error.read().is_none().then_some("true"),
                 Notices {}
@@ -320,6 +355,8 @@ fn App() -> Element {
         } else {
             Competitions {}
         }
+        // the help also where nothing can be stored
+        HelpDialog {}
     }
 }
 
@@ -349,18 +386,16 @@ fn go_to(fragment: &str) {
 }
 
 /// The top of every screen: its heading, the place of the competition shown and the name of the
-/// competition, the help's, or else the application's, and while a competition or the help is
-/// shown the way back: up to the place above, or to all competitions; at its end the page's links
-/// ([`PageLinks`], or the [`PageMenu`] where the screen is narrow). The screen of a competition
-/// follows it with its actions and the menu, in the same bar.
+/// competition, or else the application's, and while a competition is shown the way back: up to
+/// the place above, or to all competitions; at its end the page's links ([`PageLinks`], or the
+/// [`PageMenu`] where the screen is narrow). The screen of a competition follows it with its
+/// actions and the menu, in the same bar.
 #[component]
 fn Header() -> Element {
     let page = use_context::<Page>();
     let tr = page.translator.read();
     let shown = page.shown.read().clone();
-    let help = *page.screen.read() == Screen::Help;
     let (title, heading) = match &shown {
-        _ if help => (tr.get("help-title"), tr.get("help")),
         // a title is plain text, where tabs and windows show the marks isolating a variable as
         // boxes
         Some(shown) => (
@@ -391,7 +426,7 @@ fn Header() -> Element {
                     icons::ChevronLeft {}
                     span { class: "bar-label", {tr.get("up-to-phases")} }
                 }
-            } else if help || shown.is_some() {
+            } else if shown.is_some() {
                 a { class: "back", href: "#",
                     icons::ChevronLeft {}
                     span { class: "bar-label", {tr.get("all-competitions")} }

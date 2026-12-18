@@ -1,4 +1,40 @@
-/* The help */
+/* The help, a dialog over the screen (help.rs) */
+
+/* its title and the button closing it stay on top while it scrolls, on the dialog's background,
+ * with no gap above them that what scrolls would show through (over the dialog's own padding,
+ * whose style loads later) */
+[role="dialog"].help-dialog {
+  padding-top: 0;
+}
+
+.help-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) 0 var(--space-2);
+  background: var(--primary-color-2);
+  gap: var(--space-3);
+}
+
+/* a section of it apart from the one before */
+.help section + section {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-4);
+}
+
+.help h3 {
+  margin: 0 0 var(--space-2);
+}
+
+/* its headings below the title, as the page shows them as it scrolls */
+.help h3[id],
+.help h4[id] {
+  scroll-margin-top: 4.5rem;
+}
 
 .help p {
   margin: 0 0 var(--space-3);
@@ -17,7 +53,6 @@
   margin-top: var(--space-2);
 }
 
-.help h3,
 .help h4 {
   margin: var(--space-4) 0 var(--space-2);
 }
@@ -44,9 +79,18 @@
   color: var(--text-muted);
 }
 
-/* a link to a section of the help, within a line of text rather than as high as a control */
-.help-link {
+/* a button opening the help at a section, within a line of text: it reads as a link rather than
+ * as high as a control */
+button.help-link,
+button.help-link:hover:not(:disabled, [aria-disabled="true"]) {
+  display: inline;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--accent);
+  text-align: inherit;
+  text-decoration: underline;
 }
 
 /* the pages of the manual on a section, below it */

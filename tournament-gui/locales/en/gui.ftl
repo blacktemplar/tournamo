@@ -54,7 +54,6 @@ help = Help
 # the menu of the help, the manual, the source code, the language and the colours, where the sidebar does not show them
 page-menu = More
 # the title of the page while the help is shown
-help-title = Help – Tournamo
 help-running = Running a competition
 help-running-steps = A competition is run in four steps; until the start, its overview lists the first three, each ticked once done:
 help-running-entrants = Under “Entrants”, enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.

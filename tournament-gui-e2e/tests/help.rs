@@ -1,23 +1,29 @@
-//! The help, which every screen links to beside the source code.
+//! The help, a dialog which every screen opens beside the links to the manual and the source code.
 
-use tournament_gui_e2e::{run, run_in_new_competition, thirtyfour::By};
+use tournament_gui_e2e::{
+    run, run_in_new_competition,
+    thirtyfour::{By, Key},
+};
 
 const REPOSITORY: &str = "https://github.com/blacktemplar/tournamo";
 
 /// The help says that the competitions stay in the browser, names the version, leads to the
-/// source code and names the
-/// media owner (the one the gui-e2e hook builds the page with); it is a page of its own, kept by a
-/// reload, with the way back to the competitions.
+/// source code and names the media owner (the one the gui-e2e hook builds the page with); it is a
+/// dialog over the screen, which closing it leaves as it was, the focus back on the button that
+/// opened it.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_help_says_where_the_competitions_are_kept() {
     run_in_new_competition(async |gui| {
+        gui.go_to("Entrants").await?;
+        let fragment = gui.page.fragment().await?;
+
         gui.follow_page_link("Help").await?;
 
-        gui.page.expect_title("Help – Tournamo").await?;
+        gui.expect_dialog("Help").await?;
         gui.page
             .expect_texts(
-                By::Css("main h2"),
+                By::Css(".help h3"),
                 &[
                     "Running a competition",
                     "When something goes wrong",
@@ -33,43 +39,45 @@ async fn the_help_says_where_the_competitions_are_kept() {
         let version = format!("This is version {}.", env!("CARGO_PKG_VERSION"));
         gui.page
             .expect_texts(
-                By::Css("main section:last-child p:nth-of-type(2)"),
+                By::Css(".help section:last-child p:nth-of-type(2)"),
                 &[&version],
             )
             .await?;
         let source = gui
             .page
-            .query(By::Css("main section:last-child a"))
+            .query(By::Css(".help section:last-child a"))
             .first()
             .await?;
         assert_eq!(source.attr("href").await?.as_deref(), Some(REPOSITORY));
         gui.page
             .expect_texts(
-                By::Css("main section:last-child p:last-child"),
+                By::Css(".help section:last-child p:last-child"),
                 &["Media owner (disclosure under § 25 MedienG): Jane Doe, Vienna, Austria."],
             )
             .await?;
+        assert_eq!(gui.page.fragment().await?, fragment);
         gui.page.check_accessibility().await?;
 
-        gui.page.reload().await?;
-        gui.page.expect_title("Help – Tournamo").await?;
+        gui.click_in_dialog("Close").await?;
 
-        gui.follow("All competitions").await?;
-        gui.expect_competitions(&["Cup"]).await
+        gui.expect_no_dialog().await?;
+        gui.page.expect_title("Entrants · Cup – Tournamo").await?;
+        gui.expect_focus_labelled("Help").await
     })
     .await;
 }
 
-/// The list of competitions says what the page is for and links to how a competition is run; the
-/// help explains every format, criterion and metric by its label and description, and a link to
-/// a section of it opens it there.
+/// The list of competitions says what the page is for and opens the help at how a competition is
+/// run; the help explains every format, criterion and metric by its label and description. A URL
+/// naming a section of it opens it there, over what the URL named before, which it names again;
+/// also as the page loads, over the list of competitions.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_help_explains_how_a_competition_is_run() {
     run(async |gui| {
-        gui.follow("How it works").await?;
+        gui.click("How it works").await?;
 
-        gui.page.expect_title("Help – Tournamo").await?;
+        gui.expect_dialog("Help").await?;
         gui.page.expect_in_view("#help-running").await?;
         gui.expect_explained("Round robin", "Everyone plays everyone.")
             .await?;
@@ -84,8 +92,39 @@ async fn the_help_explains_how_a_competition_is_run() {
         )
         .await?;
         gui.page.check_accessibility().await?;
-        gui.page.open_at("help-formats").await?;
-        gui.page.expect_in_view("#help-formats").await
+        gui.page.go_to_fragment("help-formats").await?;
+        gui.page.expect_in_view("#help-formats").await?;
+        assert_eq!(gui.page.fragment().await?, "");
+        gui.press(Key::Escape).await?;
+        gui.expect_no_dialog().await?;
+
+        gui.page.open_at("help-seeding").await?;
+
+        gui.expect_dialog("Help").await?;
+        gui.page.expect_in_view("#help-seeding").await?;
+        assert_eq!(gui.page.fragment().await?, "");
+        gui.click_in_dialog("Close").await?;
+        gui.expect_no_dialog().await?;
+        gui.expect_competitions(&[]).await
+    })
+    .await;
+}
+
+/// Where the screen is narrow, the menu of the bar opens the help; closing it puts the focus back
+/// on the menu's button, the menu being closed.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn on_a_phone_the_menu_opens_the_help() {
+    run_in_new_competition(async |gui| {
+        gui.page.resize(390, 844).await?;
+
+        gui.follow_page_link("Help").await?;
+
+        gui.expect_dialog("Help").await?;
+        gui.page.check_accessibility().await?;
+        gui.press(Key::Escape).await?;
+        gui.expect_no_dialog().await?;
+        gui.expect_focus_on("#page-menu-button").await
     })
     .await;
 }

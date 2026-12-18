@@ -168,6 +168,7 @@ header.bar:has(+ .bar-actions) {
 
 /* each a row as high as a control, its icon before its name; a choice its select after it */
 .page-menu .menu-panel a,
+.page-menu .menu-panel button,
 .page-menu .menu-choice label {
   display: flex;
   min-height: var(--control);
@@ -179,7 +180,16 @@ header.bar:has(+ .bar-actions) {
   text-decoration: none;
 }
 
-.page-menu .menu-panel a:hover {
+/* the help's, which opens a dialog, like the links */
+.page-menu .menu-panel button {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+  background: transparent;
+}
+
+.page-menu .menu-panel a:hover,
+.page-menu .menu-panel button:hover:not(:disabled) {
   background: var(--hover);
 }
 
@@ -229,7 +239,16 @@ header.bar:has(+ .bar-actions) {
   color: var(--text-muted);
 }
 
+/* the help's, which opens a dialog, like the links */
+.page-links button.icon-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .page-links .icon-link:hover,
+.page-links button.icon-link:hover:not(:disabled),
 .page-links .icon-select:hover {
   background: var(--hover);
   color: var(--text);

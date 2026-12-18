@@ -593,12 +593,25 @@ impl Page {
         Ok(())
     }
 
-    /// Opens the page with `fragment` after the `#` of its URL, and waits until it runs.
+    /// Opens the page with `fragment` after the `#` of its URL, loading it anew once what it
+    /// began writing to IndexedDB is written, and waits until it runs.
     pub async fn open_at(&self, fragment: &str) -> WebDriverResult<()> {
+        self.expect_written().await?;
+        // from another page: going to a URL that differs only after the `#` would stay on the
+        // page, which may change the `#` again before a reload would read it
+        self.driver.goto("about:blank").await?;
         self.driver.goto(format!("{}#{fragment}", self.url)).await?;
-        // going to a URL that differs only after the `#` stays on the page, which reads it only on
-        // load
-        self.reload().await
+        self.ready().await?;
+        Self::pause().await;
+        Ok(())
+    }
+
+    /// Puts `fragment` after the `#` of the URL as a link of the page does, which the page
+    /// follows without loading anew.
+    pub async fn go_to_fragment(&self, fragment: &str) -> WebDriverResult<()> {
+        self.driver.goto(format!("{}#{fragment}", self.url)).await?;
+        Self::pause().await;
+        Ok(())
     }
 
     /// Goes back in the history of the tab, as the browser's back button does.

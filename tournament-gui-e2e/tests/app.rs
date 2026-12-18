@@ -32,8 +32,8 @@ async fn a_page_opened_before_opens_offline() {
 }
 
 /// The tab names the place and the competition shown, in plain text without the marks isolating
-/// them. On the list and the help, the focus starts at the top of what they show, rather than on
-/// the page's body.
+/// them. On the list, the focus starts at the top of what it shows, rather than on the page's
+/// body; in the help, on the button closing it.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_tab_is_titled_by_the_place_and_the_competition() {
@@ -47,7 +47,7 @@ async fn the_tab_is_titled_by_the_place_and_the_competition() {
         gui.page.expect_title("Tournamo").await?;
         gui.expect_focus_on("main").await?;
         gui.follow_page_link("Help").await?;
-        gui.expect_focus_on("main").await
+        gui.expect_focus("Close").await
     })
     .await;
 }

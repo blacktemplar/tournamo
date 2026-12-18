@@ -144,6 +144,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   groups, e.g. a knockout, the matches left by number and stage, e.g. "match 4 (Third
   place)", or their count where there are many. The ranking says the same for
   each phase entrants wait for.
+- **The help opens over the page.** The question mark, and the links to the
+  help such as *How it works*, open it as a dialog over what is shown; closing
+  it (*Close*, Escape, or a click beside it) leaves you where you were. Before,
+  the help was a page of its own, whose arrow back led to all competitions
+  even when it was opened from a competition.
 
 ### Fixed
 

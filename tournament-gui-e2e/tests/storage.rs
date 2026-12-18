@@ -80,7 +80,7 @@ async fn a_tap_beside_a_dialog_only_closes_it() {
         // held as long as a finger rests, longer than the backdrop takes to fade
         gui.page
             .tap(
-                ".bar .page-links a[href='#help']",
+                ".bar .page-links [aria-label='Help']",
                 Duration::from_millis(300),
             )
             .await?;

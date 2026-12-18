@@ -15,9 +15,8 @@ use crate::{
     competition::Ctx,
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     copy::CopyTable,
-    focus::focus_later,
     i18n::t,
-    places::{Place, go_to_place},
+    places::go_to_opening,
     play::MedalOf,
     team_name,
 };
@@ -112,11 +111,11 @@ pub fn StartPhaseButton(phase: PhaseId, primary: bool) -> Element {
                             .map(|division| division.matches - division.played)
                             .sum()
                     });
+            let opening = session.opening_view(phase).map(|view| (phase, view));
             drop(session);
-            go_to_place(ctx, Place::MATCHES);
+            // what shows its draw, whatever else is running
+            go_to_opening(ctx, opening);
             ctx.announce(Announcement::StartedPhase(name.clone(), matches));
-            // the matches to play, the phase's among them
-            focus_later(&["#matches"]);
         }
     };
     let start_again = start.clone();

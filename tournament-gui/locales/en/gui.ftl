@@ -58,7 +58,7 @@ help-running = Running a competition
 help-running-steps = A competition is run in four steps; until the start, its overview lists the first three, each ticked once done:
 help-running-entrants = Under “Entrants”, enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
 help-running-phase = Under “How it is played”, choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
-help-running-start = Start. The matches are scheduled, and the entrants are fixed from then on, though their names can still be corrected.
+help-running-start = Start. The matches are scheduled and the draw is shown, and the entrants are fixed from then on, though their names can still be corrected.
 help-running-results = Report the results under “Matches”, which lists the matches that can be played now, those whose players have the most matches left first: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
@@ -712,6 +712,24 @@ announce-reported = Match { $number }: { $result }.
 announce-new-matches = { $count ->
         [one] One more match is scheduled.
        *[other] { $count } more matches are scheduled.
+    }
+# where a team of a match of a bracket goes after its result; $stage: as the bracket names it
+announce-reaches = { $team } moves on: { $stage }.
+announce-plays-next = { $team } plays next: { $stage }.
+# of a bracket whose stages have no names
+announce-moves-on = { $team } moves on.
+announce-drops = { $team } drops into the loser bracket.
+announce-out = { $team } is out.
+# what a result finished
+announce-round-finished = Round { $round } is finished.
+announce-round-finished-in = Round { $round } in { $division } is finished.
+announce-round-finished-to-pair = Round { $round } is finished: pair round { $next }.
+announce-round-finished-to-pair-in = Round { $round } in { $division } is finished: pair round { $next }.
+announce-division-finished = { $division } is finished.
+# $winners: the teams placed first, as `list-separator` joins them
+announce-phase-won = { $count ->
+        [one] { $winners } wins { $phase }.
+       *[other] { $winners } share first place in { $phase }.
     }
 announce-all-finished = Every match has a result.
 # $winners: as `winners` says it, capitalized

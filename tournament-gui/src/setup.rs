@@ -24,7 +24,7 @@ use crate::{
     notices::use_cleared_on_language_change,
     phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary},
     phases::sources_text,
-    places::{Place, View, go_to_place},
+    places::{Place, View, go_to_opening},
     team_name,
 };
 
@@ -750,7 +750,8 @@ pub fn Phases() -> Element {
     }
 }
 
-/// Starts the competition and goes to its matches, which the setup gives way to.
+/// Starts the competition and goes to what shows its draw, see [`go_to_opening`], which the setup
+/// gives way to.
 pub fn start(ctx: Ctx) {
     if ctx.act(Session::start).is_some() {
         let matches = ctx
@@ -761,8 +762,8 @@ pub fn start(ctx: Ctx) {
             .flat_map(|phase| &phase.divisions)
             .map(|division| division.matches - division.played)
             .sum();
-        go_to_place(ctx, Place::MATCHES);
+        let opening = ctx.session.peek().opening_after_start();
+        go_to_opening(ctx, opening);
         ctx.announce(Announcement::Started(matches));
-        focus_later(&["#matches"]);
     }
 }

@@ -5,7 +5,8 @@
 use tournament_app::{
     i18n::Translator,
     view::{
-        AbsenceRow, Action, Edited, EntrantRow, PairedRound, PhaseName, Reopened, Reported, RoundOf,
+        AbsenceRow, Action, BracketMove, Edited, EntrantRow, Finished, MovedTo, PairedRound,
+        PhaseName, Reopened, Reported, RoundOf,
     },
 };
 
@@ -42,7 +43,9 @@ pub enum Announcement {
     Unstarted,
     /// The start of a later phase undone, as it is called.
     UnstartedPhase(PhaseName),
-    Reported(Reported),
+    /// A result reported, with the heading of the division of its match where its phase has
+    /// several, and the name of its phase.
+    Reported(Reported, Option<String>, Option<PhaseName>),
     Reopened(Reopened),
     /// A result edited.
     Edited(Edited),
@@ -126,7 +129,7 @@ impl Announcement {
             Self::UnstartedPhase(phase) => {
                 t!(tr, "announce-unstarted-phase", phase = tr.phase_name(phase))
             }
-            Self::Reported(reported) => {
+            Self::Reported(reported, division, phase) => {
                 let row = &reported.row;
                 let mut sentences = vec![t!(
                     tr,
@@ -134,14 +137,61 @@ impl Announcement {
                     number = row.number,
                     result = result_with_scores(tr, row).unwrap_or_default(),
                 )];
+                sentences.extend(reported.moves.iter().map(|moved| move_text(tr, moved)));
                 if reported.new_matches > 0 {
                     sentences.push(t!(tr, "announce-new-matches", count = reported.new_matches));
                 }
-                if let Some(round) = reported.to_pair {
-                    sentences.push(t!(tr, "announce-round-to-pair", round = round.get()));
+                match (reported.finished, reported.to_pair, division) {
+                    (Some(Finished::Round(round)), Some(next), None) => sentences.push(t!(
+                        tr,
+                        "announce-round-finished-to-pair",
+                        round = round.get(),
+                        next = next.get(),
+                    )),
+                    (Some(Finished::Round(round)), Some(next), Some(division)) => {
+                        sentences.push(t!(
+                            tr,
+                            "announce-round-finished-to-pair-in",
+                            round = round.get(),
+                            next = next.get(),
+                            division = division.as_str(),
+                        ));
+                    }
+                    (Some(Finished::Round(round)), None, None) => {
+                        sentences.push(t!(tr, "announce-round-finished", round = round.get()));
+                    }
+                    (Some(Finished::Round(round)), None, Some(division)) => sentences.push(t!(
+                        tr,
+                        "announce-round-finished-in",
+                        round = round.get(),
+                        division = division.as_str(),
+                    )),
+                    (Some(Finished::Division), _, Some(division)) => sentences.push(t!(
+                        tr,
+                        "announce-division-finished",
+                        division = division.as_str(),
+                    )),
+                    (_, Some(round), _) => {
+                        sentences.push(t!(tr, "announce-round-to-pair", round = round.get()));
+                    }
+                    _ => {}
                 }
+                // the competition's winners say who won its last phase
                 if reported.finished_phase && reported.winners.is_none() {
-                    sentences.push(tr.get("announce-phase-finished"));
+                    match (&reported.phase_winners, phase) {
+                        (Some(winners), Some(phase)) => {
+                            let teams: Vec<_> =
+                                winners.iter().map(|team| team_name(tr, team)).collect();
+                            sentences.push(t!(
+                                tr,
+                                "announce-phase-won",
+                                count = teams.len(),
+                                winners = teams.join(&tr.get("list-separator")),
+                                phase = tr.phase_name(phase),
+                            ));
+                        }
+                        _ => sentences.push(tr.get("announce-phase-finished")),
+                    }
                 }
                 if let Some(winners) = &reported.winners {
                     sentences.push(tr.get("announce-all-finished"));
@@ -320,5 +370,22 @@ fn action_text(tr: &Translator, action: &Action) -> String {
             "action-add-late-entrant",
             name = team_name(tr, std::slice::from_ref(joined)),
         ),
+    }
+}
+
+/// What `moved` says of where a team of a bracket goes after the result of its match.
+fn move_text(tr: &Translator, moved: &BracketMove) -> String {
+    let team = team_name(tr, &moved.team);
+    let stage = |stage: &Option<_>| stage.as_ref().map(|stage| tr.stage(stage));
+    match &moved.to {
+        MovedTo::Reaches(to) | MovedTo::PlaysNext(to) => match (stage(to), &moved.to) {
+            (Some(stage), MovedTo::Reaches(_)) => {
+                t!(tr, "announce-reaches", team = team, stage = stage)
+            }
+            (Some(stage), _) => t!(tr, "announce-plays-next", team = team, stage = stage),
+            (None, _) => t!(tr, "announce-moves-on", team = team),
+        },
+        MovedTo::DropsToLosers => t!(tr, "announce-drops", team = team),
+        MovedTo::Out => t!(tr, "announce-out", team = team),
     }
 }

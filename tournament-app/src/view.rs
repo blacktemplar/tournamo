@@ -1066,6 +1066,61 @@ pub struct Reported {
     /// The round the division of the match can pair now, if the result finished the round before
     /// it, see [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
     pub to_pair: Option<NonZeroU32>,
+    /// Where the teams of the match go in its bracket, if its format plays one (see
+    /// [`Session::bracket`](crate::session::Session::bracket)): the winner first, then the loser;
+    /// nothing for a double forfeit.
+    pub moves: Vec<BracketMove>,
+    /// What the result finished of its phase short of the whole phase (see
+    /// [`Self::finished_phase`]), if anything.
+    pub finished: Option<Finished>,
+    /// Who is placed first in the phase of the match, if the result finished it and it is played
+    /// in one division, as [`Session::winners`](crate::session::Session::winners) says.
+    pub phase_winners: Option<Vec<Vec<EntrantRow>>>,
+}
+
+/// Where a team of a match of a bracket goes after its result, see [`Reported::moves`]; a winner
+/// going nowhere further, e.g. of a final, has none.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct BracketMove {
+    pub team: Vec<EntrantRow>,
+    pub to: MovedTo,
+}
+
+/// Where a [`BracketMove`] leads.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum MovedTo {
+    /// The winner plays next at the stage, past any pairing against a bye on the way.
+    Reaches(Option<StageName>),
+    /// The loser plays next at the stage, in the same part of the bracket, e.g. for third place.
+    PlaysNext(Option<StageName>),
+    /// The loser drops into the loser bracket of a double elimination.
+    DropsToLosers,
+    /// The loser plays no more in the bracket.
+    Out,
+}
+
+/// What a result finished of its phase, short of the whole phase, see [`Reported::finished`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Finished {
+    /// Every match of its round in its division has a result, in a phase without a bracket, where
+    /// rounds are what the operator follows.
+    Round(NonZeroU32),
+    /// Every match of its division has a result, in a phase of several divisions.
+    Division,
+}
+
+/// The view of a started phase that shows best what it is about, which a GUI opens when the phase
+/// starts, see [`Session::opening_view`](crate::session::Session::opening_view).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum OpeningView {
+    /// Its bracket: its format hands one out.
+    Bracket,
+    /// Its cross table: each match is played by two teams that stay the same, e.g. a round robin,
+    /// and its format schedules on its own.
+    CrossTable,
+    /// Its rounds, at the current one, otherwise: e.g. a format pairing round by round, whose
+    /// first round is what was drawn, or teams drawn anew each round.
+    Rounds,
 }
 
 /// What undoing a result led to.

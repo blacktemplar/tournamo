@@ -29,6 +29,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Changed
 
+- **The start shows the draw.** Starting a competition shows the phase it
+  started in its *Bracket*, its *Cross table* or its *Rounds*, whichever shows
+  who meets whom (the *Overview* where several start at once); starting a later
+  phase shows its draw too, rather than *Matches*.
+- **A result says what it did.** After a result, Tournamo also says who moves
+  on to which round of a knockout, who drops into the loser bracket and who is
+  out, that a round or group is finished (and which round to pair next, where
+  it is paired when asked), and who won the phase once it is finished.
 - **A Swiss system pairs each round when asked.** The Dutch system and a
   Monster DYP drawn by points no longer pair a round on their own: *Pair round
   N* under the matches (the CLI's `pair`) pairs it, round 1 included, once the

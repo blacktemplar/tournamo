@@ -2186,10 +2186,14 @@ impl Gui {
                 .is_empty())
     }
 
-    /// Shows the floor, the competition's matches, where it is not shown.
+    /// Shows the floor, the competition's matches, where it is not shown, by its link in the
+    /// sidebar or in the bar at the bottom, in any language, whatever its badge says.
     pub async fn show_floor(&self) -> WebDriverResult<()> {
         if !self.floor_shown().await? {
-            self.go_to("Matches").await?;
+            self.click_link(By::Css(
+                ".sidebar a[href$='/matches'], .tab-bar a[href$='/matches']",
+            ))
+            .await?;
             self.page
                 .query(By::Css("section.floor"))
                 .and_displayed()
@@ -3563,6 +3567,17 @@ impl Gui {
         self.page.expect_texts(By::Css(":focus"), &[text]).await
     }
 
+    /// Waits until the focus is on the content of the page, its `main`, e.g. after the start of a
+    /// phase showed its draw.
+    ///
+    /// # Panics
+    /// Panics if it is not in time.
+    pub async fn expect_focus_on_content(&self) -> WebDriverResult<()> {
+        self.page
+            .expect(By::Css("main:focus"), |query| query, "the focus on `main`")
+            .await
+    }
+
     /// Waits until the focus is on the element whose accessible name, its `aria-label`, is
     /// `label`, e.g. the button `"Remove Carol"`.
     ///
@@ -3638,6 +3653,29 @@ impl Gui {
         self.page
             .expect_texts(By::Css(".announcement"), &[text])
             .await
+    }
+
+    /// Waits until what the page announces of the last action includes each of `sentences`, e.g.
+    /// `"Alice moves on: Final."`, where the rest depends on the sides drawn.
+    ///
+    /// # Panics
+    /// Panics if it does not in time.
+    pub async fn expect_announcement_saying(&self, sentences: &[&str]) -> WebDriverResult<()> {
+        for sentence in sentences {
+            let part = (*sentence).to_owned();
+            self.page
+                .expect(
+                    By::Css(".announcement"),
+                    |query| {
+                        query.with_text(move |found: &str| {
+                            found.replace(ISOLATION_MARKS, "").contains(&part)
+                        })
+                    },
+                    &format!("an announcement saying {sentence:?}"),
+                )
+                .await?;
+        }
+        Ok(())
     }
 
     /// Waits until the standings name `names`, best first.

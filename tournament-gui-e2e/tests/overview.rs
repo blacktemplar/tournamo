@@ -95,7 +95,7 @@ async fn the_next_phase_starts_from_the_overview() {
         gui.click("Start Final").await?;
         gui.click("Start anyway").await?;
 
-        gui.expect_place("Matches").await
+        gui.expect_place("Final").await
     })
     .await;
 }
@@ -106,6 +106,7 @@ async fn the_next_phase_starts_from_the_overview() {
 async fn a_finished_competition_shows_its_podium() {
     run_in_new_competition(async |gui| {
         start(&gui, &["Alice", "Bob"], "Round robin").await?;
+        gui.show_floor().await?;
         gui.click_labelled("Alice wins").await?;
 
         gui.go_to("Overview").await?;

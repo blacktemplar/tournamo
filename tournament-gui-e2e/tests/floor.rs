@@ -15,17 +15,16 @@ async fn two_groups(gui: &Gui) -> WebDriverResult<()> {
     gui.expect_announcement("The phase is added.").await
 }
 
-/// The start leads to the matches to play: those of the group of four (B, dealt back and forth),
+/// The matches lists those to play first: those of the group of four (B, dealt back and forth),
 /// whose players have three matches each to play, before the one of the group of three, whose
-/// players have two, and the
-/// later rounds folded below, waiting.
+/// players have two, and the later rounds folded below, waiting.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_matches_ready_come_most_urgent_first() {
     run_in_new_competition(async |gui| {
         two_groups(&gui).await?;
         gui.start().await?;
-        gui.expect_focus("Matches").await?;
+        gui.show_floor().await?;
         gui.expect_floor_headings(&["Ready (3)", "Waiting (6)"])
             .await?;
         gui.expect_ready_notes(&["3 matches left each", "3 matches left each"])
@@ -55,6 +54,7 @@ async fn a_match_waiting_is_reported_too() {
     run_in_new_competition(async |gui| {
         two_groups(&gui).await?;
         gui.start().await?;
+        gui.show_floor().await?;
         gui.expect_floor_headings(&["Ready (3)", "Waiting (6)"])
             .await?;
 
@@ -74,6 +74,7 @@ async fn the_matches_of_one_group_are_shown_alone() {
     run_in_new_competition(async |gui| {
         two_groups(&gui).await?;
         gui.start().await?;
+        gui.show_floor().await?;
         gui.expect_ready_places(&["Group B", "Group B", "Group A"])
             .await?;
 

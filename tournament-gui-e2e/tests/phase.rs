@@ -2,12 +2,14 @@ use tournament_gui_e2e::{
     Gui, Key, OWN_PHASES, run_in_new_competition, thirtyfour::error::WebDriverResult,
 };
 
-/// Enters Alice and Bob, adds a round robin with what it recommends, and starts.
+/// Enters Alice and Bob, adds a round robin with what it recommends, starts, and shows the
+/// matches to play.
 async fn start_round_robin(gui: &Gui) -> WebDriverResult<()> {
     gui.add_entrant("Alice").await?;
     gui.add_entrant("Bob").await?;
     gui.add_phase().await?;
-    gui.start().await
+    gui.start().await?;
+    gui.show_floor().await
 }
 
 #[tokio::test]

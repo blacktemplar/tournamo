@@ -105,8 +105,8 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
             )
             .await?;
         gui.click("Start anyway").await?;
-        gui.expect_place("Matches").await?;
-        gui.go_to_phase("Knockout").await?;
+        gui.expect_place("Knockout").await?;
+        gui.expect_view("Bracket").await?;
         gui.expect_standings_headings(&["Standings"]).await?;
         // with a match for third place
         for number in 16..=23 {

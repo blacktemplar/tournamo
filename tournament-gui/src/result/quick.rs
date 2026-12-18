@@ -10,7 +10,6 @@ use tournament_engine::{MatchResult, Team};
 
 use super::{EnterResult, value::ValueInput, with_parts_won};
 use crate::{
-    announcement::Announcement,
     capitalized,
     competition::Ctx,
     focus::{move_focus, use_focus},
@@ -66,7 +65,7 @@ pub(super) fn QuickResult(
                     };
                     match ctx.try_act(|session| session.report_form(&entered)) {
                         Ok(reported) => {
-                            ctx.announce(Announcement::Reported(reported));
+                            ctx.announce_reported(reported);
                             move_focus(focus, after_report);
                         }
                         Err(refused) => error.set(Some(refused)),

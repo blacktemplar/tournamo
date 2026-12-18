@@ -34,8 +34,7 @@ async fn pairs_play_together_and_are_split_up_in_a_later_phase() {
             gui.enter_result(&format!("{number} 1")).await?;
         }
         gui.click("Start Singles").await?;
-        gui.expect_place("Matches").await?;
-        gui.go_to_phase("Singles").await?;
+        gui.expect_place("Singles").await?;
         gui.expect_standings_entrants(None, &SIX).await
     })
     .await;

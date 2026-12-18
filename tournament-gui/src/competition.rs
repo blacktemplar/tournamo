@@ -18,7 +18,7 @@ use tournament_app::{
     i18n::{Message, Text, Translator},
     session::Session,
     storage::{CompetitionKey, Storage as _},
-    view::{Action, Actions, Chart, DivisionRef, EntrantRow, PhaseState},
+    view::{Action, Actions, Chart, DivisionRef, EntrantRow, PhaseState, Reported},
 };
 use tournament_browser::{
     channel::Broadcast,
@@ -279,10 +279,24 @@ impl Ctx {
 
     /// Tells the operator what the action just done did, until the next action or view.
     pub fn announce(mut self, announcement: Announcement) {
-        if matches!(announcement, Announcement::Reported(_)) {
+        if matches!(announcement, Announcement::Reported(..)) {
             self.reported_at.set(Some(js_sys::Date::now()));
         }
         self.announcement.set(Some(announcement));
+    }
+
+    /// Announces what reporting a result did, see [`Announcement::Reported`].
+    pub fn announce_reported(self, reported: Reported) {
+        let (division, phase) = {
+            let session = self.session.peek();
+            let tr = self.translator.peek();
+            let division = divisions_of(&session, &tr, reported.row.phase)
+                .into_iter()
+                .nth(reported.row.division)
+                .and_then(|(_, heading)| heading);
+            (division, session.name_of_phase(reported.row.phase))
+        };
+        self.announce(Announcement::Reported(reported, division, phase));
     }
 
     /// How long ago this tab last reported a result (announced by [`Ctx::announce`]), in

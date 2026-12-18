@@ -135,7 +135,8 @@ async fn the_toast_shows_without_motion() {
 
         gui.click("Draw").await?;
 
-        gui.expect_toast("Match 1: Draw.").await
+        gui.expect_toast("Match 1: Draw. Round 1 is finished.")
+            .await
     })
     .await;
 }
@@ -153,7 +154,8 @@ async fn a_result_moves_nothing() {
 
         gui.click("Draw").await?;
 
-        gui.expect_toast("Match 1: Draw.").await?;
+        gui.expect_toast("Match 1: Draw. Round 1 is finished.")
+            .await?;
         assert_eq!(gui.page.top_of("#match-list").await?, top);
         gui.click_labelled("Next round").await?;
         gui.click("Draw").await?;
@@ -179,6 +181,7 @@ async fn a_double_click_is_no_refused_repeat() {
         gui.add_phase().await?;
 
         gui.double_click("Start").await?;
+        gui.show_floor().await?;
 
         gui.expect_results(&[]).await?;
         gui.expect_no_error().await?;
@@ -569,6 +572,27 @@ async fn the_bracket_shows_who_meets_whom() {
     .await;
 }
 
+/// A result in a bracket says where its sides go: the winner of a semifinal to the final, its
+/// loser to the match for third place (whoever that is, by the sides drawn).
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_result_in_a_bracket_says_where_its_sides_go() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+
+        gui.enter_result("ali").await?;
+
+        gui.expect_announcement_saying(&["Alice moves on: Final.", "plays next: Third place."])
+            .await
+    })
+    .await;
+}
+
 /// A click on a side's name in the bracket reports that it won, and the focus stays on its
 /// pairing, rather than moving to a side of the next match, where one more Enter would report it.
 /// What was reported is said until the view changes. The button at a finished match's number
@@ -703,7 +727,8 @@ async fn the_rounds_of_a_knockout_are_named_by_their_stages() {
 }
 
 /// The view chosen is in the URL, so that a reload keeps it and going back returns to the one
-/// before; another competition's phase opens in its standings, whatever was chosen in the first.
+/// before; another competition's phase opens where its start leads, whatever was chosen in the
+/// first.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_view_chosen_is_in_the_url() {
@@ -716,30 +741,31 @@ async fn the_view_chosen_is_in_the_url() {
         gui.choose_format("Single elimination").await?;
         gui.add_phase().await?;
         gui.start().await?;
+        // the start shows the draw
+        gui.expect_view("Bracket").await?;
         let key = gui.page.fragment().await?;
         let key = key.split('/').next().unwrap();
 
-        gui.show_view("Bracket").await?;
+        gui.show_view("Standings").await?;
 
-        assert_eq!(gui.page.fragment().await?, format!("{key}/1/bracket"));
+        assert_eq!(gui.page.fragment().await?, format!("{key}/1/standings"));
         gui.page.reload().await?;
-        gui.expect_view("Bracket").await?;
+        gui.expect_view("Standings").await?;
         gui.show_view("Settings").await?;
         gui.expect_view("Settings").await?;
         gui.page.back().await?;
-        gui.expect_view("Bracket").await?;
+        gui.expect_view("Standings").await?;
         gui.follow("All competitions").await?;
         gui.new_competition("League").await?;
         for name in ["Alice", "Bob"] {
             gui.add_entrant(name).await?;
         }
         gui.choose_how_played(OWN_PHASES).await?;
-        gui.choose_format("Single elimination").await?;
+        gui.choose_format("Round robin").await?;
         gui.add_phase().await?;
         gui.start().await?;
-        gui.expect_place("Matches").await?;
-        gui.go_to_phase("1 · Single elimination").await?;
-        gui.expect_view("Standings").await
+        gui.expect_place("1 · Round robin").await?;
+        gui.expect_view("Cross table").await
     })
     .await;
 }

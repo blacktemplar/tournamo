@@ -880,7 +880,8 @@ details.round[open] .pairings {
 }
 
 /* a result just reported: the match settles into its finished line, tinted for a moment, so that
- * the eye follows it */
+ * the eye follows it; never transformed, which would make it the frame of a dialog opened in it,
+ * placing the dialog on the match rather than in the middle of the window */
 .match.settling {
   animation: settle 150ms ease-out;
 }
@@ -888,6 +889,5 @@ details.round[open] .pairings {
 @keyframes settle {
   from {
     background: var(--accent-subtle);
-    transform: scale(0.98);
   }
 }

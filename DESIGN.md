@@ -3487,7 +3487,9 @@ the same overview as a large one.
   a result settling into its line, `Ctx::since_report` telling the match just
   reported, the toast, a menu opening by `@starting-style`) and ends at once
   under `prefers-reduced-motion`, except the toast, which then shows and goes
-  without fading.
+  without fading. Nothing that may hold a dialog moves by `transform`, not even
+  for a moment: it would become the frame of the dialog's fixed position, which
+  would then sit on it rather than in the middle of the window.
 - **Tokens come in two tiers**: the brand (`--brand-*`: the accent and its
   shades, the font, the roundness), which a host's theme would set in a
   stylesheet of its own, and the semantic tokens the rules use, named by role

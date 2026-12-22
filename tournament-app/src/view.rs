@@ -1038,8 +1038,10 @@ pub struct Pasted {
 /// [`Session::read_entered`](crate::session::Session::read_entered).
 #[derive(Debug)]
 pub struct Entered {
-    /// The matches it fits, by their numbers, for a screen to show: the match of the number
-    /// entered, or the open matches with an entrant of the name entered; none where it fits none.
+    /// The matches it fits, for a screen to show: the match of the number entered, or the open
+    /// matches with an entrant of the name entered, those ready first in the order of urgency,
+    /// then those waiting by number, as [`Session::floor`](crate::session::Session::floor) lists
+    /// them; none where it fits none.
     pub found: Vec<MatchRow>,
     /// The match whose result it says, one of [`Self::found`], with that result; or why it
     /// reports none.

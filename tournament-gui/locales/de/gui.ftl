@@ -528,7 +528,7 @@ enter-result-hint = Tippe die Nummer des Spiels, dann 1, wenn die linke Seite ge
     } oder 2, wenn die rechte Seite gewonnen hat, z. B. „3 1“. Oder tippe einen Teil des Namens des Siegers, bei mehreren Treffern mit der Nummer des Spiels{ $draws ->
         [yes] {" "}und X für ein Unentschieden, z. B. „ali“, „ali 5“ oder „ali X“.
        *[no] , z. B. „ali“ oder „ali 5“.
-    }
+    } Wo alle Runden auf einmal angesetzt sind, wie bei Jeder gegen jeden, passt ein Name auf mehrere Spiele; die bereiten stehen zuerst.
 enter-scores-hint = Spielstände folgen der Nummer, der der linken Seite zuerst, oder dem Namen, der des Siegers zuerst, z. B. „3 21-17 19-21“ oder „ali 21-17“.
 result-entry-preview = Meldet Spiel { $number }: { $result }.
 entry-found = Spiele zu „{ $text }“

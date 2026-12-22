@@ -376,7 +376,8 @@ pub enum ReportEnteredError {
         number: usize,
         elsewhere: usize,
     },
-    /// The name entered is found in `matches` open matches, e.g. in the match numbered `number`.
+    /// The name entered is found in `matches` open matches, e.g. in the match numbered `number`,
+    /// the first of them as [`Entered::found`](crate::view::Entered::found) lists them.
     SeveralMatches {
         name: String,
         matches: usize,

@@ -12,7 +12,9 @@ Ein Ergebnis lässt sich auf mehrere Arten melden:
   die Seite des Siegers tippen, `3 1` für die linke Seite von Spiel 3, `3 2` für
   die rechte, `3 x` für ein Unentschieden; oder einen Teil des Namens des
   Siegers, z. B. `ali`, mit der Nummer des Spiels, wo der Name auf mehrere passt
-  (`ali 5`). Spielstände folgen, nach einer Nummer der der linken Seite zuerst,
+  (`ali 5`): bei Jeder gegen jeden, das alle Runden auf einmal ansetzt, passt er
+  auf ein Spiel jeder Runde, die Nummer ist also nötig; die bereiten Spiele
+  stehen zuerst. Spielstände folgen, nach einer Nummer der der linken Seite zuerst,
   nach einem Namen der des Siegers zuerst: `3 21-17 19-21`, `ali 21-17`. Unter
   dem Feld sagt Tournamo, welches Spiel es wie melden würde, bevor du bestätigst.
 - **Im Turnierbaum** eines K.-o.-Systems: den Sieger wählen; wo das

@@ -710,4 +710,5 @@ phase-not-started-yet = { $phase } (noch nicht begonnen)
 copy = Kopieren
 copy-table = { $table } als Text kopieren
 announce-copied = Als Text kopiert, zum Einfügen in eine Tabellenkalkulation oder eine Nachricht.
+announce-created = Turnier „{ $name }“ erstellt.
 announce-imported = Als neues Turnier „{ $name }“ importiert.

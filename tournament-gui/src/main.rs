@@ -200,8 +200,10 @@ struct Page {
     screen: Signal<Screen>,
     /// Where the help shown over it is opened at, see [`HelpDialog`]; `None` while it is closed.
     help: Signal<Option<String>>,
-    /// Whether the competition opened next was just imported, which its screen says.
-    imported: Signal<bool>,
+    /// How the competition opened next came to be opened from another screen, which its screen
+    /// says and moves the focus on for once it is loaded; `None` where it is opened as the page is
+    /// loaded.
+    opened: Signal<Option<OpenedAs>>,
 }
 
 impl Page {
@@ -256,7 +258,7 @@ fn App() -> Element {
         shown: Signal::new(None),
         screen: Signal::new(Screen::in_url()),
         help: Signal::new(help_in_url()),
-        imported: Signal::new(false),
+        opened: Signal::new(None),
     });
     // the help opened by the URL shows over the list, which the URL names instead
     use_hook(|| {
@@ -310,11 +312,18 @@ fn App() -> Element {
                 window.scroll_to_with_x_and_y(0.0, 0.0);
             }
             // on the list, the focus starts at its top, rather than on the page's body, as a page
-            // loaded does. A competition moves it on itself once loaded, e.g. into the field of
-            // a new entrant. Not where it was moved meanwhile, e.g. into the field naming a new
-            // competition.
-            if other && !matches!(screen, Screen::Competition(..)) {
-                focus::focus_later_unless_moved(&["main"]);
+            // loaded does. Not where it was moved meanwhile, e.g. into the field naming a new
+            // competition. A competition moves it there itself once loaded, unless it put it
+            // somewhere else, e.g. into the field of a new entrant.
+            if other {
+                if matches!(screen, Screen::Competition(..)) {
+                    if page.opened.peek().is_none() {
+                        page.opened.set(Some(OpenedAs::Entered));
+                    }
+                } else {
+                    page.opened.set(None);
+                    focus::focus_later_unless_moved(&["main"]);
+                }
             }
         }
     });
@@ -358,6 +367,17 @@ fn App() -> Element {
         // the help also where nothing can be stored
         HelpDialog {}
     }
+}
+
+/// How a competition came to be opened from another screen, see [`Page::opened`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OpenedAs {
+    /// Just created.
+    Created,
+    /// Just imported.
+    Imported,
+    /// Opened as it was, e.g. from the list.
+    Entered,
 }
 
 /// What the bar on top says of the competition shown, see [`Header`].

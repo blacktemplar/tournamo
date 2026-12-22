@@ -182,6 +182,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   For a moment after a result is reported, the buttons reporting one now take
   no click or tap, in the bracket as well; the keyboard reports at once.
 
+- **The focus moves on to a competition opened from the list.** Once it is
+  created, imported or opened, the focus is on what it shows, rather than lost
+  on the page, and a screen reader says that a new one was created.
 - **The toast shows where the system asks for less motion.** What a result
   did was gone at once there; now it shows for as long, without fading.
 - The mark of a changed source in the basic settings of a phase is named by

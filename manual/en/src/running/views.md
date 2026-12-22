@@ -54,6 +54,10 @@ the chips below the tabs show one group or *All*, in every view (on a phone,
 a swipe sideways goes to the next or previous group too); the choice
 stays while switching tabs. A phase opens again in the view last seen of it.
 
+Printing a page of a competition with the browser, e.g. the standings for a
+notice board, leaves out the navigation and heads the first sheet with the
+competition, the phase and its view, and the date and time of printing.
+
 ## Rounds
 
 Every match of the phase, round by round, the finished ones too: the place to

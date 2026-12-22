@@ -71,7 +71,7 @@ pub fn Bracket(division: DivisionRef, heading: Option<String>) -> Element {
         section { class: "card fits", aria_labelledby: "{id}",
             h2 { id: "{id}", {heading.clone().unwrap_or_else(|| tr.get("bracket"))} }
             if let Some(hint) = hint {
-                p { class: "hint", {hint} }
+                p { class: "hint how-to", {hint} }
             }
             // every section in one, scrolling sideways together if its columns do not fit; the
             // page scrolls it down

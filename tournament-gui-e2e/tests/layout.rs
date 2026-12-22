@@ -1087,11 +1087,13 @@ async fn the_page_prints_the_competition_without_its_controls() {
     run_in_new_competition(async |gui| {
         start_round_robin_of(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
         gui.show_view("Standings").await?;
+        gui.expect_displayed(&["header.bar"], &[".print-heading"])
+            .await?;
 
         gui.page.emulate_print().await?;
 
         gui.expect_displayed(
-            &[".standing-list"],
+            &[".print-heading", ".standing-list"],
             &[
                 "header.bar",
                 ".sidebar",
@@ -1102,6 +1104,77 @@ async fn the_page_prints_the_competition_without_its_controls() {
             ],
         )
         .await
+    })
+    .await;
+}
+
+/// A printed page is headed with the competition, the phase and the view shown, and the time of
+/// printing, in the language of the page.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_printed_page_says_what_it_shows_and_when_it_was_printed() {
+    run_in_new_competition(async |gui| {
+        show_bracket(
+            &gui,
+            "Single elimination",
+            &["Alice", "Bob", "Carol", "Dave"],
+        )
+        .await?;
+        let name = gui
+            .page
+            .query(By::Css(".sidebar-name"))
+            .first()
+            .await?
+            .text()
+            .await?;
+
+        gui.page.emulate_print().await?;
+        gui.expect_print_heading(&name, "1 · Single elimination · Bracket", "As of")
+            .await?;
+
+        gui.page.emulate_screen().await?;
+        gui.choose_language("Deutsch").await?;
+        gui.go_to("Rangliste").await?;
+        gui.page.emulate_print().await?;
+        gui.expect_print_heading(&name, "Rangliste", "Stand:").await
+    })
+    .await;
+}
+
+/// On paper, the bracket goes without the hint how to report in it, and what is printed starts at
+/// the left edge, whether the screen shows the sidebar or the bar at the bottom.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_printed_bracket_has_neither_its_hint_nor_room_for_the_bars() {
+    run_in_new_competition(async |gui| {
+        show_bracket(
+            &gui,
+            "Single elimination",
+            &["Alice", "Bob", "Carol", "Dave"],
+        )
+        .await?;
+        gui.expect_displayed(&[".how-to"], &[]).await?;
+
+        gui.page.emulate_print().await?;
+
+        gui.expect_displayed(&[".bracket"], &[".how-to"]).await?;
+        for width in [1280, 700] {
+            gui.page.resize(width, 900).await?;
+            gui.page
+                .expect_script(
+                    r#"
+                    const left = document.querySelector("main").getBoundingClientRect().left
+                        - document.body.getBoundingClientRect().left;
+                    const below = getComputedStyle(document.body).paddingBottom;
+                    return left === 0 && below === "0px"
+                        ? null : `${left}px are left of it and ${below} below`;
+                    "#,
+                    vec![],
+                    "what is printed must leave no room for the bars",
+                )
+                .await?;
+        }
+        Ok(())
     })
     .await;
 }

@@ -231,6 +231,22 @@ impl Ctx {
         })
     }
 
+    /// What the view shown of the phase shown is called, `None` before the phase is started, which
+    /// has no views yet.
+    fn view_label(&self) -> Option<String> {
+        let view = self.view()?;
+        let phase = self.phase()?;
+        let session = self.session.read();
+        session
+            .competition()
+            .phase(&phase)
+            .is_some_and(|phase| phase.is_started())
+            .then(|| {
+                let chart = session.chart(DivisionRef::first(phase));
+                view.label(&self.translator.read(), chart)
+            })
+    }
+
     /// The place of the phase shown in its view `view`, the same division shown alone.
     pub fn place_of_view(&self, view: View) -> Place {
         match self.place() {
@@ -590,6 +606,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
         let heading = Some(Shown {
             competition: session.name().to_owned(),
             title,
+            view: ctx.view_label(),
             up,
         });
         if *shown.peek() != heading {

@@ -11,6 +11,7 @@ use std::num::NonZeroUsize;
 
 use dioxus::prelude::*;
 use tournament_app::{
+    i18n::Translator,
     storage::CompetitionKey,
     view::{Chart, DivisionRef, OpeningView, PhaseOverview, PhaseState, division_letter},
 };
@@ -222,6 +223,20 @@ impl View {
             Self::Players => "players",
             Self::Settings => "settings",
         }
+    }
+
+    /// What it is called. The chart is called by what it is, which `chart` says.
+    pub fn label(self, tr: &Translator, chart: Option<Chart>) -> String {
+        tr.get(match self {
+            Self::Standings => "standings",
+            Self::Chart => match chart {
+                Some(Chart::CrossTable) => "cross-table",
+                _ => "bracket",
+            },
+            Self::Rounds => "rounds",
+            Self::Players => "players",
+            Self::Settings => "settings",
+        })
     }
 }
 
@@ -642,28 +657,24 @@ pub fn PhaseTabs(phase: PhaseId, shown: View) -> Element {
     let ctx = use_context::<Ctx>();
     let chart = ctx.session.read().chart(DivisionRef::first(phase));
     let tr = ctx.translator.read();
-    let mut views = vec![(View::Standings, tr.get("standings"))];
-    if let Some(chart) = chart {
-        views.push((
-            View::Chart,
-            match chart {
-                Chart::Bracket => tr.get("bracket"),
-                Chart::CrossTable => tr.get("cross-table"),
-            },
-        ));
-    }
-    views.push((View::Rounds, tr.get("rounds")));
-    views.push((View::Players, tr.get("players")));
-    views.push((View::Settings, tr.get("settings")));
+    let views = [
+        View::Standings,
+        View::Chart,
+        View::Rounds,
+        View::Players,
+        View::Settings,
+    ]
+    .into_iter()
+    .filter(|view| *view != View::Chart || chart.is_some());
     rsx! {
         nav { class: "view-switch", aria_label: tr.get("views-of-phase"),
-            for (view , label) in views {
+            for view in views {
                 a {
                     key: "{view:?}",
                     href: "#{ctx.fragment(ctx.place_of_view(view))}",
                     onclick: move |_| ctx.forget_announcement(),
                     aria_current: (view == shown).then_some("page"),
-                    {label}
+                    {view.label(&tr, chart)}
                 }
             }
         }

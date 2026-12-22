@@ -2,6 +2,7 @@
 
 app-title = Tournamo
 place-title = { $place } · { $name } – Tournamo
+printed-as-of = Stand:
 language = Sprache
 theme = Farben
 theme-system = Wie das System

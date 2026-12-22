@@ -1428,6 +1428,34 @@ impl Gui {
         Ok(())
     }
 
+    /// Tells the page laid out for print that it is printed, as the browser does, and waits until
+    /// it is headed with `competition`, `place`, e.g. `"Knockout · Bracket"`, and the time,
+    /// `as_of` before it, with the year and the minutes.
+    pub async fn expect_print_heading(
+        &self,
+        competition: &str,
+        place: &str,
+        as_of: &str,
+    ) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                r#"
+                const [competition, place, asOf] = arguments;
+                window.dispatchEvent(new Event("beforeprint"));
+                const heading = document.querySelector(".print-heading");
+                const lines = heading.innerText.replace(/[\u2068\u2069]/g, "")
+                    .split("\n").filter((line) => line.trim());
+                const [first, second, time] = lines;
+                return lines.length === 3 && first === competition && second === place
+                    && time.startsWith(`${asOf} `) && /\b20\d\d\b.*\d:\d\d/.test(time)
+                    ? null : lines.join(" / ");
+                "#,
+                vec![competition.into(), place.into(), as_of.into()],
+                "the printed page must be headed with what it shows and the time",
+            )
+            .await
+    }
+
     /// Waits until the elements `shown` find are displayed and those `hidden` find are not, e.g.
     /// as the page is printed.
     pub async fn expect_displayed(&self, shown: &[&str], hidden: &[&str]) -> WebDriverResult<()> {
@@ -2384,7 +2412,7 @@ impl Gui {
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_place(&self, title: &str) -> WebDriverResult<()> {
-        self.page.expect_texts(By::Css("h1"), &[title]).await
+        self.page.expect_texts(By::Css(".bar h1"), &[title]).await
     }
 
     /// Waits until the lines below the rows of the standings going on say `texts`, best first,

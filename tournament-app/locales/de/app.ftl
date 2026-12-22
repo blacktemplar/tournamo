@@ -119,14 +119,20 @@ error-value-not-taken = ein eingegebener Wert wird nicht angenommen; korrigiere 
 error-result-unreadable = gib die Nummer eines Spiels und sein Ergebnis ein, 1, X oder 2, z. B. „3 1“, oder einen Teil des Namens des Siegers
 error-no-match-numbered = es gibt kein Spiel { $number }
 error-match-numbered-finished-already = Spiel { $number } hat schon ein Ergebnis
-error-result-missing = gib auch das Ergebnis von Spiel { $number } ein: 1, X oder 2
+error-result-missing = gib auch das Ergebnis von Spiel { $number } ein: { $draws ->
+        [yes] 1, X oder 2
+       *[no] 1 oder 2
+    }
 error-no-name-found = kein offenes Spiel hat einen Teilnehmer, dessen Name „{ $entered }“ enthält
 error-name-elsewhere = „{ $name }“ ist in Spiel { $number } nur Teil eines Namens, während ein Teilnehmer dieses Namens in Spiel { $elsewhere } spielt: mehr vom Namen eingeben oder die Nummer des anderen Spiels
 error-name-not-in-match = kein offenes Spiel { $number } hat einen Teilnehmer, dessen Name „{ $name }“ enthält
 error-name-in-several-matches = „{ $name }“ passt zu { $matches } offenen Spielen; gib die Nummer von einem dazu, z. B. „{ $name } { $number }“
 error-name-on-both-sides = „{ $name }“ passt zu beiden Seiten von Spiel { $number }; gib mehr vom Namen ein
 error-scores-too-many = { $parts ->
-        [0] Spiel { $number } nimmt keinen Spielstand: gib das Ergebnis ein, 1, X oder 2
+        [0] Spiel { $number } nimmt keinen Spielstand: gib das Ergebnis ein, { $draws ->
+                [yes] 1, X oder 2
+               *[no] 1 oder 2
+            }
         [one] Spiel { $number } nimmt nur einen Spielstand
        *[other] Spiel { $number } nimmt höchstens { $parts } Spielstände, einen pro Satz
     }
@@ -138,8 +144,14 @@ error-match-not-playable-yet = { $count ->
     }
 error-score-too-large = { $value } ist zu groß für einen Spielstand von Spiel { $number }: höchstens { $max }
 error-not-a-score = „{ $word }“ ist kein Spielstand von Spiel { $number }: ein Spielstand sind zwei Zahlen, z. B. 21-17
-error-not-a-result = „{ $word }“ ist kein Ergebnis von Spiel { $number }: gib 1, X oder 2 ein oder den Spielstand, z. B. 21-17
-error-scores-undecided = die eingegebenen Spielstände sagen nicht, wer Spiel { $number } gewonnen hat; gib das Ergebnis dazu: 1, X oder 2
+error-not-a-result = „{ $word }“ ist kein Ergebnis von Spiel { $number }: gib { $draws ->
+        [yes] 1, X oder 2
+       *[no] 1 oder 2
+    } ein oder den Spielstand, z. B. 21-17
+error-scores-undecided = die eingegebenen Spielstände sagen nicht, wer Spiel { $number } gewonnen hat; gib das Ergebnis dazu: { $draws ->
+        [yes] 1, X oder 2
+       *[no] 1 oder 2
+    }
 error-result-against-scores = das für Spiel { $number } eingegebene Ergebnis ist nicht das, das seine Spielstände sagen
 error-match-not-reported = das Spiel hat kein Ergebnis, das zurückgenommen werden könnte
 error-result-depended-on = ein späteres Ergebnis hängt von diesem ab; nimm zuerst jenes zurück

@@ -112,7 +112,12 @@ impl Session {
             if let Some(Err((number, unreadable))) = numbered
                 && found.is_empty()
             {
-                return nothing(unreadable.error(number));
+                // the hint names a draw where the match numbered, or else any open one, takes one
+                let draws = open
+                    .iter()
+                    .find(|row| row.number == number)
+                    .map_or(any_draws, |row| row.draws);
+                return nothing(unreadable.error(number, draws));
             }
             let report = says.and_then(|Says { row, scores }| {
                 let (result, draws) = (row.result, row.draws);
@@ -137,7 +142,10 @@ impl Session {
         let row = self.match_row(phase, index, division, r#match);
         let report = match result {
             _ if r#match.is_finished() => Err(ReportEnteredError::AlreadyFinished(number)),
-            None if scores.is_empty() => Err(ReportEnteredError::MissingResult(number)),
+            None if scores.is_empty() => Err(ReportEnteredError::MissingResult {
+                number,
+                draws: row.draws,
+            }),
             result => self.with_scores(
                 division.format().allows_draws(),
                 row.clone(),
@@ -170,12 +178,18 @@ impl Session {
                 .map_err(|why| ReportEnteredError::ScoresNotTaken {
                     number: row.number,
                     why,
+                    draws,
                 })?;
             let result = match (result, form.result()) {
                 (Some(entered), Some(suggested)) if entered != suggested => {
                     return Err(ReportEnteredError::AgainstScores(row.number));
                 }
-                (None, None) => return Err(ReportEnteredError::Undecided(row.number)),
+                (None, None) => {
+                    return Err(ReportEnteredError::Undecided {
+                        number: row.number,
+                        draws,
+                    });
+                }
                 (entered, suggested) => entered.or(suggested),
             };
             (result, form.view().warnings())
@@ -427,12 +441,16 @@ enum Unreadable {
 }
 
 impl Unreadable {
-    /// What is wrong, after the number `number` of a match.
-    fn error(self, number: usize) -> ReportEnteredError {
+    /// What is wrong, after the number `number` of a match, which takes a draw if `draws`.
+    fn error(self, number: usize, draws: bool) -> ReportEnteredError {
         match self {
             Self::TooLarge(value) => ReportEnteredError::ScoreTooLarge { number, value },
             Self::NotAScore(word) => ReportEnteredError::NotAScore { number, word },
-            Self::NotAResult(word) => ReportEnteredError::NotAResult { number, word },
+            Self::NotAResult(word) => ReportEnteredError::NotAResult {
+                number,
+                word,
+                draws,
+            },
         }
     }
 

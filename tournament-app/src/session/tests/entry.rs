@@ -2,7 +2,10 @@
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::{i18n::Text, result_form::ScoresRefused};
+use crate::{
+    i18n::{Language, Text, Translator},
+    result_form::ScoresRefused,
+};
 
 #[test]
 fn a_result_is_entered_as_the_number_of_its_match_and_1_x_or_2() {
@@ -55,7 +58,7 @@ fn a_result_entered_is_refused_unless_it_reads_as_one_of_a_match() {
     let entered = session.read_entered(session.all(), "1");
     assert!(matches!(
         entered.report,
-        Err(ReportEnteredError::MissingResult(1))
+        Err(ReportEnteredError::MissingResult { number: 1, .. })
     ));
     assert_eq!(numbers(&entered.found), [1], "the match is shown");
     // the number of a match followed by what is no result, which no name has either
@@ -63,7 +66,7 @@ fn a_result_entered_is_refused_unless_it_reads_as_one_of_a_match() {
         assert!(
             matches!(
                 session.report_entered(session.all(), entry),
-                Err(ReportEnteredError::NotAResult { number: 1, word: w }) if w == word
+                Err(ReportEnteredError::NotAResult { number: 1, word: w, .. }) if w == word
             ),
             "{entry:?}"
         );
@@ -178,7 +181,7 @@ fn scores_entered_are_refused_unless_they_fit_the_result() {
 
     assert!(matches!(
         session.report_entered(session.all(), "1 21-17"),
-        Err(ReportEnteredError::Undecided(1))
+        Err(ReportEnteredError::Undecided { number: 1, .. })
     ));
     assert!(matches!(
         session.report_entered(session.all(), "1 21-17 21-19 2"),
@@ -188,7 +191,8 @@ fn scores_entered_are_refused_unless_they_fit_the_result() {
         session.report_entered(session.all(), "1 1-0 1-0 1-0 1-0"),
         Err(ReportEnteredError::ScoresNotTaken {
             number: 1,
-            why: ScoresRefused::TooMany(3)
+            why: ScoresRefused::TooMany(3),
+            ..
         })
     ));
     assert!(matches(&session).iter().all(|row| row.result.is_none()));
@@ -200,7 +204,8 @@ fn scores_entered_are_refused_unless_they_fit_the_result() {
         session.report_entered(session.all(), "1 21.5-17"),
         Err(ReportEnteredError::ScoresNotTaken {
             number: 1,
-            why: ScoresRefused::NotWhole
+            why: ScoresRefused::NotWhole,
+            ..
         })
     ));
     assert_eq!(
@@ -218,7 +223,8 @@ fn scores_entered_are_refused_unless_they_fit_the_result() {
         session.report_entered(session.all(), "1 3-1"),
         Err(ReportEnteredError::ScoresNotTaken {
             number: 1,
-            why: ScoresRefused::TooMany(0)
+            why: ScoresRefused::TooMany(0),
+            ..
         })
     ));
     assert!(
@@ -497,12 +503,49 @@ fn what_follows_a_number_unreadably_is_named() {
     ));
     assert!(matches!(
         report("1 3"),
-        Err(ReportEnteredError::NotAResult { number: 1, word }) if word == "3"
+        Err(ReportEnteredError::NotAResult { number: 1, word, .. }) if word == "3"
     ));
     assert!(matches!(
         report("1 draw"),
-        Err(ReportEnteredError::NotAResult { number: 1, word }) if word == "draw"
+        Err(ReportEnteredError::NotAResult { number: 1, word, .. }) if word == "draw"
     ));
+}
+
+/// What is entered for a match without saying its result is hinted at with a draw only where the
+/// match takes one, in every language.
+#[test]
+fn a_hint_at_the_result_names_a_draw_only_where_one_is_taken() {
+    let translators = [
+        (Language::English, "1, X or 2", "1 or 2"),
+        (Language::German, "1, X oder 2", "1 oder 2"),
+    ]
+    .map(|(language, draw, no_draw)| (Translator::new(language, &[]), draw, no_draw));
+    let best_of = || PluginConfig::of::<BestOf>().with("games", 3);
+    let knockout = || Given::new().format(SingleElimination::ID);
+
+    // "1 21-17" is a single score: none of a match that takes none, undecided of a best of
+    for (given, draws) in [
+        (Given::new(), true),
+        (Given::new().match_format(best_of()), true),
+        (knockout(), false),
+        (knockout().match_format(best_of()), false),
+    ] {
+        let session = given.started();
+        for entry in ["1", "1 7", "1 21-17"] {
+            let error = session
+                .read_entered(session.all(), entry)
+                .report
+                .unwrap_err();
+            for (translator, draw, no_draw) in &translators {
+                let hint = translator.message(&error);
+                assert_eq!(
+                    (hint.contains(draw), hint.contains(no_draw)),
+                    (draws, !draws),
+                    "{hint}"
+                );
+            }
+        }
+    }
 }
 
 /// A name beginning with a number is still found, also with what follows it.

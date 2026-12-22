@@ -12,7 +12,7 @@ use tournament_browser::{channel::Broadcast, lock};
 
 use crate::{
     Notices, OpenedAs, Page,
-    competition::{SAVED, lock_name},
+    competition::{SAVED, lock_name, tell_saved},
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     download,
     focus::focus_later,
@@ -340,7 +340,7 @@ async fn rename(
             asked.set(None);
             changed += 1;
             // a tab that has it open shows the new name
-            Broadcast::new(SAVED).post(&key.to_string());
+            tell_saved(key);
         }
         Err(why) => error.set(Some(
             Text::new("error-not-saved").with_detail(why.to_string()),
@@ -372,6 +372,7 @@ async fn delete(
         Ok(()) => {
             asked.set(None);
             changed += 1;
+            tell_saved(key);
         }
         Err(why) => error.set(Some(
             Text::new("error-not-deleted").with_detail(why.to_string()),
@@ -438,6 +439,7 @@ fn store(mut page: Page, mut session: Session, opened: OpenedAs) {
     spawn(async move {
         match session.save(&storage).await {
             Ok(()) => {
+                tell_saved(session.key());
                 page.opened.set(Some(opened));
                 open(Some(session.key()));
             }

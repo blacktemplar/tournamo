@@ -60,8 +60,14 @@ use crate::{
     winners_text,
 };
 
-/// The channel on which a tab tells the others that it saved, with the key of the competition.
+/// The channel on which a tab tells the others that it saved or deleted a competition, by its key.
 pub const SAVED: &str = "tournamo.saved";
+
+/// Tells the other tabs, and what listens in this one, that what is stored of the competition `key`
+/// changed.
+pub fn tell_saved(key: CompetitionKey) {
+    Broadcast::new(SAVED).post(&key.to_string());
+}
 
 /// The message telling that the competition is changed in another tab.
 const READ_ONLY: &str = "read-only";
@@ -398,7 +404,7 @@ impl Ctx {
                     if let Ok(mut session) = self.session.try_write() {
                         session.mark_saved(&save);
                     }
-                    Broadcast::new(SAVED).post(&save.listing().key.to_string());
+                    tell_saved(save.listing().key);
                 }
                 Err(error) => self.error.set(Some(
                     Text::new("error-not-saved").with_detail(error.to_string()),

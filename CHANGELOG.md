@@ -200,6 +200,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   For a moment after a result is reported, the buttons reporting one now take
   no click or tap, in the bracket as well; the keyboard reports at once.
 
+- **The list of competitions follows other tabs.** A competition created,
+  imported or deleted in one tab appears in, or leaves, the list shown in
+  another at once, rather than only once that is reloaded.
+
 - **The focus moves on to a competition opened from the list.** Once it is
   created, imported or opened, the focus is on what it shows, rather than lost
   on the page, and a screen reader says that a new one was created.

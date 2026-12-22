@@ -59,7 +59,8 @@ impl Drop for Events {
 }
 
 /// A channel through which a tab tells the other tabs of the page's origin that listen to the
-/// channel of the same name something, as a text. A tab hears nothing of what it posts itself.
+/// channel of the same name something, as a text. It hears nothing of what is posted through
+/// itself, but another one of the same name in the same tab does.
 pub struct Broadcast(BroadcastChannel);
 
 impl Broadcast {

@@ -232,6 +232,40 @@ async fn a_competition_renamed_in_another_tab_is_shown_by_its_new_name() {
     .await;
 }
 
+/// The list shows what another tab made of the competitions, without a reload.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_list_follows_what_another_tab_creates_imports_and_deletes() {
+    run(async |gui| {
+        let listing = gui.page.tab().await?;
+        let changing = gui.page.open_tab().await?;
+
+        gui.new_competition("Cup").await?;
+
+        gui.page.switch_to(&listing).await?;
+        gui.expect_competitions(&["Cup"]).await?;
+
+        gui.page.switch_to(&changing).await?;
+        gui.click("Export").await?;
+        let file = gui.page.expect_download("Cup.json").await?;
+        gui.follow("All competitions").await?;
+        gui.import(&file).await?;
+        gui.expect_open("Cup (2)").await?;
+
+        gui.page.switch_to(&listing).await?;
+        gui.expect_competitions(&["Cup (2)", "Cup"]).await?;
+
+        gui.page.switch_to(&changing).await?;
+        gui.follow("All competitions").await?;
+        gui.delete_competition("Cup").await?;
+        gui.expect_competitions(&["Cup (2)"]).await?;
+
+        gui.page.switch_to(&listing).await?;
+        gui.expect_competitions(&["Cup (2)"]).await
+    })
+    .await;
+}
+
 /// Two tabs changing a competition would fork its log, so only one of them does.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

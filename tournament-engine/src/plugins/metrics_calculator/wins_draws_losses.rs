@@ -60,23 +60,34 @@ impl WinsDrawsLosses {
     }
 }
 
-/// Shows the wins, draws and losses as the phrase `wins-draws-losses`, e.g. `2-1-0`, without the
-/// byes.
+/// Shows the wins, draws and losses as the phrase `wins-draws-losses`, e.g. `2-1-0`, or, where the
+/// ranking had byes of any kind, the phrase `wins-draws-losses-byes` that adds their number, e.g.
+/// `2-1-0 +1 bye`. The rounds absent from without a bye are not shown.
 impl ToCell for WinsDrawsLosses {
     fn to_cell(&self) -> Cell {
-        let english = format!("{}-{}-{}", self.wins, self.draws, self.losses);
-        Cell::Text(
-            Phrase::new("wins-draws-losses", english)
-                .with("wins", self.wins)
-                .with("draws", self.draws)
-                .with("losses", self.losses),
-        )
+        let byes = self.byes + self.full_point_byes + self.half_point_byes + self.zero_point_byes;
+        let record = format!("{}-{}-{}", self.wins, self.draws, self.losses);
+        let phrase = match byes {
+            0 => Phrase::new("wins-draws-losses", record),
+            1 => Phrase::new("wins-draws-losses-byes", format!("{record} +1 bye")),
+            _ => Phrase::new("wins-draws-losses-byes", format!("{record} +{byes} byes")),
+        };
+        let phrase = phrase
+            .with("wins", self.wins)
+            .with("draws", self.draws)
+            .with("losses", self.losses);
+        Cell::Text(if byes == 0 {
+            phrase
+        } else {
+            phrase.with("byes", byes)
+        })
     }
 }
 
 impl Metric for WinsDrawsLosses {
     const LABEL: &'static str = "win-draw-loss record";
-    const DESCRIPTION: Option<&'static str> = Some("how many matches were won, drawn and lost");
+    const DESCRIPTION: Option<&'static str> =
+        Some("how many matches were won, drawn and lost, and the byes");
 
     fn column() -> Option<MetricColumn> {
         Some(MetricColumn::new::<Self>("W-D-L"))
@@ -209,7 +220,7 @@ crate::register_criterion!(FewerMatchesPlayed);
 #[plugin(
     id = "tournament_engine::wins_draws_losses",
     label = "win-draw-loss record",
-    description = "how many matches were won, drawn and lost",
+    description = "how many matches were won, drawn and lost, and the byes",
     declare_static = provides_metric::<Self>
 )]
 pub struct WinsDrawsLossesCalculator;

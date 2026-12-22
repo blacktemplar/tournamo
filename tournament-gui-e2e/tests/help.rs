@@ -88,7 +88,7 @@ async fn the_help_explains_how_a_competition_is_run() {
         .await?;
         gui.expect_explained(
             "Win-draw-loss record",
-            "How many matches were won, drawn and lost.",
+            "How many matches were won, drawn and lost, and the byes.",
         )
         .await?;
         gui.page.check_accessibility().await?;

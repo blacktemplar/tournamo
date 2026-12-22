@@ -193,9 +193,13 @@ metric-tournament_engine-points_by_round =
     .description = die in jeder Runde erzielten Punkte
 metric-tournament_engine-wins_draws_losses =
     .label = Bilanz aus Siegen, Unentschieden und Niederlagen
-    .description = wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden
+    .description = wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden, und die Freilose
     .column = S-U-N
     .cell-wins-draws-losses = { $wins }-{ $draws }-{ $losses }
+    .cell-wins-draws-losses-byes = { $wins }-{ $draws }-{ $losses } +{ $byes ->
+        [one] 1 Freilos
+       *[other] { $byes } Freilose
+    }
 metric-tournament_engine-points_balance =
     .label = erzielte und erhaltene Punkte
     .description = die Punkte oder Tore aller Spiele, wie die Ergebnisse sie angeben
@@ -289,7 +293,7 @@ plugin-tournament_engine-rounds_won =
     .description = die Runden, die so viele Punkte wie ein Sieg brachten, durch ein Spiel, kampflos oder durch ein Freilos
 plugin-tournament_engine-wins_draws_losses =
     .label = Bilanz aus Siegen, Unentschieden und Niederlagen
-    .description = wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden
+    .description = wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden, und die Freilose
 plugin-tournament_engine-points_balance =
     .label = erzielte und erhaltene Punkte
     .description = die Punkte oder Tore aller Spiele, wie die Ergebnisse sie angeben

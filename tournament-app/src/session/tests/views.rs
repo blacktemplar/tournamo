@@ -290,7 +290,7 @@ fn the_standings_show_the_columns_of_the_metrics() {
                 calculator: "tournament_engine::wins_draws_losses",
                 header: "W-D-L",
                 label: "win-draw-loss record",
-                description: Some("how many matches were won, drawn and lost"),
+                description: Some("how many matches were won, drawn and lost, and the byes"),
                 ranks: false,
                 criterion: None,
             },

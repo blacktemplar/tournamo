@@ -1065,3 +1065,72 @@ async fn on_a_low_screen_only_the_bar_stays_on_top() {
     })
     .await;
 }
+
+/// Once started, an entrant's controls wrap below its name on the narrowest phone, staying within
+/// the list with every name, in German too.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_entrants_controls_fit_the_narrowest_phone_once_started() {
+    run_in_new_competition(async |gui| {
+        for name in [LONG_NAME, "Wolfeschlegelsteinhausenbergerdorff", "Bo"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.page.resize(320, 740).await?;
+        gui.go_to_entrants().await?;
+
+        for language in ["English", "Deutsch"] {
+            gui.choose_language(language).await?;
+            gui.page.expect_no_sideways_scroll().await?;
+            let [list] = gui.page.rects_of("#entrant-list").await?[..] else {
+                panic!("one list of entrants");
+            };
+            let shown = gui
+                .page
+                .rects_of("#entrant-list .name, #entrant-list .controls > *")
+                .await?;
+            // a name and three controls per entrant: renaming, marking absent, withdrawing
+            assert_eq!(shown.len(), 3 * 4);
+            for rect in shown {
+                assert!(
+                    list.left <= rect.left && rect.right <= list.right + 0.5,
+                    "{rect:?} lies within the list {list:?} in {language}"
+                );
+            }
+        }
+        Ok(())
+    })
+    .await;
+}
+
+/// Before the start, why a rating was refused shows on the narrowest phone below its entrant's
+/// controls, not between them.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_refused_rating_shows_below_the_controls_on_the_narrowest_phone() {
+    run_in_new_competition(async |gui| {
+        gui.add_entrant("Bo").await?;
+        gui.page.resize(320, 740).await?;
+        gui.show_ratings().await?;
+        gui.rate_entrant("Bo", "abc").await?;
+
+        gui.page.expect_no_sideways_scroll().await?;
+        let [alert] = gui.page.rects_of("#entrant-list .rating-error").await?[..] else {
+            panic!("one alert of a rating");
+        };
+        let controls = gui
+            .page
+            .rects_of("#entrant-list .controls > :not(.rating-error)")
+            .await?;
+        assert!(!controls.is_empty());
+        for rect in controls {
+            assert!(
+                rect.bottom <= alert.top,
+                "{rect:?} lies above the alert {alert:?}"
+            );
+        }
+        Ok(())
+    })
+    .await;
+}

@@ -1102,6 +1102,10 @@ impl Division {
             .collect();
         // stable, so the matches of a round keep their order, before its byes
         counted.sort_by_key(|(round, _)| *round);
+        // a calculator must not see a bye as reached before it is counted
+        for bye in self.data.byes.values_mut() {
+            bye.reached = false;
+        }
         for (_, counted) in counted {
             match counted {
                 Counted::Match(match_id) => {
@@ -1118,6 +1122,7 @@ impl Division {
                     });
                 }
                 Counted::Bye(bye_id) => {
+                    self.data.byes.get_mut(&bye_id).unwrap().reached = true;
                     self.update_metrics(|metrics_calculator, data, old_metrics| {
                         metrics_calculator.update_after_bye(data, &data.byes[&bye_id], old_metrics)
                     });

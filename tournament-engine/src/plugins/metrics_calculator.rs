@@ -922,5 +922,36 @@ mod tests {
                 }
             }
         }
+
+        /// Correcting a match calculates every metric anew, see [`Division::correct`]; with the
+        /// result it had, they are those its report gave.
+        #[test]
+        fn the_metrics_calculated_anew_are_those_reporting_gave() {
+            let forward: Vec<usize> = (0..SCENARIO.len()).collect();
+
+            for entry in AnyAxis::of::<dyn MetricsCalculator>().entries() {
+                if UNORDERABLE.contains(&entry.id()) {
+                    continue;
+                }
+                let calculators = with_what_it_reads(entry);
+                let mut division = played(&calculators, &forward);
+                let expected = metrics_of(&division);
+
+                for (round, a, b, how) in SCENARIO {
+                    division.correct(
+                        match_id(&division, round, a, b),
+                        entered(how),
+                        DependencyOrderedSet::new(calculators.clone()).unwrap(),
+                    );
+
+                    assert_eq!(
+                        metrics_of(&division),
+                        expected,
+                        "{} after correcting {a:?} against {b:?} in round {round}",
+                        entry.id()
+                    );
+                }
+            }
+        }
     }
 }

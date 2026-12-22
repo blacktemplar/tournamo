@@ -854,12 +854,13 @@ impl Session {
             } else {
                 String::new()
             };
-            let left_out = if to_pair.absent.is_empty() {
+            let left_out = if to_pair.absent.is_empty() && to_pair.withdrawn.is_empty() {
                 String::new()
             } else {
                 let names: Vec<_> = to_pair
                     .absent
                     .iter()
+                    .chain(&to_pair.withdrawn)
                     .map(|team| {
                         team.iter()
                             .map(|entrant| entrant.name.clone().unwrap_or_default())

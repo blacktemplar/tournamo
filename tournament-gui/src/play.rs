@@ -311,6 +311,7 @@ fn ByeLine(bye: ByeRow) -> Element {
     let tr = ctx.translator.read();
     let team = team_name(&tr, &bye.entrants);
     let text = match (bye.absence, bye.stage) {
+        _ if bye.withdrawn => t!(tr, "bye-withdrawn", team = team),
         (Some(AbsenceKind::Absent), _) => t!(tr, "bye-absent", team = team),
         (Some(kind), _) => t!(
             tr,
@@ -488,11 +489,11 @@ pub fn PairRound(
         ),
         None => t!(tr, "pair-round", round = round),
     };
-    let absent: Vec<String> = to_pair
-        .absent
-        .iter()
-        .map(|team| team_name(&tr, team))
-        .collect();
+    let names = |teams: &[Vec<_>]| -> Vec<String> {
+        teams.iter().map(|team| team_name(&tr, team)).collect()
+    };
+    let absent = names(&to_pair.absent);
+    let withdrawn = names(&to_pair.withdrawn);
     let pair = move |_| {
         if let Some(paired) = ctx.act(move |session| session.pair_round(division)) {
             ctx.announce(Announcement::PairedRound(paired, heading.clone()));
@@ -512,6 +513,9 @@ pub fn PairRound(
             }
             if !absent.is_empty() {
                 p { {t!(tr, "pair-round-without", teams = absent.join(", "))} }
+            }
+            if !withdrawn.is_empty() {
+                p { {t!(tr, "pair-round-without-withdrawn", teams = withdrawn.join(", "))} }
             }
         }
     }

@@ -32,19 +32,27 @@ impl Session {
             .filter_map(|(index, division)| {
                 let round = division.round_to_pair()?;
                 let data = division.data();
-                let absent = data
+                let (withdrawn, absent): (Vec<_>, Vec<_>) = data
                     .rankings()
                     .keys()
                     .filter(|ranking| data.absence_of(**ranking, round).is_some())
-                    .map(|ranking| self.team(data, &[*ranking]))
-                    .collect();
+                    .partition(|ranking| views::withdrawn_from(data, **ranking, round));
+                let teams = |rankings: Vec<&RankingId>| {
+                    views::by_names(
+                        rankings
+                            .into_iter()
+                            .map(|ranking| self.team(data, &[*ranking]))
+                            .collect(),
+                    )
+                };
                 Some(RoundToPair {
                     division: DivisionRef {
                         phase,
                         division: index,
                     },
                     round,
-                    absent: views::by_names(absent),
+                    absent: teams(absent),
+                    withdrawn: teams(withdrawn),
                 })
             })
             .collect()

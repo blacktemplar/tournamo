@@ -342,6 +342,9 @@ pub struct ByeRow {
     /// The kind of its absence, if it is absent from the round, else `None`: the format left it
     /// without a match.
     pub absence: Option<AbsenceKind>,
+    /// Whether its absence from the round is its withdrawal, see
+    /// [`Session::withdraw`](crate::session::Session::withdraw).
+    pub withdrawn: bool,
     /// The stage the format names the bye by, only if the matches and byes of its round belong to
     /// more than one stage, e.g. a bye of the loser bracket in a round of the winner bracket.
     pub stage: Option<StageName>,
@@ -1213,8 +1216,11 @@ pub struct RoundToPair {
     pub division: DivisionRef,
     pub round: NonZeroU32,
     /// The teams absent from the round, which it is paired without, in the order of the names of
-    /// their entrants.
+    /// their entrants; not those of [`Self::withdrawn`].
     pub absent: Vec<Vec<EntrantRow>>,
+    /// The teams withdrawn by the round, which it is paired without too, in the order of the
+    /// names of their entrants, see [`Session::withdraw`](crate::session::Session::withdraw).
+    pub withdrawn: Vec<Vec<EntrantRow>>,
 }
 
 /// Rounds paired that a change would no longer fit, all of one phase, e.g. the round after a

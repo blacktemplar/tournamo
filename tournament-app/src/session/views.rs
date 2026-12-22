@@ -196,6 +196,7 @@ impl Session {
                                 ByeKind::Allocated => None,
                                 ByeKind::Absence(kind) => Some(kind),
                             },
+                            withdrawn_from(division.data(), bye.ranking(), round),
                         )
                     })
             })
@@ -203,14 +204,15 @@ impl Session {
         let stages: HashSet<_> = matches
             .iter()
             .map(|row| &row.stage)
-            .chain(byes_of_round.iter().map(|(_, stage, _)| stage))
+            .chain(byes_of_round.iter().map(|(_, stage, ..)| stage))
             .collect();
         let several_stages = stages.len() > 1;
         let byes: Vec<_> = byes_of_round
             .into_iter()
-            .map(|(entrants, stage, absence)| ByeRow {
+            .map(|(entrants, stage, absence, withdrawn)| ByeRow {
                 entrants,
                 absence,
+                withdrawn,
                 stage: stage.filter(|_| several_stages),
             })
             .collect();
@@ -644,6 +646,13 @@ impl Session {
             catch_up: r#match.is_catch_up(),
         }
     }
+}
+
+/// Whether `ranking` of `data` is withdrawn from `round`: its withdrawal covers the round.
+pub(super) fn withdrawn_from(data: &DivisionData, ranking: RankingId, round: NonZeroU32) -> bool {
+    data.withdrawals()
+        .iter()
+        .any(|withdrawal| withdrawal.ranking() == ranking && withdrawal.covers(round))
 }
 
 /// `teams` in the order of the names of their entrants, which tied teams are in no order of their

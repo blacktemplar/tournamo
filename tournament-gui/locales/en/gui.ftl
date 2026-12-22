@@ -526,6 +526,8 @@ pair-round = Pair round { $round }
 pair-round-in = Pair round { $round } in { $division }
 # $teams: the teams absent from the round, separated by commas
 pair-round-without = Paired without the absent: { $teams }.
+# $teams: the teams withdrawn by the round, separated by commas
+pair-round-without-withdrawn = Paired without the withdrawn: { $teams }.
 unpair-round = Unpair round { $round }
 # $division: its heading, e.g. "Group A"
 unpair-round-in = Unpair round { $round } in { $division }
@@ -625,6 +627,8 @@ bye = Bye: { $team }
 bye-in-stage = Bye: { $team } ({ $stage })
 # a team absent from a round, without a bye asked for
 bye-absent = Absent: { $team }
+# a team withdrawn by a round
+bye-withdrawn = Withdrawn: { $team }
 # a team with a bye it asked for; $kind: what `absence-kind-…` say
 bye-asked-for = { $team }: { $kind }
 # in place of the buttons of a match lost by forfeit since a side is absent from its round

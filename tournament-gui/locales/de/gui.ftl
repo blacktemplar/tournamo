@@ -411,6 +411,8 @@ next-round = Nächste Runde
 pair-round = Runde { $round } auslosen
 pair-round-in = Runde { $round } in { $division } auslosen
 pair-round-without = Ausgelost ohne die Abwesenden: { $teams }.
+# $teams: the teams withdrawn by the round, separated by commas
+pair-round-without-withdrawn = Ausgelost ohne die Zurückgezogenen: { $teams }.
 unpair-round = Auslosung von Runde { $round } zurücknehmen
 unpair-round-in = Auslosung von Runde { $round } in { $division } zurücknehmen
 round-menu = Runde
@@ -481,6 +483,8 @@ result-follow-values = Ergebnis wie eingetragen übernehmen
 bye = Freilos: { $team }
 bye-in-stage = Freilos: { $team } ({ $stage })
 bye-absent = Abwesend: { $team }
+# a team withdrawn by a round
+bye-withdrawn = Zurückgezogen: { $team }
 bye-asked-for = { $team }: { $kind }
 decided-by-absence = Abwesend
 standings = Tabelle

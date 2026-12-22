@@ -188,6 +188,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The focus moves on to a competition opened from the list.** Once it is
   created, imported or opened, the focus is on what it shows, rather than lost
   on the page, and a screen reader says that a new one was created.
+- **A withdrawn entrant is called withdrawn in the rounds.** Under the rounds
+  after their withdrawal they show as *Withdrawn*, and beside *Pair round* as
+  paired without the withdrawn, no longer as *Absent* as if they were expected
+  back.
+
 - **The toast shows where the system asks for less motion.** What a result
   did was gone at once there; now it shows for as long, without fading.
 - The mark of a changed source in the basic settings of a phase is named by

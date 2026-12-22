@@ -23,11 +23,12 @@ ways to report a result:
   match takes one line): every value of the
   match format, and whether a side did not turn up (*Forfeit*).
 
-The standings follow every result. Tournamo then says what the result did:
-in a knockout who moves on to which round, who drops into the loser bracket and
-who is out; once a round or a group has every result, that it is finished, and
-which round to pair next where the phase pairs each round when asked; once the
-phase is finished, who won it.
+The standings follow every result. Tournamo then says what the result did: in a
+knockout who moves on to which round, who drops into the loser bracket and who
+is out, or who is second, third or fourth after a match that decides it (a
+final, the match for third place); once a round or a group has every result,
+that it is finished, and which round to pair next where the phase pairs each
+round when asked; once the phase is finished, who won it.
 
 ## Scores and what they decide
 

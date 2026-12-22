@@ -168,6 +168,7 @@ impl Session {
                 },
                 id,
             ),
+            several_phases: self.competition().phases().len() > 1,
             finished,
             row,
         })

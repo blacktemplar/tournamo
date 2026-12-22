@@ -23,12 +23,13 @@ Ein Ergebnis lässt sich auf mehrere Arten melden:
   wo ein Spiel eine Zeile einnimmt): jeder Wert des
   Spielformats, und ob eine Seite nicht angetreten ist (*Kampflos*).
 
-Die Tabelle folgt jedem Ergebnis. Danach sagt Tournamo, was das Ergebnis
-bewirkt hat: im K.-o.-System, wer in welche Runde weiterkommt, wer in die
-Verliererrunde fällt und wer ausscheidet; hat eine Runde oder Gruppe jedes
-Ergebnis, dass sie beendet ist, und welche Runde als Nächstes auszulosen ist, wo
-die Phase jede Runde auf Anfrage auslost; ist die Phase beendet, wer sie gewonnen
-hat.
+Die Tabelle folgt jedem Ergebnis. Danach sagt Tournamo, was das Ergebnis bewirkt
+hat: im K.-o.-System, wer in welche Runde weiterkommt, wer in die Verliererrunde
+fällt und wer ausscheidet, oder wer nach einem Spiel, das darüber entscheidet
+(Finale, Spiel um Platz drei), Platz 2, 3 oder 4 belegt; hat eine Runde oder
+Gruppe jedes Ergebnis, dass sie beendet ist, und welche Runde als Nächstes
+auszulosen ist, wo die Phase jede Runde auf Anfrage auslost; ist die Phase
+beendet, wer sie gewonnen hat.
 
 ## Spielstände und was sie entscheiden
 

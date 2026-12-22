@@ -47,8 +47,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   phase shows its draw too, rather than *Matches*.
 - **A result says what it did.** After a result, Tournamo also says who moves
   on to which round of a knockout, who drops into the loser bracket and who is
-  out, that a round or group is finished (and which round to pair next, where
-  it is paired when asked), and who won the phase once it is finished.
+  out, or in which place a final, a match for third place or the last match of
+  the loser bracket leaves them, that a round or group is finished (and which
+  round to pair next, where it is paired when asked), and who won the phase
+  once it is finished.
 - **A typed name lists the matches playable now first.** Where part of a
   name fits several open matches, *Matches fitting …* lists those ready in the
   order of *Matches*, then those waiting, and the message asking for the

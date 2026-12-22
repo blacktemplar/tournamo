@@ -615,6 +615,54 @@ async fn a_result_in_a_bracket_says_where_its_sides_go() {
     .await;
 }
 
+/// The matches deciding places say them, rather than that the loser is out: the match for third
+/// place both of its places, the final the second.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_last_matches_of_a_bracket_say_the_places_they_decide() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.enter_result("1 1").await?;
+        gui.enter_result("2 1").await?;
+
+        gui.enter_result("4 1").await?;
+        gui.expect_announcement_saying(&["Match 4: ", " is third. ", " is fourth."])
+            .await?;
+
+        gui.enter_result("3 1").await?;
+        gui.expect_announcement_saying(&["Match 3: ", " is second. Every match has a result."])
+            .await
+    })
+    .await;
+}
+
+/// Where the competition has several phases, a place is said to be one of its phase.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_place_decided_in_one_of_several_phases_names_the_phase() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.type_phase_name("Knockout").await?;
+        gui.add_phase().await?;
+        gui.open_new_phase("Rematch").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+
+        gui.enter_result("1 1").await?;
+        gui.expect_announcement_saying(&["Match 1: ", " is second in Knockout."])
+            .await
+    })
+    .await;
+}
+
 /// A click on a side's name in the bracket reports that it won, and the focus stays on its
 /// pairing, rather than moving to a side of the next match, where one more Enter would report it.
 /// What was reported is said until the view changes. The button at a finished match's number

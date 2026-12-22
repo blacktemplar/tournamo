@@ -6,7 +6,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    EntrantId, Match, MatchResult,
+    Absence, AbsenceKind, EntrantId, Match, MatchResult,
     entities::{Division, DivisionBuilder},
     plugins::phase_format::RoundRobin,
 };
@@ -235,6 +235,43 @@ fn a_newcomer_to_a_finished_group_plays_in_new_rounds() {
     assert!(!joined.extra);
     assert_eq!(rounds(division.data()), 5);
     assert_eq!(joined.catch_ups, 2, "the rounds played are under way");
+}
+
+/// A ranking whose last open match before a bye moves to a later round reaches the bye.
+#[test]
+fn a_bye_whose_earlier_open_match_moves_is_reached() {
+    let mut division = group(4);
+    let first = *division.data().rankings().keys().next().unwrap();
+    let absent_from = |division: &mut Division, index: usize, round: u32| {
+        let ranking = *division.data().rankings().keys().nth(index).unwrap();
+        let round = NonZeroU32::new(round).unwrap();
+        let absence = Absence::new(ranking, round, Some(round), AbsenceKind::Absent);
+        let calculators = division.plugins().metrics().clone();
+        division.mark_absent(absence, calculators, &mut 100);
+    };
+    absent_from(&mut division, 0, 4);
+    join(&mut division, 100);
+    absent_from(&mut division, 1, 2);
+    join(&mut division, 101);
+    let open_before_bye = |division: &Division| {
+        let data = division.data();
+        let bye = data.byes().values().find(|bye| bye.ranking() == first);
+        let bye = bye.expect("the absence is a bye");
+        let open = data.matches().values().filter(|r#match| {
+            !r#match.is_finished()
+                && r#match.round() < bye.round()
+                && r#match.rankings().contains(&first)
+        });
+        (open.map(Match::id).collect_vec(), bye.is_reached())
+    };
+    let (open, _) = open_before_bye(&division);
+    division.report_match_result(open[0], MatchResult::AWins);
+    let (open, reached) = open_before_bye(&division);
+    assert_eq!((open.len(), reached), (1, false), "one match holds it back");
+
+    join(&mut division, 102);
+
+    assert_eq!(open_before_bye(&division), (vec![], true));
 }
 
 /// Groups of every size up to 16 taking up to four newcomers one by one, each at a random point

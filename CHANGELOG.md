@@ -224,6 +224,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   finished, the lines of the places compared across the groups say who goes
   on, without "as things stand".
 
+- **The bar of a competition has a name of its own.** A screen reader called
+  both the bar with *Undo*, *Redo* and *Export* and the links to the parts of
+  a competition the navigation *Competition*. The bar is now a group called
+  *Competition actions*.
+
 ## [0.6.0] - 2026-12-10
 
 Competitions saved with 0.5.0 and earlier open unchanged, and play on as they

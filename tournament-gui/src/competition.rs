@@ -620,7 +620,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
     let place = ctx.place();
     rsx! {
         // in the bar the header starts
-        nav { class: "bar bar-actions", aria_label: tr.get("competition-actions"),
+        div { class: "bar bar-actions", role: "group", aria_label: tr.get("competition-actions"),
             // focusable while there is nothing to undo or redo, so that the focus stays on the
             // button that undid or redid the last action
             button {

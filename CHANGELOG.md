@@ -204,6 +204,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   running off the screen, and a long name breaks rather than run past the card.
 - **Undo and redo describe a forfeit alike.** Undoing a result won by forfeit
   said only who won; now undo and redo both say it was by forfeit.
+- **A result names the winner's score first.** What a result says after the
+  winner's name, e.g. on reporting it, gives the winner's score first ("Ann
+  won, 2–1"), where it gave the left side's ("Ann won, 1–2").
 
 ## [0.6.0] - 2026-12-10
 

@@ -569,7 +569,7 @@ won = { $team } won
 double-forfeit = Both forfeited
 # a match won since the other side did not turn up
 won-by-forfeit = { $team } won by forfeit
-# a result and the scores it was reported with; $result: what `won` or `draw` say
+# a result and the scores it was reported with, the winner's first; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
 reopen-match = Reopen match { $number }
 # the result of a match whose match format enters more than who won, e.g. a score, in a dialog

@@ -123,6 +123,28 @@ fn scores_are_entered_after_the_number_of_a_match_and_say_its_result() {
 }
 
 #[test]
+fn the_scores_of_a_match_are_turned_the_winners_way() {
+    let mut session = Given::new()
+        .match_format(PluginConfig::of::<BestOf>().with("games", 3))
+        .started();
+
+    let won_by_b = session
+        .report_entered(session.all(), "1 17-21 19-21")
+        .unwrap();
+    assert_eq!(
+        won_by_b.row.scores_winner_first(),
+        (Some(Sides { a: 2, b: 0 }), scores([(21, 17), (21, 19)]))
+    );
+    let won_by_a = session
+        .report_entered(session.all(), "2 21-17 21-19")
+        .unwrap();
+    assert_eq!(
+        won_by_a.row.scores_winner_first(),
+        (won_by_a.row.parts_won, won_by_a.row.scores.clone())
+    );
+}
+
+#[test]
 fn scores_entered_say_what_looks_wrong_and_are_reported_anyway() {
     let mut session = Given::new()
         .match_format(PluginConfig::of::<BestOf>().with("games", 3))

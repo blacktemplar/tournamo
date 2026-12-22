@@ -274,6 +274,26 @@ pub struct MatchRow {
     pub catch_up: bool,
 }
 
+impl MatchRow {
+    /// [`Self::parts_won`] and [`Self::scores`] with the winner's side first: side B's where it
+    /// won, else side A's, e.g. for saying them after the winner's name.
+    pub fn scores_winner_first(&self) -> (Option<Sides<u32>>, Vec<Sides<Option<EnteredValue>>>) {
+        if self.result != Some(MatchResult::BWins) {
+            return (self.parts_won, self.scores.clone());
+        }
+        fn swapped<T>(sides: Sides<T>) -> Sides<T> {
+            Sides {
+                a: sides.b,
+                b: sides.a,
+            }
+        }
+        (
+            self.parts_won.map(swapped),
+            self.scores.iter().copied().map(swapped).collect(),
+        )
+    }
+}
+
 /// What an operator typed to find entrants by their name: it finds those whose name contains it,
 /// whatever the case and the accents of either. Nothing typed, or only spaces, finds every
 /// entrant.

@@ -443,7 +443,7 @@ draw-of = { $a } – { $b }: Unentschieden
 won = { $team } hat gewonnen
 double-forfeit = Beide nicht angetreten
 won-by-forfeit = { $team } hat kampflos gewonnen
-# a result and the scores it was reported with; $result: what `won` or `draw` say
+# a result and the scores it was reported with, the winner's first; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
 reopen-match = Spiel { $number } wieder öffnen
 open-result = Ergebnis eintragen

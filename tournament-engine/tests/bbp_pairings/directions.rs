@@ -28,7 +28,7 @@ use crate::{
 /// # Panics
 /// If `inner` pairs a round otherwise, after saving the request of each such round cut from the
 /// competition (the file for `bbpPairings.exe --dutch <file> -p`) as `<name>-round-<round>.trf` in
-/// `target/tmp/bbp-mismatches` (not in wasm), or if the history cannot be a competition.
+/// `target/cargo/tmp/bbp-mismatches` (not in wasm), or if the history cannot be a competition.
 pub fn compare(name: &str, history: &History, inner: Box<dyn PhaseFormat>) -> usize {
     let machine = competition_of(history, inner);
     let division = division(machine.current());

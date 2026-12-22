@@ -1,0 +1,5 @@
+# What cargo builds goes to target/cargo, so that `cargo clean` leaves target/ itself in place: in
+# the dev container it is the mount point of the container's volume, which the host deleting it
+# (.devcontainer/README.md) unmounts from the running container.
+[build]
+target-dir = "target/cargo"

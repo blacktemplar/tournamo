@@ -44,6 +44,19 @@ same format; `initialize.sh` creates it with only a comment. Edit it on the host
 proxies that should take it (`docker restart tournamo-<hash>-proxy-1`). It lies outside the checkout,
 so nothing in the container can add to it.
 
+## Mounts the host can undo
+
+`target/` (the container's volume) and `.git/config` (read-only) are mounted inside other mounts.
+When the host deletes or replaces one of them, the kernel unmounts it from the running container:
+then `target/` there is the host's directory, where builds fail or, worse, the host would run what
+the container builds, and `.git/config` is writable. The host replaces `.git/config` whenever git
+writes it (`git config`, `git push -u`, deleting a branch), and removed `target/` with `cargo clean`
+until `.cargo/config.toml` moved cargo's output into `target/cargo`, so do not delete `target/`
+itself on the host. Inside, the hook `dev-container-mounts` (`check-mounts.sh`) refuses a commit
+while a mount is gone; recreate the container then (`docker compose -p tournamo-<hash> up -d
+--force-recreate dev` in `.devcontainer/`), which stops whatever runs in it; the volume keeps its
+builds.
+
 ## Profiling
 
 `perf` profiles what runs in the container, in user space only. Docker's seccomp profile lets its

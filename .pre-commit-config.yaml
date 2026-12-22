@@ -1,6 +1,14 @@
 repos:
   - repo: local
     hooks:
+      # in the dev container only: stops a commit while the host has undone a mount of it
+      - id: dev-container-mounts
+        name: dev container mounts
+        entry: .devcontainer/check-mounts.sh
+        language: system
+        always_run: true
+        pass_filenames: false
+
       - id: cargo-fmt
         name: cargo fmt
         entry: cargo +nightly fmt --all
@@ -96,7 +104,7 @@ repos:
       # `prek run --all-files --stage manual wasm-size`
       - id: wasm-size
         name: wasm size
-        entry: sh -c 'rm -rf target/dx/tournament-gui/release && dx build -p tournament-gui --release --debug-symbols false && tournament-gui/check-size.sh'
+        entry: sh -c 'rm -rf target/cargo/dx/tournament-gui/release && dx build -p tournament-gui --release --debug-symbols false && tournament-gui/check-size.sh'
         language: system
         types_or: [rust, toml]
         pass_filenames: false

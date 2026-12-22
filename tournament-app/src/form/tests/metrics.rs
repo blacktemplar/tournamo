@@ -5,7 +5,8 @@ use tournament_engine::plugins::{
     match_format::BestOf,
     metrics_calculator::{
         Buchholz, GamesBalance, GamesDifference, GamesDifferenceCalculator, HigherGamesDifference,
-        MetricId, Points, WinsDrawsLosses,
+        MetricId, MorePoints, MorePointsPerMatch, MoreSonnebornBerger, Points, PointsPerMatch,
+        WinsDrawsLosses,
     },
 };
 #[cfg(target_arch = "wasm32")]
@@ -209,4 +210,81 @@ fn a_metric_a_format_needs_as_configured_follows_its_configuration() {
     form.set_bool(&path("format.swiss"), false).unwrap();
 
     assert!(metrics(&form).is_empty());
+}
+
+/// The ids of `options`.
+fn ids(options: &[PluginOption]) -> Vec<&'static str> {
+    options.iter().map(|option| option.id).collect()
+}
+
+/// A form of a phase in two groups, ranked by more points and Sonneborn-Berger, compared across
+/// the groups by more points and points per match.
+fn compared_form() -> PhaseForm {
+    let mut form = bare_form();
+    form.enter(&path("divisions"), "2").unwrap();
+    while !items(&form.view(), "across").is_empty() {
+        form.remove(&path("across[0]")).unwrap();
+    }
+    for criterion in [MorePoints::ID, MoreSonnebornBerger::ID] {
+        form.add(&path("ranking"), criterion).unwrap();
+    }
+    for criterion in [MorePoints::ID, MorePointsPerMatch::ID] {
+        form.add(&path("across"), criterion).unwrap();
+    }
+    form
+}
+
+#[test]
+fn a_criterion_needing_a_metric_is_named_once_and_apart_where_it_compares_across_divisions() {
+    let form = compared_form();
+
+    let points = row(&form, Points::ID);
+    assert_eq!(ids(&points.needed_by)[0], MorePoints::ID);
+    assert_eq!(
+        ids(&points.needed_by)
+            .iter()
+            .filter(|&&id| id == MorePoints::ID)
+            .count(),
+        1
+    );
+    assert!(points.needed_across.is_empty());
+    let per_match = row(&form, PointsPerMatch::ID);
+    assert!(per_match.needed_by.is_empty());
+    assert_eq!(ids(&per_match.needed_across), [MorePointsPerMatch::ID]);
+}
+
+#[test]
+fn a_phase_in_one_division_compared_by_nothing_needs_nothing_across() {
+    let mut form = bare_form();
+    form.add(&path("ranking"), MorePoints::ID).unwrap();
+
+    assert!(
+        list(&form.view(), "metrics")
+            .metrics
+            .iter()
+            .all(|row| row.needed_across.is_empty())
+    );
+    assert_eq!(ids(&row(&form, Points::ID).needed_by), [MorePoints::ID]);
+}
+
+/// A plugin implied by several fields, here by the ranking and the comparison across divisions,
+/// names a criterion of both once.
+#[test]
+fn a_plugin_implied_names_what_needs_it_once() {
+    let form = compared_form();
+    let calculators = AnyAxis::of::<dyn MetricsCalculator>();
+
+    let needed_by = needed_by(
+        calculators.entry(PointsCalculator::ID).unwrap(),
+        calculators,
+        &form.draft().fields(),
+    );
+
+    assert_eq!(
+        ids(&needed_by)
+            .iter()
+            .filter(|&&id| id == MorePoints::ID)
+            .count(),
+        1
+    );
 }

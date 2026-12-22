@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use plugin_factory::{
     catalog::{AnyAxis, PluginEntry},
-    config::{ConfigError, Path, PluginConfig, Value},
+    config::{ConfigError, Path, PluginConfig, Segment, Value},
     draft::{Draft, PluginNode},
 };
 use tournament_engine::{
@@ -40,8 +40,12 @@ pub struct MetricRow {
     /// Whether the operator added it, so that it can be removed unless something needs it.
     pub added: bool,
     /// The plugins of the phase that need it, in the order of the fields of the phase: criteria
-    /// ranking by it, and calculators of other metrics calculated from it.
+    /// ranking by it, and calculators of other metrics calculated from it; each once, none of the
+    /// criteria comparing across divisions (those are in `needed_across`).
     pub needed_by: Vec<PluginOption>,
+    /// The criteria comparing the rows of parallel divisions ([`PhasePlugins::ACROSS`]) that need
+    /// it and are not in `needed_by`, each once.
+    pub needed_across: Vec<PluginOption>,
     /// Whether it offers a column at all; one that does not is shown in no table.
     pub column: bool,
     /// Whether the standings of a division, then the rows compared across divisions, show it.
@@ -156,12 +160,32 @@ fn calculating(draft: &Draft<PhasePlugins>) -> Vec<Calculating> {
 /// The plugins answering the fields of `draft` other than the list of metrics, in the order of
 /// the fields.
 fn others(draft: &Draft<PhasePlugins>) -> Vec<PluginNode<'_>> {
+    others_with_field(draft)
+        .into_iter()
+        .map(|(_, plugin)| plugin)
+        .collect()
+}
+
+/// [`others`], each with the path of the field of the phase it belongs to.
+fn others_with_field(draft: &Draft<PhasePlugins>) -> Vec<(Path, PluginNode<'_>)> {
     let path = metrics_path();
     draft
         .fields()
         .into_iter()
         .filter(|node| node.path != path)
-        .flat_map(|node| node.plugins())
+        .flat_map(|node| {
+            let field = node
+                .path
+                .segments()
+                .first()
+                .map_or(Path::ROOT, |segment| match segment {
+                    Segment::Field(name) => Path::ROOT.field(name.clone()),
+                    Segment::Index(position) => Path::ROOT.index(*position),
+                });
+            node.plugins()
+                .into_iter()
+                .map(move |plugin| (field.clone(), plugin))
+        })
         .collect()
 }
 
@@ -480,15 +504,16 @@ impl PhaseForm {
         // what needs a metric: the plugins of the other fields as configured, and the
         // calculators of the metrics kept, each with what it needs
         let all = MetricEntry::all();
-        let needers: Vec<(&'static PluginEntry, Vec<MetricEntry>)> = others(draft)
+        let across = Path::ROOT.field(PhasePlugins::ACROSS);
+        let needers: Vec<(&'static PluginEntry, Vec<MetricEntry>, bool)> = others_with_field(draft)
             .into_iter()
-            .map(|plugin| {
+            .map(|(field, plugin)| {
                 let needs = all
                     .iter()
                     .filter(|metric| metric.is_required_by_configured(&plugin))
                     .copied()
                     .collect();
-                (plugin.entry, needs)
+                (plugin.entry, needs, field == across)
             })
             .chain(
                 calculating
@@ -504,7 +529,7 @@ impl PhaseForm {
                             .filter(|metric| metric.is_required_by(calculator.entry))
                             .copied()
                             .collect();
-                        (calculator.entry, needs)
+                        (calculator.entry, needs, false)
                     }),
             )
             .collect();
@@ -532,14 +557,41 @@ impl PhaseForm {
                 let calculator = calculating
                     .iter()
                     .find(|calculator| calculator.metric == Some(metric));
-                let needed_by: Vec<PluginOption> = needers
-                    .iter()
-                    .filter(|(needer, _)| {
-                        calculator.is_none_or(|calculator| calculator.entry.id() != needer.id())
-                    })
-                    .filter(|(_, needs)| needs.contains(&metric))
-                    .map(|(needer, _)| PluginOption::of(needer, false))
-                    .collect();
+                let needing = |in_across: bool| {
+                    needers
+                        .iter()
+                        .filter(move |(needer, needs, across)| {
+                            *across == in_across
+                                && needs.contains(&metric)
+                                && calculator
+                                    .is_none_or(|calculator| calculator.entry.id() != needer.id())
+                        })
+                        .map(|(needer, ..)| *needer)
+                };
+                let mut needed_by: Vec<&'static PluginEntry> = Vec::new();
+                for needer in needing(false) {
+                    if !needed_by.iter().any(|named| named.id() == needer.id()) {
+                        needed_by.push(needer);
+                    }
+                }
+                let mut needed_across: Vec<&'static PluginEntry> = Vec::new();
+                for needer in needing(true) {
+                    if !needed_by
+                        .iter()
+                        .chain(&needed_across)
+                        .any(|named| named.id() == needer.id())
+                    {
+                        needed_across.push(needer);
+                    }
+                }
+                let options = |entries: Vec<&'static PluginEntry>| -> Vec<PluginOption> {
+                    entries
+                        .into_iter()
+                        .map(|entry| PluginOption::of(entry, false))
+                        .collect()
+                };
+                let needed_by = options(needed_by);
+                let needed_across = options(needed_across);
                 let added = self.added.contains(&metric.id());
                 let providers = metric.calculators();
                 let mut providers: Vec<PluginOption> = if providers.len() > 1 {
@@ -563,8 +615,12 @@ impl PhaseForm {
                     }),
                     providers,
                     added,
-                    unused: added && needed_by.is_empty() && !tables.iter().any(|shown| shown.on),
+                    unused: added
+                        && needed_by.is_empty()
+                        && needed_across.is_empty()
+                        && !tables.iter().any(|shown| shown.on),
                     needed_by,
+                    needed_across,
                     column,
                     tables,
                 }

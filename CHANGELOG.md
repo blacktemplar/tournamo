@@ -225,6 +225,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   paired without the withdrawn, no longer as *Absent* as if they were expected
   back.
 
+- **A metric says once what needs it, and where.** Its row in the settings
+  named a criterion twice when both the ranking and the comparison across the
+  groups rank by it, and named criteria of the comparison without saying so;
+  now each is named once, those of the comparison as such ("needed by the
+  comparison across the groups: more points per match").
 - **The toast shows where the system asks for less motion.** What a result
   did was gone at once there; now it shows for as long, without fading.
 - The mark of a changed source in the basic settings of a phase is named by

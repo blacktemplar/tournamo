@@ -483,18 +483,32 @@ struct MetricRow {
 impl MetricRow {
     fn new(tr: &Translator, metric: &form::MetricRow) -> Self {
         let label = metric_label(tr, &metric.metric);
-        let needed = (!metric.needed_by.is_empty()).then(|| {
-            let needed_by: Vec<_> = metric
-                .needed_by
+        let listed = |options: &[PluginOption]| {
+            options
                 .iter()
                 .map(|option| plugin_label(tr, option))
-                .collect();
-            t!(
+                .collect::<Vec<_>>()
+                .join(&tr.get("list-separator"))
+        };
+        let needed = match (metric.needed_by.is_empty(), metric.needed_across.is_empty()) {
+            (true, true) => None,
+            (false, true) => Some(t!(
                 tr,
                 "metric-needed-by",
-                needed_by = needed_by.join(&tr.get("list-separator")),
-            )
-        });
+                needed_by = listed(&metric.needed_by),
+            )),
+            (true, false) => Some(t!(
+                tr,
+                "metric-needed-across",
+                across = listed(&metric.needed_across),
+            )),
+            (false, false) => Some(t!(
+                tr,
+                "metric-needed-by-and-across",
+                needed_by = listed(&metric.needed_by),
+                across = listed(&metric.needed_across),
+            )),
+        };
         Self {
             metric: metric.clone(),
             name: capitalized(&label),
@@ -561,7 +575,8 @@ fn MetricNotes(list: String, row: MetricRow) -> Element {
 fn RemoveMetric(form: Signal<PhaseForm>, list: String, row: MetricRow, disabled: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
-    if !row.metric.added || !row.metric.needed_by.is_empty() {
+    if !row.metric.added || !row.metric.needed_by.is_empty() || !row.metric.needed_across.is_empty()
+    {
         return rsx! {};
     }
     let metric = row.metric.metric.id;

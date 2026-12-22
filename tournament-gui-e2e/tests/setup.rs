@@ -295,6 +295,36 @@ async fn the_start_says_why_it_is_not_possible_yet() {
     .await;
 }
 
+/// While the phases of a template, or a phase of the operator's own, are set up but not added,
+/// the start says to add them, and a click on it goes to the button adding them.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_start_leads_to_the_phases_set_up_but_not_added() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.paste_entrant_names("Alice\nBob\nCarol\nDave\nEve\nFrank")
+            .await?;
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.expect_start_refusal(Some("Add the phases above first."))
+            .await?;
+        gui.expect_disabled("Start").await?;
+        gui.page.check_accessibility().await?;
+        gui.start().await?;
+        gui.expect_focus("Add phases").await?;
+
+        gui.choose_how_played(OWN_PHASES).await?;
+        gui.expect_start_refusal(Some("Add the phase above first."))
+            .await?;
+        gui.start().await?;
+        gui.expect_focus("Add phase").await?;
+        gui.add_phase().await?;
+
+        gui.expect_start_refusal(None).await?;
+        gui.start().await?;
+        gui.expect_place("1 · Round robin").await
+    })
+    .await;
+}
+
 /// A Monster DYP draws teams of two that play each other, so it starts with four entrants.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

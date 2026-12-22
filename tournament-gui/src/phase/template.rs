@@ -22,7 +22,7 @@ use crate::{
 
 /// How the competition is played: by a template or own phases.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Played {
+pub enum Played {
     /// By the template of this id.
     Template(&'static str),
     OwnPhases,
@@ -76,6 +76,12 @@ impl Unadded {
         further.set(None);
     }
 
+    /// How the competition is played as [`HowPlayed`] shows it: as chosen there, else by own
+    /// phases where the adding of a phase was undone, whose form then comes back.
+    pub fn shown(&self, session: &Session) -> Option<Played> {
+        (*self.chosen.read()).or_else(|| session.has_undone_phase().then_some(Played::OwnPhases))
+    }
+
     /// Forgets how the competition is played, once the phases chosen are added.
     fn added(&self) {
         let (mut chosen, mut phase, mut template) = (self.chosen, self.phase, self.template);
@@ -94,13 +100,7 @@ pub fn HowPlayed() -> Element {
     let ctx = use_context::<Ctx>();
     let unadded = ctx.unadded;
     let mut chosen = unadded.chosen;
-    // the phase whose adding was undone comes back in its form
-    let shown = chosen().or_else(|| {
-        ctx.session
-            .peek()
-            .has_undone_phase()
-            .then_some(Played::OwnPhases)
-    });
+    let shown = unadded.shown(&ctx.session.peek());
     let tr = ctx.translator.read();
     rsx! {
         fieldset { class: "how-played",
@@ -260,6 +260,7 @@ fn TemplateSetup(id: &'static str) -> Element {
             }
             div { class: "form-actions",
                 button {
+                    id: "add-template-phases",
                     class: "primary",
                     r#type: "button",
                     disabled,

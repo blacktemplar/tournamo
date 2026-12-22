@@ -14,7 +14,7 @@ use e2e_harness::{
     ISOLATION_MARKS, Page, Site,
     thirtyfour::{
         By, WebDriver, WebElement, components::SelectElement, error::WebDriverResult,
-        stringmatch::StringMatch,
+        prelude::ElementWaitable, stringmatch::StringMatch,
     },
 };
 pub use e2e_harness::{failures, thirtyfour, thirtyfour::Key};
@@ -55,6 +55,10 @@ pub async fn run_in_competition_to_set_up(test: impl AsyncFnOnce(Gui) -> WebDriv
 
 /// How [`Gui::choose_how_played`] chooses phases set up one by one rather than a template.
 pub const OWN_PHASES: &str = "Own phases, one by one (advanced)";
+
+/// The class of a button reporting a result while it takes no click of a pointer, right after a
+/// report: what would be the second click of a double click.
+const JUST_REPORTED: &str = "just-reported";
 
 /// The screen once it is loaded, see `aria-busy` in the GUI.
 const NOT_BUSY: &str = "main:not([aria-busy])";
@@ -1094,8 +1098,10 @@ impl Gui {
 
     /// Clicks `element` once it is scrolled into the middle of the window, as an operator looks
     /// at what they click: WebDriver would click it where it is if it is in the window at all, even
-    /// under the bar staying on top.
+    /// under the bar staying on top. A button reporting a result is clicked once it takes clicks
+    /// again after the last report, see [`JUST_REPORTED`].
     async fn click_in_sight(&self, element: &WebElement) -> WebDriverResult<()> {
+        element.wait_until().lacks_class(JUST_REPORTED).await?;
         self.scroll_to_middle(element).await?;
         element.click().await?;
         Page::pause().await;
@@ -1113,13 +1119,14 @@ impl Gui {
         Ok(())
     }
 
-    /// Double-clicks the button whose text is `text`, once it is enabled, both clicks before the
-    /// page shows what the first did.
+    /// Double-clicks the button whose text is `text`, once it is enabled and takes clicks, both
+    /// clicks before the page shows what the first did.
     pub async fn double_click(&self, text: &str) -> WebDriverResult<()> {
         let button = self
             .button(text)
             .and_displayed()
             .and_enabled()
+            .without_class(JUST_REPORTED)
             .first()
             .await?;
         self.driver
@@ -1133,12 +1140,14 @@ impl Gui {
     }
 
     /// Taps twice, 250 ms apart as in a double tap, at the middle of the button whose text is
-    /// `text`, once it is enabled: the second tap lands on whatever is there after the first.
+    /// `text`, once it is enabled and takes taps: the second tap lands on whatever is there after
+    /// the first.
     pub async fn double_tap(&self, text: &str) -> WebDriverResult<()> {
         let button = self
             .button(text)
             .and_displayed()
             .and_enabled()
+            .without_class(JUST_REPORTED)
             .first()
             .await?;
         // clear of the bars on top and at the bottom, which would take the taps
@@ -3220,13 +3229,14 @@ impl Gui {
         // the number's own text, after the hidden word "Match"
         let number = format!("span[@class = 'number'][normalize-space(text()) = '{number}']");
         let pairing = format!("//div[contains(@class, 'pairing')][{number}]");
-        self.page
+        let button = self
+            .page
             .query(By::XPath(format!("({pairing}//button)[1]")))
             .and_displayed()
             .first()
-            .await?
-            .click()
             .await?;
+        button.wait_until().lacks_class(JUST_REPORTED).await?;
+        button.click().await?;
         Page::pause().await;
         Ok(())
     }

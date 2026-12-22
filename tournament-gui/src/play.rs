@@ -23,7 +23,7 @@ use crate::{
     absences::kind_name,
     announcement::Announcement,
     capitalized,
-    competition::Ctx,
+    competition::{Ctx, REPORT_DELAY_MS, sleep, use_just_reported},
     copy::CopyTable,
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
@@ -926,10 +926,15 @@ fn ReportButtons(
     let on_mounted = use_focus(focus, Focus::Report(id));
     // only reported by the tab that changes the competition
     let disabled = !ctx.changes();
+    // right after a report this match may have moved under the pointer, see `REPORT_DELAY_MS`
+    let waiting = use_just_reported();
     let tr = ctx.translator.read();
     let (a, b) = (team_name(&tr, &row.a), team_name(&tr, &row.b));
     let report = move |result| {
-        move |_| {
+        move |click: MouseEvent| {
+            if ctx.ignores(&click) {
+                return;
+            }
             if let Some(reported) = ctx.act(move |session| session.report(phase, id, result)) {
                 ctx.announce_reported(reported);
                 move_focus(focus, after_report);
@@ -941,6 +946,7 @@ fn ReportButtons(
         button {
             class: "win a",
             disabled,
+            class: if waiting { "just-reported" },
             aria_label: t!(tr, "wins", team = a.as_str()),
             onmounted: on_mounted,
             onclick: report(MatchResult::AWins),
@@ -950,6 +956,7 @@ fn ReportButtons(
             button {
                 class: "draw",
                 disabled,
+                class: if waiting { "just-reported" },
                 aria_label: t!(tr, "draw-of", a = a.as_str(), b = b.as_str()),
                 onclick: report(MatchResult::Draw),
                 {tr.get("draw")}
@@ -958,6 +965,7 @@ fn ReportButtons(
         button {
             class: "win b",
             disabled,
+            class: if waiting { "just-reported" },
             aria_label: t!(tr, "wins", team = b.as_str()),
             onclick: report(MatchResult::BWins),
             {tr.get("wins-short")}
@@ -972,13 +980,9 @@ fn ReportButtons(
     }
 }
 
-/// How long after a report the button reopening a match takes no click, in milliseconds: longer
-/// than the taps of a double tap are apart.
-const REOPEN_DELAY_MS: f64 = 600.0;
-
 /// The result of the match `row`, of a round where a match may end in a draw if `draws`, the button
 /// editing it in a dialog, and the button reopening it, which takes no click until
-/// [`REOPEN_DELAY_MS`] after this tab last reported a result.
+/// [`REPORT_DELAY_MS`] after this tab last reported a result.
 #[component]
 fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> Element {
     let ctx = use_context::<Ctx>();
@@ -988,17 +992,13 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
     // (another round, a reload), it takes one at once
     let wait = use_hook(|| {
         ctx.since_report()
-            .map_or(0.0, |since| (REOPEN_DELAY_MS - since).max(0.0))
+            .map_or(0.0, |since| (REPORT_DELAY_MS - since).max(0.0))
     });
     let mut settled = use_signal(|| wait == 0.0);
     use_hook(|| {
         if wait > 0.0 {
             spawn(async move {
-                _ = document::eval(&format!(
-                    "await new Promise((done) => setTimeout(done, {}));",
-                    wait.ceil()
-                ))
-                .await;
+                sleep(wait).await;
                 settled.set(true);
             });
         }

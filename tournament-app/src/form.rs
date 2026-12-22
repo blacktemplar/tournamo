@@ -517,7 +517,8 @@ pub trait Editable {
     fn enter(&mut self, path: &Path, entered: &str) -> Result<(), ConfigError>;
 
     /// Why the field at `path`, which takes a number, would not take `entered`, as
-    /// [`Self::enter`] would show it, e.g. while it is being typed; `None` if it would take it.
+    /// [`Self::enter`] would show it, e.g. while it is being typed; `None` if it is one of the
+    /// numbers the field takes.
     ///
     /// # Errors
     /// Returns an error if there is no such field, or it takes no number.
@@ -623,10 +624,6 @@ impl Answering for PhaseForm {
 
     fn draft(&self) -> &Draft<PhasePlugins> {
         &self.draft
-    }
-
-    fn rejected(&self) -> &Rejections<Path> {
-        &self.rejected
     }
 
     fn rejected_mut(&mut self) -> &mut Rejections<Path> {
@@ -1413,7 +1410,7 @@ fn suggested(mut draft: Draft<PhasePlugins>) -> Result<Draft<PhasePlugins>, Conf
 
 /// Why a number entered is not taken, see [`number`] and [`typed_number`].
 pub(crate) enum NotTaken {
-    /// It is a number, but none of the kind the field takes, or nothing was entered.
+    /// It is a number, but none the field takes, or nothing was entered.
     OutOfRange,
     NoNumber,
 }
@@ -1433,24 +1430,25 @@ pub(crate) fn number(
     if !number.is_finite() {
         return Err(NotTaken::OutOfRange);
     }
-    match range {
-        NumberRange::Integer(_) => {
-            // exactly, where a float would round
-            if let Ok(whole) = typed.plain().parse::<i64>() {
-                return Ok(Value::from(whole));
-            }
+    let taken = match range {
+        NumberRange::Integer(range) => {
             #[expect(
                 clippy::cast_possible_truncation,
                 clippy::cast_precision_loss,
                 reason = "a whole number within the bounds of i64"
             )]
-            let whole =
+            let rounded =
                 (number.fract() == 0.0 && number >= i64::MIN as f64 && number < i64::MAX as f64)
                     .then_some(number as i64);
-            whole.map(Value::from).ok_or(NotTaken::OutOfRange)
+            // exactly, where a float would round
+            let whole = typed.plain().parse().ok().or(rounded);
+            whole
+                .filter(|whole| range.contains(*whole))
+                .map(Value::from)
         }
-        NumberRange::Decimal(_) => Ok(Value::from(number)),
-    }
+        NumberRange::Decimal(range) => range.contains(number).then(|| Value::from(number)),
+    };
+    taken.ok_or(NotTaken::OutOfRange)
 }
 
 /// The number `entered` stands for, as an operator in `language` typed it, see

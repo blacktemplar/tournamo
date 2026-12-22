@@ -239,6 +239,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   a competition the navigation *Competition*. The bar is now a group called
   *Competition actions*.
 
+- **Settings for all phases keep the template.** Changing the match format or
+  *Draw your partner (DYP)* for all phases in the basic settings made the
+  phases changed forget the template they came from: the setup no longer named
+  it, or listed them as added, and the competition could open with the advanced
+  settings. Competitions changed so before stay as they are.
+
 ## [0.6.0] - 2026-12-10
 
 Competitions saved with 0.5.0 and earlier open unchanged, and play on as they

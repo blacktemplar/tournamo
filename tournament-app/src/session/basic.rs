@@ -202,7 +202,8 @@ impl Session {
             let edited = AddPhase::new(id, plugins)
                 .with_name(phase.name().map(str::to_owned))
                 .with_sources(phase.sources().clone())
-                .with_columns(phase.columns().clone());
+                .with_columns(phase.columns().clone())
+                .with_template(phase.template().cloned());
             let target = self
                 .machine
                 .added_by(id)

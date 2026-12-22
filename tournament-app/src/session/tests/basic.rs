@@ -1,3 +1,4 @@
+use plugin_factory::schema::Level;
 use tournament_engine::plugins::{
     teams::RandomPairs,
     template::{GroupsAndKnockout, MonsterDypTemplate, RoundRobinTemplate},
@@ -73,6 +74,28 @@ fn the_match_format_is_set_on_every_phase_as_one_action() {
         !session.set_match_format(&same(&session)).unwrap(),
         "nothing changes"
     );
+}
+
+/// Set for the whole competition, the phases are still those of their template.
+#[test]
+fn settings_of_every_phase_keep_the_template() {
+    let mut session = set_up(GroupsAndKnockout::ID);
+    let based_on = |session: &Session| session.based_on(&Translator::new(Language::English, &[]));
+    let before = based_on(&session);
+    assert!(before.is_some());
+
+    let mut form = same(&session);
+    form.choose(
+        &ConfigPath::ROOT.field(PhasePlugins::MATCH_FORMAT),
+        Some(BestOf::ID),
+    )
+    .unwrap();
+    assert!(session.set_match_format(&form).unwrap());
+    assert_eq!(based_on(&session), before);
+
+    assert!(session.set_dyp(true).unwrap());
+    assert_eq!(based_on(&session), before);
+    assert_eq!(session.opening_level(), Level::Basic);
 }
 
 #[test]

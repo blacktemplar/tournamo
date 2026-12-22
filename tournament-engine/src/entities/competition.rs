@@ -362,7 +362,7 @@ impl Competition {
     /// How many qualifiers `source` takes as things stand: of the registration those not
     /// withdrawn, before the start as many as there are entrants for; of a phase the rows not
     /// withdrawn, none before it has started.
-    fn count_taken(&self, source: &Source) -> usize {
+    pub fn count_taken(&self, source: &Source) -> usize {
         match source.of() {
             SourceOf::Registration if !self.started => source.count(self.entrants.len()),
             _ => self.taken(source).len(),

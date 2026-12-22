@@ -436,50 +436,32 @@ impl Session {
         Some((index, division, &division.data().matches()[&id]))
     }
 
-    /// The places `sources` take, of the registration as it is now and of the phases as many as
-    /// they take in turn, and the entrants they stand for: what a phase of these sources starts
-    /// with, or would.
+    /// What `sources` take as things stand, without those withdrawn, and the entrants they stand
+    /// for: what a phase of these sources starts with, or would. A phase not started counts with
+    /// the teams it forms of what its sources take in turn.
     fn field_taken(&self, sources: &[Source]) -> Taken {
+        let competition = self.competition();
         sources.iter().fold(Taken::default(), |taken, source| {
-            let places = source.count(self.places_of(source.of()));
-            let per_place = match source.of() {
-                tournament_engine::SourceOf::Registration => 1,
-                tournament_engine::SourceOf::Phase(id) => self
-                    .competition()
-                    .entrants_per_ranking(&id)
-                    .map_or(1, |size| size.get() as usize),
+            let phase = match source.of() {
+                tournament_engine::SourceOf::Registration => None,
+                tournament_engine::SourceOf::Phase(id) => self.phase(id),
             };
+            let qualifiers = match phase {
+                Some(phase) if !phase.is_started() => source.count(teams_formed(
+                    phase.plugins().teams(),
+                    self.field_taken(phase.sources()),
+                    competition.entrants_per_qualifier(phase.sources()),
+                )),
+                _ => competition.count_taken(source),
+            };
+            let per_qualifier = phase
+                .and_then(|phase| competition.entrants_per_ranking(&phase.id()))
+                .map_or(1, |size| size.get() as usize);
             Taken {
-                qualifiers: taken.qualifiers + places,
-                entrants: taken.entrants + places * per_place,
+                qualifiers: taken.qualifiers + qualifiers,
+                entrants: taken.entrants + qualifiers * per_qualifier,
             }
         })
-    }
-
-    /// The number of places of `of`: the entrants of the registration, or the rankings of a
-    /// started phase, or else the teams it forms of the places its sources take.
-    fn places_of(&self, of: tournament_engine::SourceOf) -> usize {
-        match of {
-            tournament_engine::SourceOf::Registration => self.competition().entrants().len(),
-            tournament_engine::SourceOf::Phase(id) => self.phase(id).map_or(0, |phase| {
-                if phase.is_started() {
-                    // a withdrawn row goes on to no phase, but may hold its place
-                    phase
-                        .standings()
-                        .iter()
-                        .filter(|row| !row.is_withdrawn())
-                        .map(|row| row.place().get() as usize)
-                        .max()
-                        .unwrap_or(0)
-                } else {
-                    teams_formed(
-                        phase.plugins().teams(),
-                        self.field_taken(phase.sources()),
-                        self.competition().entrants_per_qualifier(phase.sources()),
-                    )
-                }
-            }),
-        }
     }
 }
 

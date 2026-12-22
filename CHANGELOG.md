@@ -198,9 +198,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   phase of drawn pairs, or of the best with the worst, did not start although
   the entrants left made pairs; and a started phase of an odd number of
   entrants could be changed to pairs, which left one of them out without a
-  word. Now those withdrawn do not count. A competition saved with a phase
-  that left an entrant out this way (possible since 0.6.0) no longer opens; it
-  can still be exported.
+  word. Now those withdrawn do not count, neither at the start nor in what the
+  settings of a phase not started yet say of its entrants, rounds and matches.
+  A competition saved with a phase that left an entrant out this way (possible
+  since 0.6.0) no longer opens; it can still be exported.
 
 - **A double click reports one match.** Where a reported match leaves the list
   or shrinks to one line, the next one takes its place; the second click of a

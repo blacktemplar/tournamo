@@ -1,4 +1,7 @@
-use tournament_engine::plugins::teams::{BestWithWorst, Keep};
+use tournament_engine::{
+    Source, SourceOf,
+    plugins::teams::{BestWithWorst, Keep},
+};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
@@ -153,4 +156,74 @@ fn a_started_phase_is_not_edited_to_pairs_its_field_does_not_form() {
         session.edit_phase(second, &form),
         Err(EditPhaseError::PhaseStarted(_))
     ));
+}
+
+/// The places `from..=to` of `of`.
+fn places(of: SourceOf, from: u32, to: u32) -> Source {
+    let place = |place| NonZeroU32::new(place).unwrap();
+    Source::new(of, place(from), Some(place(to)))
+}
+
+/// Adds a phase of the places `sources`.
+fn add_phase_of(session: &mut Session, sources: Vec<Source>) -> PhaseId {
+    let mut form = session.phase_form().unwrap();
+    form.set_sources(sources);
+    session.add_phase(&form).unwrap()
+}
+
+/// The number of entrants the form of the phase `phase` says it takes, which is that of the field
+/// it would start with.
+#[track_caller]
+fn taken(session: &Session, phase: PhaseId) -> usize {
+    let taken = session.entrants_taken(&session.phase_form_to_edit(phase).unwrap());
+    assert_eq!(taken, session.competition().field_of(&phase).len());
+    taken
+}
+
+#[test]
+fn a_phase_not_started_counts_nobody_withdrawn_from_the_registration() {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"])
+        .added();
+    let first = session.first();
+    let mut form = session.phase_form_to_edit(first).unwrap();
+    form.set_sources(vec![places(SourceOf::Registration, 1, 4)]);
+    session.edit_phase(first, &form).unwrap();
+    let second = add_phase_of(
+        &mut session,
+        vec![
+            places(SourceOf::Phase(first), 1, 2),
+            places(SourceOf::Registration, 5, 6),
+        ],
+    );
+    session.start().unwrap();
+    assert_eq!(taken(&session, second), 4);
+
+    let fifth = session.competition().registration()[4];
+    session.withdraw(fifth).unwrap();
+
+    assert_eq!(taken(&session, second), 3);
+    let mut pairs = session.phase_form_to_edit(second).unwrap();
+    pairs
+        .choose(&ConfigPath::ROOT.field("teams"), Some(BestWithWorst::ID))
+        .unwrap();
+    assert_eq!(session.unfit(&pairs).unwrap().key(), "warning-teams-unfit");
+}
+
+#[test]
+fn a_phase_not_started_counts_no_place_a_withdrawn_entrant_holds() {
+    let mut session = Given::new().added();
+    let first = session.first();
+    let of_first = |from, to| places(SourceOf::Phase(first), from, to);
+    let started = add_phase_of(&mut session, vec![of_first(2, 3)]);
+    let waiting = add_phase_of(&mut session, vec![of_first(1, 1), of_first(4, 4)]);
+    session.start().unwrap();
+    play_out(&mut session, first);
+    session.start_phase(started).unwrap();
+    assert_eq!(taken(&session, waiting), 2);
+
+    let winner = session.competition().field_of(&waiting)[0].entrants[0];
+    session.withdraw(winner).unwrap();
+
+    assert_eq!(taken(&session, waiting), 1);
 }

@@ -80,7 +80,7 @@ Sie kann die Runden gegen die schwächsten und die stärksten Gegner auslassen, 
 
 ## Höhere durchschnittliche Buchholz-Wertung der Gegner
 
-Eine Feinwertung zugunsten derer, deren Gegner auf stärkere Gegner trafen: der Durchschnitt der Buchholz-Wertungen der gespielten Gegner, ohne kampflose Partien, wie der Durchschnitt der Buchholz-Wertungen der Gegner der FIDE (AOB), in einer eigenen Spalte. Wer gegen niemanden spielte, wird zuletzt gereiht. Über Gruppen hinweg verglichene Reihen bleiben gleich.
+Eine Feinwertung zugunsten derer, deren Gegner auf stärkere Gegner trafen: der Durchschnitt der Buchholz-Wertungen der gespielten Gegner, ohne kampflose Partien, wie der Durchschnitt der Buchholz-Wertungen der Gegner der FIDE (AOB), in einer eigenen Spalte, auf zwei Nachkommastellen gerundet; gereiht wird nach dem genauen Durchschnitt. Wer gegen niemanden spielte, wird zuletzt gereiht. Über Gruppen hinweg verglichene Reihen bleiben gleich.
 
 {{#include ../generated/settings/tournament_engine-higher_average_buchholz_of_opponents.md}}
 

@@ -206,6 +206,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   settings of a phase not started yet say of its entrants, rounds and matches.
   A competition saved with a phase that left an entrant out this way (possible
   since 0.6.0) no longer opens; it can still be exported.
+- **The average Buchholz of opponents shows two decimals.** Its column in the
+  standings showed up to nine, e.g. 4.666666667, and pushed the next columns
+  off a narrow screen; now it shows 4.67. The ranking still compares the exact
+  average.
 
 - **A double click reports one match.** Where a reported match leaves the list
   or shrinks to one line, the next one takes its place; the second click of a

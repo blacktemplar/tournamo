@@ -448,19 +448,38 @@ fn a_match_entered_with_a_result_is_shown_but_not_reported() {
     ));
 }
 
-/// A match of a bracket that waits for others is no match yet, but says what it waits for.
+/// A match of a bracket that waits for others is no match yet, but says what it waits for, each
+/// match once and in ascending order.
 #[test]
 fn a_match_of_a_bracket_to_come_says_what_it_waits_for() {
+    let waiting_for = |session: &Session, number: usize| {
+        let entered = session.read_entered(session.all(), &format!("{number} 1"));
+        match entered.report {
+            Err(ReportEnteredError::NotPlayableYet { waiting, .. }) => waiting,
+            other => panic!("match {number} is to come: {other:?}"),
+        }
+    };
     let session = Given::new().format(SingleElimination::ID).started();
 
-    assert!(matches!(
-        session.read_entered(session.all(), "3 1").report,
-        Err(ReportEnteredError::NotPlayableYet { number: 3, waiting }) if waiting == [1, 2]
-    ));
+    assert_eq!(waiting_for(&session, 3), [1, 2], "the final");
+    assert_eq!(
+        waiting_for(&session, 4),
+        [1, 2],
+        "the match for third place"
+    );
     assert!(matches!(
         session.read_entered(session.all(), "9 1").report,
         Err(ReportEnteredError::NoMatch(9))
     ));
+
+    let session = Given::new()
+        .configured_format::<DoubleElimination>(|format| format.with("grand_final_reset", true))
+        .started();
+    assert_eq!(
+        waiting_for(&session, 7),
+        [6],
+        "the grand final played again"
+    );
 }
 
 /// What follows the number of a match that is neither a result nor a score is named, rather than

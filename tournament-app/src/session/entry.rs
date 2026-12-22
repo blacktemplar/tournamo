@@ -228,7 +228,7 @@ impl Session {
 
 /// The numbers of the matches that the match numbered `number` of a bracket of `divisions`,
 /// not scheduled yet, waits for: those whose winner or loser takes a side of it not taken yet,
-/// in the order of its sides. `None` if no bracket has a match of that number to come.
+/// each once, in ascending order. `None` if no bracket has a match of that number to come.
 fn waiting_in_bracket(
     divisions: &[(PhaseId, usize, &Division)],
     number: usize,
@@ -244,15 +244,17 @@ fn waiting_in_bracket(
         let pairing = pairings
             .iter()
             .find(|pairing| pairing.r#match.is_none() && number_of(pairing.id) == Some(number))?;
-        Some(
-            [pairing.sides.a, pairing.sides.b]
-                .into_iter()
-                .filter(|side| side.seat.is_none())
-                .filter_map(|side| match side.from? {
-                    Advance::WinnerOf(id) | Advance::LoserOf(id) => number_of(id),
-                })
-                .collect(),
-        )
+        let mut waiting: Vec<usize> = [pairing.sides.a, pairing.sides.b]
+            .into_iter()
+            .filter(|side| side.seat.is_none())
+            .filter_map(|side| match side.from? {
+                Advance::WinnerOf(id) | Advance::LoserOf(id) => number_of(id),
+            })
+            .collect();
+        waiting.sort_unstable();
+        // both sides of a grand final played again come from the grand final
+        waiting.dedup();
+        Some(waiting)
     })
 }
 

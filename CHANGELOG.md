@@ -51,6 +51,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the loser bracket leaves them, that a round or group is finished (and which
   round to pair next, where it is paired when asked), and who won the phase
   once it is finished.
+- **The matches a match waits for are named in order.** Typing a result of a
+  match of a knockout that cannot be played yet names those it waits for in
+  ascending order, "matches 1, 2" where it said "matches 2, 1", and each once.
 - **A typed name lists the matches playable now first.** Where part of a
   name fits several open matches, *Matches fitting …* lists those ready in the
   order of *Matches*, then those waiting, and the message asking for the

@@ -3058,7 +3058,8 @@ rather than snapshotting fields before they have been chosen.
   preselection. The recursive completion predictor was removed rather than kept
   behind a visibility switch; the levels of the fields are separate.
 - **The form of a new phase starts at the phase undone last**, so adding it again
-  adds the same phase.
+  adds the same phase, as long as the phases are those the undo left: once it is
+  redone or added again, or other phases are added, the form starts afresh.
 - **A new phase takes over the match format of the phase before**, with its
   settings (a best of five, games to 21), from the phase its sources start out
   at, where the form then has no issue and it is the latest version of its

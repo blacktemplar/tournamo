@@ -262,6 +262,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   phases changed forget the template they came from: the setup no longer named
   it, or listed them as added, and the competition could open with the advanced
   settings. Competitions changed so before stay as they are.
+- **A new phase no longer starts as a copy of one already there.** After the
+  adding of a phase was undone, the form of a new phase starts out at it; it
+  kept doing so once the phase was redone or added again.
 
 ## [0.6.0] - 2026-12-10
 

@@ -80,6 +80,8 @@ struct UndonePhase {
     sources: Vec1<Source>,
     config: Config,
     columns: Columns,
+    /// The phases the undo left.
+    left: Vec<PhaseId>,
 }
 
 /// A competition being run by an operator.
@@ -95,8 +97,7 @@ pub struct Session {
     people: People,
     /// What this session did, which `undo` and `redo` walk through.
     history: SessionHistory,
-    /// The phase whose adding this session undid last, which the form of a new phase starts out
-    /// at.
+    /// The phase whose adding this session undid last, see [`Self::undone_phase`].
     undone_phase: Option<UndonePhase>,
     /// What was reported for each match whose report this session undid ([`Self::undo`]), the
     /// latest of each, which the form of the match starts out at until the match is reopened, see

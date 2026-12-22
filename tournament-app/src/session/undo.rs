@@ -50,6 +50,13 @@ impl Session {
                         sources: phase.sources().clone(),
                         config: phase.config(),
                         columns: phase.columns().clone(),
+                        left: self
+                            .competition()
+                            .phases()
+                            .keys()
+                            .copied()
+                            .filter(|id| *id != phase.id())
+                            .collect(),
                     })
                 }
                 _ => None,

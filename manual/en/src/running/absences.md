@@ -28,7 +28,7 @@ from a round, until a round or to the end, and *As* what:
 
 The phase's *Players* list its absences; under *Entrants*, a tag by the name
 says where someone is absent and leads there. In *Players*, an absence can be
-ended earlier (*Change* its last round) or
+ended earlier (*Change last round*) or
 taken back (*Take back*), as long as no later result depends on it: e.g. the
 next round of a Swiss system drawn without them is in the way.
 

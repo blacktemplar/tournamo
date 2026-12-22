@@ -35,8 +35,8 @@ Ende, und *Als* was:
 
 Die *Spieler* der Phase listen ihre Abwesenheiten; unter *Teilnehmer* sagt
 eine Marke beim Namen, wo jemand abwesend ist, und führt dorthin. Unter
-*Spieler* lässt sich eine Abwesenheit früher beenden (*Ändern* ihrer
-letzten Runde) oder zurücknehmen (*Zurücknehmen*), solange kein späteres
+*Spieler* lässt sich eine Abwesenheit früher beenden (*Letzte Runde
+ändern*) oder zurücknehmen (*Zurücknehmen*), solange kein späteres
 Ergebnis von ihr abhängt: z. B. ist die nächste Runde eines Schweizer Systems,
 die ohne ihn ausgelost wurde, im Weg.
 

@@ -428,11 +428,7 @@ impl Session {
     /// entrants of one ranking together. Final once every phase is finished.
     pub fn ranking(&self) -> CompetitionRanking {
         let competition = self.competition();
-        let is_final = competition.is_started()
-            && competition
-                .phases()
-                .values()
-                .all(|phase| phase.is_finished());
+        let is_final = self.is_final();
         let mut rows: Vec<PlacedRow> = Vec::new();
         let mut last_ranking = None;
         for placed in competition.ranking() {
@@ -456,6 +452,16 @@ impl Session {
             });
         }
         CompetitionRanking { rows, is_final }
+    }
+
+    /// Whether the [`ranking`](Self::ranking) is final, without working it out.
+    pub(super) fn is_final(&self) -> bool {
+        let competition = self.competition();
+        competition.is_started()
+            && competition
+                .phases()
+                .values()
+                .all(|phase| phase.is_finished())
     }
 
     /// Where each row of the standings of the phase `phase` goes on to, as they are now: a

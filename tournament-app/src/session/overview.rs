@@ -70,9 +70,8 @@ impl Session {
     /// The rows of the [`ranking`](Self::ranking) placed first to third, best first, once it is
     /// final; `None` before.
     pub fn podium(&self) -> Option<Vec<PlacedRow>> {
-        let ranking = self.ranking();
-        ranking.is_final.then(|| {
-            ranking
+        self.is_final().then(|| {
+            self.ranking()
                 .rows
                 .into_iter()
                 .filter(|row| row.medal.is_some())

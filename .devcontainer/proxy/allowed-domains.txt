@@ -97,3 +97,8 @@ dioxus.dev
 # Zed's JSON/TOML language servers: the schema catalog
 www.schemastore.org
 json.schemastore.org
+
+# Wikipedia and its images: published results to test formats against (a double elimination of the
+# National Science Bowl)
+en.wikipedia.org
+upload.wikimedia.org

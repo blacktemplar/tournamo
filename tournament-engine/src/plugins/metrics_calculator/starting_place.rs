@@ -19,7 +19,7 @@ use crate::{
 #[plugin(
     id = "tournament_engine::earlier_starting_place",
     label = "earlier starting place",
-    description = "a last tie break by the order of the start, the seeding of the division"
+    description = "a last tie break by the order of the start, the order the phase was seeded in"
 )]
 pub struct EarlierStartingPlace {
     #[plugin(

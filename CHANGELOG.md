@@ -209,6 +209,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   won, 2–1"), where it gave the left side's ("Ann won, 1–2").
 - **The help points to the field results are typed into.** It named the
   phone's button *Type in results*, which the desktop does not show.
+- ***Earlier starting place* says "phase".** Its description spoke of the
+  seeding of the "division", a word Tournamo uses nowhere else.
 
 ## [0.6.0] - 2026-12-10
 

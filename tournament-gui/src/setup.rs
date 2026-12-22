@@ -38,6 +38,7 @@ pub fn Entrants() -> Element {
     // the lines of a list pasted that were not added, each with why, until the field is changed
     let mut refused = use_signal(Vec::<Text>::new);
     let entrants = ctx.session.read().entrants();
+    let seeds = ctx.session.read().seeds();
     // an entrant whose name the one typed looks like, e.g. differing in case only
     let like = ctx.session.read().entrant_like(&name.read());
     let actions = ctx.actions();
@@ -103,7 +104,14 @@ pub fn Entrants() -> Element {
             }
             ol { id: "entrant-list", class: if ratings { "rated" },
                 for (position, (row, name)) in entrants.into_iter().enumerate() {
-                    EntrantItem { key: "{row.id:?}", row, name, position, ratings }
+                    EntrantItem {
+                        key: "{row.id:?}",
+                        seed: seeds.get(&row.id).copied(),
+                        row,
+                        name,
+                        position,
+                        ratings,
+                    }
                 }
             }
             if ratings {
@@ -292,11 +300,12 @@ pub fn EntrantList() -> Element {
 }
 
 /// An entrant of the list, `row` shown as `name`, at `position` from 0: its name, which is
-/// renamed in place, its rating and seed if `ratings` are shown, and its removal until the start;
-/// after it, where it is absent, and `mark_absent` marking it absent where it plays.
+/// renamed in place, its rating and `seed` if `ratings` are shown, and its removal until the
+/// start; after it, where it is absent, and `mark_absent` marking it absent where it plays.
 #[component]
 fn EntrantItem(
     row: EntrantRow,
+    seed: Option<u32>,
     name: String,
     position: usize,
     ratings: bool,
@@ -330,7 +339,6 @@ fn EntrantItem(
     };
     let Some(typed) = renaming() else {
         let removed = row.clone();
-        let seed = row.seed;
         let rated = row.clone();
         let rename_to = row.name.clone().unwrap_or_default();
         let id = row.id;

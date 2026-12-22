@@ -314,17 +314,15 @@ impl Session {
         tiers.into_values().collect()
     }
 
-    /// The place of the entrant `id` among the rated entrants by rating, from 1, entrants of
-    /// equal ratings sharing it; `None` if it is not rated.
-    pub(super) fn seed(&self, id: &EntrantId) -> Option<u32> {
-        let rating = self.people.rating(id)?;
-        let better = self
-            .competition()
-            .entrants()
-            .keys()
-            .filter(|other| self.people.rating(other) > Some(rating))
-            .count();
-        Some(better as u32 + 1)
+    /// The seed of every rated entrant: its place among them by rating, from 1, entrants of equal
+    /// ratings sharing it.
+    pub fn seeds(&self) -> HashMap<EntrantId, u32> {
+        let mut seeds = HashMap::new();
+        for tier in self.order_by_rating() {
+            let seed = seeds.len() as u32 + 1;
+            seeds.extend(tier.into_iter().map(|id| (id, seed)));
+        }
+        seeds
     }
 }
 

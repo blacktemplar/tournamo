@@ -34,9 +34,6 @@ pub struct EntrantRow {
     ///
     /// [`Session::set_rating`]: crate::session::Session::set_rating
     pub rating: Option<Rating>,
-    /// The place of the entrant among the rated entrants by rating, from 1, entrants of equal
-    /// ratings sharing it; `None` if it is not rated.
-    pub seed: Option<u32>,
 }
 
 /// A plugin as a list of them shows it, e.g. a format a phase can be played in; its texts are

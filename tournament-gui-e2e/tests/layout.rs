@@ -1167,6 +1167,48 @@ async fn the_entrants_controls_fit_the_narrowest_phone_once_started() {
     .await;
 }
 
+/// The table of the metrics of a phase whose groups are compared fits the narrowest phone in
+/// German, whose words are longer, in the form in place and in its dialog; in place on a phone,
+/// whose scroll bar takes no room, `Sonneborn-Berger` breaks only at its hyphen.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_metrics_fit_the_narrowest_phone_in_german() {
+    async fn expect_metrics_within(gui: &Gui, around: &str) -> WebDriverResult<()> {
+        let table = format!("{around} .metrics-table");
+        gui.page.query(By::Css(&table)).first().await?;
+        gui.page.expect_no_sideways_scroll().await?;
+        let around = gui.page.rects_of(around).await?[0];
+        let table = gui.page.rects_of(&table).await?[0];
+        assert!(
+            around.left <= table.left && table.right <= around.right + 0.5,
+            "the metrics {table:?} lie within {around:?}"
+        );
+        Ok(())
+    }
+
+    run_in_new_competition(async |gui| {
+        for name in ["Ann", "Bo", "Cy", "Di", "Ed", "Flo"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_language("Deutsch").await?;
+        gui.choose_how_played("Gruppen und K.-o.-Phase").await?;
+        gui.choose_level("Experte").await?;
+        // 320 px beside the scroll bar, which takes 15 px in headless Chrome
+        gui.page.resize(335, 740).await?;
+        gui.page
+            .expect_room_for_words(".metrics-table th:has([id*=sonneborn])")
+            .await?;
+        gui.page.resize(320, 740).await?;
+        expect_metrics_within(&gui, "#new-template").await?;
+
+        gui.click("Phasen hinzufügen").await?;
+        gui.click_labelled("Phase bearbeiten: Gruppenphase").await?;
+        gui.expect_dialog("Die Phase bearbeiten").await?;
+        expect_metrics_within(&gui, "[role=dialog]").await
+    })
+    .await;
+}
+
 /// Before the start, why a rating was refused shows on the narrowest phone below its entrant's
 /// controls, not between them.
 #[tokio::test]

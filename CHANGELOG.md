@@ -237,6 +237,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The choice of a round fits a phone.** In a double elimination's *Rounds*,
   whose rounds have long names, it made the page scroll sideways; now it stays
   within its card, cutting off a name the heading below says in full.
+- **The metrics of a phase fit the narrowest phone in German.** At the expert
+  level, their table made the whole page scroll sideways at 320 px.
 - **Undo and redo describe a forfeit alike.** Undoing a result won by forfeit
   said only who won; now undo and redo both say it was by forfeit.
 - **A result names the winner's score first.** What a result says after the

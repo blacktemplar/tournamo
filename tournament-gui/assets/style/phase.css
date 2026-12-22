@@ -423,11 +423,24 @@ input[type="checkbox"].by-rule:checked::before {
   font-weight: 600;
 }
 
+/* on the narrowest phones closer together, so that the German words fit */
+@media (width < 24rem) {
+  .metrics-table th,
+  .metrics-table td {
+    padding-inline: 0 var(--space-1);
+  }
+
+  .metrics-table thead th {
+    font-size: 0.8em;
+  }
+}
+
 .metrics-table tbody {
   border-top: 1px solid var(--border);
 }
 
 .metrics-table .name {
+  hyphens: auto;
   overflow-wrap: anywhere;
 }
 

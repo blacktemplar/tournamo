@@ -330,7 +330,8 @@ remove-plugin = { $plugin } entfernen
 implied-plugin = { $plugin }, da ein anderes es braucht
 implied-plugin-needed-by = { $plugin }, benötigt für { $needed_by }
 metrics-name = Kennzahl
-shown-in-divisions = Gruppentabellen
+# may break after "Gruppen" (a soft hyphen), or the table would be too wide for a phone
+shown-in-divisions = Gruppen{"\u00AD"}tabellen
 shown-in-comparison = Vergleich
 show-in-divisions = { $metric } in den Gruppentabellen anzeigen
 show-in-comparison = { $metric } im Vergleich anzeigen

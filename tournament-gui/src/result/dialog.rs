@@ -548,7 +548,10 @@ fn ResultChoice(
                     }
                 },
                 option { value: "", selected: chosen.is_none(), {suggested} }
-                for result in [MatchResult::AWins, MatchResult::Draw, MatchResult::BWins] {
+                for result in [MatchResult::AWins, MatchResult::Draw, MatchResult::BWins]
+                    .into_iter()
+                    .filter(|result| *result != MatchResult::Draw || part.draws)
+                {
                     option {
                         value: value(Some(result)),
                         selected: chosen == Some(result),

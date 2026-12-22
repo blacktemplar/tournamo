@@ -145,7 +145,11 @@ error-value-not-taken = a value entered is not taken; correct the one marked
 error-result-unreadable = enter the number of a match and its result, 1, X or 2, e.g. “3 1”, or part of the winner's name
 error-no-match-numbered = there is no match { $number }
 error-match-numbered-finished-already = match { $number } has a result already
-error-result-missing = enter the result of match { $number } as well: 1, X or 2
+# $draws, here and below: yes if the match may end in a draw, else no
+error-result-missing = enter the result of match { $number } as well: { $draws ->
+        [yes] 1, X or 2
+       *[no] 1 or 2
+    }
 # $entered: part of the winner's name, as entered
 error-no-name-found = no open match has an entrant whose name contains “{ $entered }”
 error-name-elsewhere = “{ $name }” is only part of a name in match { $number }, while an entrant of that name plays in match { $elsewhere }: enter more of the name, or the other match's number
@@ -153,9 +157,12 @@ error-name-not-in-match = no open match { $number } has an entrant whose name co
 # $matches: how many open matches have an entrant whose name contains $name; $number: one of them
 error-name-in-several-matches = “{ $name }” fits { $matches } open matches; add the number of one, e.g. “{ $name } { $number }”
 error-name-on-both-sides = “{ $name }” fits both sides of match { $number }; enter more of the name
-# $parts: how many scores the match takes, e.g. one per game of a best of
+# $parts: how many scores the match takes, e.g. one per game of a best of; $draws: as above
 error-scores-too-many = { $parts ->
-        [0] match { $number } takes no scores: enter its result, 1, X or 2
+        [0] match { $number } takes no scores: enter its result, { $draws ->
+                [yes] 1, X or 2
+               *[no] 1 or 2
+            }
         [one] match { $number } takes a single score
        *[other] match { $number } takes at most { $parts } scores, one per game
     }
@@ -170,8 +177,14 @@ error-match-not-playable-yet = { $count ->
 error-score-too-large = { $value } is too large for a score of match { $number }: at most { $max }
 # $word: what was entered after the number of the match
 error-not-a-score = “{ $word }” is no score of match { $number }: a score is two numbers, e.g. 21-17
-error-not-a-result = “{ $word }” is no result of match { $number }: enter 1, X or 2, or its score, e.g. 21-17
-error-scores-undecided = the scores entered do not say who won match { $number }; add the result: 1, X or 2
+error-not-a-result = “{ $word }” is no result of match { $number }: enter { $draws ->
+        [yes] 1, X or 2
+       *[no] 1 or 2
+    }, or its score, e.g. 21-17
+error-scores-undecided = the scores entered do not say who won match { $number }; add the result: { $draws ->
+        [yes] 1, X or 2
+       *[no] 1 or 2
+    }
 error-result-against-scores = the result entered for match { $number } is not the one its scores say
 error-match-not-reported = the match has no result that could be undone
 error-result-depended-on = a later result depends on this one; undo that one first
@@ -307,6 +320,7 @@ warning-earlier-round = { $name } still has match { $earlier } of an earlier rou
 warning-below-winning-score = neither side has { $winning }, which a winner usually has
 warning-winning-lead = at { $winning } or more, a winner usually leads by one or two
 warning-result-disagrees = this is not the result the score suggests
+warning-needs-winner = what is entered makes a draw, but the match needs a winner
 warning-more-than-decided = more is entered than it took to decide the match
 # $a, $b: the parts, e.g. games, each side had won when the match was decided, side A's first
 warning-more-than-decided-at = the match was decided at { $a }–{ $b } already, yet more is entered

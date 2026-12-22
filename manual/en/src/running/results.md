@@ -37,7 +37,9 @@ result from them: the side with more points, or more games won. A score that
 looks like a typo (e.g. 25–3 in a game to 21) is pointed out but taken as
 entered, since the referee decides. In the dialog, *Override result* chooses a
 result other than the one the scores suggest, e.g. a match awarded to the side
-that lost on the court.
+that lost on the court. In a knockout, which takes no draws, a tied score decides
+nothing: choose the winner there, e.g. of the penalties, or type it after the
+score, e.g. `3 2-2 1`.
 
 ## Forfeits
 

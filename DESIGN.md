@@ -1066,8 +1066,10 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   reports what the values suggest, or says that they decide nothing.
 - **Best-of completion counts decisions, including draws**: a side wins early
   when its lead in games won exceeds the games still undecided. Otherwise all
-  configured games are played, and equal win totals suggest a draw (subject to
-  the phase format allowing match draws).
+  configured games are played, and equal win totals suggest a draw. Where the
+  phase format takes no draws, the app's `ResultForm` leaves the match without a
+  suggestion and warns that it needs a winner, as for a tied score; the winner
+  chosen (e.g. after penalties) is then no result against the score.
 - **A best of takes at most 99 games**: its form shows the fewest games that
   may decide the match from the start, more than half of them, so a mistyped
   number of games would hold the page up. The longest played, a snooker final,

@@ -52,7 +52,10 @@ impl Session {
             .undone_reports
             .get(&(phase, id))
             .filter(|undone| undone.template == template);
-        let double_forfeits = division.format().accepts_double_forfeits();
+        let (double_forfeits, draws) = (
+            division.format().accepts_double_forfeits(),
+            division.format().allows_draws(),
+        );
         let format = dyn_clone::clone_box(format);
         let form = match undone {
             Some(undone) => ResultForm::reported(phase, id, format, template, &undone.contest),
@@ -60,6 +63,7 @@ impl Session {
         };
         Ok(form
             .with_double_forfeits(double_forfeits)
+            .with_draws(draws)
             .in_language(self.language))
     }
 
@@ -91,7 +95,8 @@ impl Session {
             template,
             r#match.contest(),
         )
-        .with_double_forfeits(division.format().accepts_double_forfeits());
+        .with_double_forfeits(division.format().accepts_double_forfeits())
+        .with_draws(division.format().allows_draws());
         Some(form.view())
     }
 
@@ -264,7 +269,8 @@ impl Session {
             template,
             r#match.contest(),
         )
-        .with_double_forfeits(division.format().accepts_double_forfeits());
+        .with_double_forfeits(division.format().accepts_double_forfeits())
+        .with_draws(division.format().allows_draws());
         Ok(form.in_language(self.language))
     }
 

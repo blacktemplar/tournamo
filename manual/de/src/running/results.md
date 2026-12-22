@@ -39,7 +39,10 @@ Spielstand, der nach einem Tippfehler aussieht (z. B. 25:3 in einem Satz auf 21)
 wird angemerkt, aber wie eingetragen übernommen, denn es entscheidet die
 Spielleitung. Im Dialog legt *Ergebnis abweichend festlegen* ein anderes
 Ergebnis fest als das, das der Spielstand nahelegt, z. B. ein Spiel, das der
-Seite zugesprochen wird, die auf dem Platz verloren hat.
+Seite zugesprochen wird, die auf dem Platz verloren hat. Im K.-o.-System, das
+kein Unentschieden kennt, entscheidet ein Gleichstand nichts: Leg dort den Sieger
+fest, z. B. den des Elfmeterschießens, oder tippe ihn nach dem Spielstand ein,
+z. B. `3 2-2 1`.
 
 ## Kampflose Spiele
 

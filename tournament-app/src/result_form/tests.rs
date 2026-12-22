@@ -3,7 +3,7 @@ use tournament_engine::{
     Competition, Match, PhaseId,
     plugins::{
         match_format::{BestOf, Hints, Scored, WinnerOnly},
-        phase_format::RoundRobin,
+        phase_format::{RoundRobin, SingleElimination},
     },
     uuid::Uuid,
 };
@@ -21,12 +21,17 @@ const SCORE: FieldKey = FieldKey::new("score");
 
 /// A started round robin of Alice and Bob whose results are entered by `results`, with its match.
 fn started(results: PluginConfig) -> (Session, MatchId) {
+    started_in(RoundRobin::ID, results)
+}
+
+/// As [`started`], in a phase of the format `format`.
+fn started_in(format: &str, results: PluginConfig) -> (Session, MatchId) {
     let mut session = Session::new("cup");
     for name in ["Alice", "Bob"] {
         session.add_entrant(name).unwrap();
     }
     let draft = session
-        .phase_draft(RoundRobin::ID)
+        .phase_draft(format)
         .unwrap()
         .with("match_format", results)
         .and_then(|draft| draft.with_defaults())
@@ -95,6 +100,52 @@ fn a_result_chosen_against_the_score_is_taken_with_a_warning() {
         the_match(session.competition()).result(),
         Some(MatchResult::AWins)
     );
+}
+
+/// Values that make a draw suggest no result of a match that takes none: the form asks for its
+/// winner instead, until one is chosen.
+#[test]
+fn a_draw_is_not_suggested_where_the_match_needs_a_winner() {
+    let best_of_1 = || PluginConfig::of::<BestOf>().with("games", 1);
+    for (results, path) in [
+        (PluginConfig::of::<Scored>(), &[][..]),
+        (best_of_1(), &[0][..]),
+    ] {
+        let (mut session, id) = started_in(SingleElimination::ID, results);
+        let mut form = session.result_form(session.first(), id).unwrap();
+        score(&mut form, path, 2, 2);
+
+        let root = form.view().root;
+        assert_eq!((root.result, root.suggested), (None, None));
+        assert_eq!(root.warnings, [Text::new("warning-needs-winner")]);
+        let quick = form.quick_entry().unwrap();
+        assert_eq!(quick.result, None);
+        assert_eq!(quick.warnings, [Text::new("warning-needs-winner")]);
+        assert!(matches!(
+            session.report_form(&form),
+            Err(ReportError::Undecided)
+        ));
+
+        form.choose(&[], Some(MatchResult::AWins));
+
+        assert_eq!(form.view().warnings(), []);
+        session.report_form(&form).unwrap();
+        let reported = session.reported_result(session.first(), id).unwrap();
+        assert_eq!(reported.root.result, Some(MatchResult::AWins));
+        assert_eq!(reported.warnings(), []);
+    }
+
+    // its game may be drawn, and so may a match of a format with draws
+    let (session, id) = started_in(SingleElimination::ID, best_of_1());
+    let mut form = session.result_form(session.first(), id).unwrap();
+    score(&mut form, &[0], 2, 2);
+    assert_eq!(form.view().root.parts[0].suggested, Some(MatchResult::Draw));
+    let (session, id) = started(best_of_1());
+    let mut form = session.result_form(session.first(), id).unwrap();
+    score(&mut form, &[0], 2, 2);
+    let root = form.view().root;
+    assert_eq!(root.suggested, Some(MatchResult::Draw));
+    assert_eq!(root.warnings, []);
 }
 
 #[test]

@@ -4723,6 +4723,28 @@ impl Gui {
             .await
     }
 
+    /// Waits until the choice of the result labelled `label` in the dialog open offers one of
+    /// `alternatives`, the texts of its options in order, e.g. the sides of a match either way.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with the options offered instead.
+    pub async fn expect_results_offered(
+        &self,
+        label: &str,
+        alternatives: &[&[&str]],
+    ) -> WebDriverResult<()> {
+        self.page
+            .expect_texts_of(
+                By::XPath(format!(
+                    "//*[@role='dialog']//div[@class='result-choice'][label[{}='{label}']]/select/\
+                     option",
+                    without_isolation_marks("normalize-space()")
+                )),
+                alternatives,
+            )
+            .await
+    }
+
     /// Waits until the dialog of a result open points out `warnings`, in the order of its fields.
     ///
     /// # Panics

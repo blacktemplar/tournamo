@@ -23,6 +23,30 @@ fn a_reported_result_comes_with_its_match() {
     );
 }
 
+/// A draw is offered for a match only where its format takes one, for its games always.
+#[test]
+fn a_draw_is_offered_for_a_match_only_where_its_format_takes_one() {
+    let root = |session: &Session| {
+        let first = matches(session).remove(0);
+        session
+            .result_form(session.first(), first.id)
+            .unwrap()
+            .view()
+            .root
+    };
+    let best_of = || PluginConfig::of::<BestOf>().with("games", 3);
+
+    assert!(root(&Given::new().started()).draws);
+    let knockout = root(
+        &Given::new()
+            .format(SingleElimination::ID)
+            .match_format(best_of())
+            .started(),
+    );
+    assert!(!knockout.draws);
+    assert!(knockout.parts.iter().all(|game| game.draws));
+}
+
 /// A match decided by a forfeit says so, to tell it from a match won by play.
 #[test]
 fn a_forfeit_comes_with_its_match_saying_so() {

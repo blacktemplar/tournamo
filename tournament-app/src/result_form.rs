@@ -29,7 +29,9 @@
 //!
 //! Nothing entered is refused for breaking the rules of a sport: the form only warns of a score
 //! unlike those the match format hints a winner usually has, of a result chosen against the one the
-//! values suggest, and of parts entered after those before them decided the match. What is typed as
+//! values suggest, of parts entered after those before them decided the match, and of values that
+//! make a draw of a match whose phase takes none, which suggest no result: its winner is chosen by
+//! hand, or the match stays undecided. What is typed as
 //! no value its field takes at all, e.g. a count above 65535, stays shown with why, and keeps the
 //! match from being reported until it is corrected ([`ResultForm::enter`]).
 
@@ -63,6 +65,8 @@ pub struct ResultForm {
     forfeit: Option<Forfeit>,
     /// Whether the format of the phase takes a match lost by both sides.
     double_forfeits: bool,
+    /// Whether the format of the phase takes a drawn match.
+    draws: bool,
     /// The language numbers are typed in, see [`Self::in_language`].
     language: Language,
 }
@@ -226,10 +230,12 @@ pub struct PartView {
     pub fields: Vec<FieldView>,
     /// The result: the one chosen, or else the one suggested.
     pub result: Option<MatchResult>,
-    /// The result the values and parts suggest.
+    /// The result the values and parts suggest; never a draw unless [`draws`](Self::draws).
     pub suggested: Option<MatchResult>,
     /// Whether the result was chosen by hand rather than suggested.
     pub chosen: bool,
+    /// Whether a draw may be chosen for the part: not for a match of a format without draws.
+    pub draws: bool,
     /// The parts each side won, if it is played in parts at one level, e.g. 2–1 in games of a
     /// best of; none while no part is decided.
     pub parts_won: Option<Sides<u32>>,
@@ -387,6 +393,7 @@ impl ResultForm {
             root: Entry::default(),
             forfeit: None,
             double_forfeits: false,
+            draws: true,
             language: Language::default(),
         }
     }
@@ -422,6 +429,7 @@ impl ResultForm {
             root,
             forfeit,
             double_forfeits: false,
+            draws: true,
             language: Language::default(),
         }
     }
@@ -431,6 +439,14 @@ impl ResultForm {
     #[must_use]
     pub(crate) fn with_double_forfeits(mut self, accepted: bool) -> Self {
         self.double_forfeits = accepted;
+        self
+    }
+
+    /// This form offering and suggesting a drawn match only if `allowed`, as the format of the
+    /// phase allows draws; the parts of a match may be drawn whatever it says.
+    #[must_use]
+    pub(crate) fn with_draws(mut self, allowed: bool) -> Self {
+        self.draws = allowed;
         self
     }
 
@@ -791,13 +807,20 @@ impl ResultForm {
         for (key, values) in entry.values.iter() {
             part = part.with_value(key.clone(), *values);
         }
+        // only the match itself may be kept from a draw by the format of its phase
+        let draws = self.draws || !path.is_empty();
+        let takes = |result: &MatchResult| draws || *result != MatchResult::Draw;
         let mut warnings = Vec::new();
         // whether the parts before the last one entered already decided the part
         if let Some((_, before)) = children.split_last()
             && matches!(level.parts, Parts::Same { .. })
         {
             let decided = before.iter().cloned().fold(part.clone(), Part::with_part);
-            if self.format.suggest(level, &decided).is_some() {
+            if self
+                .format
+                .suggest(level, &decided)
+                .is_some_and(|result| takes(&result))
+            {
                 warnings.push(match view::parts_won_of(level, &decided) {
                     Some(won) => Text::new("warning-more-than-decided-at")
                         .with("a", won.a)
@@ -809,7 +832,11 @@ impl ResultForm {
         for child in children {
             part = part.with_part(child);
         }
-        let suggested = self.format.suggest(level, &part);
+        let says = self.format.suggest(level, &part);
+        let suggested = says.filter(takes);
+        if says != suggested && entry.chosen.is_none() {
+            warnings.push(Text::new("warning-needs-winner"));
+        }
         let parts_won = view::parts_won_of(level, &part);
         let result = entry.chosen.or(suggested);
         // and one more while each of them is decided but the part is not
@@ -843,6 +870,7 @@ impl ResultForm {
             result,
             suggested,
             chosen: entry.chosen.is_some(),
+            draws,
             parts_won,
             needs_choice: level.fields.is_empty() && matches!(level.parts, Parts::None),
             reasons: level

@@ -360,8 +360,11 @@ pub enum ReportError {
 #[error("{}", english(self))]
 pub enum ReportEnteredError {
     Unreadable,
-    /// The number of a match was entered alone.
-    MissingResult(usize),
+    /// The number of a match was entered alone; the match takes a draw if `draws`.
+    MissingResult {
+        number: usize,
+        draws: bool,
+    },
     NoMatch(usize),
     AlreadyFinished(usize),
     /// No open match has an entrant whose name contains what was entered, which it holds as
@@ -393,10 +396,12 @@ pub enum ReportEnteredError {
         number: usize,
     },
     /// The match `number` does not take the scores entered, see
-    /// [`ResultForm::enter_scores`](crate::result_form::ResultForm::enter_scores).
+    /// [`ResultForm::enter_scores`](crate::result_form::ResultForm::enter_scores); the match
+    /// takes a draw if `draws`.
     ScoresNotTaken {
         number: usize,
         why: ScoresRefused,
+        draws: bool,
     },
     /// The match `number` of a bracket is not scheduled yet: it waits for the matches `waiting`
     /// to be decided.
@@ -417,13 +422,18 @@ pub enum ReportEnteredError {
         word: String,
     },
     /// What was entered after the number of the match `number`, `word`, is neither a result nor
-    /// a score.
+    /// a score; the match takes a draw if `draws`.
     NotAResult {
         number: usize,
         word: String,
+        draws: bool,
     },
-    /// The scores entered for the match of this number say no result, and none was entered.
-    Undecided(usize),
+    /// The scores entered for the match `number` say no result, and none was entered; the match
+    /// takes a draw if `draws`.
+    Undecided {
+        number: usize,
+        draws: bool,
+    },
     /// The result entered for the match of this number is not the one its scores entered say.
     AgainstScores(usize),
     #[error(transparent)]
@@ -1212,9 +1222,9 @@ impl Message for ReportEnteredError {
             Self::AlreadyFinished(number) => {
                 Text::new("error-match-numbered-finished-already").with("number", *number)
             }
-            Self::MissingResult(number) => {
-                Text::new("error-result-missing").with("number", *number)
-            }
+            Self::MissingResult { number, draws } => Text::new("error-result-missing")
+                .with("number", *number)
+                .with("draws", *draws),
             Self::NoNameFound(entered) => {
                 Text::new("error-no-name-found").with("entered", entered.as_str())
             }
@@ -1243,12 +1253,15 @@ impl Message for ReportEnteredError {
             Self::ScoresNotTaken {
                 number,
                 why: ScoresRefused::TooMany(parts),
+                draws,
             } => Text::new("error-scores-too-many")
                 .with("number", *number)
-                .with("parts", *parts),
+                .with("parts", *parts)
+                .with("draws", *draws),
             Self::ScoresNotTaken {
                 number,
                 why: ScoresRefused::NotWhole,
+                ..
             } => Text::new("error-scores-not-whole").with("number", *number),
             Self::NotPlayableYet { number, waiting } => Text::new("error-match-not-playable-yet")
                 .with("number", *number)
@@ -1261,10 +1274,17 @@ impl Message for ReportEnteredError {
             Self::NotAScore { number, word } => Text::new("error-not-a-score")
                 .with("number", *number)
                 .with("word", word.as_str()),
-            Self::NotAResult { number, word } => Text::new("error-not-a-result")
+            Self::NotAResult {
+                number,
+                word,
+                draws,
+            } => Text::new("error-not-a-result")
                 .with("number", *number)
+                .with("draws", *draws)
                 .with("word", word.as_str()),
-            Self::Undecided(number) => Text::new("error-scores-undecided").with("number", *number),
+            Self::Undecided { number, draws } => Text::new("error-scores-undecided")
+                .with("number", *number)
+                .with("draws", *draws),
             Self::AgainstScores(number) => {
                 Text::new("error-result-against-scores").with("number", *number)
             }

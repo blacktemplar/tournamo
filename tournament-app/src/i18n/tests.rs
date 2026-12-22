@@ -263,7 +263,7 @@ fn a_stage_is_said_in_the_language_with_its_numbers_or_else_as_its_code_says() {
             }
             .into()
         )),
-        "Verliererrunde \u{2068}3\u{2069}"
+        "Runde \u{2068}3\u{2069} der Verliererseite"
     );
     assert_eq!(
         german.stage(&stage(
@@ -274,7 +274,7 @@ fn a_stage_is_said_in_the_language_with_its_numbers_or_else_as_its_code_says() {
             }
             .into()
         )),
-        "Achtelfinale der Gewinnerrunde"
+        "Achtelfinale der Gewinnerseite"
     );
     assert_eq!(
         german.stage(&stage("my_crate::swiss", Stage::new("playoff", "Playoff"))),

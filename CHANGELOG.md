@@ -37,6 +37,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The setup's phases are headed "Phases" throughout.** The card of *How it is
   played* was headed "Phase" until there were several. In German, the phases of
   a template are headed "Phasen dieser Vorlage".
+- **German names each bracket of a double elimination alike throughout.** They
+  are "Gewinnerseite" and "Verliererseite" in the names of the rounds, the
+  messages and the manual too, as in the headings of the bracket, and a round
+  is "Runde 2 der Verliererseite" where it was "Verliererrunde 2".
 - **Templates are listed by name in every language.** *How is it played?*
   lists them in the order of their names in the language shown; in German they
   kept the English order.
@@ -230,6 +234,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   list is narrow, an entrant's *Mark absent* and *Withdraw* (in German
   *Als abwesend eintragen* and *Zurückziehen*) wrap below its name instead of
   running off the screen, and a long name breaks rather than run past the card.
+- **The choice of a round fits a phone.** In a double elimination's *Rounds*,
+  whose rounds have long names, it made the page scroll sideways; now it stays
+  within its card, cutting off a name the heading below says in full.
 - **Undo and redo describe a forfeit alike.** Undoing a result won by forfeit
   said only who won; now undo and redo both say it was by forfeit.
 - **A result names the winner's score first.** What a result says after the

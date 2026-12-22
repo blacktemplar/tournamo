@@ -3314,7 +3314,9 @@ else shows the draw (all zero, e.g. of a Monster DYP's random rounds).
   coarse); the focus moves on as in the list. The pairing to be played now is
   outlined in the accent. A finished match is reopened by a small button
   below its number, which takes no room of its own, so the bracket keeps its
-  size; typed results stay in the list. A reopen a later result depends on is
+  size; typed results stay in the list. One decided by an absence has no such
+  button, but "Absent" at the right edge of the line of each side absent, where
+  it says who and takes no line of its own. A reopen a later result depends on is
   refused naming that match; knowing beforehand would need a trial replay per
   result on every render.
 - **A match for third place against nobody is drawn against a bye** (three

@@ -1060,6 +1060,43 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
     .await;
 }
 
+/// A match of a knockout decided by an absence says so in the bracket on the line of each side
+/// absent, and is not offered to be reopened, until the absence is taken back.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_match_decided_by_an_absence_is_not_reopened_in_the_bracket() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Players").await?;
+        gui.mark_absent("Alice", "1", Some("1"), "absent").await?;
+
+        gui.show_view("Bracket").await?;
+
+        gui.expect_absent_in_bracket(&["Alice"], "Absent").await?;
+        gui.page
+            .expect_texts(By::Css(".bracket .reopen-icon"), &[])
+            .await?;
+        gui.page.check_accessibility().await?;
+
+        gui.show_view("Players").await?;
+        gui.take_back_absence("Alice").await?;
+        gui.show_view("Bracket").await?;
+        gui.expect_absent_in_bracket(&[], "Absent").await?;
+        gui.win_in_bracket("1").await?;
+        gui.page
+            .query(By::Css(".bracket .reopen-icon"))
+            .first()
+            .await?;
+        Ok(())
+    })
+    .await;
+}
+
 /// A Swiss system pairs each round once asked, round 1 too, without who is absent from it, and
 /// undo unpairs it.
 #[tokio::test]

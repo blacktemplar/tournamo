@@ -198,6 +198,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Fixed
 
+- **The bracket no longer offers to reopen a match decided by an absence.**
+  Reopening it was refused, since the result goes with the absence. The
+  bracket now says *Absent* instead, on the line of whoever was absent.
+
 - **A phase of pairs counts only who goes on.** After a withdrawal, a later
   phase of drawn pairs, or of the best with the worst, did not start although
   the entrants left made pairs; and a started phase of an odd number of

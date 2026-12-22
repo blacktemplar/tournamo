@@ -221,6 +221,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   imported or deleted in one tab appears in, or leaves, the list shown in
   another at once, rather than only once that is reloaded.
 
+- **A competition opened in a second tab misses nothing.** A result or a new
+  name saved in one tab while another was still opening the competition did not
+  show there until the next change, e.g. a final on a second screen; now it
+  shows at once.
+
 - **The focus moves on to a competition opened from the list.** Once it is
   created, imported or opened, the focus is on what it shows, rather than lost
   on the page, and a screen reader says that a new one was created.

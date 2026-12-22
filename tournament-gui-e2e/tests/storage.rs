@@ -296,6 +296,50 @@ async fn a_competition_open_in_another_tab_is_only_shown_and_followed() {
     .await;
 }
 
+/// What is saved while another tab still loads the competition, not listening yet, is shown there
+/// without the next save.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_change_saved_while_another_tab_opens_the_competition_is_shown_there() {
+    run_in_new_competition(async |gui| {
+        let changing = gui.page.tab().await?;
+        let opening = gui.page.open_tab().await?;
+        gui.follow("All competitions").await?;
+        open_held(&gui).await?;
+
+        gui.page.switch_to(&changing).await?;
+        gui.expect_read_only(false).await?;
+        gui.add_entrant("Alice").await?;
+        gui.page.switch_to(&opening).await?;
+        release_opening(&gui).await?;
+
+        gui.expect_open(COMPETITION).await?;
+        gui.expect_read_only(true).await?;
+        gui.expect_entrants(&["Alice"]).await
+    })
+    .await;
+}
+
+/// The same of a name, which the tab changing the competition may miss too.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_name_given_while_another_tab_opens_the_competition_is_shown_there() {
+    run_in_new_competition(async |gui| {
+        gui.follow("All competitions").await?;
+        let listing = gui.page.tab().await?;
+        let opening = gui.page.open_tab().await?;
+        open_held(&gui).await?;
+
+        gui.page.switch_to(&listing).await?;
+        gui.rename_competition(COMPETITION, "Final").await?;
+        gui.page.switch_to(&opening).await?;
+        release_opening(&gui).await?;
+
+        gui.expect_open("Final").await
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn an_exported_competition_is_imported_as_another_one() {
@@ -548,6 +592,64 @@ async fn change_stored(gui: &Gui, script: &str) -> WebDriverResult<()> {
             };
             "#,
             vec![serde_json::Value::from(script)],
+        )
+        .await?;
+    Ok(())
+}
+
+/// Opens [`COMPETITION`] from the list, and waits until it was read from the storage, but keeps
+/// what was read from the page until [`release_opening`], as if loading took that long.
+async fn open_held(gui: &Gui) -> WebDriverResult<()> {
+    gui.expect_competitions(&[COMPETITION]).await?;
+    gui.driver
+        .execute(
+            r#"
+            const get = IDBObjectStore.prototype.get;
+            IDBObjectStore.prototype.get = function (...key) {
+                const request = get.apply(this, key);
+                if (this.name === "saves") {
+                    IDBObjectStore.prototype.get = get;
+                    request.addEventListener("success", (event) => {
+                        event.stopImmediatePropagation();
+                        window.heldRead = request;
+                    }, { once: true });
+                }
+                return request;
+            };
+            window.saves = new BroadcastChannel("tournamo.saved");
+            window.saves.onmessage = () => { window.savedElsewhere = true; };
+            "#,
+            Vec::new(),
+        )
+        .await?;
+    gui.follow(COMPETITION).await?;
+    gui.driver
+        .execute_async(
+            r#"
+            const done = arguments[arguments.length - 1];
+            const poll = () => window.heldRead ? done() : setTimeout(poll, 10);
+            poll();
+            "#,
+            Vec::new(),
+        )
+        .await?;
+    Ok(())
+}
+
+/// Hands the page what [`open_held`] kept from it, once another tab told of a save meanwhile.
+async fn release_opening(gui: &Gui) -> WebDriverResult<()> {
+    gui.driver
+        .execute_async(
+            r#"
+            const done = arguments[arguments.length - 1];
+            const poll = () => {
+                if (!window.savedElsewhere) return setTimeout(poll, 10);
+                window.heldRead.dispatchEvent(new Event("success"));
+                done();
+            };
+            poll();
+            "#,
+            Vec::new(),
         )
         .await?;
     Ok(())

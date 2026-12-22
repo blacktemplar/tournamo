@@ -754,8 +754,9 @@ impl Division {
 
     /// Changes what is scheduled as `replan` says: its matches and byes dropped, then its new ones
     /// added as [`Self::schedule_once`] adds them, without asking the format; the metrics
-    /// calculated anew by `calculators` where a bye counted is dropped. Returns the ids of the new
-    /// matches.
+    /// calculated anew by `calculators` where a bye counted is dropped. A bye added, or one whose
+    /// ranking no longer has an open match before it, counts once reached. Returns the ids of the
+    /// new matches.
     fn replan(
         &mut self,
         replan: Replan,
@@ -794,10 +795,17 @@ impl Division {
         let matches = DivisionData::number(matches, self.number_base, reserved, highest);
         self.data.debug_check(&matches, &byes);
         let new_match_ids = matches.iter().map(Match::id).collect();
-        let new_bye_ids: Vec<_> = byes.iter().map(Bye::id).collect();
         self.data.matches.extend(matches);
         self.data.byes.extend(byes);
-        self.reach_byes(new_bye_ids);
+        // the byes added, and those a match dropped held back
+        let unreached = self
+            .data
+            .byes
+            .values()
+            .filter(|bye| !bye.reached)
+            .map(Bye::id)
+            .collect_vec();
+        self.reach_byes(unreached);
         new_match_ids
     }
 

@@ -82,15 +82,15 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
             .await?;
         // two of the thirds by the comparison, in the groups and in the comparison: all score
         // half a point per match, a bye of group A none, so the thirds of the larger groups B and
-        // C go on by their points
-        let third = "Place 3 goes on to Knockout as things stand, compared across the groups";
+        // C go on by their points; no longer "as things stand", the phase being finished
+        let third = "Place 3 goes on to Knockout, compared across the groups";
         gui.expect_cuts(&[
             "Places 1–2 go on to Knockout",
             "Places 1–2 go on to Knockout",
             third,
             "Places 1–2 go on to Knockout",
             third,
-            "Go on to Knockout as things stand",
+            "Go on to Knockout",
         ])
         .await?;
         // everyone of a group tied, the lot put the rest of the group below its lines

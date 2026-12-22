@@ -477,6 +477,9 @@ cut-by-place = { $count ->
 } on to { $phase }
 cut-compared = Place { $place } goes on to { $phase } as things stand, compared across the groups
 cut-comparison = Go on to { $phase } as things stand
+# what `cut-compared` and `cut-comparison` say once the phase is finished
+cut-compared-final = Place { $place } goes on to { $phase }, compared across the groups
+cut-comparison-final = Go on to { $phase }
 # $names: the teams right below the line that share the rank of the last above it
 cut-below-by-lot = { $names }: tied, below the line by lot
 

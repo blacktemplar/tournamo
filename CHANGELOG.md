@@ -211,6 +211,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   phone's button *Type in results*, which the desktop does not show.
 - ***Earlier starting place* says "phase".** Its description spoke of the
   seeding of the "division", a word Tournamo uses nowhere else.
+- **A finished phase no longer says "as things stand".** Once a group phase is
+  finished, the lines of the places compared across the groups say who goes
+  on, without "as things stand".
 
 ## [0.6.0] - 2026-12-10
 

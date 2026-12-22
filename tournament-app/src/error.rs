@@ -128,6 +128,8 @@ pub enum AddPhaseError {
     /// implied plugin provides. What is wrong is what the [`FormView`](crate::form::FormView) of
     /// the draft shows at its fields, in the operator's language.
     Invalid(Vec<Issue>),
+    /// A number typed into the [`PhaseForm`](crate::form::PhaseForm) was not taken.
+    NotTaken,
     #[error(transparent)]
     Sources(#[from] SourcesError),
     /// The engine refused the phase for a reason this crate does not know.
@@ -171,6 +173,8 @@ pub enum EditPhaseError {
     NoPhase(#[from] NoPhase),
     /// No phase can be built from the draft, see [`AddPhaseError::Invalid`].
     Invalid(Vec<Issue>),
+    /// A number typed into the [`PhaseForm`](crate::form::PhaseForm) was not taken.
+    NotTaken,
     /// The edited phase does not fit the results of these matches, at least one, as they were
     /// reported: those of its own, e.g. since its format does not schedule them, first, then
     /// those of each later phase, e.g. since other entrants go on to it, in the order of the
@@ -956,6 +960,7 @@ impl Message for AddPhaseError {
     fn text(&self) -> Text {
         match self {
             Self::Invalid(_) => Text::new("error-invalid-phase"),
+            Self::NotTaken => Text::new("error-value-not-taken"),
             Self::Sources(error) => error.text(),
             Self::Rejected(error) => rejected(error),
         }
@@ -1132,6 +1137,7 @@ impl Message for EditPhaseError {
         match self {
             Self::NoPhase(no_phase) => no_phase.text(),
             Self::Invalid(_) => Text::new("error-invalid-phase"),
+            Self::NotTaken => Text::new("error-value-not-taken"),
             Self::ResultDoesNotFit(matches) => Text::new("error-result-does-not-fit")
                 .with(
                     "count",

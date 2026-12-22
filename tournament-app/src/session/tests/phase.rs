@@ -3,6 +3,7 @@ use tournament_engine::plugins::metrics_calculator::RoundOfEliminationCalculator
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
+use crate::form::Editable;
 
 /// What a GUI offers to pick from is every registered format, and each of them is played with
 /// what it offers without anything else answered.
@@ -63,6 +64,36 @@ fn a_phase_whose_plugins_do_not_fit_is_not_added() {
         "{result:?}"
     );
     assert!(session.competition().phases().is_empty());
+}
+
+/// The draft still holds the number before, which is not what the form shows.
+#[test]
+fn a_phase_with_a_number_not_taken_is_neither_added_nor_edited() {
+    let divisions = ConfigPath::ROOT.field("divisions");
+    let mut session = Session::new("cup");
+    let mut form = session.phase_form().unwrap();
+    form.enter(&divisions, "x").unwrap();
+
+    let result = session.add_phase(&form);
+
+    assert!(matches!(result, Err(AddPhaseError::NotTaken)), "{result:?}");
+    assert!(session.competition().phases().is_empty());
+    form.enter(&divisions, "2").unwrap();
+    let phase = session.add_phase(&form).unwrap();
+
+    let mut form = session.phase_form_to_edit(phase).unwrap();
+    form.set_name("Groups");
+    form.enter(&divisions, "x").unwrap();
+
+    let result = session.edit_phase(phase, &form);
+
+    assert!(
+        matches!(result, Err(EditPhaseError::NotTaken)),
+        "{result:?}"
+    );
+    assert_eq!(session.competition().phases()[0].name(), None);
+    form.enter(&divisions, "3").unwrap();
+    assert!(session.edit_phase(phase, &form).unwrap());
 }
 
 /// The engine refuses a phase taking places another one takes, and the session says which.

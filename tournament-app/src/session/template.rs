@@ -235,8 +235,11 @@ impl Session {
         let mut entries = Vec::new();
         for (index, (id, phase)) in form.ids().iter().zip(form.forms()).enumerate() {
             let (name, sources) = phase.entry()?;
-            let plugins = completed(phase.draft())
-                .map_err(|_| AddTemplateError::Invalid(form.name(index)))?;
+            let invalid = || AddTemplateError::Invalid(form.name(index));
+            if !phase.all_taken() {
+                return Err(invalid());
+            }
+            let plugins = completed(phase.draft()).map_err(|_| invalid())?;
             let added = AddPhase::new(*id, plugins)
                 .with_name(name)
                 .with_sources(sources)

@@ -667,13 +667,7 @@ pub fn Phases() -> Element {
         section { class: "card", aria_labelledby: "phase",
             div { class: "card-heading",
                 // focused once the phase is added, unless it can start
-                h2 { id: "phase", tabindex: "-1",
-                    if several {
-                        {tr.get("phases")}
-                    } else {
-                        {tr.get("phase-heading")}
-                    }
-                }
+                h2 { id: "phase", tabindex: "-1", {tr.get("phases")} }
                 LevelChoice {}
             }
             p {

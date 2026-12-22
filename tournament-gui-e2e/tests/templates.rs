@@ -1,7 +1,10 @@
 //! Templates: the phases of a whole competition set up at once, while it has none, then refined
 //! as any phase.
 
-use tournament_gui_e2e::{Gui, run_in_competition_to_set_up, thirtyfour::error::WebDriverResult};
+use tournament_gui_e2e::{
+    Gui, run_in_competition_to_set_up,
+    thirtyfour::{By, error::WebDriverResult},
+};
 
 /// Enters six entrants, chooses groups and a knockout, and adds its phases as it sets them up.
 async fn groups_and_knockout(gui: &Gui) -> WebDriverResult<()> {
@@ -15,6 +18,48 @@ async fn groups_and_knockout(gui: &Gui) -> WebDriverResult<()> {
     gui.expect_announcement("2 phases are added.").await?;
     gui.expect_how_played(false).await?;
     gui.expect_basic_phases(&["Group phase", "Knockout"]).await
+}
+
+/// The phases are headed as such before there is any, and those of a template as the template's,
+/// in German as well.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_phases_are_headed_before_they_are_added() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.go_to_how_played().await?;
+        gui.page.expect_text(By::Id("phase"), "Phases").await?;
+
+        gui.choose_language("Deutsch").await?;
+        gui.page.expect_text(By::Id("phase"), "Phasen").await?;
+        gui.choose_how_played("Gruppen und K.-o.-Phase").await?;
+        gui.page
+            .expect_text(By::Id("template-phases"), "Phasen dieser Vorlage")
+            .await
+    })
+    .await;
+}
+
+/// The templates are offered in the order of their labels in the language shown, own phases last.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_templates_are_offered_in_the_order_of_their_labels() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.go_to_how_played().await?;
+        gui.choose_language("Deutsch").await?;
+        gui.expect_ways_to_play(&[
+            "Doppel-K.-o.-System",
+            "Gruppen und K.-o.-Phase",
+            "Jeder gegen jeden",
+            "K.-o.-System",
+            "Monster-DYP",
+            "Runden und K.-o.-Phase",
+            "Schweizer System",
+            "Zufällige Runden",
+            "Eigene Phasen, eine nach der anderen (für Fortgeschrittene)",
+        ])
+        .await
+    })
+    .await;
 }
 
 /// The phases of a template are changed before they are added, as the form of a phase is: in the

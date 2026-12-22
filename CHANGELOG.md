@@ -34,6 +34,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the points of a bye show where they come from.
 - **The Swiss system template adds a phase called "Swiss system".** Its phase
   was named by its format, the Dutch system; the format stays the same.
+- **The setup's phases are headed "Phases" throughout.** The card of *How it is
+  played* was headed "Phase" until there were several. In German, the phases of
+  a template are headed "Phasen dieser Vorlage".
+- **Templates are listed by name in every language.** *How is it played?*
+  lists them in the order of their names in the language shown; in German they
+  kept the English order.
 - **Ending an absence earlier is labelled.** In a phase's *Players*, the field
   of an absence's last round says *Last round* and what leaving it empty means,
   and its button is called *Change last round*.

@@ -66,7 +66,7 @@ RUN curl -L --proto '=https' --tlsv1.2 -sSf \
     && rm -rf /usr/local/cargo/registry /usr/local/cargo/git
 
 # Claude Code for the terminal; Zed's Claude Agent brings its own
-ARG CLAUDE_CODE_VERSION=2.1.333
+ARG CLAUDE_CODE_VERSION=2.1.355
 RUN npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" && npm cache clean --force
 COPY managed-settings.json /etc/claude-code/managed-settings.json
 

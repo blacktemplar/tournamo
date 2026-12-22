@@ -921,4 +921,5 @@ copy = Copy
 # $table: what the table is called, e.g. "Standings"
 copy-table = Copy { $table } as text
 announce-copied = Copied as text, to paste into a spreadsheet or a message.
+announce-created = Created the competition “{ $name }”.
 announce-imported = Imported as a new competition, “{ $name }”.

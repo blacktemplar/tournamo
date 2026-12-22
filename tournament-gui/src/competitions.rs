@@ -11,7 +11,7 @@ use tournament_app::{
 use tournament_browser::{channel::Broadcast, lock};
 
 use crate::{
-    Notices, Page,
+    Notices, OpenedAs, Page,
     competition::{SAVED, lock_name},
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     download,
@@ -87,7 +87,7 @@ pub fn Competitions() -> Element {
                             // where the name is missing, rather than on Create
                             focus_later(&["#competition-name"]);
                         } else {
-                            store(page, Session::new(chosen));
+                            store(page, Session::new(chosen), OpenedAs::Created);
                         }
                     },
                     label { r#for: "competition-name", class: "visually-hidden", {tr.get("name")} }
@@ -425,22 +425,22 @@ async fn import(mut page: Page, file: FileData) {
         }
     };
     match Session::import(&text, name, &stored) {
-        Ok(session) => {
-            page.imported.set(true);
-            store(page, session);
-        }
+        Ok(session) => store(page, session, OpenedAs::Imported),
         Err(error) => page.error.set(Some(error.text())),
     }
 }
 
-/// Stores the competition of `session`, which has nothing saved yet, and opens it.
-fn store(mut page: Page, mut session: Session) {
+/// Stores the competition of `session`, which has nothing saved yet, and opens it as `opened`.
+fn store(mut page: Page, mut session: Session, opened: OpenedAs) {
     let Some(storage) = page.storage.peek().clone() else {
         return;
     };
     spawn(async move {
         match session.save(&storage).await {
-            Ok(()) => open(Some(session.key())),
+            Ok(()) => {
+                page.opened.set(Some(opened));
+                open(Some(session.key()));
+            }
             Err(error) => page.error.set(Some(
                 Text::new("error-not-saved").with_detail(error.to_string()),
             )),

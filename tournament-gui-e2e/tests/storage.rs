@@ -19,6 +19,20 @@ async fn a_competition_is_kept_in_the_browser() {
     .await;
 }
 
+/// The list, which had the focus, is gone once the competition is created.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_competition_created_is_announced_with_the_focus_on_it() {
+    run(async |gui| {
+        gui.new_competition("Cup").await?;
+
+        gui.expect_announcement("Created the competition “Cup”.")
+            .await?;
+        gui.expect_focus_on_content().await
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_competitions_stored_are_listed_to_open() {
@@ -35,6 +49,8 @@ async fn the_competitions_stored_are_listed_to_open() {
         gui.expect_progress(&["Not started · 0 entrants", "Not started · one entrant"])
             .await?;
         gui.open_competition("Cup").await?;
+        // rather than on the page's body, where it fell with the link
+        gui.expect_focus_on_content().await?;
         gui.expect_entrants(&["Alice"]).await
     })
     .await;
@@ -258,6 +274,9 @@ async fn an_exported_competition_is_imported_as_another_one() {
         gui.import(&file).await?;
 
         gui.expect_open("Cup (2)").await?;
+        gui.expect_announcement("Imported as a new competition, “Cup (2)”.")
+            .await?;
+        gui.expect_focus_on_content().await?;
         gui.expect_entrants(&["Alice"]).await?;
         gui.follow("All competitions").await?;
         // the copy told apart from it, and listed first, as the latest

@@ -8,14 +8,30 @@ use wasm_bindgen::JsCast as _;
 /// Moves the focus, once the page shows what was just changed, to the first element that
 /// `selectors` find, if any, e.g. to the button of the next item after one removed.
 pub fn focus_later(selectors: &[&str]) {
-    move_focus_later(selectors, false);
+    move_focus_later(selectors, Unless::Never);
 }
 
 /// Moves the focus like [`focus_later`], unless it moved meanwhile from where it is now (other
 /// than to the page's body, where it falls when what had it is removed), e.g. into a field of the
 /// screen just shown, where the operator started typing.
 pub fn focus_later_unless_moved(selectors: &[&str]) {
-    move_focus_later(selectors, true);
+    move_focus_later(selectors, Unless::Moved);
+}
+
+/// Moves the focus like [`focus_later`] only if it is then nowhere, on the page's body, e.g. once
+/// a screen replaced the one that had it, unless the screen put it somewhere itself.
+pub fn focus_later_if_lost(selectors: &[&str]) {
+    move_focus_later(selectors, Unless::Placed);
+}
+
+/// When [`move_focus_later`] leaves the focus where it is.
+#[derive(Clone, Copy)]
+enum Unless {
+    Never,
+    /// It moved from where it was, other than to the page's body.
+    Moved,
+    /// It is on an element other than the page's body.
+    Placed,
 }
 
 /// Makes `/` focus the entry of results wherever the page shows one, unless what has the focus
@@ -42,9 +58,14 @@ pub fn use_result_entry_shortcut() {
     });
 }
 
-fn move_focus_later(selectors: &[&str], unless_moved: bool) {
+fn move_focus_later(selectors: &[&str], unless: Unless) {
     // ids and classes of the page, with nothing a JavaScript string would read otherwise than Rust
     let selectors = format!("{selectors:?}");
+    let (unless_moved, unless_placed) = match unless {
+        Unless::Never => (false, false),
+        Unless::Moved => (true, false),
+        Unless::Placed => (false, true),
+    };
     // the second frame is after the page rendered the change, which it does in the first
     _ = document::eval(&format!(
         r#"
@@ -52,7 +73,11 @@ fn move_focus_later(selectors: &[&str], unless_moved: bool) {
             const before = document.activeElement;
             requestAnimationFrame(() => requestAnimationFrame(() => {{
                 const now = document.activeElement;
-                if ({unless_moved} && now !== before && now !== null && now !== document.body) {{
+                const placed = now !== null && now !== document.body;
+                if ({unless_moved} && now !== before && placed) {{
+                    return;
+                }}
+                if ({unless_placed} && placed) {{
                     return;
                 }}
                 for (const selector of {selectors}) {{

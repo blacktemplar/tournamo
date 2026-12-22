@@ -36,7 +36,7 @@ use tournament_engine::{PhaseId, plugin_factory::schema::Level};
 #[cfg(doc)]
 use crate::places;
 use crate::{
-    Notices, Page, PlayedOtherwise, Shown,
+    Notices, OpenedAs, Page, PlayedOtherwise, Shown,
     announcement::Announcement,
     bracket::Bracket,
     capitalized,
@@ -45,7 +45,7 @@ use crate::{
     cross_table::CrossTable,
     download,
     floor::Floor,
-    focus::focus_later,
+    focus::{focus_later, focus_later_if_lost},
     go_to,
     i18n::t,
     icons,
@@ -526,13 +526,19 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
         }
     });
     use_hook(move || ctx.save());
+    // opened from another screen, whose focus is gone with it
     use_hook(move || {
-        let mut imported = page.imported;
-        if *imported.peek() {
-            imported.set(false);
-            let name = ctx.session.peek().name().to_owned();
-            ctx.announce(Announcement::Imported(name));
+        let mut opened = page.opened;
+        let Some(how) = opened.take() else {
+            return;
+        };
+        let name = || ctx.session.peek().name().to_owned();
+        match how {
+            OpenedAs::Created => ctx.announce(Announcement::Created(name())),
+            OpenedAs::Imported => ctx.announce(Announcement::Imported(name())),
+            OpenedAs::Entered => {}
         }
+        focus_later_if_lost(&["main"]);
     });
     // numbers are typed as the language of the page writes them
     use_effect(move || {

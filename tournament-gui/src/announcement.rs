@@ -80,6 +80,8 @@ pub enum Announcement {
     Redone(Action),
     /// A table copied as text.
     Copied,
+    /// A competition created, under its name.
+    Created(String),
     /// A competition imported, under the name it was given.
     Imported(String),
     /// What followed a change of a form, as it says it, see
@@ -289,6 +291,7 @@ impl Announcement {
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
             Self::Redone(action) => t!(tr, "announce-redone", action = action_text(tr, action)),
             Self::Copied => tr.get("announce-copied"),
+            Self::Created(name) => t!(tr, "announce-created", name = name.as_str()),
             Self::Imported(name) => t!(tr, "announce-imported", name = name.as_str()),
             Self::Followed(said) => said.clone(),
         }

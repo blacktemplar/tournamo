@@ -294,10 +294,13 @@ impl Session {
     /// nothing calculates, see [`Draft::add_implied`]; the form itself is left as it is.
     ///
     /// # Errors
-    /// Returns an error if the plugins `form` configures do not fit together, or its sources are
-    /// refused, see [`SourcesError`].
+    /// Returns an error if the plugins `form` configures do not fit together, it holds a number not
+    /// taken, or its sources are refused, see [`SourcesError`].
     pub fn add_phase(&mut self, form: &PhaseForm) -> Result<PhaseId, AddPhaseError> {
         let (name, sources) = form.entry()?;
+        if !form.all_taken() {
+            return Err(AddPhaseError::NotTaken);
+        }
         let plugins = completed(form.draft()).map_err(AddPhaseError::Invalid)?;
         let id = PhaseId::new(Uuid::new_v4());
         let added = AddPhase::new(id, plugins)
@@ -353,13 +356,16 @@ impl Session {
     ///
     /// # Errors
     /// Returns an error if the competition has no such phase, the plugins `form` configures do not
-    /// fit together, its sources are refused, or a change made after the phase was added, e.g. a
-    /// reported result ([`EditPhaseError::ResultDoesNotFit`], naming every one) or the start of
-    /// a phase taking entrants from it ([`EditPhaseError::PhaseStarted`]), does not fit the edited
-    /// phase.
+    /// fit together, it holds a number not taken, its sources are refused, or a change made after
+    /// the phase was added, e.g. a reported result ([`EditPhaseError::ResultDoesNotFit`], naming
+    /// every one) or the start of a phase taking entrants from it
+    /// ([`EditPhaseError::PhaseStarted`]), does not fit the edited phase.
     pub fn edit_phase(&mut self, id: PhaseId, form: &PhaseForm) -> Result<bool, EditPhaseError> {
         self.phase(id).ok_or(NoPhase)?;
         let (name, sources) = form.entry()?;
+        if !form.all_taken() {
+            return Err(EditPhaseError::NotTaken);
+        }
         let plugins = completed(form.draft()).map_err(EditPhaseError::Invalid)?;
         let edited = AddPhase::new(id, plugins)
             .with_name(name)

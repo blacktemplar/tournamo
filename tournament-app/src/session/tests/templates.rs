@@ -161,6 +161,28 @@ fn a_template_with_a_phase_that_cannot_be_played_is_not_added() {
     assert!(session.competition().phases().is_empty());
 }
 
+/// None of the phases is added, not even those before the one whose form shows the number.
+#[test]
+fn a_template_with_a_number_not_taken_is_not_added() {
+    let divisions = "divisions".parse().unwrap();
+    let mut session = with_entrants(&["Alice", "Bob", "Carol", "Dave"]);
+    let mut template = session
+        .template_form(GroupsAndKnockout::ID, &english())
+        .unwrap();
+    let mut knockout = template.forms()[1].clone();
+    knockout.enter(&divisions, "x").unwrap();
+    template.replace(1, knockout.clone());
+
+    assert!(matches!(
+        session.add_template_form(&template),
+        Err(AddTemplateError::Invalid(phase)) if phase.number == 2
+    ));
+    assert!(session.competition().phases().is_empty());
+    knockout.enter(&divisions, "1").unwrap();
+    template.replace(1, knockout);
+    assert_eq!(session.add_template_form(&template).unwrap().len(), 2);
+}
+
 /// The phase of the Swiss system is called so, not by its format, the Dutch system.
 #[test]
 fn the_swiss_system_adds_a_phase_called_so() {

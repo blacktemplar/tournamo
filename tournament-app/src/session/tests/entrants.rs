@@ -357,7 +357,6 @@ fn a_search_finds_an_entrant_without_a_name_only_when_nothing_is_typed() {
         id: EntrantId::new(Uuid::nil()),
         name: None,
         rating: None,
-        seed: None,
     };
 
     assert!(NameSearch::new("").finds(&nameless));
@@ -374,10 +373,11 @@ fn rate(session: &mut Session, name: &str, rating: &str) {
 
 /// The rating and seed of each entrant, in the order they were added.
 fn seeds(session: &Session) -> Vec<(Option<f64>, Option<u32>)> {
+    let seeds = session.seeds();
     session
         .entrants()
         .iter()
-        .map(|row| (row.rating.map(Rating::get), row.seed))
+        .map(|row| (row.rating.map(Rating::get), seeds.get(&row.id).copied()))
         .collect()
 }
 
@@ -400,6 +400,9 @@ fn a_rated_entrant_is_seeded_by_its_rating_equal_ratings_sharing_a_seed() {
         ]
     );
     assert_eq!(session.changes(), changes + 3);
+    rate(&mut session, "Dave", "1400");
+    assert_eq!(seeds(&session)[3], (Some(1400.0), Some(4)));
+    session.set_rating(id_of(&session, "Dave"), None).unwrap();
     let bob = id_of(&session, "Bob");
     session.rename_entrant(bob, "Robert").unwrap();
     session.set_rating(id_of(&session, "Alice"), None).unwrap();

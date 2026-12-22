@@ -358,12 +358,13 @@ impl Session {
         if entrants.is_empty() {
             return "there are no entrants yet".to_owned();
         }
+        let seeds = self.session.seeds();
         self.session
             .entrants()
             .iter()
             .map(|row| {
                 let name = self.name_of(&row.id);
-                match (row.rating, row.seed) {
+                match (row.rating, seeds.get(&row.id)) {
                     (Some(rating), Some(seed)) => format!("{name} (rating {rating}, seed {seed})"),
                     _ => name.to_owned(),
                 }

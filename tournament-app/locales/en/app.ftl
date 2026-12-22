@@ -320,6 +320,7 @@ warning-earlier-round = { $name } still has match { $earlier } of an earlier rou
 warning-below-winning-score = neither side has { $winning }, which a winner usually has
 warning-winning-lead = at { $winning } or more, a winner usually leads by one or two
 warning-result-disagrees = this is not the result the score suggests
+warning-needs-winner = what is entered makes a draw, but the match needs a winner
 warning-more-than-decided = more is entered than it took to decide the match
 # $a, $b: the parts, e.g. games, each side had won when the match was decided, side A's first
 warning-more-than-decided-at = the match was decided at { $a }–{ $b } already, yet more is entered

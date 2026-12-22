@@ -70,11 +70,11 @@ impl Session {
     ///
     /// The result is an error if no phase of `scope` has started, `entry` is empty, it is the
     /// number of a match alone, there is no match of the number entered, it has a result already,
-    /// its format has no draws while a draw is entered or scored, the name entered fits no open
+    /// its format has no draws while a draw is entered, the name entered fits no open
     /// match, both sides of one, or several matches, or, with a number, only part of a name in
     /// that match while an entrant of exactly that name plays in another open match, the match
-    /// does not take the scores entered, they say no result while none is entered, or another
-    /// than the one entered.
+    /// does not take the scores entered, they say no result, or a draw its format does not take,
+    /// while none is entered, or another than the one entered.
     ///
     /// [`ResultForm`]: crate::result_form::ResultForm
     /// [`ResultForm::enter_scores`]: crate::result_form::ResultForm::enter_scores

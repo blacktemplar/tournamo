@@ -272,6 +272,13 @@ later one: a file whose `"format"` changes is migrated, not refused.
   kept doing so once the phase was redone or added again.
 - **A knockout offers no draw.** What typing a result hints at no longer
   names `X` (a draw) in a knockout, which refuses draws.
+- **A knockout offers no draw.** The result of a match in its dialog, in *Edit
+  result* and when overriding a score no longer offers *Draw* in a knockout,
+  which refuses draws (its games still may be drawn), and what typing a result
+  hints at no longer names `X` there. A tied score or a drawn best of 1 no
+  longer counts as a draw there either: the match stays undecided, with a
+  warning that it needs a winner, chosen with *Override result* or typed after
+  the score, e.g. `3 2-2 1`.
 
 ## [0.6.0] - 2026-12-10
 

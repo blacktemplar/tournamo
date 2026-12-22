@@ -40,6 +40,35 @@ async fn a_score_entered_decides_the_match_and_shows_in_it() {
     .await;
 }
 
+/// A match of a knockout, which has to have a winner, offers no draw.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_knockout_offers_no_draw() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.choose_plugin("match_format", "Score").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Rounds").await?;
+        gui.click_labelled("Details of the result of match 1")
+            .await?;
+
+        gui.click("Override result").await?;
+        gui.expect_results_offered(
+            "Result: Match",
+            &[
+                &["Not decided yet", "Alice wins", "Bob wins"],
+                &["Not decided yet", "Bob wins", "Alice wins"],
+            ],
+        )
+        .await
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_result_overridden_against_the_score_is_pointed_out_and_taken() {

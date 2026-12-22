@@ -282,8 +282,9 @@ fn a_draw_entered_with_scores_needs_them_to_say_it() {
     assert_eq!(drawn.row.scores, scores([(2, 2)]));
 }
 
+/// A drawn score says no result where there are no draws, so the winner is entered with it.
 #[test]
-fn a_drawn_score_is_refused_where_there_are_no_draws() {
+fn a_drawn_score_needs_its_winner_where_there_are_no_draws() {
     let mut session = Given::new()
         .format(SingleElimination::ID)
         .match_format(PluginConfig::of::<Scored>())
@@ -291,8 +292,19 @@ fn a_drawn_score_is_refused_where_there_are_no_draws() {
 
     assert!(matches!(
         session.report_entered(session.all(), "1 2-2"),
+        Err(ReportEnteredError::Undecided {
+            number: 1,
+            draws: false
+        })
+    ));
+    assert!(matches!(
+        session.report_entered(session.all(), "1 2-2 x"),
         Err(ReportEnteredError::Report(ReportError::DrawNotAllowed))
     ));
+
+    let won = session.report_entered(session.all(), "1 2-2 2").unwrap();
+    assert_eq!(won.row.result, Some(MatchResult::BWins));
+    assert_eq!(won.row.scores, scores([(2, 2)]));
 }
 
 /// The numbers of `rows`, in order.

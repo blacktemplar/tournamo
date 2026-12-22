@@ -16,7 +16,11 @@ use super::{
     focus_first_issue,
 };
 use crate::{
-    announcement::Announcement, capitalized, competition::Ctx, focus::focus_later, i18n::t,
+    announcement::Announcement,
+    capitalized,
+    competition::Ctx,
+    focus::focus_later,
+    i18n::{collation_key, t},
     sentence,
 };
 
@@ -91,10 +95,10 @@ impl Unadded {
     }
 }
 
-/// The choice of how the competition is played, templates first and own phases last, none
-/// chosen at first unless a phase added by hand was undone, and below it the phases of the
-/// template chosen, or the form of a phase. Choosing own phases shows the advanced settings, which
-/// setting up phases by hand needs.
+/// The choice of how the competition is played, templates first, in the order of their labels in
+/// the language shown, and own phases last, none chosen at first unless a phase added by hand was
+/// undone, and below it the phases of the template chosen, or the form of a phase. Choosing own
+/// phases shows the advanced settings, which setting up phases by hand needs.
 #[component]
 pub fn HowPlayed() -> Element {
     let ctx = use_context::<Ctx>();
@@ -102,10 +106,18 @@ pub fn HowPlayed() -> Element {
     let mut chosen = unadded.chosen;
     let shown = unadded.shown(&ctx.session.peek());
     let tr = ctx.translator.read();
+    let mut templates: Vec<_> = Session::templates()
+        .into_iter()
+        .map(|template| {
+            let label = capitalized(&tr.plugin(template.id, PluginText::Label, template.label));
+            (label, template)
+        })
+        .collect();
+    templates.sort_by_cached_key(|(label, _)| collation_key(label));
     rsx! {
         fieldset { class: "how-played",
             legend { {tr.get("how-played")} }
-            for template in Session::templates() {
+            for (label , template) in templates {
                 div { key: "{template.id}", class: "choice",
                     label {
                         input {
@@ -120,7 +132,7 @@ pub fn HowPlayed() -> Element {
                             onchange: move |_| chosen.set(Some(Played::Template(template.id))),
                         }
                         " "
-                        {capitalized(&tr.plugin(template.id, PluginText::Label, template.label))}
+                        {label}
                     }
                     if let Some(description) = template.description {
                         p {

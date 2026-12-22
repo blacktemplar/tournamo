@@ -39,6 +39,29 @@ async fn the_phases_are_headed_before_they_are_added() {
     .await;
 }
 
+/// The templates are offered in the order of their labels in the language shown, own phases last.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_templates_are_offered_in_the_order_of_their_labels() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.go_to_how_played().await?;
+        gui.choose_language("Deutsch").await?;
+        gui.expect_ways_to_play(&[
+            "Doppel-K.-o.-System",
+            "Gruppen und K.-o.-Phase",
+            "Jeder gegen jeden",
+            "K.-o.-System",
+            "Monster-DYP",
+            "Runden und K.-o.-Phase",
+            "Schweizer System",
+            "Zufällige Runden",
+            "Eigene Phasen, eine nach der anderen (für Fortgeschrittene)",
+        ])
+        .await
+    })
+    .await;
+}
+
 /// The phases of a template are changed before they are added, as the form of a phase is: in the
 /// basic view, and above it each in its whole form; what is added is what was changed.
 #[tokio::test]

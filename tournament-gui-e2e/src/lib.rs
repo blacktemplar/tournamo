@@ -1740,6 +1740,17 @@ impl Gui {
         }
     }
 
+    /// Waits until the choice of how a competition without phases is played offers the choices
+    /// labelled `labels`, in this order.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it offers instead.
+    pub async fn expect_ways_to_play(&self, labels: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("fieldset.how-played label"), labels)
+            .await
+    }
+
     /// Waits until the phases of a template, before they are added and above the basic level,
     /// show the forms of the phases named `names`, in order.
     ///

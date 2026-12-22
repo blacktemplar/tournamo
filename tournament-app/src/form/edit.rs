@@ -19,7 +19,7 @@ use crate::{
 
 /// A form answering a draft of the composite `Self::Of`, whose fields the functions of this module
 /// edit.
-pub(crate) trait Answering: Clone {
+pub(crate) trait Answering {
     type Of: Configurable;
 
     fn draft(&self) -> &Draft<Self::Of>;
@@ -28,8 +28,6 @@ pub(crate) trait Answering: Clone {
     fn language(&self) -> Language;
 
     /// What was entered into a number field and not taken, with why, by the path of the field.
-    fn rejected(&self) -> &Rejections<Path>;
-
     fn rejected_mut(&mut self) -> &mut Rejections<Path>;
 
     /// Applies `change` to the draft at `path` and fills new fields as the form does. Nothing
@@ -61,33 +59,22 @@ pub(crate) fn enter(
     path: &Path,
     entered: &str,
 ) -> Result<(), ConfigError> {
-    let Some(range) = kind(form, path)?.range() else {
-        return Err(ConfigError::WrongKind {
-            path: path.clone(),
-            expected: "an answer that is no number",
-            found: "a number",
-        });
-    };
+    let read = read_number(form, path, entered)?;
     form.rejected_mut().forget(path);
-    let out_of_range = |range| with_range(Text::new("issue-out-of-range"), range);
-    let problem = match number(entered, range, form.language()) {
+    match read {
         Ok(number) => {
             // a number moves no field, so what other number fields did not take stays
             let others = std::mem::take(form.rejected_mut());
             let changed = form.change(path, |draft| draft.set(path, number));
             *form.rejected_mut() = others;
-            match changed {
-                Ok(()) => return Ok(()),
-                Err(ConfigError::OutOfRange { allowed, .. }) => out_of_range(allowed),
-                Err(error) => return Err(error),
-            }
+            changed
         }
-        Err(NotTaken::OutOfRange) => out_of_range(range),
-        Err(NotTaken::NoNumber) => Text::new("issue-not-a-number").with("entered", entered.trim()),
-    };
-    form.rejected_mut().reject(path.clone(), entered, problem);
-    form.not_taken(path);
-    Ok(())
+        Err(problem) => {
+            form.rejected_mut().reject(path.clone(), entered, problem);
+            form.not_taken(path);
+            Ok(())
+        }
+    }
 }
 
 /// See [`Editable::issue_entering`](super::Editable::issue_entering).
@@ -96,12 +83,28 @@ pub(crate) fn issue_entering(
     path: &Path,
     entered: &str,
 ) -> Result<Option<Text>, ConfigError> {
-    let mut form = form.clone();
-    enter(&mut form, path, entered)?;
-    Ok(form
-        .rejected()
-        .get(path)
-        .map(|rejected| rejected.problem.clone()))
+    Ok(read_number(form, path, entered)?.err())
+}
+
+/// The number `entered` as the answer of the field at `path`, or why the field does not take it.
+fn read_number(
+    form: &impl Answering,
+    path: &Path,
+    entered: &str,
+) -> Result<Result<Value, Text>, ConfigError> {
+    let Some(range) = kind(form, path)?.range() else {
+        return Err(ConfigError::WrongKind {
+            path: path.clone(),
+            expected: "an answer that is no number",
+            found: "a number",
+        });
+    };
+    Ok(
+        number(entered, range, form.language()).map_err(|not_taken| match not_taken {
+            NotTaken::OutOfRange => with_range(Text::new("issue-out-of-range"), range),
+            NotTaken::NoNumber => Text::new("issue-not-a-number").with("entered", entered.trim()),
+        }),
+    )
 }
 
 /// See [`Editable::answer_optional`](super::Editable::answer_optional).

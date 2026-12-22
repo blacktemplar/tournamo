@@ -593,18 +593,31 @@ fn a_number_not_taken_is_shown_with_why() {
 /// What is being typed is checked as entering it would, without taking it.
 #[test]
 fn a_number_being_typed_is_checked_without_being_taken() {
-    let form = new_form();
-    let win = path("metrics[1].points_for_win");
+    let mut form = new_form();
+    form.choose(&path("format"), Some(MonsterDyp::ID)).unwrap();
 
-    let issue = form.issue_entering(&win, "-1").unwrap();
+    for (at, entered, taken) in [
+        ("format.rounds", "7", true),
+        ("format.rounds", "101", false),
+        ("format.rounds", "2.5", false),
+        ("format.rounds", "", false),
+        ("format.rounds", "many", false),
+        ("metrics[1].points_for_win", "2.5", true),
+        ("metrics[1].points_for_win", "-1", false),
+    ] {
+        let issue = form.issue_entering(&path(at), entered).unwrap();
 
-    assert_eq!(
-        issue.as_ref().map(english).as_deref(),
-        Some("this takes a number from 0 to 1000")
-    );
-    assert_eq!(form.issue_entering(&win, "2").unwrap(), None);
-    let view = form.view();
-    assert!(view.complete && field(&view, "metrics[1].points_for_win").issues.is_empty());
+        assert_eq!(issue.is_none(), taken, "{at}: {entered:?}");
+        let view = form.view();
+        assert!(view.complete && field(&view, at).issues.is_empty());
+        let mut entering = form.clone();
+        entering.enter(&path(at), entered).unwrap();
+        assert_eq!(
+            field(&entering.view(), at).issues,
+            issue.into_iter().collect::<Vec<_>>(),
+            "{at}: {entered:?}"
+        );
+    }
 }
 
 /// What is not taken says why in the operator's terms: a number of another kind or size by the

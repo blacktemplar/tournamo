@@ -379,9 +379,8 @@ impl Metric for PointsPerMatch {
 crate::metric!(PointsPerMatch, id = "tournament_engine::points_per_match");
 
 impl ToCell for PointsPerMatch {
-    /// The average rounded to two decimals, as a third does not fit a table.
     fn to_cell(&self) -> Cell {
-        Cell::Number(Score::new((self.0.get() * 100.0).round() / 100.0))
+        Cell::average(self.0)
     }
 }
 

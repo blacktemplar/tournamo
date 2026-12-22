@@ -1705,10 +1705,11 @@ standings only.
   matches), and offered whatever the roles, as nothing else checks them.
 - **Average of opponents' Buchholz (Article 8.2)** is calculated when the
   standings are read too, from the Buchholz of the opponents played (forfeits
-  left out), as Koya is; unrounded, where Gacrux rounds to the decimals that
-  usually suffice (two below nine rounds), which changed no rank of the
-  corpus. Fore Buchholz (8.3), which AOB may use instead, needs to know the
-  last round and no list of the corpus uses it, so it is left out.
+  left out), as Koya is; compared unrounded, where Gacrux rounds to the
+  decimals that usually suffice (two below nine rounds), which changed no rank
+  of the corpus. Only its column rounds, to two decimals (`Cell::average`).
+  Fore Buchholz (8.3), which AOB may use instead, needs to know the last round
+  and no list of the corpus uses it, so it is left out.
 - **Rounds elected to play (Article 7.6)** are a criterion of the wins,
   draws and losses, which count every kind of bye and the forfeits lost: the
   matches played minus the forfeits lost, plus the byes the format allocated

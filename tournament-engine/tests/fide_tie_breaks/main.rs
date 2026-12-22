@@ -338,12 +338,12 @@ fn the_average_buchholz_of_opponents_is_that_of_gacrux_to_two_decimals() {
                 .values()
                 .find(|ranking| ranking.entrants()[0] == entrant_id(number))
                 .expect("a ranking of every player");
-            let Some(Cell::Number(value)) = average.cell(ranking, data) else {
-                panic!("no average of player {number}");
-            };
             // Gacrux rounds half up to two decimals in a tournament of fewer than nine rounds
-            let rounded = Score::new((value.get() * 100.0).round() / 100.0);
-            assert_eq!(rounded, expected, "AOB of player {number}");
+            assert_eq!(
+                average.cell(ranking, data),
+                Some(Cell::Number(expected)),
+                "AOB of player {number}"
+            );
         }
     }
 }

@@ -90,7 +90,7 @@ impl SliceRanker for HigherAverageBuchholzOfOpponents {
             Phrase::new("average-label", "average Buchholz of the opponents played"),
             |ranking, data| {
                 ranking.metric::<Buchholz>()?;
-                Self::of(ranking, data).map(Cell::Number)
+                Self::of(ranking, data).map(Cell::average)
             },
         ))
     }

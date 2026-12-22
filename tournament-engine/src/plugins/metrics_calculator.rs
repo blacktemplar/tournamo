@@ -650,6 +650,13 @@ pub enum Cell {
     Text(Phrase),
 }
 
+impl Cell {
+    /// The number `average` rounded to two decimals, as a third does not fit a table.
+    pub fn average(average: Score) -> Self {
+        Self::Number(Score::new((average.get() * 100.0).round() / 100.0))
+    }
+}
+
 impl Display for Cell {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {

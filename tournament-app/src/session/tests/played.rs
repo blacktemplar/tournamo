@@ -175,6 +175,21 @@ fn a_session_catching_up_takes_how_the_competition_was_played_as_stored() {
     assert_eq!(reading.played_otherwise(), None);
 }
 
+/// The version that played it stored only the competition, and nothing was saved since.
+#[test]
+fn a_session_catching_up_with_the_save_it_loaded_still_says_it_was_played_otherwise() {
+    let storage = MemoryStorage::default();
+    let session = saved(&storage);
+    let as_played = played_otherwise(&storage, session.key(), other_result);
+    let mut reading = now(Session::load(&storage, session.key())).unwrap();
+
+    now(reading.catch_up(&storage)).unwrap();
+
+    assert_eq!(reading.played_otherwise().map(<[_]>::len), Some(1));
+    let exported: Value = serde_json::from_str(&reading.export()).unwrap();
+    assert_eq!(exported["played"]["competition"], as_played);
+}
+
 /// E.g. a fix bringing back how an earlier version played.
 #[test]
 fn a_competition_replaying_as_played_again_is_no_longer_played_otherwise() {

@@ -107,7 +107,13 @@ impl Session {
             self.saved_changes = self.changes();
         }
         if played.as_ref() != self.played.as_ref().map(|kept| &kept.played) {
-            self.played = PlayedOtherwise::of(&self.machine, None, played);
+            // without it, what is stored may still be of the version that played it otherwise; read
+            // only now, as it is large and rarely needed
+            let competition = match played {
+                Some(_) => None,
+                None => Record::<Value>::read(&stored.record)?.competition,
+            };
+            self.played = PlayedOtherwise::of(&self.machine, competition, played);
         }
         Ok(appended)
     }

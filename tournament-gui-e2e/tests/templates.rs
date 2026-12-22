@@ -95,7 +95,7 @@ async fn what_differs_from_the_template_is_marked() {
             "Changed: match format",
             &format!("Changed: {DYP}"),
             "Changed: format",
-            "Changed: Source 1",
+            "Changed: the best of Group phase",
         ];
         gui.expect_marks(&basic).await?;
         for (mark, says) in [
@@ -106,7 +106,7 @@ async fn what_differs_from_the_template_is_marked() {
             (basic[1], "Differs from the template: off."),
             ("Changed: format", "Differs from the template: round robin."),
             (
-                "Changed: Source 1",
+                "Changed: the best of Group phase",
                 "Differs from the template: places 1–4 of Group phase.",
             ),
         ] {

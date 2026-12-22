@@ -167,6 +167,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 - **The toast shows where the system asks for less motion.** What a result
   did was gone at once there; now it shows for as long, without fading.
+- The mark of a changed source in the basic settings of a phase is named by
+  what its row says (*Changed: the best of Group phase*), not *Source 1*.
 
 ## [0.6.0] - 2026-12-10
 

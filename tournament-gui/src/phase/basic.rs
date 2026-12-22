@@ -322,9 +322,18 @@ pub(super) fn BasicFieldsOf(
             .find(|choice| choice.phase == id)
             .and_then(|choice| choice.name.clone())
     };
+    // what each row takes its places of, as it reads: "of Group phase"
+    let taken_of: Vec<String> = entry
+        .rows
+        .iter()
+        .map(|row| match name_of(row.of) {
+            Some(of) => t!(tr, "basic-of-phase", phase = tr.phase_name(&of)),
+            None => tr.get("basic-of-registration"),
+        })
+        .collect();
     rsx! {
         if basic.sources {
-            for (index, row) in entry.rows.iter().enumerate() {
+            for (index, (row, taken_of)) in entry.rows.iter().zip(&taken_of).enumerate() {
                 p { key: "{index}", class: "basic-source",
                     label {
                         if row.from == "1" {
@@ -345,16 +354,20 @@ pub(super) fn BasicFieldsOf(
                             },
                         }
                         " "
-                        {
-                            match name_of(row.of) {
-                                Some(of) => t!(tr, "basic-of-phase", phase = tr.phase_name(& of)),
-                                None => tr.get("basic-of-registration"),
-                            }
-                        }
+                        {taken_of.clone()}
                     }
                     MarkDot {
                         id: format!("basic-source-{}-{index}-mark", phase_id_text(phase)),
-                        subject: t!(tr, "source-of", number = index + 1),
+                        subject: if row.from == "1" {
+                            t!(tr, "basic-source-best", of = taken_of.as_str())
+                        } else {
+                            t!(
+                                tr,
+                                "basic-source-places",
+                                from = row.from.as_str(),
+                                of = taken_of.as_str()
+                            )
+                        },
                         mark: row.mark.clone(),
                     }
                     if let Some(rejected) = &row.to_rejected {

@@ -340,6 +340,10 @@ basic-best = The best
 basic-places = Places { $from }–
 basic-of-phase = of { $phase }
 basic-of-registration = of the registration
+# what the mark of such a row is about, "Changed: the best of Group phase"; $of: basic-of-phase or
+# basic-of-registration
+basic-source-best = the best { $of }
+basic-source-places = places { $from }– { $of }
 level-advanced = Advanced
 level-expert = Expert
 # $count: how many settings the level hides that differ from the phase of the template the phase was

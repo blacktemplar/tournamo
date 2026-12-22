@@ -6,6 +6,16 @@ This file provides guidance to AI agents when working with code in this reposito
 >
 > **Never commit to `main`: changes reach it only through pull requests.** If the checkout is on `main` or on a branch of unrelated work, branch off the latest `main` before your first change and commit there. The user pushes the branch and opens the pull request, unless they ask you to (the dev container cannot push).
 
+## Simplicity
+
+**Keeping the code as simple as possible is one of the main goals of every change**, next to its being correct:
+
+- **Short and easy to understand.** Prefer the solution with the fewest concepts, not merely the fewest lines. Add no abstraction, option or special case before something needs it, and remove what a change makes superfluous.
+- **Disentangled.** A module does one job, can be understood without reading the others, and depends on as few of them as possible. Put logic where what it needs already is, rather than passing state through or reaching into another module; a new dependency between modules needs a good reason.
+- **Slightly worse behaviour can be worth much simpler code.** Where a rare case or a last bit of polish costs disproportionate complexity, consider leaving it out. Weigh this carefully: the loss must be very small and the gain in simplicity large. Never trade away correct results, saved data or accessibility for it, and name what was given up in the final summary, so that the user can decide otherwise.
+
+Before committing, read the diff once more and ask what could be left out or untangled.
+
 ## Commands
 
 `git commit` runs the hooks from `.pre-commit-config.yaml` (CI runs the same ones) on what it commits, so don't run `prek` by hand; while working, run the tests of what you change (`cargo test -p ..`). The slow hooks of the manual stage (`wasm-test`, `web-e2e`, `gui-e2e`, `wasm-size`, `bbp-pairings`, `book`) run only in CI: run one locally only where a change is more likely than not to break it.

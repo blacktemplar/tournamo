@@ -15,7 +15,7 @@ use tournament_engine::{
         phase_format::SingleElimination,
         teams::RandomPairs,
     },
-    transitions::{ReinstateError, WithdrawEntrantError},
+    transitions::{ReinstateError, StartPhaseError, WithdrawEntrantError},
     undoable_state_machine::{SessionHistory, Transition},
     uuid::Uuid,
 };
@@ -367,6 +367,64 @@ fn nobody_moves_up_past_places_a_started_phase_took() {
             (entrant(0), 8)
         ]
     );
+}
+
+/// A round robin of drawn pairs, the phase `2`, of the places `sources`.
+fn pairs_of(sources: Vec1<Source>) -> AddPhase {
+    let plugins = round_robin().teams(RandomPairs).build().unwrap();
+    AddPhase::new(phase(2), plugins).with_sources(sources)
+}
+
+#[test]
+fn a_field_a_withdrawal_leaves_odd_does_not_start_in_pairs() {
+    let round_robin = || AddPhase::new(phase(1), round_robin().build().unwrap());
+    let registered = |from, to| Source::new(SourceOf::Registration, round(from), to);
+    let of_a_phase = started(
+        4,
+        vec![round_robin(), pairs_of(vec1![places(phase(1), 1, 4)])],
+    );
+    let of_the_registration_too = started(
+        6,
+        vec![
+            round_robin().with_sources(vec1![registered(1, Some(round(4)))]),
+            pairs_of(vec1![places(phase(1), 1, 2), registered(5, None)]),
+        ],
+    );
+    for (mut machine, withdrawn) in [(of_a_phase, 0), (of_the_registration_too, 4)] {
+        withdraw(&mut machine, entrant(withdrawn));
+        play_out(&mut machine, phase(1));
+
+        let error = CompetitionTransition::from(StartPhase::new(phase(2)))
+            .check_applicable(machine.current())
+            .expect_err("three entrants form no pairs");
+        assert_eq!(
+            error.downcast_ref(),
+            Some(&StartPhaseError::FieldDoesNotFit { phase: phase(2) })
+        );
+    }
+}
+
+#[test]
+fn a_field_a_withdrawal_leaves_even_starts_in_pairs() {
+    let mut machine = started(
+        5,
+        vec![
+            AddPhase::new(phase(1), round_robin().build().unwrap()),
+            pairs_of(vec1![places(phase(1), 1, 5)]),
+        ],
+    );
+    withdraw(&mut machine, entrant(0));
+    play_out(&mut machine, phase(1));
+
+    start(&mut machine, phase(2));
+
+    let standings = machine.current().phases()[&phase(2)].standings();
+    let mut playing: Vec<_> = standings
+        .iter()
+        .flat_map(|standing| standing.ranking().entrants().iter().copied())
+        .collect();
+    playing.sort_by_key(|entrant| number(&machine, *entrant));
+    assert_eq!(playing, [1, 2, 3, 4].map(entrant));
 }
 
 #[test]

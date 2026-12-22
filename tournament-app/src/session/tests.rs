@@ -104,6 +104,13 @@ pub(crate) fn form(draft: Draft<PhasePlugins>) -> PhaseForm {
     PhaseForm::new(draft)
 }
 
+/// Reports every open match of the phase `phase`, each won by side A.
+fn play_out(session: &mut Session, phase: PhaseId) {
+    while let Some(open) = session.playable(MatchesOf::phase(phase)).first().cloned() {
+        session.report(phase, open.id, MatchResult::AWins).unwrap();
+    }
+}
+
 /// The output of `future`, which a [`MemoryStorage`] finishes right away.
 #[track_caller]
 fn now<T>(future: impl Future<Output = T>) -> T {

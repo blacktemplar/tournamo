@@ -1,2 +1,5 @@
 # TRF files keep their line endings (a bare CR, or CR LF), which the tests read
 *.trf -text
+# Branches add their entries at the same place of *Unreleased*: keep both sides' lines rather than
+# conflict when one is rebased onto another that reached main first
+CHANGELOG.md merge=union

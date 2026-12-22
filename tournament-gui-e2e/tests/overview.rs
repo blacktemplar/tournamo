@@ -43,7 +43,8 @@ async fn the_overview_says_what_is_ready_and_how_far_each_phase_is() {
     .await;
 }
 
-/// A round to pair is paired from the overview, which then says the matches are ready.
+/// A round to pair is paired from the overview, which then says the matches are ready, the focus
+/// on its heading.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_round_is_paired_from_the_overview() {
@@ -56,6 +57,8 @@ async fn a_round_is_paired_from_the_overview() {
 
         gui.expect_announcement("Round 1 is paired: 2 matches to play.")
             .await?;
+        // the button pairing it is gone
+        gui.expect_focus_on("#needs").await?;
         gui.expect_needs(&["2 matches are ready to play."]).await
     })
     .await;

@@ -210,7 +210,7 @@ added-to-template = Zur Vorlage hinzugefügt: { $phases }.
 removed-from-template = Aus der Vorlage entfernt: { $phases }.
 # a phase of a template without a name, by its position among them
 template-phase-number = Phase { $number }
-template-phases = Ihre Phasen
+template-phases = Phasen dieser Vorlage
 template-refined = Ändere sie hier so, wie sie gespielt werden sollen, und füge sie dann hinzu; einmal hinzugefügt, kann jede auch geändert oder entfernt werden, und weitere können folgen.
 add-phases = Phasen hinzufügen
 finished = Beendet

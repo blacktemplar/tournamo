@@ -240,7 +240,8 @@ ratings-note = Entrants are seeded by rating, higher first; those without one fo
 seeding-explained = Seeding explained
 # the field of the name an entrant is renamed to
 entrant-new-name = New name of { $name }
-# not `phase`, which is the app's message of the fields of a phase
+# the heading of the settings of a started phase; not `phase`, which is the app's message of the
+# fields of a phase
 phase-heading = Phase
 how-played = How is it played?
 own-phases = Own phases, one by one (advanced)
@@ -267,7 +268,7 @@ add-phase-description = The phase takes its entrants from the registration or fr
 new-phase = New phase
 # the button discarding the form of a new phase, before it is added
 discard-phase = Discard
-# the heading of the card once a competition has several phases
+# the heading of the phases of a competition, however many it has, also where they are set up
 phases = Phases
 remove-phase = Remove phase
 # $phase: what a phase is called, its name or else its number and format

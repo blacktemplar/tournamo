@@ -62,6 +62,25 @@ async fn a_double_tap_reporting_a_result_does_not_reopen_it() {
     .await;
 }
 
+/// Where a match is reported, the next one takes its place, so its buttons take no tap at first: a
+/// double tap reports one match, not the next one too.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_double_tap_reporting_a_result_reports_no_other_match() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"]).await?;
+        gui.show_floor().await?;
+
+        gui.double_tap("Draw").await?;
+
+        gui.show_view("Rounds").await?;
+        gui.expect_results(&["Draw"]).await?;
+        gui.click("Draw").await?;
+        gui.expect_results(&["Draw", "Draw"]).await
+    })
+    .await;
+}
+
 /// The button reopening a match takes no click only right after a report: shown again later, as on
 /// coming back to its round, it takes one at once.
 #[tokio::test]

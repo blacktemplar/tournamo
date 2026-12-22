@@ -6,7 +6,13 @@
 //! channel [`SAVED`]. Another tab shows it read-only, catches up whenever told, and takes over
 //! once the lock is released, e.g. when the tab changing it is closed.
 
-use std::{cell::RefCell, collections::HashMap, convert::Infallible, num::NonZeroUsize, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    convert::Infallible,
+    num::NonZeroUsize,
+    rc::Rc,
+};
 
 use dioxus::{core::spawn_forever, prelude::*};
 use futures_util::{
@@ -63,6 +69,49 @@ const READ_ONLY: &str = "read-only";
 /// The name of the lock of the competition `key`, held by the tab that changes it.
 pub fn lock_name(key: CompetitionKey) -> String {
     format!("tournamo.competition.{key}")
+}
+
+/// How long after this tab reported a result the buttons reporting a result take no click of a
+/// pointer, and the one reopening it no click at all, in milliseconds: longer than the clicks of a
+/// double click or the taps of a double tap are apart, the second of which would land on what
+/// moved under the pointer.
+pub const REPORT_DELAY_MS: f64 = 600.0;
+
+/// Whether this tab reported a result less than [`REPORT_DELAY_MS`] ago, as
+/// [`Ctx::just_reported`] says, the component rendering anew with every report and once the delay
+/// is over. A button reporting a result has the class `just-reported` while it is, which the e2e
+/// tests wait out.
+pub fn use_just_reported() -> bool {
+    let ctx = use_context::<Ctx>();
+    // the report whose delay is over, and the one waited for
+    let mut over = use_signal(|| None::<f64>);
+    let waited_for = use_hook(|| Rc::new(Cell::new(None::<f64>)));
+    // read as the component renders, so that it shows the wait from the render after the report
+    let Some(at) = (ctx.reported_at)() else {
+        return false;
+    };
+    let left = REPORT_DELAY_MS - (js_sys::Date::now() - at);
+    if left <= 0.0 || over() == Some(at) {
+        return false;
+    }
+    if waited_for.get() != Some(at) {
+        waited_for.set(Some(at));
+        spawn(async move {
+            // a millisecond more, so that a click is taken once the wait no longer shows
+            sleep(left + 1.0).await;
+            over.set(Some(at));
+        });
+    }
+    true
+}
+
+/// Waits `ms` milliseconds.
+pub async fn sleep(ms: f64) {
+    _ = document::eval(&format!(
+        "await new Promise((done) => setTimeout(done, {}));",
+        ms.ceil()
+    ))
+    .await;
 }
 
 /// The state the components of the screen share. Signals are `Copy` handles, so this is too.
@@ -303,6 +352,26 @@ impl Ctx {
     /// milliseconds; `None` if it has reported none. Reading it subscribes to nothing.
     pub fn since_report(&self) -> Option<f64> {
         (*self.reported_at.peek()).map(|at| js_sys::Date::now() - at)
+    }
+
+    /// Whether this tab reported a result less than [`REPORT_DELAY_MS`] ago. Reading it subscribes
+    /// to nothing.
+    pub fn just_reported(&self) -> bool {
+        self.since_report()
+            .is_some_and(|since| since < REPORT_DELAY_MS)
+    }
+
+    /// Whether a button reporting a result ignores `click`: one of a pointer while this tab
+    /// [just reported](Self::just_reported) a result, which would be the second click of a double
+    /// click on the match that moved under the pointer. A button pressed by the keyboard, which
+    /// the focus moved to, takes it.
+    pub fn ignores(&self, click: &MouseEvent) -> bool {
+        // a click by the keyboard counts no clicks
+        let by_pointer = click
+            .data()
+            .downcast::<web_sys::MouseEvent>()
+            .is_none_or(|click| click.detail() > 0);
+        by_pointer && self.just_reported()
     }
 
     /// Writes the competition if anything changed since the last save, without holding the session

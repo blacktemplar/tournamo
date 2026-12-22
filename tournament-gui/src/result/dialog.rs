@@ -17,7 +17,7 @@ use super::{value::ValueInput, with_parts_won};
 use crate::{
     announcement::Announcement,
     capitalized,
-    competition::Ctx,
+    competition::{Ctx, use_just_reported},
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
@@ -54,6 +54,9 @@ pub fn EnterResult(
     let (a, b) = (team_name(&tr, &row.a), team_name(&tr, &row.b));
     // only reported by the tab that changes the competition
     let disabled = !ctx.changes();
+    // a new result waits as its buttons do, see `ReportButtons`; an edit is of the match just
+    // reported, which moved nowhere
+    let waiting = use_just_reported() && !edit;
     let mut on_mounted = use_focus(
         focus,
         if edit {
@@ -97,9 +100,10 @@ pub fn EnterResult(
     let forfeited = view.as_ref().is_some_and(|view| view.forfeit.is_some());
     rsx! {
         button {
-            class,
+            class: "{class}",
             r#type: "button",
             disabled,
+            class: if waiting { "just-reported" },
             // what a face shows is part of its name, said after what the button does
             aria_label: (!faced).then(|| aria_label.clone()),
             title: (edit || other || faced).then(|| aria_label.clone()),
@@ -109,7 +113,10 @@ pub fn EnterResult(
                     on_mounted(event);
                 }
             },
-            onclick: move |_| {
+            onclick: move |click| {
+                if !edit && ctx.ignores(&click) {
+                    return;
+                }
                 let session = ctx.session.peek();
                 let form = match from {
                     Some(from) => from.peek().clone().ok_or(()),

@@ -21,7 +21,7 @@ use tournament_engine::MatchResult;
 
 use crate::{
     announcement::Announcement,
-    competition::Ctx,
+    competition::{Ctx, use_just_reported},
     focus::{move_focus, use_focus},
     i18n::t,
     icons,
@@ -334,6 +334,8 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
 fn WinButtons(row: MatchRow, focus: Signal<Option<Focus>>) -> Element {
     let ctx = use_context::<Ctx>();
     let (phase, id) = (row.phase, row.id);
+    // as the buttons of a list of matches, see `ReportButtons`
+    let waiting = use_just_reported();
     let tr = ctx.translator.read();
     let (a, b) = (team_name(&tr, &row.a), team_name(&tr, &row.b));
     let (a_wins, b_wins) = (
@@ -341,7 +343,10 @@ fn WinButtons(row: MatchRow, focus: Signal<Option<Focus>>) -> Element {
         t!(tr, "wins", team = b.as_str()),
     );
     let report = move |result| {
-        move |_| {
+        move |click: MouseEvent| {
+            if ctx.ignores(&click) {
+                return;
+            }
             if let Some(reported) = ctx.act(move |session| session.report(phase, id, result)) {
                 ctx.announce_reported(reported);
                 move_focus(focus, Focus::Pairing(id));
@@ -359,6 +364,7 @@ fn WinButtons(row: MatchRow, focus: Signal<Option<Focus>>) -> Element {
             button {
                 class: "side {second}",
                 aria_label: "{label}",
+                class: if waiting { "just-reported" },
                 title: "{label}",
                 onclick: report(result),
                 "{name}"

@@ -243,6 +243,8 @@ scale-rounds-at-least = mindestens { $count } Runden
 scale-matches-at-least = mindestens { $count } Spielen
 start = Starten
 start-new-phase-open = Erst die neue Phase hinzufügen oder verwerfen.
+start-template-unadded = Erst die Phasen oben hinzufügen.
+start-phase-unadded = Erst die Phase oben hinzufügen.
 
 ## Configuring the phase
 

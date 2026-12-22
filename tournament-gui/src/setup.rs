@@ -22,7 +22,7 @@ use crate::{
     icons,
     late_entrants::LateEntrantDialog,
     notices::use_cleared_on_language_change,
-    phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary},
+    phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary, Played},
     phases::sources_text,
     places::{Place, View, go_to_opening},
     team_name,
@@ -643,9 +643,25 @@ pub fn Phases() -> Element {
     // the start would leave the form of a further phase behind, and what was entered in it, so it
     // waits until the phase is added or discarded; focusable, so that why is said
     let waiting = further.is_some() && actions.start;
-    let tr = ctx.translator.read();
-    let several = phases.len() > 1;
     let has_phase = !phases.is_empty();
+    // the phases set up under how it is played but not added yet: the start names that step,
+    // and a click goes to the button adding them
+    let unadded = (!has_phase && ctx.changes())
+        .then(|| ctx.unadded.shown(&ctx.session.read()))
+        .flatten()
+        .map(|played| match played {
+            Played::Template(_) => ("start-template-unadded", "#add-template-phases"),
+            Played::OwnPhases => ("start-phase-unadded", "#new-phase button[type='submit']"),
+        });
+    let tr = ctx.translator.read();
+    let hint = if waiting {
+        Some(tr.get("start-new-phase-open"))
+    } else if let Some((key, _)) = unadded {
+        Some(tr.get(key))
+    } else {
+        refusal.map(|refusal| tr.sentence(&refusal))
+    };
+    let several = phases.len() > 1;
     let basic = *ctx.level.read() == Level::Basic;
     rsx! {
         section { class: "card", aria_labelledby: "phase",
@@ -728,22 +744,21 @@ pub fn Phases() -> Element {
                 button {
                     id: "start",
                     class: if has_phase { "primary" },
-                    disabled: !actions.start,
-                    aria_disabled: waiting.then_some("true"),
-                    aria_describedby: (waiting || refusal.is_some()).then_some("start-refusal"),
+                    disabled: !actions.start && unadded.is_none(),
+                    aria_disabled: (waiting || unadded.is_some()).then_some("true"),
+                    aria_describedby: hint.is_some().then_some("start-refusal"),
                     onclick: move |_| {
-                        if !waiting {
+                        if let Some((_, add)) = unadded {
+                            focus_later(&[add]);
+                        } else if !waiting {
                             start(ctx);
                         }
                     },
                     {tr.get("start")}
                 }
-                if waiting {
+                if let Some(hint) = &hint {
                     " "
-                    span { id: "start-refusal", class: "hint", {tr.get("start-new-phase-open")} }
-                } else if let Some(refusal) = &refusal {
-                    " "
-                    span { id: "start-refusal", class: "hint", {tr.sentence(refusal)} }
+                    span { id: "start-refusal", class: "hint", {hint.clone()} }
                 }
             }
         }

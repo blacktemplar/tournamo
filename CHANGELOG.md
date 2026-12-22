@@ -37,6 +37,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **Ending an absence earlier is labelled.** In a phase's *Players*, the field
   of an absence's last round says *Last round* and what leaving it empty means,
   and its button is called *Change last round*.
+- **The start names the phases still to add.** While the phases of a template,
+  or a phase of your own, are set up under *How it is played* but not added,
+  *Start* says to add them first rather than that the competition has no
+  phase, and leads to *Add phases* (*Add phase*).
 - **The start shows the draw.** Starting a competition shows the phase it
   started in its *Bracket*, its *Cross table* or its *Rounds*, whichever shows
   who meets whom (the *Overview* where several start at once); starting a later

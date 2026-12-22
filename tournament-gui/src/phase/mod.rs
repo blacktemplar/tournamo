@@ -20,7 +20,7 @@ use tournament_engine::{PhaseId, PhasePlugins, plugin_factory::schema::Level};
 pub use self::{
     basic::BasicView,
     summary::answer,
-    template::{BasedOn, HowPlayed, Unadded},
+    template::{BasedOn, HowPlayed, Played, Unadded},
 };
 use self::{
     entry::Entry,

@@ -297,6 +297,10 @@ scale-matches-at-least = at least { $count } matches
 start = Start
 # why the start waits while the form of a further phase is open
 start-new-phase-open = Add the new phase, or discard it, first.
+# why the start waits while the phases of a template chosen are not added yet
+start-template-unadded = Add the phases above first.
+# why the start waits while the first phase set up is not added yet
+start-phase-unadded = Add the phase above first.
 
 ## Configuring the phase
 

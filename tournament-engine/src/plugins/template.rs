@@ -401,8 +401,9 @@ pub struct SwissTemplate;
 
 #[register]
 impl Template for SwissTemplate {
+    // Named, for its format's label names the Dutch system, which only chess knows.
     fn phases(&self) -> Vec1<TemplatePhase> {
-        played_in::<Dutch>()
+        played_in::<Dutch>().mapped(|phase| phase.named(Phrase::new("swiss", "Swiss system")))
     }
 }
 

@@ -1,8 +1,11 @@
 use plugin_factory::schema::Level;
 use tournament_engine::plugins::{
+    phase_format::Dutch,
     seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder},
     teams::RandomPairs,
-    template::{GroupsAndKnockout, MonsterDypTemplate, RoundRobinTemplate, Template},
+    template::{
+        GroupsAndKnockout, MonsterDypTemplate, RoundRobinTemplate, SwissTemplate, Template,
+    },
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -156,6 +159,20 @@ fn a_template_with_a_phase_that_cannot_be_played_is_not_added() {
         Err(AddTemplateError::Invalid(phase)) if phase.number == 1
     ));
     assert!(session.competition().phases().is_empty());
+}
+
+/// The phase of the Swiss system is called so, not by its format, the Dutch system.
+#[test]
+fn the_swiss_system_adds_a_phase_called_so() {
+    let mut session = with_entrants(&["Alice", "Bob", "Carol", "Dave"]);
+
+    session
+        .add_template(SwissTemplate::ID, &Translator::new(Language::German, &[]))
+        .unwrap();
+
+    let phase = &session.competition().phases()[0];
+    assert_eq!(phase.name(), Some("Schweizer System"));
+    assert_eq!(phase.plugins().format().id(), Dutch::ID);
 }
 
 #[test]

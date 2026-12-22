@@ -134,7 +134,7 @@ impl Groups {
         Some(
             text.with("groups", groups)
                 .with("parts", Arg::List(parts))
-                .with("compared", if compared { "yes" } else { "no" }),
+                .with("compared", compared),
         )
     }
 }

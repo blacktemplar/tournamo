@@ -148,6 +148,8 @@ impl Text {
 pub enum Arg {
     String(String),
     Number(f64),
+    /// Whether something is so, which a message selects by as `yes` or `no`.
+    Bool(bool),
     /// The label of the plugin `id` in the language, else `english`, see [`Translator::plugin`].
     Plugin {
         id: &'static str,
@@ -223,6 +225,12 @@ impl From<String> for Arg {
 impl From<&str> for Arg {
     fn from(value: &str) -> Self {
         Self::String(value.to_owned())
+    }
+}
+
+impl From<bool> for Arg {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
     }
 }
 
@@ -442,6 +450,7 @@ impl Translator {
                 match value {
                     Arg::String(string) => FluentValue::from(string.as_str()),
                     Arg::Number(number) => FluentValue::from(*number),
+                    Arg::Bool(so) => FluentValue::from(if *so { "yes" } else { "no" }),
                     Arg::Plugin { id, english } => {
                         FluentValue::from(self.plugin(id, PluginText::Label, english))
                     }

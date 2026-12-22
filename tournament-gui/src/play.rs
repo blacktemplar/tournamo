@@ -5,10 +5,11 @@
 //! buttons, which are gone then, the focus moves on to where the next one is reported, so that the
 //! results of a round can be entered by keyboard alone.
 
-use std::num::NonZeroU32;
+use std::{num::NonZeroU32, rc::Rc};
 
 use dioxus::prelude::*;
 use tournament_app::{
+    form::FormView,
     i18n::{Message as _, MetricText, PluginText, Text, Translator},
     session::Session,
     view::{
@@ -1100,21 +1101,27 @@ pub fn MedalOf(medal: Medal, rank: u32) -> Element {
     }
 }
 
-/// The divisions of the phase `phase` with the heading each is shown under, `None` while it has
-/// one: "Group A" where they are parallel, the format and the letter where they are levels, e.g.
-/// "Single elimination A". None before its start.
+/// The divisions of the phase `phase` with their headings, see [`headed_divisions`].
 pub fn divisions_of(
     session: &Session,
     tr: &Translator,
     phase: PhaseId,
 ) -> Vec<(DivisionRef, Option<String>)> {
-    let Some(overview) = session
+    session
         .phases()
-        .into_iter()
+        .iter()
         .find(|overview| overview.id == phase)
-    else {
-        return Vec::new();
-    };
+        .map(|overview| headed_divisions(tr, overview))
+        .unwrap_or_default()
+}
+
+/// The divisions of the phase of `overview` with the heading each is shown under, `None` while it
+/// has one: "Group A" where they are parallel, the format and the letter where they are levels,
+/// e.g. "Single elimination A". None before its start.
+pub fn headed_divisions(
+    tr: &Translator,
+    overview: &PhaseOverview,
+) -> Vec<(DivisionRef, Option<String>)> {
     let several = overview.divisions.len() > 1;
     overview
         .divisions
@@ -1148,6 +1155,27 @@ pub fn id_suffix(division: DivisionRef, heading: &Option<String>) -> String {
     }
 }
 
+/// What the tables of standings of a phase share, worked out once for all of them.
+#[derive(PartialEq)]
+struct SharedByTables {
+    phases: Vec<PhaseOverview>,
+    /// Whether the phase of the tables is finished.
+    finished: bool,
+    /// How the phase is configured, as far as the level of the settings shows it or it differs
+    /// from what is expected.
+    form: Option<FormView>,
+}
+
+impl SharedByTables {
+    fn name_of(&self, tr: &Translator, phase: PhaseId) -> String {
+        self.phases
+            .iter()
+            .find(|overview| overview.id == phase)
+            .map(|overview| tr.phase_name(&overview.name))
+            .unwrap_or_default()
+    }
+}
+
 /// The standings of each division of the phase shown, or of the division `only` alone, then,
 /// while all are shown, for each rank of parallel divisions a cut goes through, its rows compared
 /// across the divisions.
@@ -1157,22 +1185,30 @@ pub fn Standings(only: Option<usize>) -> Element {
     let Some(phase) = ctx.phase() else {
         return rsx! {};
     };
-    let (divisions, compared) = {
-        let session = ctx.session.read();
-        let tr = ctx.translator.read();
-        let compared = if only.is_none() {
-            session.compared(phase)
-        } else {
-            Vec::new()
-        };
-        (divisions_of(&session, &tr, phase), compared)
+    let session = ctx.session.read();
+    let phases = session.phases();
+    let Some(overview) = phases.iter().find(|overview| overview.id == phase) else {
+        return rsx! {};
     };
-    let divisions: Vec<_> = divisions
+    let compared = if only.is_none() {
+        session.compared(phase)
+    } else {
+        Vec::new()
+    };
+    let divisions: Vec<_> = headed_divisions(&ctx.translator.read(), overview)
         .into_iter()
         .filter(|(division, _)| only.is_none_or(|only| only == division.division))
         .collect();
     let groups = divisions.len();
     let several = groups > 1;
+    let shared = Rc::new(SharedByTables {
+        finished: matches!(overview.state, PhaseState::Finished { .. }),
+        form: session
+            .phase_form_to_edit(phase)
+            .ok()
+            .map(|form| form.view_told(*ctx.level.read())),
+        phases,
+    });
     rsx! {
         // side by side where there is room for several, so that the groups are seen at once
         div {
@@ -1183,11 +1219,16 @@ pub fn Standings(only: Option<usize>) -> Element {
                     key: "{division.division}",
                     division,
                     heading,
+                    shared: shared.clone(),
                 }
             }
         }
         for compared in compared {
-            ComparedStandings { key: "{compared.rank}", compared }
+            ComparedStandings {
+                key: "{compared.rank}",
+                compared,
+                shared: shared.clone(),
+            }
         }
     }
 }
@@ -1195,22 +1236,16 @@ pub fn Standings(only: Option<usize>) -> Element {
 /// The standings of `division`, under `heading` if the phase has several, with a line below the
 /// rows going on alike.
 #[component]
-fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element {
+fn DivisionStandings(
+    division: DivisionRef,
+    heading: Option<String>,
+    shared: Rc<SharedByTables>,
+) -> Element {
     let ctx = use_context::<Ctx>();
     let suffix = id_suffix(division, &heading);
     let Some(standings) = ctx.session.read().standings(division) else {
         return rsx! {};
     };
-    // the settings of the calculators, e.g. the points for a win, as far as the level of the
-    // settings shows them or they differ from what they offer
-    let form = ctx
-        .session
-        .read()
-        .phase_form_to_edit(division.phase)
-        .ok()
-        .map(|form| form.view_told(*ctx.level.read()));
-    let phases = ctx.session.read().phases();
-    let finished = is_finished(&phases, division.phase);
     let tr = ctx.translator.read();
     let headers: Vec<_> = standings
         .columns
@@ -1228,7 +1263,9 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                 Some(description) => Some(description),
                 None => (label != header).then_some(label),
             };
-            let settings: Vec<_> = form
+            // of the calculator, e.g. the points for a win
+            let settings: Vec<_> = shared
+                .form
                 .as_ref()
                 .and_then(|form| form.fields_of(column.calculator))
                 .unwrap_or_default()
@@ -1250,13 +1287,6 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
         .collect();
     // rank, name, metrics, matches played
     let span = standings.columns.len() + 3;
-    let name_of = |phase: PhaseId| {
-        phases
-            .iter()
-            .find(|overview| overview.id == phase)
-            .map(|overview| tr.phase_name(&overview.name))
-            .unwrap_or_default()
-    };
     let heading_id = format!("standings{suffix}");
     let title = heading.clone().unwrap_or_else(|| tr.get("standings"));
     // the table as text to copy, below the name of its division where the phase has several; who
@@ -1287,7 +1317,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                 .chain([row.played.to_string()])
                 .chain(goes_on.then(|| {
                     row.advances
-                        .map(|advance| name_of(advance.to))
+                        .map(|advance| shared.name_of(&tr, advance.to))
                         .unwrap_or_default()
                 }))
                 .collect()
@@ -1356,11 +1386,11 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                             }
                             if let Some(cut) = row.cut {
                                 CutLine {
-                                    phase: name_of(cut.to),
+                                    phase: shared.name_of(&tr, cut.to),
                                     cut,
                                     span,
                                     comparison: false,
-                                    finished,
+                                    finished: shared.finished,
                                 }
                             }
                         }
@@ -1375,18 +1405,9 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
 /// The rows of one place in parallel divisions a cut goes through, compared across the
 /// divisions: their division and the metrics compared by, with a line below those going on.
 #[component]
-fn ComparedStandings(compared: Compared) -> Element {
+fn ComparedStandings(compared: Compared, shared: Rc<SharedByTables>) -> Element {
     let ctx = use_context::<Ctx>();
-    let phases = ctx.session.read().phases();
-    let finished = ctx.phase().is_some_and(|phase| is_finished(&phases, phase));
     let tr = ctx.translator.read();
-    let name_of = |phase: PhaseId| {
-        phases
-            .iter()
-            .find(|overview| overview.id == phase)
-            .map(|overview| tr.phase_name(&overview.name))
-            .unwrap_or_default()
-    };
     let id = format!("compared-{}", compared.rank);
     // name, division, metrics, matches played
     let span = compared.columns.len() + 3;
@@ -1435,11 +1456,11 @@ fn ComparedStandings(compared: Compared) -> Element {
                             }
                             if let Some(cut) = row.cut {
                                 CutLine {
-                                    phase: name_of(cut.to),
+                                    phase: shared.name_of(&tr, cut.to),
                                     cut,
                                     span,
                                     comparison: true,
-                                    finished,
+                                    finished: shared.finished,
                                 }
                             }
                         }
@@ -1448,13 +1469,6 @@ fn ComparedStandings(compared: Compared) -> Element {
             }
         }
     }
-}
-
-/// Whether the phase `phase` of `phases` is finished.
-fn is_finished(phases: &[PhaseOverview], phase: PhaseId) -> bool {
-    phases.iter().any(|overview| {
-        overview.id == phase && matches!(overview.state, PhaseState::Finished { .. })
-    })
 }
 
 /// The line below the rows of a table of standings going on alike to the phase named `phase`,

@@ -1,4 +1,6 @@
-use tournament_engine::plugins::metrics_calculator::RoundOfEliminationCalculator;
+use tournament_engine::plugins::{
+    metrics_calculator::RoundOfEliminationCalculator, phase_format::Dutch,
+};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
@@ -262,6 +264,24 @@ fn an_edit_names_every_reported_result_it_does_not_fit() {
         crate::i18n::english(&result.unwrap_err()),
         "changed this way, the phase does not fit the results of its matches 1, 2; reopen those \
          matches first"
+    );
+}
+
+/// A round robin pairs every round at the start, so it has no round to pair when asked.
+#[test]
+fn an_edit_a_paired_round_does_not_fit_names_that_round() {
+    let mut session = Given::new().format(Dutch::ID).started();
+    pair(&mut session);
+    let draft = session.phase_draft(RoundRobin::ID).unwrap();
+
+    let result = session.edit_phase(session.first(), &form(draft));
+
+    assert!(
+        matches!(
+            &result,
+            Err(EditPhaseError::PairedAfter(paired)) if paired.rounds == [(0, round(1))]
+        ),
+        "{result:?}"
     );
 }
 

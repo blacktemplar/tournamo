@@ -1,31 +1,32 @@
 //! Configuring, adding and editing a phase.
 
+use std::iter;
+
 use plugin_factory::{
     catalog::AnyAxis,
     config::{PluginConfig, Value},
     draft::Draft,
 };
 use tournament_engine::{
-    AddPhase, Columns, CompetitionStateMachineExt as _, CompetitionTransition, PhaseId,
-    PhasePlugins, Source, SourceOf,
+    AddPhase, Columns, CompetitionStateMachineExt as _, PhaseId, PhasePlugins, Source, SourceOf,
     plugins::{
         draw::DivisionOrder, match_format::MatchFormat, metrics_calculator::MetricsCalculator,
         phase_format::PhaseFormat, ranker::SliceRanker,
     },
-    transitions::{Change, ConflictsError, ReconfigurePhaseError},
-    undoable_state_machine::{StateMachineError, TransitionId},
+    transitions::{Change, ReconfigurePhaseError},
+    undoable_state_machine::StateMachineError,
     uuid::Uuid,
 };
 
-use super::{Session, UndonePhase, phases::side_by_side, refused, rejection};
+use super::{Session, UndonePhase, obstacle::Obstacle, phases::side_by_side, refused, rejection};
 use crate::{
     error::{
-        AddPhaseError, EditPhaseError, NoPhase, PhaseDraftError, Refusal, SourcesError,
-        SourcesRefusal,
+        AddPhaseError, EditPhaseError, MatchesOfPhase, NoPhase, PhaseDraftError, Refusal,
+        SourcesError, SourcesRefusal,
     },
     form::{Context, Groups, PhaseForm},
     i18n::Text,
-    view::{Glossary, PhaseName, Plugin},
+    view::{Glossary, Plugin},
 };
 
 impl Session {
@@ -393,38 +394,39 @@ impl Session {
             target,
             with: &edited,
         });
-        let conflicts = change.map(|change| self.conflicting_by_phase(change, id));
-        let paired = || change.and_then(|change| self.conflicting_pairings(change));
-        match conflicts {
-            Some(Ok(matches)) if !matches.is_empty() => EditPhaseError::ResultDoesNotFit(matches),
-            Some(Ok(_)) if let Some(paired) = paired() => EditPhaseError::PairedAfter(paired),
-            Some(Err(ConflictsError::Other(entry, error))) => {
-                if let Some(phase) = self.started_by(entry) {
-                    return EditPhaseError::PhaseStarted(phase);
-                }
-                match Refusal::of(&error) {
-                    Some(Refusal::Sources(refusal)) => self.sources_error(refusal).into(),
-                    _ => EditPhaseError::DoesNotFit(error),
-                }
+        let error = match self.obstacle(change) {
+            Obstacle::Results(results) => {
+                return EditPhaseError::ResultDoesNotFit(self.by_phase(&results, id));
             }
-            _ => {
-                let error = rejection(rejected);
-                match Refusal::of(&error) {
-                    Some(Refusal::Sources(refusal)) => self.sources_error(refusal).into(),
-                    _ => EditPhaseError::DoesNotFit(error),
-                }
-            }
+            Obstacle::Paired(rounds) => return EditPhaseError::PairedAfter(rounds),
+            Obstacle::PhaseStarted(phase) => return EditPhaseError::PhaseStarted(phase),
+            Obstacle::Other(error) => error.unwrap_or_else(|| rejection(rejected)),
+        };
+        match Refusal::of(&error) {
+            Some(Refusal::Sources(refusal)) => self.sources_error(refusal).into(),
+            _ => EditPhaseError::DoesNotFit(error),
         }
     }
 
-    /// The phase the log entry `entry` starts, if it is a [`StartPhase`].
-    ///
-    /// [`StartPhase`]: tournament_engine::StartPhase
-    pub(super) fn started_by(&self, entry: TransitionId) -> Option<PhaseName> {
-        match self.machine.effective_transition(entry)? {
-            CompetitionTransition::StartPhase(start) => self.name_of_phase(start.phase_id()),
-            _ => None,
-        }
+    /// The matches of `results` (see [`Obstacle::Results`]) by phase: those of the phase `edited`
+    /// first, then those of each other phase, in the order of the phases; none of a phase without
+    /// such a match.
+    fn by_phase(&self, results: &[(PhaseId, usize)], edited: PhaseId) -> Vec<MatchesOfPhase> {
+        let phases = self.competition().phases().keys().copied();
+        iter::once(edited)
+            .chain(phases.filter(|phase| *phase != edited))
+            .filter_map(|phase| {
+                let numbers: Vec<_> = results
+                    .iter()
+                    .filter(|(of, _)| *of == phase)
+                    .map(|(_, number)| *number)
+                    .collect();
+                (!numbers.is_empty()).then(|| MatchesOfPhase {
+                    phase: self.name_of_phase(phase).filter(|_| phase != edited),
+                    numbers,
+                })
+            })
+            .collect()
     }
 }
 

@@ -6,10 +6,14 @@ use plugin_factory::compatibility;
 use tournament_engine::{
     Absence, AbsenceKind, CompetitionStateMachineExt as _, EntrantId, MarkAbsent, Match, PhaseId,
     plugins::facts::NoAbsenceByes,
-    transitions::{Change, ChangeAbsenceError, ConflictsError},
+    transitions::{Change, ChangeAbsenceError},
 };
 
-use super::{Session, refused, views};
+use super::{
+    Session,
+    obstacle::{Obstacle, numbers},
+    refused, views,
+};
 use crate::{
     error::{AbsenceError, Refusal},
     view::{AbsenceRow, EntrantRow},
@@ -176,23 +180,17 @@ impl Session {
                 .and_then(refusal)
                 .unwrap_or(AbsenceError::Rejected(error)),
             ChangeAbsenceError::Rejected(_) => {
-                let Some(target) = self.machine.marked_by(phase, absence) else {
-                    return AbsenceError::DependedOn;
-                };
                 let with = with.map(|with| MarkAbsent::new(phase, with).into());
-                let change = match &with {
+                let marked = self.machine.marked_by(phase, absence);
+                let change = marked.map(|target| match &with {
                     None => Change::Undo(target),
                     Some(with) => Change::Replace { target, with },
-                };
-                match self.conflicting_numbers(change) {
-                    Ok(numbers) if !numbers.is_empty() => AbsenceError::DependedOnBy(numbers),
-                    Ok(_) => self
-                        .conflicting_pairings(change)
-                        .map_or(AbsenceError::DependedOn, AbsenceError::PairedAfter),
-                    Err(ConflictsError::Other(entry, _)) => self
-                        .started_by(entry)
-                        .map_or(AbsenceError::DependedOn, AbsenceError::PhaseStarted),
-                    _ => AbsenceError::DependedOn,
+                });
+                match self.obstacle(change) {
+                    Obstacle::Results(results) => AbsenceError::DependedOnBy(numbers(results)),
+                    Obstacle::Paired(rounds) => AbsenceError::PairedAfter(rounds),
+                    Obstacle::PhaseStarted(phase) => AbsenceError::PhaseStarted(phase),
+                    Obstacle::Other(_) => AbsenceError::DependedOn,
                 }
             }
         }

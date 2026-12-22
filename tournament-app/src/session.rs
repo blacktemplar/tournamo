@@ -13,11 +13,9 @@ use std::{collections::HashMap, num::NonZeroU32};
 
 use plugin_factory::{catalog::AnyAxis, config::Config};
 use tournament_engine::{
-    Columns, Competition, CompetitionStateMachine, CompetitionStateMachineExt as _, Division,
-    EntryMeta, Match, MatchId, Part, Phase, PhaseId, Seed, SetCompetitionSeed, Source,
-    StartCompetition, Timestamp,
+    Columns, Competition, CompetitionStateMachine, Division, EntryMeta, Match, MatchId, Part,
+    Phase, PhaseId, Seed, SetCompetitionSeed, Source, StartCompetition, Timestamp,
     plugins::{match_format::Template, teams::Teams},
-    transitions::{Change, Conflicting, ConflictsError},
     undoable_state_machine::{SessionHistory, StateMachineError, TransitionError},
     uuid::Uuid,
     vec1::Vec1,
@@ -25,11 +23,11 @@ use tournament_engine::{
 
 use crate::{
     clock,
-    error::{DoesNotFit, MatchesOfPhase, NoPhase, Refusal, StartError},
+    error::{DoesNotFit, NoPhase, Refusal, StartError},
     i18n::Language,
     people::People,
     storage::CompetitionKey,
-    view::{Actions, DivisionRef, MatchesOf, PairedRounds, Plugin, Scope},
+    view::{Actions, DivisionRef, MatchesOf, Plugin, Scope},
 };
 
 /// The name of a competition imported from a file that names it by nothing but spaces, and whose
@@ -311,86 +309,6 @@ impl Session {
         Ok(())
     }
 
-    /// The numbers of the matches whose results would no longer apply if `change` were made,
-    /// ascending, see
-    /// [`conflicts_of`](tournament_engine::CompetitionStateMachineExt::conflicts_of).
-    /// The matches whose results would no longer apply after `change` of the phase `changed`, by
-    /// phase: those of `changed` first, then those of each later phase, in the order of the
-    /// phases; none of a phase without such a match.
-    fn conflicting_by_phase(
-        &self,
-        change: Change<'_>,
-        changed: PhaseId,
-    ) -> Result<Vec<MatchesOfPhase>, ConflictsError> {
-        let conflicts = self.machine.conflicts_of(change)?;
-        let mut by_phase: Vec<_> = self
-            .competition()
-            .phases()
-            .values()
-            .filter_map(|phase| {
-                let mut numbers: Vec<_> = conflicts
-                    .iter()
-                    .filter(|conflict| conflict.phase_id == phase.id())
-                    .filter_map(|conflict| {
-                        self.conflicting_number(conflict.phase_id, conflict.what)
-                    })
-                    .collect();
-                numbers.sort_unstable();
-                (!numbers.is_empty()).then(|| MatchesOfPhase {
-                    phase: (phase.id() != changed).then(|| self.phase_name(phase)),
-                    numbers,
-                })
-            })
-            .collect();
-        // stable, so the later phases stay in order
-        by_phase.sort_by_key(|of| of.phase.is_some());
-        Ok(by_phase)
-    }
-
-    fn conflicting_numbers(&self, change: Change<'_>) -> Result<Vec<usize>, ConflictsError> {
-        let mut numbers: Vec<_> = self
-            .machine
-            .conflicts_of(change)?
-            .iter()
-            .filter_map(|conflict| self.conflicting_number(conflict.phase_id, conflict.what))
-            .collect();
-        numbers.sort_unstable();
-        Ok(numbers)
-    }
-
-    /// The number of the match whose result conflicts as `what` says, if it is about a result.
-    fn conflicting_number(&self, phase: PhaseId, what: Conflicting) -> Option<usize> {
-        let Conflicting::Result(match_id) = what else {
-            return None;
-        };
-        let (_, _, r#match) = self.match_of(phase, match_id)?;
-        Some(views::number(r#match))
-    }
-
-    /// The rounds paired that would no longer apply if `change` were made, those of the first
-    /// phase with any; `None` if there are none, or they cannot be told.
-    fn conflicting_pairings(&self, change: Change<'_>) -> Option<PairedRounds> {
-        let conflicts = self.machine.conflicts_of(change).ok()?;
-        let phase = conflicts.iter().find_map(|conflict| {
-            matches!(conflict.what, Conflicting::Pairing { .. }).then_some(conflict.phase_id)
-        })?;
-        let rounds = conflicts
-            .iter()
-            .filter(|conflict| conflict.phase_id == phase)
-            .filter_map(|conflict| match conflict.what {
-                Conflicting::Pairing { division, round } => Some((division, round)),
-                Conflicting::Result(_) | Conflicting::Change { .. } => None,
-            })
-            .collect();
-        let phase = self.phase(phase)?;
-        Some(PairedRounds {
-            phase: self.phase_name(phase),
-            order: phase.plugins().draw().order(),
-            several: phase.divisions().len() > 1,
-            rounds,
-        })
-    }
-
     /// The phase `id`, whether started or not.
     fn phase(&self, id: PhaseId) -> Option<&Phase> {
         self.competition().phase(&id)
@@ -497,6 +415,7 @@ mod entrants;
 mod entry;
 mod floor;
 mod late_entrants;
+mod obstacle;
 mod overview;
 mod phase;
 mod phases;

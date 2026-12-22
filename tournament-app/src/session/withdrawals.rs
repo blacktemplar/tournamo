@@ -2,10 +2,14 @@
 
 use tournament_engine::{
     CompetitionStateMachineExt as _, EntrantId, WithdrawEntrant,
-    transitions::{Change, ConflictsError, ReinstateError},
+    transitions::{Change, ReinstateError},
 };
 
-use super::{Session, refused};
+use super::{
+    Session,
+    obstacle::{Obstacle, numbers},
+    refused,
+};
 use crate::{
     error::{Refusal, WithdrawError},
     view::EntrantRow,
@@ -69,18 +73,12 @@ impl Session {
     /// Why taking back the withdrawal of the entrant `id` was rejected: the results that depend
     /// on it, if they can be told.
     fn reinstate_refusal(&self, id: EntrantId) -> WithdrawError {
-        let Some(target) = self.machine.withdrawn_by(id) else {
-            return WithdrawError::DependedOn;
-        };
-        match self.conflicting_numbers(Change::Undo(target)) {
-            Ok(numbers) if !numbers.is_empty() => WithdrawError::DependedOnBy(numbers),
-            Ok(_) => self
-                .conflicting_pairings(Change::Undo(target))
-                .map_or(WithdrawError::DependedOn, WithdrawError::PairedAfter),
-            Err(ConflictsError::Other(entry, _)) => self
-                .started_by(entry)
-                .map_or(WithdrawError::DependedOn, WithdrawError::PhaseStarted),
-            _ => WithdrawError::DependedOn,
+        let withdrawn = self.machine.withdrawn_by(id);
+        match self.obstacle(withdrawn.map(Change::Undo)) {
+            Obstacle::Results(results) => WithdrawError::DependedOnBy(numbers(results)),
+            Obstacle::Paired(rounds) => WithdrawError::PairedAfter(rounds),
+            Obstacle::PhaseStarted(phase) => WithdrawError::PhaseStarted(phase),
+            Obstacle::Other(_) => WithdrawError::DependedOn,
         }
     }
 }

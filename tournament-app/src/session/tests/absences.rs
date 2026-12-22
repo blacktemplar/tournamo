@@ -1,4 +1,4 @@
-use tournament_engine::AbsenceKind;
+use tournament_engine::{AbsenceKind, plugins::phase_format::Dutch};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
@@ -181,6 +181,29 @@ fn an_absence_a_later_result_depends_on_names_its_match() {
         refused,
         Err(AbsenceError::DependedOnBy(numbers)) if numbers == [second.number]
     ));
+}
+
+/// A match lost by forfeit for an absence is open again without it, so the round after it would not
+/// be paired yet.
+#[test]
+fn an_absence_the_next_round_was_paired_after_names_that_round() {
+    let mut session = Given::new().format(Dutch::ID).started();
+    let phase = session.first();
+    pair(&mut session);
+    let row = absent(&mut session, "Alice", 1, Some(1), AbsenceKind::Absent).unwrap();
+    let open = session.playable(session.all())[0].id;
+    session.report(phase, open, MatchResult::AWins).unwrap();
+    pair(&mut session);
+
+    let refused = session.take_back_absence(phase, &row.absence);
+
+    assert!(
+        matches!(
+            &refused,
+            Err(AbsenceError::PairedAfter(paired)) if paired.rounds == [(0, round(2))]
+        ),
+        "{refused:?}"
+    );
 }
 
 #[test]

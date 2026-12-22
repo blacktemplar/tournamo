@@ -89,7 +89,8 @@ within its card, its header row staying in sight.
 
 Where a later phase takes only some entrants of one place across several
 groups (e.g. the best two of three thirds), the rows of that place are compared
-across the groups, and the comparison shows who goes on as things stand.
+across the groups, and the comparison shows who goes on: as things stand while
+the phase is played, for good once it is finished.
 
 ## Bracket
 

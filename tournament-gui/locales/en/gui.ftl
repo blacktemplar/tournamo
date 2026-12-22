@@ -59,7 +59,7 @@ help-running-steps = A competition is run in four steps; until the start, its ov
 help-running-entrants = Under “Entrants”, enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
 help-running-phase = Under “How it is played”, choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
 help-running-start = Start. The matches are scheduled and the draw is shown, and the entrants are fixed from then on, though their names can still be corrected.
-help-running-results = Report the results under “Matches”, which lists the matches that can be played now, those whose players have the most matches left first: by each match, under “Type in results”, e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
+help-running-results = Report the results under “Matches”, which lists the matches that can be played now, those whose players have the most matches left first: by each match, in the field above the matches (on a phone under “Type in results”), e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
 help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where later results are in the way, Correct anyway changes this match alone; the arrow back beside the pencil reopens the match.
@@ -477,6 +477,9 @@ cut-by-place = { $count ->
 } on to { $phase }
 cut-compared = Place { $place } goes on to { $phase } as things stand, compared across the groups
 cut-comparison = Go on to { $phase } as things stand
+# what `cut-compared` and `cut-comparison` say once the phase is finished
+cut-compared-final = Place { $place } goes on to { $phase }, compared across the groups
+cut-comparison-final = Go on to { $phase }
 # $names: the teams right below the line that share the rank of the last above it
 cut-below-by-lot = { $names }: tied, below the line by lot
 
@@ -569,7 +572,7 @@ won = { $team } won
 double-forfeit = Both forfeited
 # a match won since the other side did not turn up
 won-by-forfeit = { $team } won by forfeit
-# a result and the scores it was reported with; $result: what `won` or `draw` say
+# a result and the scores it was reported with, the winner's first; $result: what `won` or `draw` say
 result-with-scores = { $result }, { $scores }
 reopen-match = Reopen match { $number }
 # the result of a match whose match format enters more than who won, e.g. a score, in a dialog

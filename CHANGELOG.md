@@ -202,6 +202,18 @@ later one: a file whose `"format"` changes is migrated, not refused.
   list is narrow, an entrant's *Mark absent* and *Withdraw* (in German
   *Als abwesend eintragen* and *Zurückziehen*) wrap below its name instead of
   running off the screen, and a long name breaks rather than run past the card.
+- **Undo and redo describe a forfeit alike.** Undoing a result won by forfeit
+  said only who won; now undo and redo both say it was by forfeit.
+- **A result names the winner's score first.** What a result says after the
+  winner's name, e.g. on reporting it, gives the winner's score first ("Ann
+  won, 2–1"), where it gave the left side's ("Ann won, 1–2").
+- **The help points to the field results are typed into.** It named the
+  phone's button *Type in results*, which the desktop does not show.
+- ***Earlier starting place* says "phase".** Its description spoke of the
+  seeding of the "division", a word Tournamo uses nowhere else.
+- **A finished phase no longer says "as things stand".** Once a group phase is
+  finished, the lines of the places compared across the groups say who goes
+  on, without "as things stand".
 
 ## [0.6.0] - 2026-12-10
 

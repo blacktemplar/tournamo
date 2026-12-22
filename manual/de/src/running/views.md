@@ -97,8 +97,9 @@ dabei sichtbar.
 
 Nimmt eine spätere Phase nur einige Teilnehmer eines Platzes aus mehreren
 Gruppen (z. B. die besten zwei von drei Dritten), werden die Zeilen dieses
-Platzes gruppenübergreifend verglichen, und der Vergleich zeigt, wer nach
-aktuellem Stand weiterkommt.
+Platzes gruppenübergreifend verglichen, und der Vergleich zeigt, wer
+weiterkommt: nach aktuellem Stand, solange die Phase läuft, endgültig, sobald
+sie beendet ist.
 
 ## Turnierbaum
 

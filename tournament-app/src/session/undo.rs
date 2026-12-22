@@ -190,6 +190,7 @@ impl Session {
                 .root;
             MatchRow {
                 result: Some(report.match_result()),
+                forfeit: report.decision().is_forfeit(),
                 scores: view::scores_of(&root, report.contest()),
                 parts_won: view::parts_won_of(&root, report.contest()),
                 ..self.match_row(report.phase_id(), index, division, r#match)

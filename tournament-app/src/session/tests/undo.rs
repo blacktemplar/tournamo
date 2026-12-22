@@ -44,6 +44,26 @@ fn the_action_an_undo_would_undo_is_told_before() {
     assert_eq!(Session::new("cup").next_undo(), None);
 }
 
+/// Undo and redo describe a report as it was made, not as its match stands after the undo.
+#[test]
+fn undo_and_redo_tell_a_forfeit_alike() {
+    let mut session = Given::new().started();
+    let first = matches(&session).remove(0);
+    let mut form = session.result_form(session.first(), first.id).unwrap();
+    form.set_forfeit(Some(crate::result_form::Forfeit::By(
+        tournament_engine::Team::B,
+    )));
+    session.report_form(&form).unwrap();
+    let reported = Action::Report(MatchRow {
+        result: Some(MatchResult::AWins),
+        forfeit: true,
+        ..first
+    });
+
+    assert_eq!(session.undo().unwrap(), reported);
+    assert_eq!(session.redo().unwrap(), reported);
+}
+
 #[test]
 fn undo_and_redo_tell_the_action_they_walked_through() {
     let mut session = Given::new().started();

@@ -13,8 +13,8 @@ use tournament_app::{
     session::Session,
     view::{
         Advancing, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, MatchRow,
-        MatchesOf, Medal, RecordedRound, RoundSummary, RoundToPair, RoundsView, Scope,
-        StandingCell, TypedEntry, division_letter,
+        MatchesOf, Medal, PhaseOverview, PhaseState, RecordedRound, RoundSummary, RoundToPair,
+        RoundsView, Scope, StandingCell, TypedEntry, division_letter,
     },
 };
 use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
@@ -1210,6 +1210,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
         .ok()
         .map(|form| form.view_told(*ctx.level.read()));
     let phases = ctx.session.read().phases();
+    let finished = is_finished(&phases, division.phase);
     let tr = ctx.translator.read();
     let headers: Vec<_> = standings
         .columns
@@ -1348,6 +1349,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                                     cut,
                                     span,
                                     comparison: false,
+                                    finished,
                                 }
                             }
                         }
@@ -1365,6 +1367,7 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
 fn ComparedStandings(compared: Compared) -> Element {
     let ctx = use_context::<Ctx>();
     let phases = ctx.session.read().phases();
+    let finished = ctx.phase().is_some_and(|phase| is_finished(&phases, phase));
     let tr = ctx.translator.read();
     let name_of = |phase: PhaseId| {
         phases
@@ -1425,6 +1428,7 @@ fn ComparedStandings(compared: Compared) -> Element {
                                     cut,
                                     span,
                                     comparison: true,
+                                    finished,
                                 }
                             }
                         }
@@ -1435,16 +1439,24 @@ fn ComparedStandings(compared: Compared) -> Element {
     }
 }
 
+/// Whether the phase `phase` of `phases` is finished.
+fn is_finished(phases: &[PhaseOverview], phase: PhaseId) -> bool {
+    phases.iter().any(|overview| {
+        overview.id == phase && matches!(overview.state, PhaseState::Finished { .. })
+    })
+}
+
 /// The line below the rows of a table of standings going on alike to the phase named `phase`,
 /// across `span` columns, saying where they go and how: solid for places going on by their place,
-/// dashed for those compared across the divisions, in the `comparison` itself too; and who of a
-/// tie the lot put below it.
+/// dashed for those compared across the divisions, in the `comparison` itself too, as things stand
+/// unless the phase is `finished`; and who of a tie the lot put below it.
 #[component]
-fn CutLine(cut: Cut, phase: String, span: usize, comparison: bool) -> Element {
+fn CutLine(cut: Cut, phase: String, span: usize, comparison: bool, finished: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let phase = phase.as_str();
     let text = match cut.how {
+        _ if comparison && finished => t!(tr, "cut-comparison-final", phase = phase),
         _ if comparison => t!(tr, "cut-comparison", phase = phase),
         Advancing::ByPlace => t!(
             tr,
@@ -1452,6 +1464,12 @@ fn CutLine(cut: Cut, phase: String, span: usize, comparison: bool) -> Element {
             from = cut.from.get(),
             through = cut.through.get(),
             count = cut.through.get() - cut.from.get() + 1,
+            phase = phase,
+        ),
+        Advancing::Compared if finished => t!(
+            tr,
+            "cut-compared-final",
+            place = cut.from.get(),
             phase = phase,
         ),
         Advancing::Compared => t!(tr, "cut-compared", place = cut.from.get(), phase = phase),

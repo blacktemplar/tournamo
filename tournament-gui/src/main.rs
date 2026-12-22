@@ -547,14 +547,21 @@ fn result_text(tr: &Translator, row: &MatchRow) -> Option<String> {
     })
 }
 
-/// What `row` says of its result, with its scores if it has any, e.g. "Alice won, 2–1 (21–17 19–21
-/// 21–15)".
+/// What `row` says of its result, with its scores if it has any, the winner's first, e.g. "Alice
+/// won, 2–1 (21–17 19–21 21–15)".
 fn result_with_scores(tr: &Translator, row: &MatchRow) -> Option<String> {
     let result = result_text(tr, row)?;
-    Some(match scores_text(tr, row) {
-        None => result,
-        Some(scores) => t!(tr, "result-with-scores", result = result, scores = scores),
-    })
+    if row.scores.is_empty() && row.parts_won.is_none() {
+        return Some(result);
+    }
+    let (parts_won, scores) = row.scores_winner_first();
+    let scores = tr.match_scores(parts_won, &scores);
+    Some(t!(
+        tr,
+        "result-with-scores",
+        result = result,
+        scores = scores
+    ))
 }
 
 /// The scores of `row`, after the parts each side won, if it has any, e.g. "2–1 (21–17 19–21

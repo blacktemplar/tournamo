@@ -4380,20 +4380,28 @@ impl Gui {
     /// (`""` for to the end).
     pub async fn change_absence(&self, name: &str, until: &str) -> WebDriverResult<()> {
         self.in_view("players", async || {
-            let input = self
-                .page
-                .query(By::Css(format!(
-                    "#absence-list input[aria-label^='Last round of the absence of']\
-                     [aria-label*='{name}']"
-                )))
-                .first()
-                .await?;
+            let input = self.page.query(last_round_of(name)).first().await?;
             input.clear().await?;
             input.send_keys(until).await?;
             self.click_labelled(&format!("Change last round of the absence of {name}"))
                 .await
         })
         .await
+    }
+
+    /// Waits until the field of the last round of the absence of `name`, in the phase's players
+    /// shown, holds `until` (`""` for to the end).
+    ///
+    /// # Panics
+    /// Panics if it does not in time.
+    pub async fn expect_last_round(&self, name: &str, until: &str) -> WebDriverResult<()> {
+        self.page
+            .expect(
+                last_round_of(name),
+                |query| query.with_value(until.to_owned()),
+                &format!("the last round {until:?} of the absence of {name}"),
+            )
+            .await
     }
 
     /// Takes back the absence of `name` in the phase's players.
@@ -4788,6 +4796,13 @@ fn mirrored(text: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// The field of the last round of the absence of `name` in a phase's players.
+fn last_round_of(name: &str) -> By {
+    By::Css(format!(
+        "#absence-list input[aria-label^='Last round of the absence of'][aria-label*='{name}']"
+    ))
 }
 
 /// The id of the element of the field at `path` of the form of a phase, as the GUI makes it, e.g.

@@ -47,6 +47,32 @@ async fn an_entrant_marked_absent_from_the_entrants_shows_under_the_players() {
     .await;
 }
 
+/// The field of an absence's last round shows that of its own absence, also once the absence listed
+/// before it is taken back, and once a change of it is undone.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_field_of_an_absence_shows_its_own_last_round() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave", "Eve", "Frank"]).await?;
+        gui.show_view("Players").await?;
+        gui.expect_view("Players").await?;
+        gui.mark_absent("Alice", "2", Some("3"), "absent").await?;
+        gui.mark_absent("Bob", "2", Some("4"), "absent").await?;
+
+        gui.take_back_absence("Alice").await?;
+        gui.expect_absences(&["Bob: rounds 2–4, absent"]).await?;
+        gui.expect_last_round("Bob", "4").await?;
+
+        gui.change_absence("Bob", "5").await?;
+        gui.expect_absences(&["Bob: rounds 2–5, absent"]).await?;
+        gui.expect_focus("Change last round").await?;
+        gui.click("Undo").await?;
+        gui.expect_absences(&["Bob: rounds 2–4, absent"]).await?;
+        gui.expect_last_round("Bob", "4").await
+    })
+    .await;
+}
+
 /// The players of a phase say who withdrew.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

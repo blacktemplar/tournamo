@@ -268,7 +268,14 @@ pub fn Absences(phase: PhaseId) -> Element {
             } else {
                 ul { id: "absence-list", class: "absence-list",
                     for (position , row) in absences.into_iter().enumerate() {
-                        AbsenceItem { key: "{position}", row, position, disabled }
+                        // by what it is, so that the text typed at one stays with it; without the
+                        // last round, whose change would make the item anew and drop the focus
+                        AbsenceItem {
+                            key: "{row.absence.ranking():?}-{row.from}",
+                            row,
+                            position,
+                            disabled,
+                        }
                     }
                 }
             }
@@ -305,7 +312,10 @@ fn MarkAbsentButton(open: Signal<bool>) -> Element {
 #[component]
 fn AbsenceItem(row: AbsenceRow, position: usize, disabled: bool) -> Element {
     let ctx = use_context::<Ctx>();
-    let mut until = use_signal(|| row.until.map(|until| until.to_string()).unwrap_or_default());
+    // the last round as typed, `None` until changed, so that the field shows that of `row`
+    let mut until = use_signal(|| None::<String>);
+    let until_typed =
+        until().unwrap_or_else(|| row.until.map(|until| until.to_string()).unwrap_or_default());
     let mut error = use_signal(|| None::<Text>);
     let tr = ctx.translator.read();
     let name = team_name(&tr, &row.entrants);
@@ -313,17 +323,21 @@ fn AbsenceItem(row: AbsenceRow, position: usize, disabled: bool) -> Element {
     let hint = format!("absence-until-hint-{position}");
     let (phase, absence) = (row.phase, row.absence);
     let taken_back = row.clone();
-    let mut change = move || {
-        let Ok(last) = last_round_typed(&until()) else {
-            error.set(Some(Text::new("absence-round-not-taken")));
-            return;
-        };
-        match ctx.try_act(|session| session.change_absence(phase, &absence, last)) {
-            Ok(changed) => {
-                error.set(None);
-                ctx.announce(Announcement::ChangedAbsence(changed));
+    let mut change = {
+        let until_typed = until_typed.clone();
+        move || {
+            let Ok(last) = last_round_typed(&until_typed) else {
+                error.set(Some(Text::new("absence-round-not-taken")));
+                return;
+            };
+            match ctx.try_act(|session| session.change_absence(phase, &absence, last)) {
+                Ok(changed) => {
+                    until.set(None);
+                    error.set(None);
+                    ctx.announce(Announcement::ChangedAbsence(changed));
+                }
+                Err(why) => error.set(Some(why)),
             }
-            Err(why) => error.set(Some(why)),
         }
     };
     let mut take_back = move || {
@@ -356,8 +370,8 @@ fn AbsenceItem(row: AbsenceRow, position: usize, disabled: bool) -> Element {
                     aria_label: t!(tr, "absence-last-round-of", name = name.as_str()),
                     aria_describedby: "{hint}",
                     disabled,
-                    value: "{until}",
-                    oninput: move |event| until.set(event.value()),
+                    value: "{until_typed}",
+                    oninput: move |event| until.set(Some(event.value())),
                 }
                 button {
                     r#type: "submit",

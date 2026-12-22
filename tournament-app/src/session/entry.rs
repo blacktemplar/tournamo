@@ -54,11 +54,13 @@ impl Session {
     /// - part of the name of the winner, found as [`NameSearch`] finds it, optionally followed by
     ///   the number of the match and by `X` for a draw, in either order, and then by the scores,
     ///   the named side's first, each apart by whitespace, e.g. `"ali"`, `"ali X"`, `"ali 5"`,
-    ///   `"ali 5 X"` or `"ali 21-17"`. It fits the open matches with an entrant of that name, and
-    ///   says a result only if they are one side of one match (one match for a draw, on one side
-    ///   of it with scores), whichever of them is playable now. A number, an `X` or scores at the
-    ///   end are read as a part of the name as long as a name contains them, e.g. `"Malcolm X"` is
-    ///   Malcolm X's win, and `"Malcolm X X"` a draw of his match.
+    ///   `"ali 5 X"` or `"ali 21-17"`. It fits the open matches with an entrant of that name,
+    ///   those ready first, as [`Entered::found`] lists them, and says a result only if they are
+    ///   one side of one match (one match for a draw, on one side of it with scores), even if just
+    ///   one of several is ready: in a round robin a name needs the number of its match. A
+    ///   number, an `X` or scores at the end are read as a part of the name as long as a name
+    ///   contains them, e.g. `"Malcolm X"` is Malcolm X's win, and `"Malcolm X X"` a draw of his
+    ///   match.
     ///
     /// A score is one [`read_score`] reads, e.g. `21-17`, `21–17` or `9.5-10`: that of the match,
     /// or else one of each of its parts in order, e.g. its games, as [`ResultForm::enter_scores`]
@@ -97,18 +99,13 @@ impl Session {
             result,
         })) = numbered
         else {
-            let mut open: Vec<_> = divisions
-                .iter()
-                .flat_map(|&(phase, index, division)| {
-                    division
-                        .data()
-                        .matches()
-                        .values()
-                        .filter(|r#match| !r#match.is_finished())
-                        .map(move |r#match| self.match_row(phase, index, division, r#match))
-                })
+            // those playable now first, as the floor lists them
+            let (ready, waiting) = self.open_by_urgency(&divisions);
+            let open: Vec<_> = ready
+                .into_iter()
+                .map(|(row, _)| row)
+                .chain(waiting.into_iter().map(|waiting| waiting.row))
                 .collect();
-            open.sort_by_key(|row| row.number);
             let any_draws = open.iter().any(|row| row.draws);
             let Named { found, says } = read_named(&open, entry, any_draws, self.language);
             // the number of a match followed by what is no result, unless a name has it all
@@ -296,7 +293,7 @@ struct Says {
 }
 
 /// What `entry`, part of a name and perhaps the number of a match and a draw, fits of the open
-/// matches `open`, in the order of their numbers, and says, in a phase that takes draws if `draws`,
+/// matches `open`, in their order, and says, in a phase that takes draws if `draws`,
 /// see [`Session::read_entered`].
 fn read_named(open: &[MatchRow], entry: &str, draws: bool, language: Language) -> Named {
     let readings = NamedEntry::readings(entry, language);

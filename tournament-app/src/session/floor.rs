@@ -35,31 +35,7 @@ impl Session {
     /// 3. then by round and by number, the order its division plays them in.
     pub fn floor(&self, scope: Scope, entry: &str) -> Floor {
         let divisions = self.divisions_in(scope);
-        let mut ready = Vec::new();
-        let mut waiting = Vec::new();
-        for &(phase, index, division) in &divisions {
-            let (division_ready, division_waiting) = self.open_in(phase, index, division);
-            ready.extend(division_ready);
-            waiting.extend(division_waiting);
-        }
-        let rested = self.rested();
-        let rest_of = |row: &MatchRow| {
-            row.a
-                .iter()
-                .chain(&row.b)
-                .map(|entrant| rested.get(&entrant.id).copied().unwrap_or(usize::MAX))
-                .min()
-                .unwrap_or(usize::MAX)
-        };
-        ready.sort_by_cached_key(|(row, left)| {
-            (
-                Reverse(left.matches),
-                Reverse(rest_of(row)),
-                row.round,
-                row.number,
-            )
-        });
-        waiting.sort_by_key(|waiting: &WaitingMatch| waiting.row.number);
+        let (ready, waiting) = self.open_by_urgency(&divisions);
         // any of them can be reported, also those waiting
         let rows = ready
             .iter()
@@ -111,6 +87,40 @@ impl Session {
             scores,
             several_phases: scope == Scope::Competition && running.len() > 1,
         }
+    }
+
+    /// The matches without a result of `divisions`: those ready, in the order of urgency, with the
+    /// most matches a side of each has left, and those waiting, by number, see [`Self::floor`].
+    pub(super) fn open_by_urgency(
+        &self,
+        divisions: &[(PhaseId, usize, &Division)],
+    ) -> (Vec<(MatchRow, MatchesLeft)>, Vec<WaitingMatch>) {
+        let mut ready = Vec::new();
+        let mut waiting = Vec::new();
+        for &(phase, index, division) in divisions {
+            let (division_ready, division_waiting) = self.open_in(phase, index, division);
+            ready.extend(division_ready);
+            waiting.extend(division_waiting);
+        }
+        let rested = self.rested();
+        let rest_of = |row: &MatchRow| {
+            row.a
+                .iter()
+                .chain(&row.b)
+                .map(|entrant| rested.get(&entrant.id).copied().unwrap_or(usize::MAX))
+                .min()
+                .unwrap_or(usize::MAX)
+        };
+        ready.sort_by_cached_key(|(row, left)| {
+            (
+                Reverse(left.matches),
+                Reverse(rest_of(row)),
+                row.round,
+                row.number,
+            )
+        });
+        waiting.sort_by_key(|waiting: &WaitingMatch| waiting.row.number);
+        (ready, waiting)
     }
 
     /// How many matches of the competition can be played now, see [`Self::floor`].

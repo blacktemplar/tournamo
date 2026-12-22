@@ -157,6 +157,17 @@ fn calculating(draft: &Draft<PhasePlugins>) -> Vec<Calculating> {
         .unwrap_or_default()
 }
 
+/// The position of the calculator of the metric `metric` in the list of metrics of `draft`, or the
+/// one past its end if none calculates it.
+fn position_of(draft: &Draft<PhasePlugins>, metric: &str) -> Path {
+    let calculating = calculating(draft);
+    let index = calculating
+        .iter()
+        .position(|calculator| calculator.metric.is_some_and(|entry| entry.id() == metric))
+        .unwrap_or(calculating.len());
+    metrics_path().index(index)
+}
+
 /// The plugins answering the fields of `draft` other than the list of metrics, in the order of
 /// the fields.
 fn others(draft: &Draft<PhasePlugins>) -> Vec<PluginNode<'_>> {
@@ -288,7 +299,9 @@ impl PhaseForm {
         if !form.added.contains(&metric.id()) {
             form.added.push(metric.id());
         }
-        form.change(&metrics_path(), |_| Ok(()))?;
+        // past the end, where its calculator goes; one there already stays as it is
+        let end = metrics_path().index(calculating(&self.draft).len());
+        form.change(&end, |_| Ok(()))?;
         *self = form;
         if !self.is_shown(metric.id(), Table::Division) {
             self.set_shown(metric.id(), Table::Division, true);
@@ -319,7 +332,7 @@ impl PhaseForm {
         }
         let mut form = self.clone();
         form.added.remove(at);
-        form.change(&metrics_path(), |_| Ok(()))?;
+        form.change(&position_of(&self.draft, metric), |_| Ok(()))?;
         *self = form;
         Ok(())
     }

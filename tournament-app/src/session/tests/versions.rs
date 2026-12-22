@@ -1,7 +1,7 @@
 //! Phases of an earlier version of a plugin, with a format of the tests in two versions, so that
 //! no test depends on a real earlier version, which goes once it is old.
 
-use plugin_factory::{Plugin, register};
+use plugin_factory::{Plugin, config::Path, register};
 use serde::{Deserialize, Serialize};
 use tournament_engine::{
     DivisionView, NewMatch, RankingId,
@@ -12,7 +12,7 @@ use tournament_engine::{
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::form::{Input, PluginInput};
+use crate::form::{Editable as _, Input, PluginInput};
 
 /// The first version of a format of the tests: one round, the rankings paired in order, the first
 /// with the second, the third with the fourth, and so on.
@@ -143,6 +143,21 @@ fn a_phase_is_updated_to_the_latest_version_of_its_plugins_its_results_fit() {
     assert!(form.view().outdated.is_empty());
     assert!(session.edit_phase(session.first(), &form).unwrap());
     assert_eq!(chosen(&session, session.first()), Some(PairedOutside::ID));
+}
+
+/// Updating the plugins replaces none of the other settings, so a number one did not take stays.
+#[test]
+fn a_number_not_taken_stays_while_the_plugins_are_updated() {
+    let session = Given::new().format(Paired::ID).started();
+    let mut form = session.phase_form_to_edit(session.first()).unwrap();
+    let divisions = Path::ROOT.field(PhasePlugins::DIVISIONS);
+    form.enter(&divisions, "x").unwrap();
+
+    form.update_plugins().unwrap();
+
+    let view = form.view();
+    assert!(view.outdated.is_empty());
+    assert!(!view.complete);
 }
 
 /// The latest version pairs the entrants otherwise, so a result reported does not fit it, and the

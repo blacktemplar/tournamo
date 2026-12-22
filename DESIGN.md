@@ -3076,8 +3076,10 @@ rather than snapshotting fields before they have been chosen.
   reads the stage of the match within one phase's match format instead.
 - **Numbers are typed as text** (`type=text` with `inputmode`), taken on change
   or Enter, comma or point; what is not a number of the range stays shown with
-  why, the answer unchanged. A `type=number` hands over nothing for what the
-  browser cannot read (`0,5`).
+  why, the answer unchanged, until it is entered again or an edit replaces or
+  removes its field. In a list it moves along with its entry; in the metrics,
+  which the form adds and removes itself, it may go. A `type=number` hands
+  over nothing for what the browser cannot read (`0,5`).
 - **The focus stays with the operator's work** after a change moves or removes
   what had it (`focus::focus_later`); buttons that become unavailable while
   focused are `aria-disabled`.

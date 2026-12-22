@@ -1,6 +1,8 @@
 //! What forms of composites share: the edits of their fields and the fields they show, generated
 //! from the schema of their draft.
 
+use std::cmp::Ordering;
+
 use plugin_factory::{
     catalog::{AnyAxis, PluginEntry},
     config::{Config, ConfigError, PluginConfig, Segment, Value},
@@ -10,7 +12,7 @@ use plugin_factory::{
 
 use super::{
     Chosen, FormField, Hidden, Implied, Input, Item, ListInput, NotTaken, Path, PluginInput,
-    PluginOption, Whole, needed_by, number, position, with_range,
+    PluginOption, Whole, needed_by, number, of, position, with_range,
 };
 use crate::{
     i18n::{Language, Text},
@@ -30,8 +32,8 @@ pub(crate) trait Answering {
     /// What was entered into a number field and not taken, with why, by the path of the field.
     fn rejected_mut(&mut self) -> &mut Rejections<Path>;
 
-    /// Applies `change` to the draft at `path` and fills new fields as the form does. Nothing
-    /// changes if either fails.
+    /// Applies `change` to the draft at `path` and fills new fields as the form does; what a field
+    /// did not take is forgotten where that reached the field. Nothing changes if either fails.
     fn change(
         &mut self,
         path: &Path,
@@ -147,16 +149,23 @@ pub(crate) fn choose(
 
 /// See [`Editable::add`](super::Editable::add).
 pub(crate) fn add(form: &mut impl Answering, path: &Path, plugin: &str) -> Result<(), ConfigError> {
-    let end = items(form, path)?.len();
-    form.change(path, |draft| {
-        draft.set(&path.clone().index(end), PluginConfig::new(plugin))
-    })
+    let item = path.clone().index(items(form, path)?.len());
+    form.change(&item, |draft| draft.set(&item, PluginConfig::new(plugin)))
 }
 
 /// See [`Editable::remove`](super::Editable::remove).
 pub(crate) fn remove(form: &mut impl Answering, item: &Path) -> Result<(), ConfigError> {
-    position(item)?;
-    form.change(item, |draft| draft.unset(item))
+    let (list, removed) = position(item)?;
+    rearrange(
+        form,
+        &list,
+        |draft| draft.unset(item),
+        |index| match index.cmp(&removed) {
+            Ordering::Less => Some(index),
+            Ordering::Equal => None,
+            Ordering::Greater => Some(index - 1),
+        },
+    )
 }
 
 /// See [`Editable::move_up`](super::Editable::move_up).
@@ -184,7 +193,53 @@ fn swap(
         return Ok(());
     };
     items.swap(first, second);
-    form.change(list, |draft| draft.set(list, Value::Array(items)))
+    rearrange(
+        form,
+        list,
+        |draft| draft.set(list, Value::Array(items)),
+        |index| {
+            Some(match index {
+                _ if index == first => second,
+                _ if index == second => first,
+                _ => index,
+            })
+        },
+    )
+}
+
+/// Applies `change` to the draft, which moves the plugin at each position of the list at `list` to
+/// the position `to` gives, `None` for one it removes. What the fields of a plugin did not take
+/// moves along with it.
+fn rearrange<F: Answering>(
+    form: &mut F,
+    list: &Path,
+    change: impl FnOnce(&mut Draft<F::Of>) -> Result<(), ConfigError>,
+    to: impl Fn(usize) -> Option<usize>,
+) -> Result<(), ConfigError> {
+    let before = form.draft().answers().clone();
+    let rejections = form.rejected_mut().clone();
+    form.change(list, change)?;
+    for (path, rejected) in rejections.iter() {
+        let Some((Segment::Index(index), field)) = path
+            .segments()
+            .strip_prefix(list.segments())
+            .and_then(<[Segment]>::split_first)
+        else {
+            continue;
+        };
+        let Some(item) = to(*index).map(|to| list.clone().index(to)) else {
+            continue;
+        };
+        // the form may have removed further plugins, as it does with metrics no longer needed
+        if form.draft().answers().get_at(&item) != before.get_at(&list.clone().index(*index)) {
+            continue;
+        }
+        let path = of(&[item.segments(), field].concat());
+        form.rejected_mut()
+            .reject(path.clone(), &rejected.entered, rejected.problem.clone());
+        form.not_taken(&path);
+    }
+    Ok(())
 }
 
 /// The answers in the list at `path`.

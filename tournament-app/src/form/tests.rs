@@ -477,6 +477,131 @@ fn applying_suggestions_keeps_rejected_basic_settings() {
     assert!(matches!(input, Input::Integer { entered: Some(entered), .. } if entered == "x"));
 }
 
+/// What the number field at `path` shows as typed and not taken.
+#[track_caller]
+fn refused(form: &PhaseForm, path: &str) -> Option<String> {
+    match &field(&form.view(), path).input {
+        Input::Integer { entered, .. } | Input::Decimal { entered, .. } => entered.clone(),
+        input => panic!("{path} takes no number but {input:?}"),
+    }
+}
+
+/// What a field did not take stays shown, and the form incomplete, while other fields are edited:
+/// a switch, a list, or the format.
+#[test]
+fn text_not_taken_stays_while_other_fields_are_edited() {
+    let mut form = new_form();
+    form.enter(&path("divisions"), "x").unwrap();
+
+    form.set_bool(&path("sides_have_roles"), true).unwrap();
+    assert_eq!(refused(&form, "divisions").as_deref(), Some("x"));
+    form.add(&path("ranking"), MoreWins::ID).unwrap();
+    assert_eq!(refused(&form, "divisions").as_deref(), Some("x"));
+    form.choose(&path("format"), Some(RandomRounds::ID))
+        .unwrap();
+
+    assert_eq!(refused(&form, "divisions").as_deref(), Some("x"));
+    assert!(!form.view().complete);
+}
+
+#[test]
+fn text_not_taken_goes_with_the_plugin_of_its_field() {
+    let mut form = new_form();
+    form.choose(&path("format"), Some(RandomRounds::ID))
+        .unwrap();
+    form.enter(&path("format.rounds"), "x").unwrap();
+
+    form.choose(&path("format"), Some(Dutch::ID)).unwrap();
+
+    assert_eq!(refused(&form, "format.rounds"), None);
+    assert!(form.view().complete);
+}
+
+/// A criterion removed moves those after it up, each with the text its settings did not take, which
+/// never shows at another one of the same kind.
+#[test]
+fn text_not_taken_moves_up_with_its_criterion_among_others_of_its_kind() {
+    let mut form = new_form();
+    while !items(&form.view(), "ranking").is_empty() {
+        form.remove(&path("ranking[0]")).unwrap();
+    }
+    for (index, lowest) in ["2", "1", "0"].into_iter().enumerate() {
+        form.add(&path("ranking"), MoreBuchholz::ID).unwrap();
+        form.enter(&path(&format!("ranking[{index}].lowest")), lowest)
+            .unwrap();
+    }
+    form.enter(&path("ranking[1].highest"), "x").unwrap();
+
+    form.remove(&path("ranking[0]")).unwrap();
+
+    assert_eq!(refused(&form, "ranking[0].highest").as_deref(), Some("x"));
+    assert_eq!(refused(&form, "ranking[1].highest"), None);
+}
+
+/// Text not taken goes where an edit elsewhere answered its field anew, as one that follows.
+#[test]
+fn text_not_taken_goes_once_its_field_follows_another_edit() {
+    let before = new_form();
+    let mut after = before.clone();
+    after.enter(&path("divisions"), "2").unwrap();
+    let untouched = |at: &str| untouched(&path(at), &path("format"), &before.draft, &after.draft);
+
+    assert!(!untouched("divisions"));
+    assert!(untouched("metrics[1].points_for_win"));
+}
+
+/// In a list, what a field did not take moves along with its plugin, whichever is moved or
+/// removed, and goes only with the plugin itself.
+#[test]
+fn text_not_taken_moves_along_with_its_entry_of_a_list() {
+    let mut form = new_form();
+    form.add(&path("ranking"), MoreBuchholz::ID).unwrap();
+    form.enter(&path("ranking[2].lowest"), "x").unwrap();
+    let at = |form: &PhaseForm, index: usize| {
+        assert_eq!(items(&form.view(), "ranking")[index], MoreBuchholz::ID);
+        assert_eq!(
+            refused(form, &format!("ranking[{index}].lowest")).as_deref(),
+            Some("x")
+        );
+        assert!(!form.view().complete);
+        assert!(!form.view().following_suggestions);
+    };
+
+    form.move_up(&path("ranking[2]")).unwrap();
+    at(&form, 1);
+    form.move_up(&path("ranking[1]")).unwrap();
+    at(&form, 0);
+    form.move_down(&path("ranking[0]")).unwrap();
+    at(&form, 1);
+    form.move_down(&path("ranking[0]")).unwrap();
+    at(&form, 0);
+    form.move_down(&path("ranking[1]")).unwrap();
+    at(&form, 0);
+    form.remove(&path("ranking[2]")).unwrap();
+    at(&form, 0);
+    form.move_down(&path("ranking[0]")).unwrap();
+    form.remove(&path("ranking[0]")).unwrap();
+    at(&form, 0);
+
+    form.remove(&path("ranking[0]")).unwrap();
+    assert!(form.all_taken());
+}
+
+/// A number taken elsewhere leaves the standings customized by text they did not take.
+#[test]
+fn a_number_entered_keeps_text_the_standings_did_not_take() {
+    let mut form = new_form();
+    form.enter(&path("metrics[1].points_for_win"), "x").unwrap();
+
+    form.enter(&path("divisions"), "2").unwrap();
+
+    assert_eq!(
+        refused(&form, "metrics[1].points_for_win").as_deref(),
+        Some("x")
+    );
+    assert!(!form.view().following_suggestions);
+}
+
 #[test]
 fn a_failed_edit_does_not_stop_following_suggestions() {
     let mut form = new_form();

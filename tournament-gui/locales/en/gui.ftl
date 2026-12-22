@@ -948,6 +948,8 @@ skip-to-content = Skip to content
 skip-to-new-entrant = Skip to the new entrant
 # in the ranking, the phase entrants wait for; $phase: its name
 phase-not-started-yet = { $phase } (not started)
+# the column of copied standings naming the phase each team goes on to
+goes-on-to = Goes on to
 # a button below a table, copying it as text to paste into a spreadsheet or a message
 copy = Copy
 # $table: what the table is called, e.g. "Standings"

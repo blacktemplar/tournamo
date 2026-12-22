@@ -1428,6 +1428,29 @@ impl Gui {
         Ok(())
     }
 
+    /// Copies the table `table`, e.g. `"Group A"`, by its button, and waits until the text put in
+    /// the clipboard is `text`.
+    pub async fn expect_copied(&self, table: &str, text: &str) -> WebDriverResult<()> {
+        // headless Chrome has no clipboard to read back
+        self.driver
+            .execute(
+                "window.copied = null;
+                navigator.clipboard.writeText = async (text) => { window.copied = text; };",
+                vec![],
+            )
+            .await?;
+        self.click_labelled(&format!("Copy {table} as text"))
+            .await?;
+        self.page
+            .expect_script(
+                "return window.copied === arguments[0]
+                    ? null : JSON.stringify([window.copied, arguments[0]]);",
+                vec![text.into()],
+                "the table must be copied as the text it shows",
+            )
+            .await
+    }
+
     /// Tells the page laid out for print that it is printed, as the browser does, and waits until
     /// it is headed with `competition`, `place`, e.g. `"Knockout · Bracket"`, and the time,
     /// `as_of` before it, with the year and the minutes.

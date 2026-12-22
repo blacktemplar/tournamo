@@ -486,6 +486,7 @@ plugin-tournament_engine-template-monster_dyp =
 plugin-tournament_engine-template-swiss =
     .label = Schweizer System
     .description = einige Runden, jede zwischen Spielern mit gleich vielen Punkten, wie im Schach
+    .phase-swiss = Schweizer System
 plugin-tournament_engine-template-round_robin =
     .label = Jeder gegen jeden
     .description = alle spielen gegen alle

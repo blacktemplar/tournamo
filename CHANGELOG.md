@@ -283,6 +283,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   longer counts as a draw there either: the match stays undecided, with a
   warning that it needs a winner, chosen with *Override result* or typed after
   the score, e.g. `3 2-2 1`.
+- **The field of an absence's last round shows its own absence's.** In a
+  phase's *Players*, once an absence was taken back, the field of the next one
+  could keep the last round of the one taken back, which *Change last round*
+  then gave it. After undoing a change, the field shows the earlier last round
+  again.
 
 ## [0.6.0] - 2026-12-10
 

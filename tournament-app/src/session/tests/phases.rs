@@ -1,4 +1,4 @@
-use tournament_engine::{Source, SourceOf};
+use tournament_engine::{Source, SourceOf, plugins::template::GroupsAndKnockout};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
@@ -6,7 +6,7 @@ use super::*;
 use crate::{
     error::{RemovePhaseError, StartPhaseError, UnstartPhaseError},
     form::{Editable as _, End},
-    i18n::Text,
+    i18n::{Language, Text, Translator},
     people::Rating,
     result_form::ResultForm,
     view::{Advance, Advancing, Cut, Open, PhaseState, SourceProgress, SourceRow},
@@ -517,6 +517,58 @@ fn a_phase_whose_adding_is_undone_comes_back_with_its_name_and_sources() {
             NonZeroU32::new(2)
         )]
     );
+}
+
+/// Asserts that the form of a new phase of `session` starts out at no undone phase.
+fn assert_fresh_form(session: &Session) {
+    assert!(!session.has_undone_phase());
+    let form = session.phase_form().unwrap();
+    assert_eq!(form.name(), "");
+    assert!(form.view().complete);
+}
+
+#[test]
+fn an_undone_phase_is_offered_while_the_phases_stay() {
+    let mut session = qualification_and_final();
+    session.undo().unwrap();
+    session.add_entrant("Erin").unwrap();
+
+    assert!(session.has_undone_phase());
+    assert_eq!(session.phase_form().unwrap().name(), "Final");
+}
+
+#[test]
+fn an_undone_phase_is_offered_until_it_is_redone() {
+    let mut session = qualification_and_final();
+    session.undo().unwrap();
+    session.redo().unwrap();
+
+    assert_fresh_form(&session);
+}
+
+#[test]
+fn an_undone_phase_is_offered_until_it_is_added_again() {
+    let mut session = qualification_and_final();
+    session.undo().unwrap();
+    let form = session.phase_form().unwrap();
+    session.add_phase(&form).unwrap();
+
+    assert_fresh_form(&session);
+}
+
+#[test]
+fn an_undone_phase_is_offered_until_a_template_is_added() {
+    let mut session = Given::new().added();
+    session.undo().unwrap();
+    assert!(session.has_undone_phase());
+    session
+        .add_template(
+            GroupsAndKnockout::ID,
+            &Translator::new(Language::English, &[]),
+        )
+        .unwrap();
+
+    assert_fresh_form(&session);
 }
 
 #[test]

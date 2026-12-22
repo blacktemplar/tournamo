@@ -17,7 +17,7 @@ use tournament_engine::{
     uuid::Uuid,
 };
 
-use super::{Session, phases::side_by_side, refused, rejection};
+use super::{Session, UndonePhase, phases::side_by_side, refused, rejection};
 use crate::{
     error::{
         AddPhaseError, EditPhaseError, NoPhase, PhaseDraftError, Refusal, SourcesError,
@@ -62,24 +62,34 @@ impl Session {
         )?)
     }
 
-    /// Whether this session undid adding a phase by hand, which [`Self::phase_form`] brings back.
+    /// Whether this session undid adding a phase by hand, which [`Self::phase_form`] brings back,
+    /// and the competition still has the phases the undo left.
     pub fn has_undone_phase(&self) -> bool {
-        self.undone_phase.is_some()
+        self.undone_phase().is_some()
+    }
+
+    /// The phase the form of a new phase starts out at: the one whose adding this session undid
+    /// last, while the phases are those the undo left, so not once it is redone or added again.
+    fn undone_phase(&self) -> Option<&UndonePhase> {
+        self.undone_phase
+            .as_ref()
+            .filter(|undone| self.competition().phases().keys().eq(&undone.left))
     }
 
     /// A form of a new phase of this competition, answered as the phase was played whose adding
-    /// this session undid last, so that adding it again adds the same phase; if it undid none,
-    /// with every field answered as offered: in the format a phase offers, with what that
-    /// recommends, following suggestions until customized, taking every entrant registered if it
-    /// is the first phase, else every place of the phase before, whose match format it takes over
-    /// with its settings where that leaves the form without an issue. An undone phase's settings
-    /// are kept. Once filled, it is handed to [`Self::add_phase`].
+    /// this session undid last, so that adding it again adds the same phase; if it undid none, or
+    /// the phases changed since ([`Self::has_undone_phase`]), with every field answered as offered:
+    /// in the format a phase offers, with what that recommends, following suggestions until
+    /// customized, taking every entrant registered if it is the first phase, else every place of
+    /// the phase before, whose match format it takes over with its settings where that leaves the
+    /// form without an issue. An undone phase's settings are kept. Once filled, it is handed to
+    /// [`Self::add_phase`].
     ///
     /// # Errors
     /// Returns an error if a plugin offers an answer it does not take.
     pub fn phase_form(&self) -> Result<PhaseForm, PhaseDraftError> {
         let context = self.form_context(None);
-        Ok(match &self.undone_phase {
+        Ok(match self.undone_phase() {
             Some(undone) => {
                 let draft = self.competition().phase_draft(&undone.sources);
                 PhaseForm::new(draft.with_answers(&undone.config)?)

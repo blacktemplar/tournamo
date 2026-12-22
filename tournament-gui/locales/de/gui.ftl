@@ -137,7 +137,7 @@ no-phases = Noch keine Phase: Wie das Turnier gespielt wird, wird unter „Wie g
 matches-played = { $played } gespielt
 views-of-phase = Ansichten der Phase
 settings = Einstellungen
-competition-actions = Turnier
+competition-actions = Turnieraktionen
 read-only = Dieses Turnier ist in einem anderen Tab geöffnet und wird hier nur angezeigt. Es folgt dem, was dort getan wird, und kann hier geändert werden, sobald jener Tab es verlässt.
 
 ## The overview

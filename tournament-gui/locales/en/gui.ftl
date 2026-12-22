@@ -166,7 +166,7 @@ matches-played = { $played } played
 views-of-phase = Views of the phase
 settings = Settings
 # what can be done with the competition as a whole
-competition-actions = Competition
+competition-actions = Competition actions
 read-only = This competition is open in another tab, so it is only shown here. It follows what is done there, and can be changed here once that tab leaves it.
 
 ## The overview

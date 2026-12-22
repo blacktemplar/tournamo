@@ -758,6 +758,46 @@ async fn the_bar_shows_its_labels_until_a_phone() {
     .await;
 }
 
+/// The bar of actions is a group named by what it holds, and the navigation landmarks shown beside
+/// it each have a name of their own, which a screen reader lists them by.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_landmarks_are_told_apart_by_name() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Standings").await?;
+        gui.expect_view("Standings").await?;
+
+        // beside the sidebar, and above the tab bar of a phone
+        for (width, height) in [(1280, 900), (390, 844)] {
+            gui.page.resize(width, height).await?;
+            gui.expect_group("Competition actions").await?;
+            let mut names = gui
+                .driver
+                .execute(
+                    "return [...document.querySelectorAll('nav')]
+                        .filter(nav => nav.checkVisibility())
+                        .map(nav => nav.getAttribute('aria-label'));",
+                    Vec::new(),
+                )
+                .await?
+                .convert::<Vec<String>>()?;
+            names.sort_unstable();
+            assert_eq!(
+                names,
+                ["Competition", "Views of the phase"],
+                "at a width of {width}"
+            );
+        }
+        Ok(())
+    })
+    .await;
+}
+
 /// On a wide screen, the bar's content lines up with the page's below it, beside the sidebar.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

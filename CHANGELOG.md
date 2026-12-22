@@ -179,6 +179,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - The mark of a changed source in the basic settings of a phase is named by
   what its row says (*Changed: the best of Group phase*), not *Source 1*.
 
+- **The entrants fit a phone once the competition has started.** Where the
+  list is narrow, an entrant's *Mark absent* and *Withdraw* (in German
+  *Als abwesend eintragen* and *Zurückziehen*) wrap below its name instead of
+  running off the screen, and a long name breaks rather than run past the card.
+
 ## [0.6.0] - 2026-12-10
 
 Competitions saved with 0.5.0 and earlier open unchanged, and play on as they

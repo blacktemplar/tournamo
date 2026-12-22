@@ -94,31 +94,54 @@
 }
 
 /* where the list is too narrow for a name's words beside the controls, the ratings' or those of a
- * started competition: the controls below it, to the right */
+ * started competition: the controls below it, to the right, beside whether it withdrew, wrapping
+ * where they do not fit (`Als abwesend eintragen` and `Zurückziehen` on a phone); a name
+ * without room for its longest word breaks within it rather than running past the card */
 @container entrants (width < 22rem) {
   #entrant-list:is(.rated, .started) li {
-    grid-template-columns: 2em minmax(0, 1fr) repeat(6, auto);
+    grid-template-columns: 2em auto minmax(0, 1fr);
   }
 
   #entrant-list:is(.rated, .started) .name {
+    min-width: 0;
     grid-column: 2 / -1;
+    overflow-wrap: anywhere;
   }
 
   #entrant-list:is(.rated, .started) .withdrawn-tag {
     grid-column: 2;
+    grid-row: 2;
     justify-self: start;
   }
 
-  #entrant-list:is(.rated, .started) :is(.withdrawn-tag, .seed, .rating, .rename, .mark-absent, .withdraw, .remove) {
+  #entrant-list:is(.rated, .started) .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1) var(--space-2);
+    /* below the number too, to the right as they are */
+    grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  /* beside whether it withdrew, which sizes the column of every row */
+  #entrant-list:is(.rated, .started) li:has(.withdrawn-tag) .controls {
+    grid-column: 3;
+  }
+
+  #entrant-list:is(.rated, .started) .mark-absent {
+    white-space: normal;
   }
 
   #entrant-list.started .absent-tags {
     grid-row: 3;
   }
 
+  /* within the controls, on a line of its own below them */
   #entrant-list:is(.rated, .started) .rating-error {
-    grid-row: 3;
+    flex-basis: 100%;
+    order: 1;
   }
 
   #entrant-list:is(.rated, .started) li > .error {

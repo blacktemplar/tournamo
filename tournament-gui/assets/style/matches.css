@@ -170,8 +170,11 @@
   font-weight: 600;
 }
 
+/* no wider than the card: the choice of a round cuts off names too long for a phone, which the
+ * heading below it says in full */
 .stepper {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: var(--space-1);
 }

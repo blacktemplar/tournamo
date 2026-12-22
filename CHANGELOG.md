@@ -234,6 +234,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   list is narrow, an entrant's *Mark absent* and *Withdraw* (in German
   *Als abwesend eintragen* and *Zurückziehen*) wrap below its name instead of
   running off the screen, and a long name breaks rather than run past the card.
+- **The choice of a round fits a phone.** In a double elimination's *Rounds*,
+  whose rounds have long names, it made the page scroll sideways; now it stays
+  within its card, cutting off a name the heading below says in full.
 - **Undo and redo describe a forfeit alike.** Undoing a result won by forfeit
   said only who won; now undo and redo both say it was by forfeit.
 - **A result names the winner's score first.** What a result says after the

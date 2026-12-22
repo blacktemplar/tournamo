@@ -61,6 +61,29 @@ async fn the_views_of_a_knockout_fit_a_phone_in_german() {
     .await;
 }
 
+/// The choice of a round fits the narrowest phone, though a double elimination's rounds have long
+/// names in German.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_choice_of_a_round_fits_a_phone_in_german() {
+    run_in_new_competition(async |gui| {
+        gui.page.resize(320, 740).await?;
+        gui.choose_language("Deutsch").await?;
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Doppel-K.-o.-System").await?;
+        gui.click("Phase hinzufügen").await?;
+        gui.start().await?;
+
+        gui.show_view("Runden").await?;
+        gui.expect_view("Runden").await?;
+
+        gui.page.expect_no_sideways_scroll().await
+    })
+    .await;
+}
+
 /// The view switch stays below the bar on a phone, hiding what scrolls under it, and what gets
 /// the focus is scrolled clear of both.
 #[tokio::test]

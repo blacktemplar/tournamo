@@ -3228,7 +3228,10 @@ The home of a competition, what an organiser looks at first: what is left to do.
   when shown, so it follows a language change. A result says what it did beyond
   itself (`Reported`): in a bracket, where each side goes (`Session::moves`,
   following the seats of the bracket through pairings against byes: the next
-  pairing reached, its stage named, a drop into the loser bracket, out); once a
+  pairing reached, its stage named, a drop into the loser bracket, out, or the
+  place a match deciding one leaves it in: the stage says which, and it is said
+  only where the standings give the team that place alone, since a knockout may
+  be ranked by anything; of the phase or group where there are several); once a
   round has every result, that it is finished, and to pair the next where the
   format pairs when asked (not in a bracket, whose rounds are its stages); a
   group finished among several; the phase's winners once it is finished, unless

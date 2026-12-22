@@ -139,7 +139,17 @@ impl Announcement {
                     number = row.number,
                     result = result_with_scores(tr, row).unwrap_or_default(),
                 )];
-                sentences.extend(reported.moves.iter().map(|moved| move_text(tr, moved)));
+                // what a place is of, where that is not the whole competition
+                let place_in = division.clone().or_else(|| {
+                    let phase = phase.as_ref().filter(|_| reported.several_phases)?;
+                    Some(tr.phase_name(phase))
+                });
+                sentences.extend(
+                    reported
+                        .moves
+                        .iter()
+                        .map(|moved| move_text(tr, moved, place_in.as_deref())),
+                );
                 if reported.new_matches > 0 {
                     sentences.push(t!(tr, "announce-new-matches", count = reported.new_matches));
                 }
@@ -376,8 +386,9 @@ fn action_text(tr: &Translator, action: &Action) -> String {
     }
 }
 
-/// What `moved` says of where a team of a bracket goes after the result of its match.
-fn move_text(tr: &Translator, moved: &BracketMove) -> String {
+/// What `moved` says of where a team of a bracket goes after the result of its match, a place as
+/// one in `place_in`, if any.
+fn move_text(tr: &Translator, moved: &BracketMove, place_in: Option<&str>) -> String {
     let team = team_name(tr, &moved.team);
     let stage = |stage: &Option<_>| stage.as_ref().map(|stage| tr.stage(stage));
     match &moved.to {
@@ -389,6 +400,16 @@ fn move_text(tr: &Translator, moved: &BracketMove) -> String {
             (None, _) => t!(tr, "announce-moves-on", team = team),
         },
         MovedTo::DropsToLosers => t!(tr, "announce-drops", team = team),
+        MovedTo::Finishes(place) => match place_in {
+            Some(whole) => t!(
+                tr,
+                "announce-finishes-in",
+                team = team,
+                place = place.get(),
+                whole = whole,
+            ),
+            None => t!(tr, "announce-finishes", team = team, place = place.get()),
+        },
         MovedTo::Out => t!(tr, "announce-out", team = team),
     }
 }

@@ -1095,6 +1095,9 @@ pub struct Reported {
     /// [`Session::bracket`](crate::session::Session::bracket)): the winner first, then the loser;
     /// nothing for a double forfeit.
     pub moves: Vec<BracketMove>,
+    /// Whether the competition has several phases, so that a place in this one is said to be of
+    /// it.
+    pub several_phases: bool,
     /// What the result finished of its phase short of the whole phase (see
     /// [`Self::finished_phase`]), if anything.
     pub finished: Option<Finished>,
@@ -1103,8 +1106,8 @@ pub struct Reported {
     pub phase_winners: Option<Vec<Vec<EntrantRow>>>,
 }
 
-/// Where a team of a match of a bracket goes after its result, see [`Reported::moves`]; a winner
-/// going nowhere further, e.g. of a final, has none.
+/// Where a team of a match of a bracket goes after its result, see [`Reported::moves`]; the winner
+/// of a final, going nowhere further, has none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BracketMove {
     pub team: Vec<EntrantRow>,
@@ -1120,6 +1123,11 @@ pub enum MovedTo {
     PlaysNext(Option<StageName>),
     /// The loser drops into the loser bracket of a double elimination.
     DropsToLosers,
+    /// The team plays no more in the bracket and has this place in its division, which the match
+    /// decided: the loser of a final, both teams of the match for third place, the loser of the
+    /// last round of a loser bracket, and the loser of a semifinal who has no opponent in the match
+    /// for third place.
+    Finishes(NonZeroU32),
     /// The loser plays no more in the bracket.
     Out,
 }

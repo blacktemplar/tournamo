@@ -735,6 +735,20 @@ announce-plays-next = { $team } plays next: { $stage }.
 announce-moves-on = { $team } moves on.
 announce-drops = { $team } drops into the loser bracket.
 announce-out = { $team } is out.
+# a place a match of a bracket decided, from 2; $whole: the phase or the group it is a place of, where
+# there are several
+announce-finishes = { $place ->
+    [2] { $team } is second.
+    [3] { $team } is third.
+    [4] { $team } is fourth.
+   *[other] { $team } takes place { $place }.
+}
+announce-finishes-in = { $place ->
+    [2] { $team } is second in { $whole }.
+    [3] { $team } is third in { $whole }.
+    [4] { $team } is fourth in { $whole }.
+   *[other] { $team } takes place { $place } in { $whole }.
+}
 # what a result finished
 announce-round-finished = Round { $round } is finished.
 announce-round-finished-in = Round { $round } in { $division } is finished.

@@ -1,6 +1,6 @@
 //! The bracket of a phase whose format plays one, e.g. a knockout.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, num::NonZeroU32};
 
 use tournament_engine::{
     Division, MatchId, MatchResult, RankingId, Sides, Team, TypeMap,
@@ -22,6 +22,14 @@ enum Section {
     Part(BracketPart),
     /// The stage below the last column of the section before, apart from it.
     Below,
+}
+
+/// Where a team goes on to in a bracket.
+enum Onward<'a> {
+    /// To a pairing it plays, or waits in for its opponent.
+    Plays(&'a Pairing<'a>),
+    /// To a last pairing, which it wins without playing.
+    Wins(&'a Pairing<'a>),
 }
 
 /// Where a pairing is drawn: its section, its column in it, and its place in the column.
@@ -239,8 +247,11 @@ impl Session {
 impl Session {
     /// Where the teams of the match `id` of the division `of` go in its bracket now that it has a
     /// result, the winner first: on to the pairing they play next, past any pairing against a bye,
-    /// as its side is taken now; the loser out if none is, the winner without a move. Nothing if
-    /// its format plays no bracket, the match has no result or it was lost by both sides.
+    /// as its side is taken now. Where none is, the place decided for the team, by the match or by
+    /// a last pairing it wins without playing, if the standings give it that place alone; else the
+    /// loser is out and the winner has no move.
+    /// Nothing if its format plays no bracket, the match has no result or it was lost by both
+    /// sides.
     pub(super) fn moves(&self, of: DivisionRef, id: MatchId) -> Vec<BracketMove> {
         let Some(division) = self.division(of) else {
             return Vec::new();
@@ -270,7 +281,7 @@ impl Session {
                 Some((pairing, team))
             })
         };
-        // where `ranking` plays next after taking the side `advance` leads to, past pairings
+        // where `ranking` goes on to after taking the side `advance` leads to, past pairings
         // against a bye, which it wins without playing
         let next = |mut advance: Advance, ranking: RankingId| loop {
             let (pairing, team) = taken_by(advance, ranking)?;
@@ -280,8 +291,9 @@ impl Session {
                 if taken_by(advance, ranking).is_some() {
                     continue;
                 }
+                return Some(Onward::Wins(pairing));
             }
-            return Some(pairing);
+            return Some(Onward::Plays(pairing));
         };
         let seated = |team: Team| match played.sides.of(team).seat {
             Some(Seat::Ranking(ranking)) => Some(ranking),
@@ -291,17 +303,36 @@ impl Session {
             return Vec::new();
         };
         let part = |pairing: &Pairing| section(pairing.annotations);
-        let to_winner = next(Advance::WinnerOf(played.id), won)
-            .map(|pairing| MovedTo::Reaches(stage(division, pairing.annotations)));
+        // an operator may rank a knockout by anything, so its table has the last word
+        let finishes = |place: Option<NonZeroU32>, ranking: RankingId| {
+            let place = place?;
+            let standings = division.standings();
+            let mut placed = standings.iter().filter(|row| row.rank() == place);
+            let alone = placed.next()?.ranking().id() == ranking && placed.next().is_none();
+            alone.then_some(MovedTo::Finishes(place))
+        };
+        let (winners_place, losers_place) = places_decided(played.annotations);
+        let to_winner = match next(Advance::WinnerOf(played.id), won) {
+            Some(Onward::Plays(pairing)) => {
+                Some(MovedTo::Reaches(stage(division, pairing.annotations)))
+            }
+            Some(Onward::Wins(pairing)) => finishes(places_decided(pairing.annotations).0, won),
+            None => finishes(winners_place, won),
+        };
         let to_loser = match next(Advance::LoserOf(played.id), lost) {
-            Some(pairing)
+            Some(Onward::Plays(pairing))
                 if part(pairing) == Section::Part(BracketPart::Losers)
                     && part(played) != Section::Part(BracketPart::Losers) =>
             {
                 MovedTo::DropsToLosers
             }
-            Some(pairing) => MovedTo::PlaysNext(stage(division, pairing.annotations)),
-            None => MovedTo::Out,
+            Some(Onward::Plays(pairing)) => {
+                MovedTo::PlaysNext(stage(division, pairing.annotations))
+            }
+            Some(Onward::Wins(pairing)) => {
+                finishes(places_decided(pairing.annotations).0, lost).unwrap_or(MovedTo::Out)
+            }
+            None => finishes(losers_place, lost).unwrap_or(MovedTo::Out),
         };
         let mut moves = Vec::new();
         if let Some(to) = to_winner {
@@ -321,6 +352,29 @@ impl Session {
 /// Whether the format of `division` plays a bracket, see [`Session::bracket`].
 pub(super) fn plays_bracket(division: &Division) -> bool {
     division.format().bracket().is_some()
+}
+
+/// The places a pairing annotated with `annotations` decides for its winner and its loser, where
+/// they play no more, by the stages of the knockouts of the engine. The first place is left out:
+/// who won is said of the phase.
+fn places_decided(annotations: &TypeMap) -> (Option<NonZeroU32>, Option<NonZeroU32>) {
+    let place = NonZeroU32::new;
+    if let Some(round) = annotations.get::<DoubleEliminationRound>() {
+        return match round {
+            DoubleEliminationRound::GrandFinal | DoubleEliminationRound::GrandFinalReset => {
+                (None, place(2))
+            }
+            DoubleEliminationRound::Losers { round, rounds } if round == rounds => (None, place(3)),
+            DoubleEliminationRound::Losers { .. } | DoubleEliminationRound::Winners { .. } => {
+                (None, None)
+            }
+        };
+    }
+    match annotations.get::<KnockoutRound>() {
+        Some(KnockoutRound::RoundOf(2)) => (None, place(2)),
+        Some(KnockoutRound::ThirdPlace) => (place(3), place(4)),
+        Some(KnockoutRound::RoundOf(_)) | None => (None, None),
+    }
 }
 
 /// The section a pairing annotated with `annotations` is drawn in, by the stages of the knockouts

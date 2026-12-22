@@ -133,7 +133,7 @@ tournament*> add-phase
 ? Ranked by, then
 > (no further one)
 ? Metrics
-  [x] win-draw-loss record — how many matches were won, drawn and lost
+  [x] win-draw-loss record — how many matches were won, drawn and lost, and the byes
   [x] points — scored for every win, every draw and every bye
   [x] Sonneborn-Berger — the points of the opponents that were beaten or played to a draw
   [ ] Buchholz — the points of all opponents

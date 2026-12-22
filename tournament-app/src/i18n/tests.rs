@@ -457,7 +457,14 @@ fn phrases_in_cells(id: &str) -> Vec<Phrase> {
             RoundOfElimination(None).to_cell(),
         ]
     } else if id == WinsDrawsLosses::ID {
-        vec![WinsDrawsLosses::default().to_cell()]
+        vec![
+            WinsDrawsLosses::default().to_cell(),
+            WinsDrawsLosses {
+                byes: 1,
+                ..WinsDrawsLosses::default()
+            }
+            .to_cell(),
+        ]
     } else if id == PointsBalance::ID {
         vec![PointsBalance::default().to_cell()]
     } else if id == GamesBalance::ID {

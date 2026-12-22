@@ -307,3 +307,61 @@ fn each_kind_of_bye_is_counted_on_its_own() {
     );
     assert_eq!(metric.matches_played(), 0);
 }
+
+/// What the cell of `record` shows in English, with the key and numbers of its phrase.
+fn shown(record: WinsDrawsLosses) -> (String, &'static str, Vec<(&'static str, u32)>) {
+    let Cell::Text(phrase) = record.to_cell() else {
+        panic!("the record shows a phrase");
+    };
+    (phrase.to_string(), phrase.key(), phrase.numbers().to_vec())
+}
+
+#[test]
+fn the_cell_shows_wins_draws_and_losses_without_byes() {
+    assert_eq!(
+        shown(wins_draws_losses(2, 1, 0)),
+        (
+            "2-1-0".to_owned(),
+            "wins-draws-losses",
+            vec![("wins", 2), ("draws", 1), ("losses", 0)]
+        )
+    );
+}
+
+#[test]
+fn the_cell_adds_a_bye() {
+    let record = WinsDrawsLosses {
+        byes: 1,
+        ..wins_draws_losses(0, 1, 0)
+    };
+    assert_eq!(
+        shown(record),
+        (
+            "0-1-0 +1 bye".to_owned(),
+            "wins-draws-losses-byes",
+            vec![("wins", 0), ("draws", 1), ("losses", 0), ("byes", 1)]
+        )
+    );
+}
+
+#[test]
+fn the_cell_adds_the_byes_of_every_kind() {
+    let record = WinsDrawsLosses {
+        byes: 1,
+        full_point_byes: 1,
+        half_point_byes: 1,
+        zero_point_byes: 1,
+        absences: 1,
+        ..wins_draws_losses(4, 2, 0)
+    };
+    assert_eq!(shown(record).0, "4-2-0 +4 byes");
+}
+
+#[test]
+fn the_cell_leaves_out_an_absence_without_a_bye() {
+    let record = WinsDrawsLosses {
+        absences: 1,
+        ..wins_draws_losses(1, 0, 1)
+    };
+    assert_eq!(shown(record).0, "1-0-1");
+}

@@ -29,6 +29,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Changed
 
+- **The win-draw-loss record shows the byes.** Where an entrant had byes,
+  the *W-D-L* column adds them after the record, e.g. 2-1-0 +1 bye, so that
+  the points of a bye show where they come from.
 - **The start shows the draw.** Starting a competition shows the phase it
   started in its *Bracket*, its *Cross table* or its *Rounds*, whichever shows
   who meets whom (the *Overview* where several start at once); starting a later

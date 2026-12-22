@@ -27,7 +27,10 @@ The points scored in each round, as the points above give them. The standings do
 
 ## Win-draw-loss record
 
-How many matches were won, drawn and lost, and the byes.
+How many matches were won, drawn and lost, and the byes. The column shows the
+record as wins-draws-losses, e.g. 2-1-0, and the byes of every kind after it
+where there were any, e.g. 2-1-0 +1 bye; a round missed without a bye does not
+count.
 
 {{#include ../generated/settings/tournament_engine-wins_draws_losses.md}}
 

@@ -29,6 +29,9 @@ Die in jeder Runde erzielten Punkte, wie die Punkte oben sie geben. Die Tabelle 
 ## Bilanz aus Siegen, Unentschieden und Niederlagen
 
 Wie viele Spiele gewonnen, unentschieden gespielt und verloren wurden, und die Freilose.
+Die Spalte zeigt die Bilanz als Siege-Unentschieden-Niederlagen, z. B. 2-1-0, und
+dahinter die Freilose jeder Art, wo es welche gab, z. B. 2-1-0 +1 Freilos; eine
+Runde, in der jemand ohne Freilos fehlte, zählt nicht mit.
 
 {{#include ../generated/settings/tournament_engine-wins_draws_losses.md}}
 

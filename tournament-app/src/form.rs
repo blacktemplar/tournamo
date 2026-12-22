@@ -683,7 +683,10 @@ impl Answering for PhaseForm {
         // a metric that leaves the list takes what was said about its columns with it
         let calculated = metrics_of(&answered(&self.draft, PhasePlugins::METRICS));
         self.columns.retain(|id| calculated.contains(&id));
-        if is_suggested(path) || following {
+        let number = self.draft.answers().get_at(path);
+        if number.is_some_and(Value::is_number) {
+            // a number moves no field, so what other number fields did not take stays
+        } else if is_suggested(path) || following {
             self.rejected.clear();
         } else {
             // Basic settings do not move customized ranking or metric fields.

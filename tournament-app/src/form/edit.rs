@@ -62,13 +62,7 @@ pub(crate) fn enter(
     let read = read_number(form, path, entered)?;
     form.rejected_mut().forget(path);
     match read {
-        Ok(number) => {
-            // a number moves no field, so what other number fields did not take stays
-            let others = std::mem::take(form.rejected_mut());
-            let changed = form.change(path, |draft| draft.set(path, number));
-            *form.rejected_mut() = others;
-            changed
-        }
+        Ok(number) => form.change(path, |draft| draft.set(path, number)),
         Err(problem) => {
             form.rejected_mut().reject(path.clone(), entered, problem);
             form.not_taken(path);

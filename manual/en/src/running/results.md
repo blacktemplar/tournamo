@@ -11,7 +11,9 @@ ways to report a result:
   phone, open *Type in results* first), type the number of the match and the
   winner's side, `3 1` for the left side of match 3, `3 2` for the right one,
   `3 x` for a draw; or part of the winner's name, e.g. `ali`, with the number
-  of the match where the name fits several (`ali 5`). Scores follow, the left
+  of the match where the name fits several (`ali 5`): in a round robin, which
+  schedules every round at once, it fits one match of each round, so the
+  number is needed; the matches ready are listed first. Scores follow, the left
   side's first after a number, the winner's first after a name: `3 21-17 19-21`,
   `ali 21-17`. Below the field, Tournamo says which match it would report and
   how, before you confirm.

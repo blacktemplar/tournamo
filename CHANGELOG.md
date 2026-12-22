@@ -40,7 +40,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **A typed name lists the matches playable now first.** Where part of a
   name fits several open matches, *Matches fitting …* lists those ready in the
   order of *Matches*, then those waiting, and the message asking for the
-  number names the first of them.
+  number names the first of them. The hint under the field and the manual say
+  that in a round robin, which schedules every round at once, a name needs the
+  number of its match.
 - **A Swiss system pairs each round when asked.** The Dutch system and a
   Monster DYP drawn by points no longer pair a round on their own: *Pair round
   N* under the matches (the CLI's `pair`) pairs it, round 1 included, once the

@@ -421,7 +421,9 @@ async fn the_hint_of_the_entry_of_results_is_a_sentence() {
                     "Type the number of the match, then 1 if the side on the left won, X for a \
                    draw, or 2 if the side on the right won, e.g. “3 1”. Or type part of the \
                    winner’s name, with the number of the match if it fits several and X for a \
-                   draw, e.g. “ali”, “ali 5” or “ali X”.",
+                   draw, e.g. “ali”, “ali 5” or “ali X”. Where every round is scheduled at once, \
+                   as in a round robin, a name fits several matches; those ready are listed \
+                   first.",
                 ],
             )
             .await
@@ -447,7 +449,8 @@ async fn the_entry_of_results_folds_its_hint_and_goes_once_finished() {
             "Type the number of the match, then 1 if the side on the left won, X for a draw, or 2 \
              if the side on the right won, e.g. “3 1”. Or type part of the winner’s name, with \
              the number of the match if it fits several and X for a draw, e.g. “ali”, “ali 5” or \
-             “ali X”.",
+             “ali X”. Where every round is scheduled at once, as in a round robin, a name fits \
+             several matches; those ready are listed first.",
         ))
         .await?;
         gui.page.check_accessibility().await?;

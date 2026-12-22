@@ -700,7 +700,7 @@ enter-result-hint = Type the number of the match, then 1 if the side on the left
     } or 2 if the side on the right won, e.g. “3 1”. Or type part of the winner’s name, with the number of the match if it fits several{ $draws ->
         [yes] {" "}and X for a draw, e.g. “ali”, “ali 5” or “ali X”.
        *[no] , e.g. “ali” or “ali 5”.
-    }
+    } Where every round is scheduled at once, as in a round robin, a name fits several matches; those ready are listed first.
 # what the entry reports if submitted now; $result: what the message won or draw says
 enter-scores-hint = Scores follow the number, the left side’s first, or the name, the winner’s first, e.g. “3 21-17 19-21” or “ali 21-17”.
 result-entry-preview = Reports match { $number }: { $result }.

@@ -207,6 +207,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **A result names the winner's score first.** What a result says after the
   winner's name, e.g. on reporting it, gives the winner's score first ("Ann
   won, 2–1"), where it gave the left side's ("Ann won, 1–2").
+- **The help points to the field results are typed into.** It named the
+  phone's button *Type in results*, which the desktop does not show.
 
 ## [0.6.0] - 2026-12-10
 

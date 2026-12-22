@@ -1384,10 +1384,12 @@ struct Whole<'a> {
     irrelevant: &'a [Path],
 }
 
-/// The plugins answering the fields of the phase in `completed` that need `entry` of `axis`, in
-/// the order of the fields, by their static declarations, see [`PluginEntry::providers_in`].
+/// The plugins answering the fields of the phase in `completed` that need `entry` of `axis`, each
+/// once, in the order of the fields, by their static declarations, see
+/// [`PluginEntry::providers_in`].
 fn needed_by(entry: &PluginEntry, axis: AnyAxis, completed: &[FieldNode]) -> Vec<PluginOption> {
-    completed
+    let mut needers: Vec<&'static PluginEntry> = Vec::new();
+    for plugin in completed
         .iter()
         .flat_map(FieldNode::plugins)
         .map(|plugin| plugin.entry)
@@ -1397,6 +1399,13 @@ fn needed_by(entry: &PluginEntry, axis: AnyAxis, completed: &[FieldNode]) -> Vec
                 .iter()
                 .any(|provider| provider.id() == entry.id())
         })
+    {
+        if !needers.iter().any(|needer| needer.id() == plugin.id()) {
+            needers.push(plugin);
+        }
+    }
+    needers
+        .into_iter()
         .map(|plugin| PluginOption::of(plugin, false))
         .collect()
 }

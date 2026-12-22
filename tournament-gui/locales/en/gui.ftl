@@ -424,6 +424,10 @@ show-in-divisions = Show { $metric } in the group tables
 show-in-comparison = Show { $metric } in the comparison
 # $needed_by: the plugins needing a metric, as a list
 metric-needed-by = needed by { $needed_by }
+# $across: the criteria comparing the rows of the groups that need a metric, as a list
+metric-needed-across = needed by the comparison across the groups: { $across }
+# $needed_by, $across: as for `metric-needed-by` and `metric-needed-across`
+metric-needed-by-and-across = needed by { $needed_by }; by the comparison across the groups: { $across }
 # the choice of a metric to add to a phase
 add-metric = Add metric
 # the choice of the calculator of a metric several can calculate

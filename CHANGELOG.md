@@ -202,6 +202,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   list is narrow, an entrant's *Mark absent* and *Withdraw* (in German
   *Als abwesend eintragen* and *Zurückziehen*) wrap below its name instead of
   running off the screen, and a long name breaks rather than run past the card.
+- **Undo and redo describe a forfeit alike.** Undoing a result won by forfeit
+  said only who won; now undo and redo both say it was by forfeit.
 
 ## [0.6.0] - 2026-12-10
 

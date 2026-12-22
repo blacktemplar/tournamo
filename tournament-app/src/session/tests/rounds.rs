@@ -44,6 +44,7 @@ fn a_swiss_pairs_each_round_when_asked() {
             division: first,
             round: round(1),
             absent: Vec::new(),
+            withdrawn: Vec::new(),
         })
     );
 
@@ -90,6 +91,47 @@ fn a_team_absent_from_the_round_to_pair_is_left_out_of_it() {
             .iter()
             .all(|row| !names(&row.a).contains(&"Alice") && !names(&row.b).contains(&"Alice"))
     );
+}
+
+#[test]
+fn a_team_withdrawn_is_told_apart_from_one_absent() {
+    let mut session = swiss();
+    let phase = session.first();
+    let first = DivisionRef::first(phase);
+    let alice = id_of(&session, "Alice");
+    session
+        .mark_absent(phase, alice, round(2), Some(round(2)), AbsenceKind::Absent)
+        .unwrap();
+    for _ in 1..=2 {
+        session.pair_round(first).unwrap();
+        play_round(&mut session);
+    }
+
+    session.withdraw(alice).unwrap();
+    let to_pair = to_pair(&session).unwrap();
+    session.pair_round(first).unwrap();
+
+    assert_eq!(to_pair.round, round(3));
+    assert!(to_pair.absent.is_empty());
+    assert_eq!(
+        to_pair
+            .withdrawn
+            .iter()
+            .map(|team| names(team))
+            .collect::<Vec<_>>(),
+        [["Alice"]]
+    );
+    let bye_of_alice = |number| {
+        let round = session.round(session.all(), round(number)).unwrap();
+        let bye = round
+            .byes
+            .into_iter()
+            .find(|bye| names(&bye.entrants) == ["Alice"])
+            .unwrap();
+        (bye.absence, bye.withdrawn)
+    };
+    assert_eq!(bye_of_alice(2), (Some(AbsenceKind::Absent), false));
+    assert_eq!(bye_of_alice(3), (Some(AbsenceKind::Absent), true));
 }
 
 #[test]

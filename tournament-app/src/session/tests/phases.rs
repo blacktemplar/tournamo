@@ -42,13 +42,6 @@ fn phase(session: &Session, number: usize) -> PhaseId {
     session.phases()[number - 1].id
 }
 
-/// Reports every open match of the phase `phase`, each won by side A.
-fn play_out(session: &mut Session, phase: PhaseId) {
-    while let Some(open) = session.playable(MatchesOf::phase(phase)).first().cloned() {
-        session.report(phase, open.id, MatchResult::AWins).unwrap();
-    }
-}
-
 /// Reports every open match of the phase `phase`, each won by the entrant registered first, who
 /// is first by name too.
 fn play_out_by_name(session: &mut Session, phase: PhaseId) {

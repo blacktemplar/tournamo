@@ -632,9 +632,10 @@ results among the rows withdrawn: one rule everywhere, rather than a row standin
 by its results in its phase but last in the competition. It goes on to no later
 phase: each row of the overall standings has a `place`, which sources take; it
 is the unique rank, unless a withdrawn row holds a place, so the next place
-moves up (a phase taking the last places may get fewer). A row withdrawn from a
-finished phase while a started phase had taken places of it after its own holds
-its place (`Phase::held`): nobody moves up past places taken, so what a started
+moves up (a phase taking the last places may get fewer). Whether a field fits
+the teams of its phase is judged without those withdrawn, too. A row withdrawn
+from a finished phase while a started phase had taken places of it after its own
+holds its place (`Phase::held`): nobody moves up past places taken, so what a started
 phase took never changes, and the phase taking the place held starts one short.
 Refusing that withdrawal instead would leave the operator no way to record an
 entrant who has left. A phase not started yet takes no place of the

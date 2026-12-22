@@ -14,13 +14,6 @@ use crate::{
 
 const SIX: [&str; 6] = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"];
 
-/// Every match of the phase `phase` played, each won by side A.
-fn play_out(session: &mut Session, phase: PhaseId) {
-    while let Some(open) = session.playable(MatchesOf::phase(phase)).first().cloned() {
-        session.report(phase, open.id, MatchResult::AWins).unwrap();
-    }
-}
-
 /// The names of each row of the standings of the only division of the first phase.
 fn standings(session: &Session) -> Vec<Vec<String>> {
     session

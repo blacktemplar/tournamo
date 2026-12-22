@@ -350,24 +350,23 @@ impl Competition {
     /// [`Self::field_of`], counting the whole registration before the start too. 0 if there is no
     /// such phase.
     pub fn field_len(&self, phase_id: &PhaseId) -> usize {
-        let Some(phase) = self.phase(phase_id) else {
-            return 0;
-        };
-        phase
-            .sources()
-            .iter()
-            .map(|source| {
-                let available = match source.of() {
-                    // entrants joining late take no place of it
-                    SourceOf::Registration if self.started => self.registration.len(),
-                    SourceOf::Registration => self.entrants.len(),
-                    SourceOf::Phase(from) => self
-                        .phase(&from)
-                        .map_or(0, |from| from.standings().iter().count()),
-                };
-                source.count(available)
-            })
-            .sum()
+        self.phase(phase_id).map_or(0, |phase| {
+            phase
+                .sources()
+                .iter()
+                .map(|source| self.count_taken(source))
+                .sum()
+        })
+    }
+
+    /// How many qualifiers `source` takes as things stand: of the registration those not
+    /// withdrawn, before the start as many as there are entrants for; of a phase the rows not
+    /// withdrawn, none before it has started.
+    fn count_taken(&self, source: &Source) -> usize {
+        match source.of() {
+            SourceOf::Registration if !self.started => source.count(self.entrants.len()),
+            _ => self.taken(source).len(),
+        }
     }
 
     /// The field of the phase `phase_id` formed into its teams, what its draw deals, see
@@ -425,56 +424,53 @@ impl Competition {
     }
 
     /// The field of the phase `phase_id`, what it starts with as things stand: its sources in
-    /// order, each the rows of its range best first, as many as there are. A phase that has not
-    /// started has no rows. Empty if there is no such phase.
+    /// order, each the rows of its range best first, as many as there are, without those
+    /// withdrawn. A phase that has not started has no rows. Empty if there is no such phase.
     pub fn field_of(&self, phase_id: &PhaseId) -> Vec<Qualifier> {
         let Some(phase) = self.phase(phase_id) else {
             return Vec::new();
         };
-        let mut field = Vec::new();
-        for source in phase.sources() {
-            match source.of() {
-                SourceOf::Registration => {
-                    field.extend(
-                        self.registration
-                            .iter()
-                            .zip(NonZeroU32::MIN..)
-                            .filter(|&(entrant, place)| {
-                                source.takes(place) && !self.withdrawn.contains(entrant)
-                            })
-                            .map(|(entrant, place)| {
-                                Qualifier::new(vec1![*entrant], Origin::Registration { place })
-                            }),
-                    );
-                }
-                SourceOf::Phase(from) => {
-                    let Some(from) = self.phase(&from) else {
-                        continue;
-                    };
-                    field.extend(
-                        from.standings()
-                            .iter()
-                            .filter(|standing| {
-                                !standing.is_withdrawn() && source.takes(standing.place())
-                            })
-                            .map(|standing| {
-                                Qualifier::new(
-                                    standing.ranking().entrants().clone(),
-                                    Origin::Phase {
-                                        phase: from.id(),
-                                        division: standing.division(),
-                                        rank: standing.in_division().rank(),
-                                        unique_rank: standing.in_division().unique_rank(),
-                                        overall_rank: standing.rank(),
-                                        overall_unique_rank: standing.unique_rank(),
-                                    },
-                                )
-                            }),
-                    );
-                }
-            }
+        phase
+            .sources()
+            .iter()
+            .flat_map(|source| self.taken(source))
+            .collect()
+    }
+
+    /// The qualifiers `source` takes as things stand, best first, see [`Self::field_of`].
+    fn taken(&self, source: &Source) -> Vec<Qualifier> {
+        match source.of() {
+            SourceOf::Registration => self
+                .registration
+                .iter()
+                .zip(NonZeroU32::MIN..)
+                .filter(|&(entrant, place)| {
+                    source.takes(place) && !self.withdrawn.contains(entrant)
+                })
+                .map(|(entrant, place)| {
+                    Qualifier::new(vec1![*entrant], Origin::Registration { place })
+                })
+                .collect(),
+            SourceOf::Phase(from) => self.phase(&from).map_or_else(Vec::new, |from| {
+                from.standings()
+                    .iter()
+                    .filter(|standing| !standing.is_withdrawn() && source.takes(standing.place()))
+                    .map(|standing| {
+                        Qualifier::new(
+                            standing.ranking().entrants().clone(),
+                            Origin::Phase {
+                                phase: from.id(),
+                                division: standing.division(),
+                                rank: standing.in_division().rank(),
+                                unique_rank: standing.in_division().unique_rank(),
+                                overall_rank: standing.rank(),
+                                overall_unique_rank: standing.unique_rank(),
+                            },
+                        )
+                    })
+                    .collect()
+            }),
         }
-        field
     }
 
     /// Finishes the match `match_id` of the phase `phase_id` with what was `entered` for it.

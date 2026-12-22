@@ -310,6 +310,7 @@ fn AbsenceItem(row: AbsenceRow, position: usize, disabled: bool) -> Element {
     let tr = ctx.translator.read();
     let name = team_name(&tr, &row.entrants);
     let field = format!("absence-until-{position}");
+    let hint = format!("absence-until-hint-{position}");
     let (phase, absence) = (row.phase, row.absence);
     let taken_back = row.clone();
     let mut change = move || {
@@ -345,16 +346,15 @@ fn AbsenceItem(row: AbsenceRow, position: usize, disabled: bool) -> Element {
                     event.prevent_default();
                     change();
                 },
-                label { r#for: "{field}", class: "visually-hidden",
-                    {t!(tr, "absence-last-round-of", name = name.as_str())}
-                }
+                label { r#for: "{field}", {tr.get("absent-until")} }
                 input {
                     id: "{field}",
                     class: "number",
                     r#type: "text",
                     inputmode: "numeric",
                     autocomplete: "off",
-                    placeholder: tr.get("absent-until-hint"),
+                    aria_label: t!(tr, "absence-last-round-of", name = name.as_str()),
+                    aria_describedby: "{hint}",
                     disabled,
                     value: "{until}",
                     oninput: move |event| until.set(event.value()),
@@ -374,6 +374,7 @@ fn AbsenceItem(row: AbsenceRow, position: usize, disabled: bool) -> Element {
                     onclick: move |_| take_back(),
                     {tr.get("take-back-absence")}
                 }
+                span { id: "{hint}", class: "hint", {tr.get("absent-until-hint")} }
                 p { class: "error", role: "alert",
                     if let Some(why) = error() {
                         {tr.sentence(&why)}

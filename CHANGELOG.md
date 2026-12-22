@@ -34,6 +34,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the points of a bye show where they come from.
 - **The Swiss system template adds a phase called "Swiss system".** Its phase
   was named by its format, the Dutch system; the format stays the same.
+- **Ending an absence earlier is labelled.** In a phase's *Players*, the field
+  of an absence's last round says *Last round* and what leaving it empty means,
+  and its button is called *Change last round*.
 - **The start shows the draw.** Starting a competition shows the phase it
   started in its *Bracket*, its *Cross table* or its *Rounds*, whichever shows
   who meets whom (the *Overview* where several start at once); starting a later

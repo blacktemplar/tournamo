@@ -841,8 +841,8 @@ absence-rounds-on = from round { $from } on
 # $rounds: what `absence-round…` say; $kind: what `absence-kind-…` say
 absence-of = { $name }: { $rounds }, { $kind }
 absence-last-round-of = Last round of the absence of { $name }
-change-absence = Change
-change-absence-of = Change the last round of the absence of { $name }
+change-absence = Change last round
+change-absence-of = Change last round of the absence of { $name }
 take-back-absence = Take back
 take-back-absence-of = Take back the absence of { $name }
 # $absence: what `absence-of` says

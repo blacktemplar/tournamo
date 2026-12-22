@@ -4365,6 +4365,26 @@ impl Gui {
         .await
     }
 
+    /// Changes the last round of the absence of `name` in the phase's players to `until` as typed
+    /// (`""` for to the end).
+    pub async fn change_absence(&self, name: &str, until: &str) -> WebDriverResult<()> {
+        self.in_view("players", async || {
+            let input = self
+                .page
+                .query(By::Css(format!(
+                    "#absence-list input[aria-label^='Last round of the absence of']\
+                     [aria-label*='{name}']"
+                )))
+                .first()
+                .await?;
+            input.clear().await?;
+            input.send_keys(until).await?;
+            self.click_labelled(&format!("Change last round of the absence of {name}"))
+                .await
+        })
+        .await
+    }
+
     /// Takes back the absence of `name` in the phase's players.
     pub async fn take_back_absence(&self, name: &str) -> WebDriverResult<()> {
         self.in_view("players", async || {

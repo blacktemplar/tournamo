@@ -64,7 +64,13 @@
 
 .absence-list .row {
   flex-wrap: wrap;
+  align-items: center;
   margin-top: var(--space-1);
+}
+
+/* what an empty last round means, on a line of its own below the field and its buttons */
+.absence-list .row > .hint {
+  width: 100%;
 }
 
 .absence-list input.number {

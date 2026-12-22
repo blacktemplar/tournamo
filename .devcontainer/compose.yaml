@@ -39,6 +39,8 @@ services:
       GIT_CONFIG_KEY_0: gc.worktreePruneExpire
       GIT_CONFIG_VALUE_0: never
       GH_NO_UPDATE_NOTIFIER: "1"
+      # for check-mounts.sh
+      TOURNAMO_DEV_CONTAINER: "1"
     # the read-only GitHub token gh uses (README.md, "GitHub CLI"); empty if none was given
     secrets: [gh_token]
     volumes:
@@ -50,7 +52,8 @@ services:
       # of git (which can name commands, e.g. core.fsmonitor)
       - ${GIT_COMMON_DIR}/hooks:${GIT_COMMON_DIR}/hooks:ro
       - ${GIT_COMMON_DIR}/config:${GIT_COMMON_DIR}/config:ro
-      # a target directory of its own, so the host never runs what was built here
+      # a target directory of its own, so the host never runs what was built here; the host must
+      # not delete it (README.md, "Mounts the host can undo")
       - target:${WORKSPACE}/target
       - claude:/home/dev/.claude
       - cargo:/home/dev/.cargo

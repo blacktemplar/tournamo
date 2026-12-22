@@ -7,7 +7,7 @@ set -eu
 
 budget=2100000
 
-dir=target/dx/tournament-gui/release/web/public
+dir=target/cargo/dx/tournament-gui/release/web/public
 wasm=$(find "$dir" -name '*.wasm')
 if [ "$(printf '%s\n' "$wasm" | grep -c .)" -ne 1 ]; then
     echo "expected one wasm in $dir, found: $wasm" >&2

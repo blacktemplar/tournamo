@@ -2379,7 +2379,7 @@ gives sides roles (side A white), and a forfeit whose colours were never drawn
 is scheduled `WithoutRoles` (see [Roles of the sides](#roles-of-the-sides)), so
 that it comes back without colours. bbpPairings refuses gaps
 in the starting numbers, which a test pins. A round paired otherwise saves the
-request in `target/tmp/bbp-mismatches/`, named by tournament and round: what
+request in `target/cargo/tmp/bbp-mismatches/`, named by tournament and round: what
 the competition compared played before the round, with its number of rounds
 and initial colour, and who is absent from the round with a bye they asked
 for, as a file for `bbpPairings.exe --dutch <file> -p`. The competition may

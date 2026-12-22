@@ -26,7 +26,7 @@ use crate::{
     page_links::PageLinks,
     phase::AddPhaseDialog,
     phases::{StartPhaseButton, sources_text},
-    play::divisions_of,
+    play::{divisions_of, headed_divisions},
 };
 
 /// What of a competition the URL names after its key and a `/`, see [`Place::in_fragment`].
@@ -556,7 +556,7 @@ pub fn PhaseList(adding: bool) -> Element {
             };
             let groups: Vec<_> = if phase.state == PhaseState::Running && phase.divisions.len() > 1
             {
-                divisions_of(&session, &tr, phase.id)
+                headed_divisions(&tr, phase)
                     .into_iter()
                     .zip(&phase.divisions)
                     .map(|((division, heading), overview)| {

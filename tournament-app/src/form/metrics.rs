@@ -426,11 +426,16 @@ impl PhaseForm {
                 .iter()
                 .filter_map(|calculator| calculator.metric)
                 .collect();
-            let missing: Vec<MetricEntry> = needed
+            // each once: a metric added may be needed too
+            let mut missing: Vec<MetricEntry> = Vec::new();
+            for metric in needed
                 .into_iter()
                 .chain(self.added.iter().filter_map(|id| MetricEntry::with_id(id)))
-                .filter(|metric| !calculated.contains(metric))
-                .collect();
+            {
+                if !calculated.contains(&metric) && !missing.contains(&metric) {
+                    missing.push(metric);
+                }
+            }
             let mut end = calculating.len();
             for metric in missing {
                 let Some(calculator) = self.provider_of(metric, &suggested) else {

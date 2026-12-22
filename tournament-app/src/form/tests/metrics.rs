@@ -6,7 +6,7 @@ use tournament_engine::plugins::{
     metrics_calculator::{
         Buchholz, GamesBalance, GamesDifference, GamesDifferenceCalculator, HigherGamesDifference,
         MetricId, MorePoints, MorePointsPerMatch, MoreSonnebornBerger, Points, PointsPerMatch,
-        WinsDrawsLosses,
+        WinsDrawsLosses, WinsDrawsLossesCalculator,
     },
 };
 #[cfg(target_arch = "wasm32")]
@@ -286,5 +286,24 @@ fn a_plugin_implied_names_what_needs_it_once() {
             .filter(|&&id| id == MorePoints::ID)
             .count(),
         1
+    );
+}
+
+#[test]
+fn the_calculator_of_a_metric_both_added_and_needed_can_be_chosen() {
+    let mut form = bare_form();
+    form.add_metric(Points::ID).unwrap();
+    form.add(&path("ranking"), MorePoints::ID).unwrap();
+
+    form.choose_provider(Points::ID, PointsCalculator::ID)
+        .unwrap();
+
+    let points = row(&form, Points::ID);
+    assert!(points.added);
+    assert_eq!(ids(&points.needed_by), [MorePoints::ID]);
+    // with what the points are calculated from
+    assert_eq!(
+        items(&form.view(), "metrics"),
+        [PointsCalculator::ID, WinsDrawsLossesCalculator::ID]
     );
 }

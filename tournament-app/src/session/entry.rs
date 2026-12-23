@@ -89,9 +89,6 @@ impl Session {
             return nothing(ReportError::NotStarted.into());
         }
         let entry = entry.trim();
-        if entry.is_empty() {
-            return nothing(ReportEnteredError::Unreadable);
-        }
         let numbered = read_entry(entry, self.language);
         let Some(Ok(NumberedEntry {
             number,
@@ -107,6 +104,9 @@ impl Session {
                 .chain(waiting.into_iter().map(|waiting| waiting.row))
                 .collect();
             let any_draws = open.iter().any(|row| row.draws);
+            if entry.is_empty() {
+                return nothing(ReportEnteredError::Unreadable { draws: any_draws });
+            }
             let Named { found, says } = read_named(&open, entry, any_draws, self.language);
             // the number of a match followed by what is no result, unless a name has it all
             if let Some(Err((number, unreadable))) = numbered

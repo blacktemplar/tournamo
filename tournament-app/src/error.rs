@@ -361,7 +361,10 @@ pub enum ReportError {
 #[derive(Debug, Error)]
 #[error("{}", english(self))]
 pub enum ReportEnteredError {
-    Unreadable,
+    /// Nothing was entered; an open match takes a draw if `draws`.
+    Unreadable {
+        draws: bool,
+    },
     /// The number of a match was entered alone; the match takes a draw if `draws`.
     MissingResult {
         number: usize,
@@ -1233,7 +1236,9 @@ impl Message for ReportError {
 impl Message for ReportEnteredError {
     fn text(&self) -> Text {
         match self {
-            Self::Unreadable => Text::new("error-result-unreadable"),
+            Self::Unreadable { draws } => {
+                Text::new("error-result-unreadable").with("draws", *draws)
+            }
             Self::NoMatch(number) => Text::new("error-no-match-numbered").with("number", *number),
             Self::AlreadyFinished(number) => {
                 Text::new("error-match-numbered-finished-already").with("number", *number)

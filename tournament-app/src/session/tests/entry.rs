@@ -49,7 +49,7 @@ fn a_result_entered_is_refused_unless_it_reads_as_one_of_a_match() {
         assert!(
             matches!(
                 session.report_entered(session.all(), entry),
-                Err(ReportEnteredError::Unreadable)
+                Err(ReportEnteredError::Unreadable { draws: false })
             ),
             "{entry:?}"
         );
@@ -523,8 +523,8 @@ fn what_follows_a_number_unreadably_is_named() {
     ));
 }
 
-/// What is entered for a match without saying its result is hinted at with a draw only where the
-/// match takes one, in every language.
+/// What is entered without saying a result, or nothing at all, is hinted at with a draw only where
+/// the match, or else any open one, takes one, in every language.
 #[test]
 fn a_hint_at_the_result_names_a_draw_only_where_one_is_taken() {
     let translators = [
@@ -543,7 +543,7 @@ fn a_hint_at_the_result_names_a_draw_only_where_one_is_taken() {
         (knockout().match_format(best_of()), false),
     ] {
         let session = given.started();
-        for entry in ["1", "1 7", "1 21-17"] {
+        for entry in ["", "1", "1 7", "1 21-17"] {
             let error = session
                 .read_entered(session.all(), entry)
                 .report

@@ -12,7 +12,7 @@ use crate::{
             points::{MorePoints, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
-        phase_format::{PhaseFormat, PhaseSuggestions, Replan, Schedule},
+        phase_format::{Length, PhaseFormat, PhaseSuggestions, Replan, Schedule},
     },
     transitions::AddedMatch,
 };
@@ -27,6 +27,12 @@ fn provide_no_absence_byes(declaration: &mut Declaration) {
 }
 
 use circle::Circle;
+
+/// The rounds in which each of `teams` teams, at least one, meets every other once: with an odd
+/// number, each has a bye in one of them.
+pub(super) const fn full_rounds(teams: usize) -> usize {
+    teams.next_multiple_of(2) - 1
+}
 
 /// Everyone plays everyone once. With an odd number of rankings, every ranking has a bye in one of
 /// the rounds.
@@ -75,6 +81,11 @@ impl PhaseFormat for RoundRobin {
             circle.schedule_round(rotation, round, &mut schedule);
         }
         schedule
+    }
+
+    fn length(&self, teams: usize) -> Option<Length> {
+        let rounds = full_rounds(teams);
+        Some(Length::exactly(rounds, rounds * (teams / 2)))
     }
 
     fn has_basic_divisions(&self) -> bool {

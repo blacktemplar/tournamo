@@ -13,7 +13,7 @@ use crate::{
             wins_draws_losses::{FewerLosses, WinsDrawsLossesCalculator},
         },
         phase_format::{
-            PhaseFormat, PhaseSuggestions, Schedule, Stage,
+            Length, PhaseFormat, PhaseSuggestions, Schedule, Stage,
             bracket::{Bracket, BracketBuilder, Source, phase_round},
         },
     },
@@ -189,6 +189,15 @@ impl PhaseFormat for SingleElimination {
             .create_new_matches(phase_data)
     }
 
+    /// Every match but the one for third place, which needs two semifinals, knocks one out.
+    fn length(&self, teams: usize) -> Option<Length> {
+        let third_place = self.third_place_match && teams >= 4;
+        Some(Length::exactly(
+            knockout_rounds(teams),
+            teams - 1 + usize::from(third_place),
+        ))
+    }
+
     fn stage(&self, annotations: &TypeMap) -> Option<Stage> {
         annotations.get::<KnockoutRound>().copied().map(Stage::from)
     }
@@ -216,6 +225,11 @@ impl PhaseFormat for SingleElimination {
     fn accepts_double_forfeits(&self) -> bool {
         true
     }
+}
+
+/// The rounds of a knockout of `teams` teams.
+pub(super) const fn knockout_rounds(teams: usize) -> usize {
+    teams.next_power_of_two().ilog2() as usize
 }
 
 /// The whole knockout between the rankings of `phase_data`, see [`SingleElimination`].

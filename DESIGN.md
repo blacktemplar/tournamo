@@ -2745,6 +2745,32 @@ to 61 players and 5 to 11 rounds, and 2500 competitions of ours of 2 to 80
 players) has no mismatch, so no finding of a difference between the rules and
 bbpPairings is recorded yet.
 
+### How many rounds the Dutch system plays
+
+`PhaseFormat::length` says before the start how many rounds and matches a
+division takes. The other formats know it exactly, but for the second grand
+final of a double elimination. The Dutch system plays its rounds unless no
+pairing is left: two players never meet twice, nor, by colours, two who must
+both get the same colour, so the players may be split into groups that cannot
+be paired within themselves before everyone has met everyone. Whether that
+happens depends on the results, and no simple rule tells the first round it can
+happen in.
+
+So the number of rounds relied on comes from simulations: 1 round for 2 players,
+3 for 3 or 4, and n - 3 from 5 on, n being the number of players rounded up to
+an even one, whether colours count or not. Up to it, less than 1 % of simulated
+tournaments with up to 50 % draws ended early, for every number of players tried
+(up to 16). The exception are 10 players over 7 rounds with more draws: about
+5 % end early with 70 % of draws and 17 % with 80 %, by colours. With more
+rounds set than that, the format says that it may end early (`may_end_early`),
+which a consumer warns of. The tests of `length.rs` play every format out
+with random results from fixed seeds and compare what it says.
+
+Rejected: playing the phase out before the start, as was done until then. Two
+plays do not bound what depends on the results (6 players over 5 rounds were
+said to take 3 to 4 rounds, and mostly took 5), and pairing a large field takes
+seconds.
+
 ## Dependencies this implies
 
 - `typetag` (with `inventory`, `erased_serde`) and `serde` for trait objects;

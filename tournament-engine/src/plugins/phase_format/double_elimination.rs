@@ -15,8 +15,9 @@ use crate::{
             wins_draws_losses::{FewerLosses, WinsDrawsLossesCalculator},
         },
         phase_format::{
-            PhaseFormat, PhaseSuggestions, Schedule, Stage,
+            Extent, Length, PhaseFormat, PhaseSuggestions, Schedule, Stage,
             bracket::{Bracket, BracketBuilder, OnDoubleForfeit, Source, phase_round},
+            single_elimination::knockout_rounds,
         },
     },
     type_map::{TypeMap, TypeMapValue},
@@ -215,6 +216,24 @@ impl PhaseFormat for DoubleElimination {
         self.bracket
             .get_or_insert_with(|| bracket(phase_data, reset))
             .create_new_matches(phase_data)
+    }
+
+    /// Two losses of everyone but the winner, and one more match if the grand final is played
+    /// again.
+    fn length(&self, teams: usize) -> Option<Length> {
+        let (rounds, matches) = (2 * knockout_rounds(teams), 2 * teams - 2);
+        let reset = usize::from(self.grand_final_reset);
+        Some(Length {
+            rounds: Extent {
+                min: rounds,
+                max: rounds + reset,
+            },
+            matches: Extent {
+                min: matches,
+                max: matches + reset,
+            },
+            may_end_early: false,
+        })
     }
 
     fn stage(&self, annotations: &TypeMap) -> Option<Stage> {

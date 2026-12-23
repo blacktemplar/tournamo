@@ -3,7 +3,10 @@ use tournament_engine::{AbsenceKind, plugins::phase_format::Dutch};
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::{error::AbsenceError, view::AbsenceRow};
+use crate::{
+    error::AbsenceError,
+    view::{AbsenceRow, LostBy},
+};
 
 /// The matches of the entrant named `name`, round by round.
 fn matches_of(session: &Session, name: &str) -> Vec<MatchRow> {
@@ -46,11 +49,15 @@ fn an_entrant_absent_loses_their_open_matches_of_those_rounds_by_forfeit() {
     assert_eq!(session.absences(session.first()), [row]);
     let decided: Vec<_> = matches_of(&session, "Alice")
         .iter()
-        .map(|row| (row.round.get(), row.forfeit, row.by_absence))
+        .map(|row| (row.round.get(), row.forfeit, row.lost_by_either()))
         .collect();
     assert_eq!(
         decided,
-        [(1, false, false), (2, true, true), (3, true, true)]
+        [
+            (1, false, None),
+            (2, true, Some(LostBy::Absence)),
+            (3, true, Some(LostBy::Absence))
+        ]
     );
 }
 
@@ -72,7 +79,10 @@ fn an_absence_is_undone_and_taken_back_as_an_action() {
             .all(|row| row.result.is_none())
     );
     assert_eq!(session.undo().unwrap(), Action::TakeBackAbsence(row));
-    assert!(matches_of(&session, "Alice")[1].by_absence);
+    assert_eq!(
+        matches_of(&session, "Alice")[1].lost_by_either(),
+        Some(LostBy::Absence)
+    );
 }
 
 #[test]

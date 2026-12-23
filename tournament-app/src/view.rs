@@ -243,9 +243,10 @@ pub struct MatchRow {
     pub draws: bool,
     /// Whether the match was decided by a forfeit, of one side or of both, without being played.
     pub forfeit: bool,
-    /// Whether the forfeit is that of a side [absent](AbsenceRow) from the round, which goes with
-    /// the absence: the result is not edited or reopened, but the absence taken back or changed.
-    pub by_absence: bool,
+    /// Why each side lost the match by not being there, `None` for a side that did not, e.g. for
+    /// both where a forfeit was reported. The result goes with the absence or withdrawal: it is not
+    /// edited or reopened, but the absence changed or taken back, or the withdrawal taken back.
+    pub lost_by: Sides<Option<LostBy>>,
     /// The scores of the match once finished, as entered: its own, or else those of its parts in
     /// order, e.g. the games of a best of; none if it has none. Said in the operator's language by
     /// [`Translator::scores`](crate::i18n::Translator::scores).
@@ -262,7 +263,23 @@ pub struct MatchRow {
     pub catch_up: bool,
 }
 
+/// Why a side lost a match by not being there. The order is that of what to say where both come
+/// together, e.g. in a team: the least, an absence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum LostBy {
+    /// It is [absent](AbsenceRow) from the round.
+    Absence,
+    /// It withdrew, see [`Session::withdraw`](crate::session::Session::withdraw).
+    Withdrawal,
+}
+
 impl MatchRow {
+    /// Why the match was lost by not being there, said once for both sides, see
+    /// [`Self::lost_by`]; `None` if it was not.
+    pub fn lost_by_either(&self) -> Option<LostBy> {
+        [self.lost_by.a, self.lost_by.b].into_iter().flatten().min()
+    }
+
     /// [`Self::parts_won`] and [`Self::scores`] with the winner's side first: side B's where it
     /// won, else side A's, e.g. for saying them after the winner's name.
     pub fn scores_winner_first(&self) -> (Option<Sides<u32>>, Vec<Sides<Option<EnteredValue>>>) {

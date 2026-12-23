@@ -4861,34 +4861,34 @@ impl Gui {
         .await
     }
 
-    /// Waits until the matches of the round shown lost by forfeit since a side is absent are
-    /// `count`, each saying so in place of its buttons.
+    /// Waits until the matches of the round shown lost by forfeit since a side is absent or
+    /// withdrew say `notes` in place of their buttons, e.g. `["Absent"]`.
     ///
     /// # Panics
     /// Panics if they are not in time.
-    pub async fn expect_decided_by_absence(&self, count: usize) -> WebDriverResult<()> {
-        let absent = vec!["Absent"; count];
+    pub async fn expect_decided_by_absence(&self, notes: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css("#match-list .by-absence"), &absent)
+            .expect_texts(By::Css("#match-list .by-absence"), notes)
             .await
     }
 
-    /// Waits until the sides of the bracket that lost by their absence are `names`, in any order,
-    /// each noted as `absent`, e.g. `"Absent"`, after its name, at the right edge of its line.
+    /// Waits until the sides of the bracket that lost by their absence or withdrawal are `sides`,
+    /// in any order: each its name and what is noted after it, at the right edge of its line, e.g.
+    /// `("Alice", "Absent")`.
     ///
     /// # Panics
     /// Panics if they are not in time.
-    pub async fn expect_absent_in_bracket(
-        &self,
-        names: &[&str],
-        absent: &str,
-    ) -> WebDriverResult<()> {
+    pub async fn expect_absent_in_bracket(&self, sides: &[(&str, &str)]) -> WebDriverResult<()> {
+        let expected: Vec<_> = sides
+            .iter()
+            .map(|(name, note)| format!("{name}, {note}"))
+            .collect();
         self.page
             .expect_script(
                 r#"
                 const notes = [...document.querySelectorAll(".bracket .by-absence")];
                 const said = notes.map((note) => note.parentElement.textContent).sort();
-                const expected = arguments[0].map((name) => `${name}, ${arguments[1]}`).sort();
+                const expected = arguments[0].sort();
                 if (JSON.stringify(said) !== JSON.stringify(expected)) {
                     return `they are ${JSON.stringify(said)}`;
                 }
@@ -4904,8 +4904,8 @@ impl Gui {
                 });
                 return off.length > 0 ? `${off.length} are not at the edge of the line` : null;
                 "#,
-                vec![names.into(), absent.into()],
-                &format!("the sides absent in the bracket must be {names:?}"),
+                vec![expected.into()],
+                &format!("the sides absent in the bracket must be {sides:?}"),
             )
             .await
     }

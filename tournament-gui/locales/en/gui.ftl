@@ -664,6 +664,8 @@ bye-withdrawn = Withdrawn: { $team }
 bye-asked-for = { $team }: { $kind }
 # in place of the buttons of a match lost by forfeit since a side is absent from its round
 decided-by-absence = Absent
+# the same where the side withdrew
+decided-by-withdrawal = Withdrawn
 standings = Standings
 rank = Rank
 # the header of how many matches an entrant has a result of

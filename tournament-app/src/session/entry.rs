@@ -741,7 +741,7 @@ mod tests {
             result: None,
             draws: false,
             forfeit: false,
-            by_absence: false,
+            lost_by: Sides::default(),
             scores: Vec::new(),
             parts_won: None,
             details: false,

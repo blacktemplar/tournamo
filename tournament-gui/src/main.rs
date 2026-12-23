@@ -49,7 +49,7 @@ use futures_util::StreamExt as _;
 use tournament_app::{
     i18n::{Language, Text, Translator},
     storage::CompetitionKey,
-    view::{EntrantRow, MatchRow},
+    view::{EntrantRow, LostBy, MatchRow},
 };
 use tournament_browser::{channel::Events, indexed_db::IndexedDb, persistence};
 use tournament_engine::{MatchResult, uuid::Uuid};
@@ -527,6 +527,14 @@ fn result_text(tr: &Translator, row: &MatchRow) -> Option<String> {
         MatchResult::BWins => won(&row.b),
         MatchResult::Draw => tr.get("draw"),
         MatchResult::DoubleForfeit => tr.get("double-forfeit"),
+    })
+}
+
+/// What a screen notes on a match lost by `lost_by`, in place of editing or reopening it.
+fn lost_by_text(tr: &Translator, lost_by: LostBy) -> String {
+    tr.get(match lost_by {
+        LostBy::Absence => "decided-by-absence",
+        LostBy::Withdrawal => "decided-by-withdrawal",
     })
 }
 

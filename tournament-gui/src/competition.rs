@@ -6,13 +6,7 @@
 //! channel [`SAVED`]. Another tab shows it read-only, catches up whenever told, and takes over
 //! once the lock is released, e.g. when the tab changing it is closed.
 
-use std::{
-    cell::{Cell, RefCell},
-    collections::HashMap,
-    convert::Infallible,
-    num::NonZeroUsize,
-    rc::Rc,
-};
+use std::{cell::RefCell, collections::HashMap, convert::Infallible, num::NonZeroUsize, rc::Rc};
 
 use dioxus::{core::spawn_forever, prelude::*};
 use futures_util::{
@@ -81,38 +75,18 @@ pub fn lock_name(key: CompetitionKey) -> String {
 /// pointer, and the one reopening it no click at all, in milliseconds: longer than the clicks of a
 /// double click or the taps of a double tap are apart, the second of which would land on what
 /// moved under the pointer.
-pub const REPORT_DELAY_MS: f64 = 600.0;
+const REPORT_DELAY_MS: f64 = 600.0;
 
 /// Whether this tab reported a result less than [`REPORT_DELAY_MS`] ago, as
 /// [`Ctx::just_reported`] says, the component rendering anew with every report and once the delay
 /// is over. A button reporting a result has the class `just-reported` while it is, which the e2e
 /// tests wait out.
 pub fn use_just_reported() -> bool {
-    let ctx = use_context::<Ctx>();
-    // the report whose delay is over, and the one waited for
-    let mut over = use_signal(|| None::<f64>);
-    let waited_for = use_hook(|| Rc::new(Cell::new(None::<f64>)));
-    // read as the component renders, so that it shows the wait from the render after the report
-    let Some(at) = (ctx.reported_at)() else {
-        return false;
-    };
-    let left = REPORT_DELAY_MS - (js_sys::Date::now() - at);
-    if left <= 0.0 || over() == Some(at) {
-        return false;
-    }
-    if waited_for.get() != Some(at) {
-        waited_for.set(Some(at));
-        spawn(async move {
-            // a millisecond more, so that a click is taken once the wait no longer shows
-            sleep(left + 1.0).await;
-            over.set(Some(at));
-        });
-    }
-    true
+    (use_context::<Ctx>().reported_at)().is_some()
 }
 
 /// Waits `ms` milliseconds.
-pub async fn sleep(ms: f64) {
+async fn sleep(ms: f64) {
     _ = document::eval(&format!(
         "await new Promise((done) => setTimeout(done, {}));",
         ms.ceil()
@@ -132,8 +106,9 @@ pub struct Ctx {
     error: Signal<Option<Text>>,
     /// What the last action did, shown until the next one.
     announcement: Signal<Option<Announcement>>,
-    /// When this tab last reported a result, in milliseconds since the epoch.
-    reported_at: Signal<Option<f64>>,
+    /// When this tab last reported a result, in milliseconds since the epoch; `None` again once
+    /// [`REPORT_DELAY_MS`] are over.
+    pub reported_at: Signal<Option<f64>>,
     /// The competition's key, which the URLs of its places start with.
     key: CompetitionKey,
     /// The place shown, as the URL names it; a phase always by its number, that of the phase shown
@@ -344,9 +319,23 @@ impl Ctx {
     /// Tells the operator what the action just done did, until the next action or view.
     pub fn announce(mut self, announcement: Announcement) {
         if matches!(announcement, Announcement::Reported(..)) {
-            self.reported_at.set(Some(js_sys::Date::now()));
+            self.wait_after_report();
         }
         self.announcement.set(Some(announcement));
+    }
+
+    /// Notes that this tab reported a result now, until [`REPORT_DELAY_MS`] are over.
+    fn wait_after_report(mut self) {
+        let at = Some(js_sys::Date::now());
+        self.reported_at.set(at);
+        // not ended with the button clicked, which goes with the report
+        spawn_forever(async move {
+            sleep(REPORT_DELAY_MS).await;
+            // a later report waits for itself; the screen may be gone, and its signals with it
+            if self.reported_at.try_peek().is_ok_and(|now| *now == at) {
+                self.reported_at.set(None);
+            }
+        });
     }
 
     /// Announces what reporting a result did, see [`Announcement::Reported`].
@@ -364,7 +353,7 @@ impl Ctx {
     }
 
     /// How long ago this tab last reported a result (announced by [`Ctx::announce`]), in
-    /// milliseconds; `None` if it has reported none. Reading it subscribes to nothing.
+    /// milliseconds; `None` once [`REPORT_DELAY_MS`] are over. Reading it subscribes to nothing.
     pub fn since_report(&self) -> Option<f64> {
         (*self.reported_at.peek()).map(|at| js_sys::Date::now() - at)
     }
@@ -372,8 +361,7 @@ impl Ctx {
     /// Whether this tab reported a result less than [`REPORT_DELAY_MS`] ago. Reading it subscribes
     /// to nothing.
     pub fn just_reported(&self) -> bool {
-        self.since_report()
-            .is_some_and(|since| since < REPORT_DELAY_MS)
+        self.reported_at.peek().is_some()
     }
 
     /// Whether a button reporting a result ignores `click`: one of a pointer while this tab

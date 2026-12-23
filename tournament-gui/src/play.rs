@@ -24,7 +24,7 @@ use crate::{
     absences::kind_name,
     announcement::Announcement,
     capitalized,
-    competition::{Ctx, REPORT_DELAY_MS, sleep, use_just_reported},
+    competition::{Ctx, use_just_reported},
     copy::CopyTable,
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
@@ -931,7 +931,7 @@ fn ReportButtons(
     let on_mounted = use_focus(focus, Focus::Report(id));
     // only reported by the tab that changes the competition
     let disabled = !ctx.changes();
-    // right after a report this match may have moved under the pointer, see `REPORT_DELAY_MS`
+    // right after a report this match may have moved under the pointer, see `Ctx::ignores`
     let waiting = use_just_reported();
     let tr = ctx.translator.read();
     let (a, b) = (team_name(&tr, &row.a), team_name(&tr, &row.b));
@@ -986,8 +986,8 @@ fn ReportButtons(
 }
 
 /// The result of the match `row`, of a round where a match may end in a draw if `draws`, the button
-/// editing it in a dialog, and the button reopening it, which takes no click until
-/// [`REPORT_DELAY_MS`] after this tab last reported a result.
+/// editing it in a dialog, and the button reopening it, which takes no click right after
+/// this tab reported the result.
 #[component]
 fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> Element {
     let ctx = use_context::<Ctx>();
@@ -995,21 +995,10 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
     // the button shows where the result was reported, on a phone where the draw was, so right
     // after a report it takes no click, which would be the second of a double tap; shown later
     // (another round, a reload), it takes one at once
-    let wait = use_hook(|| {
-        ctx.since_report()
-            .map_or(0.0, |since| (REPORT_DELAY_MS - since).max(0.0))
-    });
-    let mut settled = use_signal(|| wait == 0.0);
-    use_hook(|| {
-        if wait > 0.0 {
-            spawn(async move {
-                sleep(wait).await;
-                settled.set(true);
-            });
-        }
-    });
+    let report = use_hook(|| *ctx.reported_at.peek());
+    let waiting = use_memo(move || report.is_some() && (ctx.reported_at)() == report);
     // only reopened by the tab that changes the competition
-    let disabled = !ctx.changes() || !settled();
+    let disabled = !ctx.changes() || waiting();
     let tr = ctx.translator.read();
     // a win is shown by the mark at the winner's name, so said only to screen readers, which may
     // not read the mark; a draw has no such mark

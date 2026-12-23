@@ -46,10 +46,10 @@ pub enum StartPhaseError {
     /// The phase takes entrants from a phase that is not finished.
     #[error("a phase the phase takes entrants from is not finished")]
     SourceNotFinished(PhaseId),
-    /// The field of the phase `phase` cannot be formed into its teams, e.g. an odd number of
-    /// entrants into pairs, see [`Teams::fits`].
+    /// The field of the phase `phase`, `qualifiers` of them, cannot be formed into its teams, e.g.
+    /// an odd number of entrants into pairs, see [`Teams::fits`].
     #[error("the field of the phase cannot be formed into its teams")]
-    FieldDoesNotFit { phase: PhaseId },
+    FieldDoesNotFit { phase: PhaseId, qualifiers: usize },
 }
 
 impl Transition<Competition> for StartPhase {
@@ -75,13 +75,11 @@ impl Transition<Competition> for StartPhase {
                 return Err(Box::new(StartPhaseError::SourceNotFinished(from)));
             }
         }
-        if !phase
-            .plugins()
-            .teams()
-            .fits(competition.field_len(&self.phase_id))
-        {
+        let qualifiers = competition.field_len(&self.phase_id);
+        if !phase.plugins().teams().fits(qualifiers) {
             return Err(Box::new(StartPhaseError::FieldDoesNotFit {
                 phase: self.phase_id,
+                qualifiers,
             }));
         }
         Ok(())

@@ -154,7 +154,7 @@ fn a_started_phase_is_not_edited_to_pairs_its_field_does_not_form() {
 
     assert!(matches!(
         session.edit_phase(second, &form),
-        Err(EditPhaseError::PhaseStarted(_))
+        Err(EditPhaseError::FieldDoesNotFit(does_not_fit)) if does_not_fit.entrants == 3
     ));
 }
 

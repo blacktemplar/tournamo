@@ -1585,7 +1585,10 @@ fn a_field_that_cannot_be_formed_into_its_teams_is_not_started() {
 
     assert_eq!(
         refusal::<StartCompetitionError>(&machine, StartCompetition::default()),
-        StartCompetitionError::FieldDoesNotFit { phase: phase(DYP) }
+        StartCompetitionError::FieldDoesNotFit {
+            phase: phase(DYP),
+            qualifiers: 5
+        }
     );
 
     let mut machine = registered(5);
@@ -1611,7 +1614,8 @@ fn a_field_that_cannot_be_formed_into_its_teams_is_not_started() {
     assert_eq!(
         refusal::<StartPhaseError>(&machine, StartPhase::new(phase(KNOCKOUT))),
         StartPhaseError::FieldDoesNotFit {
-            phase: phase(KNOCKOUT)
+            phase: phase(KNOCKOUT),
+            qualifiers: 5,
         }
     );
 }

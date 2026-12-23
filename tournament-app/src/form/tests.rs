@@ -416,6 +416,21 @@ fn rejected_scoring_input_customizes_the_section_and_survives_a_format_change() 
 }
 
 #[test]
+fn a_number_entered_elsewhere_keeps_rejected_scoring_input_from_following_suggestions() {
+    let mut form = new_form();
+    form.enter(&path("metrics[1].points_for_win"), "x").unwrap();
+    form.enter(&path("divisions"), "1").unwrap();
+    assert!(!form.view().following_suggestions);
+
+    form.choose(&path("format"), Some(RandomRounds::ID))
+        .unwrap();
+    let view = form.view();
+    assert!(!view.complete);
+    let input = &field(&view, "metrics[1].points_for_win").input;
+    assert!(matches!(input, Input::Decimal { entered: Some(entered), .. } if entered == "x"));
+}
+
+#[test]
 fn a_form_is_changed_by_an_answer_until_it_is_answered_back() {
     let earlier = new_form();
     let mut form = earlier.clone();

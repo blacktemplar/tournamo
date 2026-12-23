@@ -210,6 +210,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   standings showed up to nine, e.g. 4.666666667, and pushed the next columns
   off a narrow screen; now it shows 4.67. The ranking still compares the exact
   average.
+- **A number not taken in the ranking or metrics of a phase stays shown.**
+  While such a number was still to be corrected, entering one in another
+  setting made ranking and metrics follow the format again, so that changing
+  the format dropped what was typed.
 
 - **A double click reports one match.** Where a reported match leaves the list
   or shrinks to one line, the next one takes its place; the second click of a

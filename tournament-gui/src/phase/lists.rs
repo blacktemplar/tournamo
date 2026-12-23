@@ -41,12 +41,21 @@ pub(super) fn OrderedList(
     // the plugin added, at the end, or the list adding another one
     let added = format!("#{}-remove", form.id(&path.clone().index(list.items.len())));
     let add_trigger = format!("#{id}-add");
+    // by the plugin, so that one moved keeps its element, and how many of it come before, since
+    // the list may hold it again
+    let keys: Vec<_> = (0..list.items.len())
+        .map(|index| {
+            let plugin = list.items[index].plugin.id;
+            let before = &list.items[..index];
+            let repeated = before.iter().filter(|item| item.plugin.id == plugin);
+            format!("{plugin}-{}", repeated.count())
+        })
+        .collect();
     rsx! {
         ol { class: "plugin-list", id: "{id}",
-            // keyed by the plugin, so that one moved keeps its element
-            for (index, item) in list.items.into_iter().enumerate() {
+            for (index, (key, item)) in keys.into_iter().zip(list.items).enumerate() {
                 OrderedItem {
-                    key: "{item.plugin.id}",
+                    key: "{key}",
                     list: id.clone(),
                     form,
                     list_path: path.clone(),

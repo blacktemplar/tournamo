@@ -559,6 +559,89 @@ fn text_not_taken_moves_up_with_its_criterion_among_others_of_its_kind() {
     assert_eq!(refused(&form, "ranking[1].highest"), None);
 }
 
+/// A form ranking by more Buchholz twice, leaving out the `first` and the `second` lowest.
+fn ranked_by_buchholz_twice(first: &str, second: &str) -> PhaseForm {
+    let mut form = new_form();
+    while !items(&form.view(), "ranking").is_empty() {
+        form.remove(&path("ranking[0]")).unwrap();
+    }
+    for (index, lowest) in [first, second].into_iter().enumerate() {
+        form.add(&path("ranking"), MoreBuchholz::ID).unwrap();
+        form.enter(&path(&format!("ranking[{index}].lowest")), lowest)
+            .unwrap();
+    }
+    form
+}
+
+/// The answer the draft holds at `at`.
+fn answer(form: &PhaseForm, at: &str) -> Option<Value> {
+    form.draft().answers().get_at(&path(at)).cloned()
+}
+
+#[test]
+fn a_number_repeating_a_criterion_is_kept_with_why() {
+    let mut form = ranked_by_buchholz_twice("1", "0");
+    let second = path("ranking[1].lowest");
+
+    let typing = form.issue_entering(&second, "1").unwrap();
+    assert_eq!(english_all(typing.as_slice()), ["this is chosen twice"]);
+    assert!(form.view().complete);
+
+    form.enter(&second, "1").unwrap();
+    let view = form.view();
+    assert_eq!(refused(&form, "ranking[1].lowest").as_deref(), Some("1"));
+    assert_eq!(
+        english_all(&field(&view, "ranking[1].lowest").issues),
+        ["this is chosen twice"]
+    );
+    assert!(!view.complete);
+
+    form.enter(&second, "2").unwrap();
+    assert_eq!(refused(&form, "ranking[1].lowest"), None);
+    assert_eq!(answer(&form, "ranking[1].lowest"), Some(2.into()));
+    assert!(form.view().complete);
+}
+
+#[test]
+fn a_number_kept_is_taken_once_the_other_criterion_differs() {
+    let mut kept = ranked_by_buchholz_twice("1", "0");
+    kept.enter(&path("ranking[1].lowest"), "1").unwrap();
+
+    let mut changed = kept.clone();
+    changed.enter(&path("ranking[0].highest"), "1").unwrap();
+    assert_eq!(answer(&changed, "ranking[1].lowest"), Some(1.into()));
+    assert!(changed.view().complete);
+
+    let mut removed = kept;
+    removed.remove(&path("ranking[0]")).unwrap();
+    assert_eq!(answer(&removed, "ranking[0].lowest"), Some(1.into()));
+    assert!(removed.view().complete);
+}
+
+/// Text another field did not take survives the swap.
+#[test]
+fn two_criteria_swap_their_numbers_by_typing() {
+    for order in [[0, 1], [1, 0]] {
+        let mut form = ranked_by_buchholz_twice("1", "0");
+        form.enter(&path("ranking[0].highest"), "x").unwrap();
+
+        for index in order {
+            let at = path(&format!("ranking[{index}].lowest"));
+            let entered = ["0", "1"][index];
+            let issue = form.issue_entering(&at, entered).unwrap();
+            assert_eq!(issue.is_some(), index == order[0], "{order:?}");
+            form.enter(&at, entered).unwrap();
+        }
+
+        assert_eq!(answer(&form, "ranking[0].lowest"), Some(0.into()));
+        assert_eq!(answer(&form, "ranking[1].lowest"), Some(1.into()));
+        assert_eq!(refused(&form, "ranking[0].highest").as_deref(), Some("x"));
+        assert!(!form.view().complete);
+        form.enter(&path("ranking[0].highest"), "0").unwrap();
+        assert!(form.view().complete);
+    }
+}
+
 /// Text not taken goes where an edit elsewhere answered its field anew, as one that follows.
 #[test]
 fn text_not_taken_goes_once_its_field_follows_another_edit() {

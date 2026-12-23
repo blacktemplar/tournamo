@@ -513,13 +513,17 @@ pub trait Editable {
     /// another edit replaces or removes it; meanwhile the form is not complete (e.g.
     /// [`FormView::complete`]). It moves along with a plugin moved in its list.
     ///
+    /// So does a number that would make two plugins of an ordered list the same, which the field
+    /// takes once another edit makes them differ; two such fields swap their numbers by entering
+    /// one after the other.
+    ///
     /// # Errors
     /// Returns an error if there is no such field, or it takes no number.
     fn enter(&mut self, path: &Path, entered: &str) -> Result<(), ConfigError>;
 
     /// Why the field at `path`, which takes a number, would not take `entered`, as
-    /// [`Self::enter`] would show it, e.g. while it is being typed; `None` if it is one of the
-    /// numbers the field takes.
+    /// [`Self::enter`] would show it, e.g. while it is being typed; `None` if the field would take
+    /// it.
     ///
     /// # Errors
     /// Returns an error if there is no such field, or it takes no number.
@@ -625,6 +629,10 @@ impl Answering for PhaseForm {
 
     fn draft(&self) -> &Draft<PhasePlugins> {
         &self.draft
+    }
+
+    fn rejected(&self) -> &Rejections<Path> {
+        &self.rejected
     }
 
     fn rejected_mut(&mut self) -> &mut Rejections<Path> {

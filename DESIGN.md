@@ -1660,7 +1660,8 @@ standings only.
   a column per variant. **An ordered list takes a plugin again configured
   otherwise** (`plugin-factory`: a set, the metrics, still refuses a plugin
   twice, an ordered list only the same answer twice, and offers a plugin with
-  fields again), so that the ranking holds more Buchholz cut 1 and more
+  fields again; a form keeps a number that would repeat one, with why, until
+  the two differ), so that the ranking holds more Buchholz cut 1 and more
   Buchholz. The settings are at the expert level: where a phase is described,
   a setting hidden by the level shows where it differs from what it offers, so
   the summary tells the two apart ("lowest left out: 1") without listing the

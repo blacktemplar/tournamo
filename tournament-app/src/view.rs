@@ -1273,17 +1273,17 @@ pub struct RoundToPair {
     pub withdrawn: Vec<Vec<EntrantRow>>,
 }
 
-/// Rounds paired that a change would no longer fit, all of one phase, e.g. the round after a
-/// result to undo: unpairing them comes first, see
-/// [`Session::unpair_round`](crate::session::Session::unpair_round).
+/// Rounds of one phase that are in the way of a change, e.g. the round paired after a result to
+/// undo.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct PairedRounds {
+pub struct RoundsInTheWay {
     pub phase: PhaseName,
     /// How the divisions of the phase relate, which they are named by.
     pub order: DivisionOrder,
     /// Whether the phase has several divisions, so that each round names its own.
     pub several: bool,
-    /// The rounds, each of a division (by index), in the order they were paired; at least one.
+    /// The rounds, each of a division (by index), each once, in the order they were paired or
+    /// changed; at least one.
     pub rounds: Vec<(usize, NonZeroU32)>,
 }
 

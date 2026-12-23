@@ -417,6 +417,9 @@ impl Session {
             }
             Obstacle::Paired(rounds) => return EditPhaseError::PairedAfter(rounds),
             Obstacle::PhaseStarted(phase) => return EditPhaseError::PhaseStarted(phase),
+            Obstacle::ChangedByHand { rounds, unpair } => {
+                return EditPhaseError::ChangedByHand { rounds, unpair };
+            }
             Obstacle::Other(error) => error.unwrap_or(rejected),
         };
         match Refusal::of(&error) {

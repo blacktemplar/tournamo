@@ -6,15 +6,23 @@ use tournament_engine::{
     undoable_state_machine::{TransitionError, TransitionId},
 };
 
-use super::{Session, views};
-use crate::view::{PairedRounds, PhaseName};
+use super::{Session, rounds::round_changed, views};
+use crate::view::{DivisionRef, PhaseName, RoundOf, RoundsInTheWay};
 
 /// What is in the way of a change, see [`Session::obstacle`].
 pub(super) enum Obstacle {
     /// The results of these matches, by phase and number, ascending by number and at least one.
     Results(Vec<(PhaseId, usize)>),
     /// These rounds are paired, and no result is in the way.
-    Paired(PairedRounds),
+    Paired(RoundsInTheWay),
+    /// The matches of these rounds were changed by hand, and neither a result nor a pairing is in
+    /// the way.
+    ChangedByHand {
+        rounds: RoundsInTheWay,
+        /// Whether unpairing the rounds, which takes the changes back too, clears the way: not
+        /// where the format schedules them on its own.
+        unpair: bool,
+    },
     /// This phase has started.
     PhaseStarted(PhaseName),
     /// Anything else: with why the first entry in the way would not apply, if that is known.
@@ -47,33 +55,60 @@ impl Session {
             .collect();
         if results.is_empty() {
             return self
-                .paired_rounds(&conflicts)
-                .map_or(Obstacle::Other(None), Obstacle::Paired);
+                .paired(&conflicts)
+                .or_else(|| self.changed_by_hand(&conflicts))
+                .unwrap_or(Obstacle::Other(None));
         }
         results.sort_unstable_by_key(|&(_, number)| number);
         Obstacle::Results(results)
     }
 
-    /// The rounds paired among `conflicts`, those of the first phase with any; `None` if there are
-    /// none.
-    fn paired_rounds(&self, conflicts: &[Conflict]) -> Option<PairedRounds> {
-        let paired = || {
-            conflicts.iter().filter_map(|conflict| match conflict.what {
-                Conflicting::Pairing { division, round } => {
-                    Some((conflict.phase_id, (division, round)))
-                }
-                Conflicting::Result(_) | Conflicting::Change { .. } => None,
-            })
-        };
-        let (first, _) = paired().next()?;
-        let phase = self.phase(first)?;
-        Some(PairedRounds {
+    /// The pairings among `conflicts`, if there are any.
+    fn paired(&self, conflicts: &[Conflict]) -> Option<Obstacle> {
+        let paired = conflicts.iter().filter_map(|conflict| match conflict.what {
+            Conflicting::Pairing { division, round } => Some(RoundOf {
+                division: DivisionRef {
+                    phase: conflict.phase_id,
+                    division,
+                },
+                round,
+            }),
+            Conflicting::Result(_) | Conflicting::Change { .. } => None,
+        });
+        let paired = of_first_phase(paired);
+        Some(Obstacle::Paired(self.rounds_in_the_way(&paired)?))
+    }
+
+    /// The changes of matches by hand among `conflicts`, if there are any.
+    fn changed_by_hand(&self, conflicts: &[Conflict]) -> Option<Obstacle> {
+        let changed = conflicts.iter().filter_map(|conflict| {
+            match self.machine.effective_transition(conflict.entry)? {
+                CompetitionTransition::ChangeMatches(change) => Some(round_changed(change)),
+                _ => None,
+            }
+        });
+        let changed = of_first_phase(changed);
+        let unpair = changed.iter().all(|of| {
+            self.machine
+                .paired_by(of.division.phase, of.division.division)
+                .is_some_and(|(_, latest)| latest == of.round)
+        });
+        Some(Obstacle::ChangedByHand {
+            rounds: self.rounds_in_the_way(&changed)?,
+            unpair,
+        })
+    }
+
+    /// `rounds`, all of one phase, as a refusal names them; `None` if there are none.
+    fn rounds_in_the_way(&self, rounds: &[RoundOf]) -> Option<RoundsInTheWay> {
+        let phase = self.phase(rounds.first()?.division.phase)?;
+        Some(RoundsInTheWay {
             phase: self.phase_name(phase),
             order: phase.plugins().draw().order(),
             several: phase.divisions().len() > 1,
-            rounds: paired()
-                .filter(|(phase, _)| *phase == first)
-                .map(|(_, round)| round)
+            rounds: rounds
+                .iter()
+                .map(|of| (of.division.division, of.round))
                 .collect(),
         })
     }
@@ -87,6 +122,18 @@ impl Session {
             _ => None,
         }
     }
+}
+
+/// Those of `rounds` that are of the phase of the first one, each once.
+fn of_first_phase(rounds: impl Iterator<Item = RoundOf>) -> Vec<RoundOf> {
+    let mut of_first: Vec<RoundOf> = Vec::new();
+    for of in rounds {
+        let first = of_first.first().unwrap_or(&of);
+        if first.division.phase == of.division.phase && !of_first.contains(&of) {
+            of_first.push(of);
+        }
+    }
+    of_first
 }
 
 /// The numbers of the matches of `results`, see [`Obstacle::Results`].

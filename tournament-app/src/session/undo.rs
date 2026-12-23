@@ -5,7 +5,7 @@ use tournament_engine::{
     undoable_state_machine::{LogEntryKind, RedoLastError, TransitionId, UndoLastError},
 };
 
-use super::{Session, UndonePhase};
+use super::{Session, UndonePhase, rounds::round_changed};
 use crate::{
     error::{RedoError, UndoError},
     view::{self, Action, DivisionRef, MatchRow},
@@ -245,19 +245,10 @@ impl Session {
                     },
                     paired.round(),
                 ),
-                CompetitionTransition::ChangeMatches(change) => Action::ChangeRound(
-                    DivisionRef {
-                        phase: change.phase_id(),
-                        division: change.division(),
-                    },
-                    change
-                        .added_matches()
-                        .iter()
-                        .map(|added| added.round)
-                        .chain(change.added_byes().iter().map(|added| added.round))
-                        .min()
-                        .expect("a change adds a match or a bye"),
-                ),
+                CompetitionTransition::ChangeMatches(change) => {
+                    let changed = round_changed(change);
+                    Action::ChangeRound(changed.division, changed.round)
+                }
             },
             LogEntryKind::Replace { target, with } => match with {
                 CompetitionTransition::AddPhase(added) => {

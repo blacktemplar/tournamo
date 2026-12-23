@@ -64,6 +64,11 @@ error-round-paired-after = { $count ->
         [one] { $rounds } ist danach ausgelost worden; nimm zuerst ihre Auslosung zurück
        *[other] { $rounds } sind danach ausgelost worden; nimm zuerst ihre Auslosung zurück
     }
+error-round-changed-by-hand = in { $phase } wurden die Spiele von { $rounds } danach von Hand geändert
+error-round-changed-by-hand-unpair = in { $phase } wurden die Spiele von { $rounds } danach von Hand geändert; nimm zuerst { $count ->
+        [one] die Auslosung dieser Runde
+       *[other] die Auslosungen dieser Runden
+    } zurück
 error-phase-removed-after-start = die Phase hat begonnen, daher kann sie nicht mehr entfernt werden
 error-phase-in-use = { $count ->
         [one] { $phases } nimmt Teilnehmer aus dieser Phase; entferne zuerst { $phases }

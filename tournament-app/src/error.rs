@@ -19,7 +19,7 @@ use crate::{
     file::Format,
     i18n::{Arg, Message, Text, english},
     result_form::ScoresRefused,
-    view::{EntrantRow, Left, Open, PairedRounds, PhaseName, Plugin, division_letter},
+    view::{EntrantRow, Left, Open, PhaseName, Plugin, RoundsInTheWay, division_letter},
 };
 
 /// Why an entrant was not added.
@@ -188,7 +188,13 @@ pub enum EditPhaseError {
     FieldDoesNotFit(Box<DoesNotFit>),
     /// The edited phase does not fit these rounds paired, e.g. one more than it plays; unpairing
     /// them allows the edit.
-    PairedAfter(PairedRounds),
+    PairedAfter(RoundsInTheWay),
+    /// The matches of these rounds were changed by hand since, which does not fit
+    /// the edited phase; if `unpair`, unpairing them allows it.
+    ChangedByHand {
+        rounds: RoundsInTheWay,
+        unpair: bool,
+    },
     /// The edited phase does not fit another change made after the phase was added.
     DoesNotFit(TransitionError),
 }
@@ -464,7 +470,7 @@ pub enum UndoReportError {
     /// the undo.
     PhaseStarted(PhaseName),
     /// The round after the match is paired; unpairing it allows the undo.
-    PairedAfter(PairedRounds),
+    PairedAfter(RoundsInTheWay),
 }
 
 /// Why a result was not edited, see
@@ -491,6 +497,12 @@ pub enum EditReportError {
     /// A phase taking entrants from the phase of the match has started, and would take others
     /// with the result entered; undoing its start allows the edit.
     PhaseStarted(PhaseName),
+    /// The matches of these rounds were changed by hand since, which does not fit
+    /// the result entered; if `unpair`, unpairing them allows it.
+    ChangedByHand {
+        rounds: RoundsInTheWay,
+        unpair: bool,
+    },
     /// The format of the match keeps who won it, e.g. who moved on in a knockout, so it cannot be
     /// corrected in place to another winner.
     NotAccepted,
@@ -532,7 +544,13 @@ pub enum AbsenceError {
     DependedOn,
     /// These rounds were paired with the absence as it is, and would no longer apply without it,
     /// e.g. since a match of the round before was forfeited for it; unpairing them comes first.
-    PairedAfter(PairedRounds),
+    PairedAfter(RoundsInTheWay),
+    /// The matches of these rounds were changed by hand with the absence as it is, which would no
+    /// longer apply without it; if `unpair`, unpairing them allows the change.
+    ChangedByHand {
+        rounds: RoundsInTheWay,
+        unpair: bool,
+    },
     /// A phase taking entrants from the phase has started; undoing its start allows the change.
     PhaseStarted(PhaseName),
     /// The engine refused for a reason this crate does not know.
@@ -571,7 +589,13 @@ pub enum WithdrawError {
     DependedOn,
     /// These rounds were paired after the withdrawal, and would no longer apply without it;
     /// unpairing them comes first.
-    PairedAfter(PairedRounds),
+    PairedAfter(RoundsInTheWay),
+    /// The matches of these rounds were changed by hand since, which does not fit
+    /// the entrant playing on; if `unpair`, unpairing them allows it.
+    ChangedByHand {
+        rounds: RoundsInTheWay,
+        unpair: bool,
+    },
     /// A phase that started with a field the withdrawal changed; undoing its start allows it.
     PhaseStarted(PhaseName),
     /// The engine refused for a reason this crate does not know.
@@ -1176,6 +1200,7 @@ impl Message for EditPhaseError {
                     Arg::List(matches.iter().map(Message::text).collect()),
                 ),
             Self::Sources(error) => error.text(),
+            Self::ChangedByHand { rounds, unpair } => changed_by_hand(rounds, *unpair),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
@@ -1345,6 +1370,7 @@ impl Message for EditReportError {
             Self::DoesNotFit(numbers) => Text::new("error-edit-does-not-fit")
                 .with("count", numbers.len())
                 .with("numbers", listed(numbers)),
+            Self::ChangedByHand { rounds, unpair } => changed_by_hand(rounds, *unpair),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
@@ -1376,6 +1402,7 @@ impl Message for AbsenceError {
                 .with("numbers", listed(numbers)),
             Self::DependedOn => Text::new("error-absence-depended-on"),
             Self::PairedAfter(paired) => paired_after(paired),
+            Self::ChangedByHand { rounds, unpair } => changed_by_hand(rounds, *unpair),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
@@ -1406,6 +1433,7 @@ impl Message for WithdrawError {
                 .with("numbers", listed(numbers)),
             Self::DependedOn => Text::new("error-withdrawal-depended-on"),
             Self::PairedAfter(paired) => paired_after(paired),
+            Self::ChangedByHand { rounds, unpair } => changed_by_hand(rounds, *unpair),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
@@ -1427,27 +1455,46 @@ impl Message for UnpairError {
 }
 
 /// What a refusal for `paired` says: which rounds are paired, to be unpaired first.
-fn paired_after(paired: &PairedRounds) -> Text {
-    let rounds: Vec<Text> = paired
+fn paired_after(paired: &RoundsInTheWay) -> Text {
+    Text::new("error-round-paired-after")
+        .with("count", paired.rounds.len())
+        .with("rounds", listed_rounds(paired))
+}
+
+/// What a refusal for `changed` says: which rounds were changed by hand, to be unpaired first if
+/// `unpair`.
+fn changed_by_hand(changed: &RoundsInTheWay, unpair: bool) -> Text {
+    let key = if unpair {
+        "error-round-changed-by-hand-unpair"
+    } else {
+        "error-round-changed-by-hand"
+    };
+    Text::new(key)
+        .with("count", changed.rounds.len())
+        .with("phase", changed.phase.clone())
+        .with("rounds", listed_rounds(changed))
+}
+
+/// The rounds of `of` as a message lists them.
+fn listed_rounds(of: &RoundsInTheWay) -> Arg {
+    let rounds: Vec<Text> = of
         .rounds
         .iter()
         .map(|&(division, round)| {
-            if !paired.several {
+            if !of.several {
                 return Text::new("waiting-round").with("round", round);
             }
-            match paired.order {
+            match of.order {
                 DivisionOrder::Parallel => Text::new("waiting-round-in-group"),
                 DivisionOrder::Levels => {
-                    Text::new("waiting-round-in-level").with("format", paired.phase.format)
+                    Text::new("waiting-round-in-level").with("format", of.phase.format)
                 }
             }
             .with("round", round)
             .with("division", division_letter(division))
         })
         .collect();
-    Text::new("error-round-paired-after")
-        .with("count", rounds.len())
-        .with("rounds", Arg::List(rounds))
+    Arg::List(rounds)
 }
 
 impl Message for PairError {

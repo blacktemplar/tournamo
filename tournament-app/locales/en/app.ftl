@@ -78,6 +78,12 @@ error-round-paired-after = { $count ->
         [one] { $rounds } is paired after this; unpair it first
        *[other] { $rounds } are paired after this; unpair them first
     }
+# $phase: the phase of the rounds; $rounds: the rounds as the waiting-round… messages name them
+error-round-changed-by-hand = in { $phase }, the matches of { $rounds } were changed by hand after this
+error-round-changed-by-hand-unpair = in { $phase }, the matches of { $rounds } were changed by hand after this; { $count ->
+        [one] unpair that round first
+       *[other] unpair those rounds first
+    }
 error-phase-removed-after-start = the phase has started, so it cannot be removed anymore
 # $phases: the phases taking entrants from the one to remove
 error-phase-in-use = { $count ->

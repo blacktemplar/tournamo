@@ -198,6 +198,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Fixed
 
+- **A refusal names the round changed by hand.** Where only the matches of a
+  round changed by hand were in the way of editing a result or a phase, or of
+  taking back an absence or a withdrawal, the message said to reopen the match
+  of a later result, though there was none. It now names the round, and says
+  to unpair it where that helps.
+
 - **The bracket no longer offers to reopen a match decided by an absence.**
   Reopening it was refused, since the result goes with the absence. The
   bracket now says *Absent* instead, on the line of whoever was absent.

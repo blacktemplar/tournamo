@@ -24,6 +24,7 @@ use super::{
 };
 use crate::{
     error::{RemovePhaseError, StartPhaseError, Tie, UnstartPhaseError},
+    i18n::Message as _,
     view::{
         Advance, Advancing, CompetitionRanking, DivisionOverview, DivisionRef, Left, Medal, Open,
         OpenMatch, PhaseName, PhaseOverview, PhaseState, PlacedRow, Plugin, SourceProgress,
@@ -454,7 +455,20 @@ impl Session {
                 medal: is_final.then(|| Medal::of(placed.place)).flatten(),
             });
         }
-        CompetitionRanking { rows, is_final }
+        let waiting = self
+            .phases()
+            .into_iter()
+            .filter(|phase| rows.iter().any(|row| row.waiting && row.phase == phase.id))
+            .filter_map(|phase| match self.start_phase_refusal(phase.id)? {
+                refusal @ StartPhaseError::Waiting(_) => Some((phase.name, refusal.text())),
+                _ => None,
+            })
+            .collect();
+        CompetitionRanking {
+            rows,
+            is_final,
+            waiting,
+        }
     }
 
     /// Whether the [`ranking`](Self::ranking) is final, without working it out.

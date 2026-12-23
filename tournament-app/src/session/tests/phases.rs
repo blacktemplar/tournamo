@@ -757,6 +757,17 @@ fn entrants_waiting_for_a_phase_are_in_the_ranking() {
         ]
     );
     assert_eq!(ranking.rows[0].phase, phase(&session, 2));
+    let waiting: Vec<_> = ranking
+        .waiting
+        .iter()
+        .map(|(phase, why)| (phase.number, why.key()))
+        .collect();
+    assert_eq!(waiting, [(2, "error-phase-waiting")]);
+
+    let first = phase(&session, 1);
+    play_out(&mut session, first);
+
+    assert_eq!(session.ranking().waiting, [], "the knockout can start");
 }
 
 /// A phase waiting for a few matches of a knockout names them by number and stage.

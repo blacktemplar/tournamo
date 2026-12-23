@@ -979,12 +979,15 @@ pub struct DivisionOverview {
 
 /// Every entrant's place in the competition, see
 /// [`Session::ranking`](crate::session::Session::ranking).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CompetitionRanking {
     /// Best first, the entrants of one ranking kept together.
     pub rows: Vec<PlacedRow>,
     /// Whether every phase is finished; else the places are as things stand.
     pub is_final: bool,
+    /// The phases rows wait for that wait for phases before them themselves, in the order of the
+    /// phases, each with why it cannot start yet.
+    pub waiting: Vec<(PhaseName, Text)>,
 }
 
 /// A row of the [`CompetitionRanking`]: entrants ranked together and their place.

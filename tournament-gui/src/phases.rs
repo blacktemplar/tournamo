@@ -236,24 +236,6 @@ pub fn Ranking() -> Element {
     let session = ctx.session.read();
     let ranking = session.ranking();
     let phases = session.phases();
-    // for each phase rows wait for, what it waits for itself, in the order of the phases
-    let waiting: Vec<Text> = phases
-        .iter()
-        .filter(|phase| {
-            ranking
-                .rows
-                .iter()
-                .any(|row| row.waiting && row.phase == phase.id)
-        })
-        .filter_map(|phase| match session.start_phase_refusal(phase.id)? {
-            refusal @ StartPhaseError::Waiting(_) => Some(
-                Text::new("ranking-phase-waits")
-                    .with("phase", phase.name.clone())
-                    .with("why", refusal.text()),
-            ),
-            _ => None,
-        })
-        .collect();
     drop(session);
     let tr = ctx.translator.read();
     // the phase a row reached, or waits for
@@ -287,8 +269,14 @@ pub fn Ranking() -> Element {
             if !ranking.is_final {
                 p { class: "hint", {tr.get("ranking-provisional")} }
             }
-            for why in &waiting {
-                p { class: "hint", {tr.sentence(why)} }
+            for (phase , why) in ranking.waiting {
+                p { class: "hint",
+                    {
+                        tr.sentence(
+                            &Text::new("ranking-phase-waits").with("phase", phase).with("why", why),
+                        )
+                    }
+                }
             }
             div {
                 class: "scroll",

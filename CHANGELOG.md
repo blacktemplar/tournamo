@@ -328,8 +328,6 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **A new phase no longer starts as a copy of one already there.** After the
   adding of a phase was undone, the form of a new phase starts out at it; it
   kept doing so once the phase was redone or added again.
-- **A knockout offers no draw.** What typing a result hints at no longer
-  names `X` (a draw) in a knockout, which refuses draws.
 - **A knockout offers no draw.** The result of a match in its dialog, in *Edit
   result* and when overriding a score no longer offers *Draw* in a knockout,
   which refuses draws (its games still may be drawn), and what typing a result

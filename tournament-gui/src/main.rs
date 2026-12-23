@@ -493,34 +493,6 @@ fn named_team<'a>(tr: &Translator, names: impl IntoIterator<Item = Option<&'a st
     names.join(&tr.get("team-separator"))
 }
 
-/// `label` with its first letter in upper case, as a label or a sentence on the screen starts.
-fn capitalized(label: &str) -> String {
-    // a text beginning with a variable begins with the mark isolating it
-    let marks = label
-        .find(|char| !matches!(char, '\u{2068}' | '\u{2069}'))
-        .unwrap_or(label.len());
-    let (marks, rest) = label.split_at(marks);
-    let mut rest = rest.chars();
-    let mut capitalized = marks.to_owned();
-    capitalized.extend(rest.next().into_iter().flat_map(char::to_uppercase));
-    capitalized.push_str(rest.as_str());
-    capitalized
-}
-
-/// `phrase`, a lowercase fragment like a plugin's description, as a sentence: capitalized, with a
-/// final period unless it ends with a mark of its own.
-fn sentence(phrase: &str) -> String {
-    let mut sentence = capitalized(phrase);
-    let last = sentence
-        .trim_end_matches(['\u{2068}', '\u{2069}'])
-        .chars()
-        .last();
-    if last.is_some_and(|last| !matches!(last, '.' | '!' | '?' | '…')) {
-        sentence.push('.');
-    }
-    sentence
-}
-
 /// What a screen says of the teams that won a competition, each by the names of its entrants: the
 /// winner, or those tied for first.
 fn winners_text(tr: &Translator, winners: &[Vec<Option<String>>]) -> String {

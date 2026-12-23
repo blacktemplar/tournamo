@@ -3,7 +3,7 @@
 //! shown in a live region, so that a screen reader says it too.
 
 use tournament_app::{
-    i18n::Translator,
+    i18n::{Translator, capitalized},
     view::{
         AbsenceRow, Action, BracketMove, Edited, EntrantRow, Finished, MovedTo, PairedRound,
         PhaseName, Reopened, Reported, RoundOf,
@@ -12,7 +12,6 @@ use tournament_app::{
 
 use crate::{
     absences::{absence_text, rounds_text},
-    capitalized,
     i18n::t,
     result_text, result_with_scores, team_name, winners_text,
 };

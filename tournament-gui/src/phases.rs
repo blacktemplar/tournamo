@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 use tournament_app::{
     error::StartPhaseError,
-    i18n::{Message as _, Text, Translator},
+    i18n::{Message as _, Text, Translator, capitalized},
     session::Session,
     view::{PhaseOverview, PlacedRow, SourceRow},
 };
@@ -34,7 +34,7 @@ pub fn sources_text(tr: &Translator, phases: &[PhaseOverview], sources: &[Source
         .filter_map(|source| source.text(name_of))
         .map(|text| tr.text(&text))
         .collect();
-    crate::capitalized(&texts.join(&tr.get("list-separator")))
+    capitalized(&texts.join(&tr.get("list-separator")))
 }
 
 /// The button starting the phase `phase`, the primary action where `primary`: `aria-disabled`

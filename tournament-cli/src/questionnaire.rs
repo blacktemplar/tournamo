@@ -26,6 +26,7 @@ use plugin_factory::{
     schema::{Configurable, DecimalRange, Field, FieldKind, IntegerRange},
 };
 use thiserror::Error;
+use tournament_app::i18n::capitalized;
 use tournament_engine::PhasePlugins;
 
 /// What the option of a list of plugins that ends it is shown as.
@@ -976,14 +977,6 @@ impl<T: Configurable, P: AsyncPrompter> Asker<'_, T, P> {
     }
 }
 
-/// `label` with its first letter in upper case, as a question starts.
-fn capitalized(label: &str) -> String {
-    let mut chars = label.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect()
-    })
-}
-
 /// `candidates` in the order they are offered in: those whose id is in `first`, in that order,
 /// then the others by label.
 fn ordered(mut candidates: Vec<&'static PluginEntry>, first: &[&str]) -> Vec<&'static PluginEntry> {
@@ -1274,15 +1267,6 @@ mod tests {
         // the points are scored from the wins, draws and losses, which they imply
         draft.add_implied();
         assert!(draft.build().is_ok(), "{:?}", draft.issues());
-    }
-
-    #[test]
-    fn a_question_starts_with_a_capital_letter() {
-        assert_eq!(
-            capitalized("random rounds: rounds"),
-            "Random rounds: rounds"
-        );
-        assert_eq!(capitalized(""), "");
     }
 
     /// A fieldless dependency is validated through the implied copy, without preselecting it.

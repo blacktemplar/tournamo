@@ -7,7 +7,7 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    i18n::{PluginText, Text},
+    i18n::{PluginText, Text, capitalized},
     result_form::{FieldView, Forfeit, PartView, ResultForm},
     view::MatchRow,
 };
@@ -16,7 +16,6 @@ use tournament_engine::{FieldKey, MatchResult, Team};
 use super::{value::ValueInput, with_parts_won};
 use crate::{
     announcement::Announcement,
-    capitalized,
     competition::{Ctx, use_just_reported},
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::{focus_later, move_focus, use_focus},

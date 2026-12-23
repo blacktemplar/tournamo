@@ -10,7 +10,7 @@ use std::{num::NonZeroU32, rc::Rc};
 use dioxus::prelude::*;
 use tournament_app::{
     form::FormView,
-    i18n::{Message as _, MetricText, PluginText, Text, Translator},
+    i18n::{Message as _, MetricText, PluginText, Text, Translator, capitalized},
     session::Session,
     view::{
         Advancing, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, MatchRow,
@@ -23,7 +23,6 @@ use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::dra
 use crate::{
     absences::kind_name,
     announcement::Announcement,
-    capitalized,
     competition::{Ctx, use_just_reported},
     copy::CopyTable,
     focus::{focus_later, move_focus, use_focus},

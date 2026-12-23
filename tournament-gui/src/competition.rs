@@ -15,7 +15,7 @@ use futures_util::{
 };
 use tournament_app::{
     error::LoadError,
-    i18n::{Message, Text, Translator},
+    i18n::{Message, Text, Translator, capitalized},
     session::Session,
     storage::{CompetitionKey, Storage as _},
     view::{Action, Actions, Chart, DivisionRef, EntrantRow, PhaseState, Reported},
@@ -33,7 +33,6 @@ use crate::{
     Notices, OpenedAs, Page, PlayedOtherwise, Shown,
     announcement::Announcement,
     bracket::Bracket,
-    capitalized,
     competitions::export_stored,
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     cross_table::CrossTable,

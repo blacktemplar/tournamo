@@ -733,8 +733,9 @@ impl Gui {
             .await
     }
 
-    /// Waits until the metric of the list of metrics labelled `metric` says it is `needed`, e.g.
-    /// `"needed by more points"`.
+    /// Waits until the metric of the metrics labelled `metric` says it is `needed`, e.g.
+    /// `"needed by more points"`, in the list of metrics or, for a phase comparing its groups, in
+    /// the table of them.
     ///
     /// # Panics
     /// Panics if it does not in time.
@@ -742,13 +743,38 @@ impl Gui {
         self.page
             .expect(
                 By::XPath(format!(
-                    "//ul[@id='{list}']/li[label[{text}='{metric}']]/span[@class='needed']\
-                     [{text}='{needed}']",
+                    "//*[@id='{list}']//*[self::li[label[{text}='{metric}']] or \
+                     self::th[span[@class='name'][{text}='{metric}']]]\
+                     /span[@class='needed'][{text}='{needed}']",
                     list = field_id("metrics"),
                     text = without_isolation_marks("normalize-space()"),
                 )),
                 |query| query,
                 &format!("{metric} {needed}"),
+            )
+            .await
+    }
+
+    /// Waits until the metric labelled `metric`, as a text goes on, can be removed from the
+    /// metrics, if `removable`, or else has no button for it.
+    ///
+    /// # Panics
+    /// Panics if it is not so in time.
+    pub async fn expect_metric_removable(
+        &self,
+        metric: &str,
+        removable: bool,
+    ) -> WebDriverResult<()> {
+        let name = format!("Remove {metric}");
+        let names: &[&str] = if removable { &[&name] } else { &[] };
+        self.page
+            .expect_accessible_names(
+                By::XPath(format!(
+                    "//*[@id='{list}']//button[{label}='{name}']",
+                    list = field_id("metrics"),
+                    label = without_isolation_marks("@aria-label"),
+                )),
+                names,
             )
             .await
     }

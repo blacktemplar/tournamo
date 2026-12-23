@@ -272,32 +272,19 @@ impl Bracket {
                         .winner()
                         .expect("draws are rejected since knockouts do not allow them")
                 }
-                (Seat::Ranking(a), Seat::Bye) => {
+                (Seat::Ranking(a), Seat::Bye | Seat::Forfeited(_)) => {
                     let bye =
                         Bye::new(a, pairing.round).with_annotations(pairing.annotations.clone());
                     new_byes.push((id, bye));
                     Team::A
                 }
-                (Seat::Bye, Seat::Ranking(b)) => {
+                (Seat::Bye | Seat::Forfeited(_), Seat::Ranking(b)) => {
                     let bye =
                         Bye::new(b, pairing.round).with_annotations(pairing.annotations.clone());
                     new_byes.push((id, bye));
                     Team::B
                 }
-                (Seat::Bye, Seat::Bye) => Team::A,
-                (Seat::Ranking(a), Seat::Forfeited(_)) => {
-                    let bye =
-                        Bye::new(a, pairing.round).with_annotations(pairing.annotations.clone());
-                    new_byes.push((id, bye));
-                    Team::A
-                }
-                (Seat::Forfeited(_), Seat::Ranking(b)) => {
-                    let bye =
-                        Bye::new(b, pairing.round).with_annotations(pairing.annotations.clone());
-                    new_byes.push((id, bye));
-                    Team::B
-                }
-                (Seat::Bye, Seat::Forfeited(_)) => Team::A,
+                (Seat::Bye, Seat::Bye | Seat::Forfeited(_)) => Team::A,
                 (Seat::Forfeited(_), Seat::Bye) => Team::B,
                 // two lost before by double forfeits meet: as if they forfeited this one too
                 (Seat::Forfeited(a), Seat::Forfeited(b)) => {

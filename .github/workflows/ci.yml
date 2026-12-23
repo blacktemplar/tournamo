@@ -11,6 +11,8 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# each job restores the cache main saved last: pull requests save none, since copies of main's would
+# soon push it out of the 10 GB GitHub keeps
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -24,6 +26,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target/cargo"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
         with:
           extra-args: --all-files --skip cargo-fmt
@@ -40,6 +43,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target/cargo"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-pack
@@ -62,6 +66,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target/cargo"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: |
           archive="bbpPairings-$BBP_VERSION-x86_64-pc-linux.tar.gz"
           curl -fsSL -o "$RUNNER_TEMP/$archive" \
@@ -92,6 +97,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target/cargo"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@v2
         with:
           tool: trunk
@@ -140,7 +146,11 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ". -> target/cargo"
+          # the page is built into a target directory of its own (the hook)
+          workspaces: |
+            . -> target/cargo
+            . -> target/e2e
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # of the version of dioxus in Cargo.lock
       - uses: taiki-e/install-action@v2
         with:
@@ -181,6 +191,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target/cargo"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@v2
         with:
           tool: dioxus-cli@0.7.10

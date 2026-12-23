@@ -37,6 +37,7 @@ mod phases;
 mod places;
 mod play;
 mod players;
+mod print;
 mod result;
 mod round_menu;
 mod setup;
@@ -61,6 +62,7 @@ use crate::{
     notices::{Notices, PlayedOtherwise},
     page_links::{PageLinks, PageMenu},
     places::Place,
+    print::PrintHeading,
     theme::Theme,
 };
 
@@ -269,6 +271,7 @@ fn App() -> Element {
     toggletip::use_toggletips();
     focus::use_result_entry_shortcut();
     places::use_division_swipe();
+    print::use_time_of_printing();
     // a fragment naming nothing shows the list, saying so; on a change of the URL after the error
     // of the screen before is gone
     use_effect(move || {
@@ -387,6 +390,9 @@ struct Shown {
     competition: String,
     /// What the place shown is called, e.g. "Entrants" or the name of a phase.
     title: String,
+    /// What the view of the phase shown is called, e.g. "Bracket"; `None` for a place without
+    /// views.
+    view: Option<String>,
     /// The fragment of the URL of the place above it, which the arrow of the bar leads up to where
     /// the screen is narrow; else all competitions.
     up: Option<String>,
@@ -433,6 +439,9 @@ fn Header() -> Element {
     let up = shown.as_ref().and_then(|shown| shown.up.clone());
     rsx! {
         document::Title { "{title}" }
+        if let Some(shown) = &shown {
+            PrintHeading { shown: shown.clone() }
+        }
         // the first stop of the keyboard, shown only then: past the bars to what the screen shows
         button {
             class: "skip-link past-bars",

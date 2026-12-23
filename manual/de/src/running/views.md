@@ -57,6 +57,10 @@ Reitern eine Gruppe oder *Alle*, in jeder Ansicht (auf einem Handy führt auch
 ein Wischen zur Seite zur nächsten oder vorigen Gruppe); die Wahl bleibt beim
 Wechsel der Reiter. Eine Phase öffnet wieder in der zuletzt gesehenen Ansicht.
 
+Wird eine Seite eines Turniers mit dem Browser gedruckt, z. B. die Tabelle für
+den Aushang, bleibt die Navigation weg, und oben auf dem ersten Blatt stehen das
+Turnier, die Phase und ihre Ansicht sowie Datum und Uhrzeit des Drucks.
+
 ## Runden
 
 Alle Spiele der Phase, Runde für Runde, auch die beendeten: der Ort, um eine

@@ -2,6 +2,11 @@
  * is there to operate it, in the light theme whatever the screen shows; last in the cascade, so
  * that it overrides the screen's layout */
 
+/* only on paper */
+.print-heading {
+  display: none;
+}
+
 @media print {
   :root {
     color-scheme: light;
@@ -11,6 +16,7 @@
   header.bar,
   .bar-actions,
   .skip-link,
+  .how-to,
   .segmented,
   .warning,
   .notice,
@@ -33,6 +39,33 @@
   main,
   #main {
     background: none;
+  }
+
+  /* what names the page in place of the bars */
+  .print-heading {
+    display: block;
+    margin-bottom: var(--space-4);
+  }
+
+  .print-heading h1,
+  .print-heading p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .print-time {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* one below the other, without the room the sidebar and the bar at the bottom take */
+  #main {
+    display: block;
+    min-height: 0;
+  }
+
+  body:has(.tab-bar) {
+    padding-bottom: 0;
   }
 
   main {

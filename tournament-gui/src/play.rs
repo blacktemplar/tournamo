@@ -1259,13 +1259,19 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
     };
     let heading_id = format!("standings{suffix}");
     let title = heading.clone().unwrap_or_else(|| tr.get("standings"));
-    // the table as text to copy, as it shows it
+    // the table as text to copy, below the name of its division where the phase has several; who
+    // goes on is a column, which a spreadsheet can use, rather than the line of a cut
+    let goes_on = standings.rows.iter().any(|row| row.advances.is_some());
     let header = [tr.get("rank"), tr.get("name")]
         .into_iter()
         .chain(headers.iter().map(|(header, ..)| header.clone()))
         .chain([tr.get("played")])
+        .chain(goes_on.then(|| tr.get("goes-on-to")))
         .collect();
-    let copied: Vec<Vec<String>> = std::iter::once(header)
+    let copied: Vec<Vec<String>> = heading
+        .map(|heading| vec![heading])
+        .into_iter()
+        .chain([header])
         .chain(standings.rows.iter().map(|row| {
             [row.rank.to_string(), team_name(&tr, &row.entrants)]
                 .into_iter()
@@ -1279,6 +1285,11 @@ fn DivisionStandings(division: DivisionRef, heading: Option<String>) -> Element 
                         }),
                 )
                 .chain([row.played.to_string()])
+                .chain(goes_on.then(|| {
+                    row.advances
+                        .map(|advance| name_of(advance.to))
+                        .unwrap_or_default()
+                }))
                 .collect()
         }))
         .collect();

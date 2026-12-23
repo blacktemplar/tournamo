@@ -951,11 +951,20 @@ impl Page {
 
     /// Lays the page out as it is printed: `@media print` matches from now on.
     pub async fn emulate_print(&self) -> WebDriverResult<()> {
+        self.emulate_media("print").await
+    }
+
+    /// Lays the page out as on screen again, after [`emulate_print`](Self::emulate_print).
+    pub async fn emulate_screen(&self) -> WebDriverResult<()> {
+        self.emulate_media("").await
+    }
+
+    async fn emulate_media(&self, media: &str) -> WebDriverResult<()> {
         self.driver
             .cdp()
             .send_raw(
                 "Emulation.setEmulatedMedia",
-                serde_json::json!({ "media": "print" }),
+                serde_json::json!({ "media": media }),
             )
             .await?;
         Self::pause().await;

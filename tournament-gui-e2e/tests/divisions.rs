@@ -251,3 +251,57 @@ async fn each_table_shows_what_it_is_ranked_by_and_what_the_operator_ticks() {
     })
     .await;
 }
+
+/// The standings of a group are copied with its name and a column naming the phase each team goes
+/// on to, empty for those going on to none.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn copied_standings_name_the_group_and_where_each_team_goes_on_to() {
+    run_in_new_competition(async |gui| {
+        let names = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"];
+        for name in names {
+            gui.add_entrant(name).await?;
+        }
+        gui.type_phase_name("Groups").await?;
+        gui.choose_format("Round robin").await?;
+        gui.enter("divisions", "2").await?;
+        gui.add_phase().await?;
+        for (name, from, to) in [("Final", "1", "2"), ("Consolation", "3", "4")] {
+            gui.open_new_phase(name).await?;
+            gui.choose_format("Single elimination").await?;
+            gui.choose_source(0, "Groups").await?;
+            gui.enter_place(0, "from", from).await?;
+            gui.enter_place(0, "to", to).await?;
+            gui.add_phase().await?;
+        }
+        gui.start().await?;
+        gui.win_playable_in_order(&names).await?;
+        gui.go_to_phase("Groups").await?;
+        gui.show_view("Standings").await?;
+        gui.click_labelled("Group B").await?;
+        gui.expect_standings_headings(&["Group B"]).await?;
+
+        // the draw decides who is in the group
+        let teams = gui
+            .page
+            .query(By::Css(".standing-list tbody th.name"))
+            .and_displayed()
+            .all_from_selector_required()
+            .await?;
+        let (first, second, third) = (
+            teams[0].text().await?,
+            teams[1].text().await?,
+            teams[2].text().await?,
+        );
+        let text = [
+            "Group B",
+            "Rank\tName\tPoints\tSB\tW-D-L\tPlayed\tGoes on to",
+            &format!("1\t{first}\t2\t1\t2-0-0 +1 bye\t2\tFinal"),
+            &format!("2\t{second}\t1\t0\t1-0-1 +1 bye\t2\tConsolation"),
+            &format!("3\t{third}\t0\t0\t0-0-2 +1 bye\t2\t"),
+        ]
+        .join("\n");
+        gui.expect_copied("Group B", &text).await
+    })
+    .await;
+}

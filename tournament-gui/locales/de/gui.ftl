@@ -2,6 +2,7 @@
 
 app-title = Tournamo
 place-title = { $place } · { $name } – Tournamo
+printed-as-of = Stand:
 language = Sprache
 theme = Farben
 theme-system = Wie das System
@@ -720,6 +721,7 @@ compared-hint = Derselbe Platz aller Gruppen wird durch den Vergleich der Gruppe
 skip-to-content = Zum Inhalt springen
 skip-to-new-entrant = Zum neuen Teilnehmer springen
 phase-not-started-yet = { $phase } (noch nicht begonnen)
+goes-on-to = Weiter in
 copy = Kopieren
 copy-table = { $table } als Text kopieren
 announce-copied = Als Text kopiert, zum Einfügen in eine Tabellenkalkulation oder eine Nachricht.

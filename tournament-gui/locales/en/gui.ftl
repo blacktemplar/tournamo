@@ -5,6 +5,8 @@ app-title = Tournamo
 # the title of the page while a competition is open: the place of it shown, e.g. "Entrants" or a
 # phase, and its name
 place-title = { $place } · { $name } – Tournamo
+# in the heading of a printed page, before the date and time of printing
+printed-as-of = As of
 language = Language
 # whether the page is light or dark
 theme = Colours
@@ -946,6 +948,8 @@ skip-to-content = Skip to content
 skip-to-new-entrant = Skip to the new entrant
 # in the ranking, the phase entrants wait for; $phase: its name
 phase-not-started-yet = { $phase } (not started)
+# the column of copied standings naming the phase each team goes on to
+goes-on-to = Goes on to
 # a button below a table, copying it as text to paste into a spreadsheet or a message
 copy = Copy
 # $table: what the table is called, e.g. "Standings"

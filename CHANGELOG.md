@@ -260,6 +260,13 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **A finished phase no longer says "as things stand".** Once a group phase is
   finished, the lines of the places compared across the groups say who goes
   on, without "as things stand".
+- **A printed page says what it is.** It is headed with the competition, the
+  phase and its view (or the place, e.g. *Ranking*), and the date and time of
+  printing. The bracket's hint how to report a result is no longer printed,
+  nor an empty margin on the left of wide paper.
+- **Copied standings name their group and who goes on.** The text *Copy* takes
+  of a group's standings starts with the group's name, and where teams go on to
+  another phase, its last column names that phase in their rows.
 
 - **The bar of a competition has a name of its own.** A screen reader called
   both the bar with *Undo*, *Redo* and *Export* and the links to the parts of

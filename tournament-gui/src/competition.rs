@@ -959,6 +959,8 @@ async fn follow(mut ctx: Ctx, key: CompetitionKey) {
     }
     let channel = Broadcast::new(SAVED);
     let mut saved = channel.messages();
+    // what the other tab saved while this one loaded the competition, not listening yet
+    catch_up(ctx, key).await;
     let name = lock_name(key);
     let mut taken = Box::pin(lock::lock(&name));
     let lock = loop {
@@ -980,28 +982,34 @@ async fn follow(mut ctx: Ctx, key: CompetitionKey) {
 }
 
 /// Takes the name the competition `key` was given in another tab (or in the list of this one).
-async fn follow_name(mut ctx: Ctx, key: CompetitionKey) {
+async fn follow_name(ctx: Ctx, key: CompetitionKey) {
     let channel = Broadcast::new(SAVED);
     let mut saved = channel.messages();
+    // the name given while this tab loaded the competition, not listening yet
+    take_name(ctx, key).await;
     let key_text = key.to_string();
     while let Some(message) = saved.next().await {
-        if message != key_text {
-            continue;
+        if message == key_text {
+            take_name(ctx, key).await;
         }
-        let storage = ctx
-            .storage
-            .peek()
-            .clone()
-            .expect("a competition is open once the database is");
-        // the listing only, not the record, which may be large
-        let Ok(listings) = storage.list().await else {
-            continue;
-        };
-        if let Some(listing) = listings.into_iter().find(|listing| listing.key == key)
-            && listing.name != ctx.session.peek().name()
-        {
-            ctx.session.write().renamed(listing.name);
-        }
+    }
+}
+
+/// Takes the name stored of the competition `key`, if it can be read.
+async fn take_name(mut ctx: Ctx, key: CompetitionKey) {
+    let storage = ctx
+        .storage
+        .peek()
+        .clone()
+        .expect("a competition is open once the database is");
+    // the listing only, not the record, which may be large
+    let Ok(listings) = storage.list().await else {
+        return;
+    };
+    if let Some(listing) = listings.into_iter().find(|listing| listing.key == key)
+        && listing.name != ctx.session.peek().name()
+    {
+        ctx.session.write().renamed(listing.name);
     }
 }
 

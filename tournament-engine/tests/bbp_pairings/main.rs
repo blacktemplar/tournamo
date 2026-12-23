@@ -885,6 +885,28 @@ mod with_binary {
         assert!(unplayed.has_each(), "{unplayed:?}");
     }
 
+    /// The part of `tournaments` the environment variable `GACRUX_PART` names, e.g. `1/2` the first
+    /// of two, each taking every other tournament; all of them if it is unset or empty.
+    ///
+    /// # Panics
+    /// If the variable names no part.
+    fn part<T>(tournaments: Vec<T>) -> Vec<T> {
+        let variable = std::env::var("GACRUX_PART").unwrap_or_default();
+        if variable.is_empty() {
+            return tournaments;
+        }
+        let (part, parts) = variable
+            .split_once('/')
+            .and_then(|(part, parts)| Some((part.parse().ok()?, parts.parse::<usize>().ok()?)))
+            .filter(|(part, parts)| (1..=*parts).contains(part))
+            .unwrap_or_else(|| panic!("GACRUX_PART={variable} is no part, e.g. 1/2"));
+        tournaments
+            .into_iter()
+            .skip(part - 1)
+            .step_by(parts)
+            .collect()
+    }
+
     /// Each tournament of the corpus that is ours ([`corpus::Tournament::is_ours`]) is one that
     /// bbpPairings pairs as it was paired (a tournament it pairs otherwise is a disagreement of
     /// the corpus with our reference, to be decided), and so does a format of ours.
@@ -898,6 +920,9 @@ mod with_binary {
             return;
         };
         let ours: Vec<_> = corpus.iter().filter(|t| t.is_ours()).collect();
+        let all = ours.len();
+        assert!(all > 2500, "{all} tournaments");
+        let ours = part(ours);
         let compared = AtomicUsize::new(0);
         in_parallel(&ours, |tournament| {
             let name = &tournament.name;
@@ -918,10 +943,9 @@ mod with_binary {
         });
         let compared = compared.into_inner();
         eprintln!(
-            "the corpus: {} tournaments, {compared} rounds compared",
+            "the corpus: {} of {all} tournaments, {compared} rounds compared",
             ours.len()
         );
-        assert!(ours.len() > 2500, "{} tournaments", ours.len());
     }
 
     #[test]

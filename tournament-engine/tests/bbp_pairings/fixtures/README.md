@@ -57,3 +57,6 @@ script fetches them by default, if `GACRUX_CORPUS` is unset:
 tournament-engine/tests/bbp_pairings/fetch-gacrux-corpus.sh   # into target/gacrux
 tournament-engine/tests/bbp_pairings/full-set.sh              # or: prek run --all-files --stage manual bbp-pairings
 ```
+
+`GACRUX_PART=1/2` compares only the pairings of every other tournament, the first of two parts, as
+CI does on a runner per part.

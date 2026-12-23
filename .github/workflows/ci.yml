@@ -60,10 +60,25 @@ jobs:
           extra-args: --all-files --stage manual wasm-test
 
   # the comparisons with bbpPairings, of the release pinned here (the program and its checksum),
-  # and the corpus of Gacrux at the commit its script pins
-  bbp-pairings:
+  # and the corpus of Gacrux at the commit its script pins, what the hook bbp-pairings runs in three
+  # parts: the pairings of the corpus, which take the longest, in two, and all other tests
+  bbp-pairings-part:
+    name: bbp-pairings-part (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: corpus-1
+            corpus: 1/2
+            tests: the_tournaments_of_the_corpus
+          - name: corpus-2
+            corpus: 2/2
+            tests: the_tournaments_of_the_corpus
+          - name: others
+            tests: --skip the_tournaments_of_the_corpus
     runs-on: ubuntu-latest
     env:
+      GACRUX_PART: ${{ matrix.corpus }}
       BBP_VERSION: v6.0.0
       BBP_SHA256: bffd2d5a4dc9d86eb3d9886339e8ca446d88683f77559f0889ea0d2040e7d827
     steps:
@@ -80,17 +95,23 @@ jobs:
           echo "$BBP_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
           echo "BBP_PAIRINGS=$RUNNER_TEMP/bbpPairings-$BBP_VERSION/bbpPairings.exe" >> "$GITHUB_ENV"
-      # into target/gacrux, where the hook finds it
+      # into target/gacrux, where full-set.sh finds it
       - run: tournament-engine/tests/bbp_pairings/fetch-gacrux-corpus.sh
-      - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
-        with:
-          extra-args: --all-files --stage manual bbp-pairings
+      - run: tournament-engine/tests/bbp_pairings/full-set.sh ${{ matrix.tests }}
       # the request of each round paired otherwise, for `bbpPairings.exe --dutch <file> -p`
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: bbp-mismatches
+          name: bbp-mismatches-${{ matrix.name }}
           path: target/cargo/tmp/bbp-mismatches
+
+  # whether every part passed, as gui-e2e
+  bbp-pairings:
+    if: always()
+    needs: bbp-pairings-part
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.bbp-pairings-part.result }}" = success
 
   # the end-to-end tests of the page in headless Chrome, both of which come with the runner image
   web-e2e:

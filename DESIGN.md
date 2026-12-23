@@ -3219,8 +3219,17 @@ The home of a competition, what an organiser looks at first: what is left to do.
   phases (the phone's tab of the phases shows the same), each with its state,
   its current round (`Session::current_round`: the earliest with a match
   without a result; formats tell no number of rounds, so there is no "of 3"),
-  its matches played, also as a bar (hidden from screen readers, which hear the
-  numbers), and of groups how far each group is.
+  its matches played of all its matches, also as a bar (hidden from screen
+  readers, which hear the numbers), and of groups how far each group is. All its
+  matches include those not scheduled yet (`PhaseFormat::matches_to_come`: what
+  is left in a bracket, or in the rounds of a Swiss system for those present),
+  so that a result or a round paired never takes the bar back. Where a match
+  depends on a result (a grand final played again), it counts until it is clear
+  it is not played. A group is done once it is finished, not once its matches
+  are played: a round may be left to pair. Rejected: the most matches the format
+  says before the start (`PhaseFormat::length`), a total too large after
+  withdrawals and absences until the phase is finished; and the progress of the
+  current round, whose bar would start again with every round.
 - **Finished, the podium** (`Session::podium`: the places with a medal of the
   final ranking) in place of what needs the operator, below who won.
 

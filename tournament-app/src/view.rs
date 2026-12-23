@@ -990,9 +990,13 @@ pub struct OpenMatch {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DivisionOverview {
     pub division: DivisionRef,
-    /// Its matches with a result, of all its matches scheduled.
+    /// Its matches with a result.
     pub played: usize,
+    /// All its matches, those still to be scheduled included as far as its format can tell, see
+    /// [`Division::matches_to_come`].
     pub matches: usize,
+    /// Whether it has neither a match left to play nor a round to pair.
+    pub finished: bool,
 }
 
 /// Every entrant's place in the competition, see

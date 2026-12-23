@@ -64,6 +64,22 @@ impl DivisionData {
         &self.byes
     }
 
+    /// How many matches of `per_match` rankings each those not absent can play in the rounds
+    /// `from..=to`, each at most one a round.
+    pub(crate) fn matches_in_rounds(&self, from: NonZeroU32, to: u32, per_match: usize) -> usize {
+        (from.get()..=to)
+            .filter_map(NonZeroU32::new)
+            .map(|round| {
+                let present = self
+                    .rankings
+                    .keys()
+                    .filter(|ranking| self.absence_of(**ranking, round).is_none())
+                    .count();
+                present / per_match
+            })
+            .sum()
+    }
+
     /// The absences of the rankings of this division, in the order they were marked in; no two of
     /// a ranking cover the same round.
     pub fn absences(&self) -> &[Absence] {
@@ -539,6 +555,17 @@ impl Division {
             .values()
             .all(|r#match| r#match.is_finished())
             && self.round_to_pair().is_none()
+    }
+
+    /// How many matches this division has still to schedule, besides those scheduled already, as
+    /// far as its format can tell (see [`PhaseFormat::matches_to_come`]); none once it is
+    /// [finished](Self::is_finished).
+    pub fn matches_to_come(&self) -> usize {
+        if self.is_finished() {
+            0
+        } else {
+            self.format().matches_to_come(&self.data)
+        }
     }
 
     /// Adds the matches and byes the format schedules next, as [`Self::schedule`] does, and the

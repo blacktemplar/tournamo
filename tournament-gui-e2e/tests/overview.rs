@@ -43,8 +43,8 @@ async fn the_overview_says_what_is_ready_and_how_far_each_phase_is() {
     .await;
 }
 
-/// The start of a Swiss says to pair its first round, and no list counts its matches while it has
-/// none.
+/// The start of a Swiss says to pair its first round, and the lists count the matches of all its
+/// rounds from then on.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_start_of_a_swiss_says_to_pair_its_first_round() {
@@ -54,15 +54,15 @@ async fn the_start_of_a_swiss_says_to_pair_its_first_round() {
 
         gui.expect_announcement("Started. Pair round 1 to get the first matches.")
             .await?;
-        gui.expect_phase_counts(&[]).await?;
+        gui.expect_phase_counts(&["0/6"]).await?;
         gui.go_to("Overview").await?;
         gui.expect_needs(&["Pair round 1"]).await?;
-        gui.expect_phase_progress(&[]).await?;
+        gui.expect_phase_progress(&["0/6 played"]).await?;
 
         gui.click("Pair round 1").await?;
 
-        gui.expect_phase_counts(&["0/2"]).await?;
-        gui.expect_phase_progress(&["Round 1 · 0/2 played"]).await
+        gui.expect_phase_counts(&["0/6"]).await?;
+        gui.expect_phase_progress(&["Round 1 · 0/6 played"]).await
     })
     .await;
 }

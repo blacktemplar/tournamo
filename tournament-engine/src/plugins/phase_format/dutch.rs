@@ -361,6 +361,15 @@ impl PhaseFormat for Dutch {
             .filter(|round| self.unpaired != Some(*round))
     }
 
+    /// A match for every two present in each round left, of at most as many rounds as nobody meets
+    /// anyone twice in.
+    fn matches_to_come(&self, phase: &DivisionData) -> usize {
+        let most = u32::try_from(full_rounds(phase.rankings().len())).unwrap_or(u32::MAX);
+        self.next_round(phase).map_or(0, |next| {
+            phase.matches_in_rounds(next, self.rounds.min(most), 2)
+        })
+    }
+
     /// Any correction: the pairings made after it stay as they are, as FIDE's rules keep them.
     fn accepts_correction(&self, _: &DivisionData, _: &Match, _: &Part) -> bool {
         true

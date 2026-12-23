@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use tournament_engine::plugins::draw::DivisionOrder;
+use tournament_engine::plugins::{draw::DivisionOrder, phase_format::Dutch};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
@@ -123,6 +123,70 @@ fn the_phases_list_their_divisions_with_their_progress() {
         .collect();
     assert_eq!(played.iter().sum::<usize>(), 1);
     assert_eq!(played[some.division], 1);
+}
+
+/// The matches played and all matches of the only division of the first phase.
+fn progress(session: &Session) -> (usize, usize) {
+    let division = session.phases()[0].divisions[0];
+    (division.played, division.matches)
+}
+
+/// However a phase schedules its matches, a result or a round paired never takes its progress
+/// back, and it ends with every match played.
+#[test]
+fn the_progress_never_goes_back() {
+    let eight = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    let knockout = Given::new().format(SingleElimination::ID);
+    let swiss = Given::new().configured_format::<Dutch>(|config| config.with("rounds", 5));
+    for (given, total) in [(knockout, 8), (swiss, 20)] {
+        let mut session = given.entrants(&eight).started();
+        let phase = session.first();
+        assert_eq!(progress(&session), (0, total));
+
+        for played in 1..=total {
+            if session.playable(MatchesOf::phase(phase)).is_empty() {
+                pair(&mut session);
+                assert_eq!(progress(&session), (played - 1, total));
+            }
+            let open = session.playable(MatchesOf::phase(phase))[0].id;
+            session.report(phase, open, MatchResult::AWins).unwrap();
+            assert_eq!(progress(&session), (played, total));
+        }
+    }
+}
+
+#[test]
+fn the_progress_leaves_out_what_a_withdrawal_leaves_unplayed() {
+    let mut session = Given::new()
+        .configured_format::<Dutch>(|config| config.with("rounds", 3))
+        .started();
+    assert_eq!(progress(&session), (0, 6));
+
+    let dave = id_of(&session, "Dave");
+    session.withdraw(dave).unwrap();
+
+    assert_eq!(progress(&session), (0, 3));
+}
+
+#[test]
+fn a_division_is_not_finished_while_a_round_is_left_to_pair() {
+    let mut session = Given::new()
+        .configured_format::<Dutch>(|config| config.with("rounds", 4))
+        .started();
+    let phase = session.first();
+    let finished = |session: &Session| session.phases()[0].divisions[0].finished;
+    for _ in 0..3 {
+        pair(&mut session);
+        play_out_by_lot(&mut session, phase);
+    }
+    assert_eq!(progress(&session), (6, 6));
+    assert!(!finished(&session));
+
+    // finds no pairing: everyone has met everyone
+    pair(&mut session);
+
+    assert_eq!(progress(&session), (6, 6));
+    assert!(finished(&session));
 }
 
 #[test]

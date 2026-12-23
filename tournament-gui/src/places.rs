@@ -560,7 +560,7 @@ pub fn PhaseList(adding: bool) -> Element {
                             heading.unwrap_or_default(),
                             (overview.matches > 0)
                                 .then(|| format!("{}/{}", overview.played, overview.matches)),
-                            overview.matches > 0 && overview.played == overview.matches,
+                            overview.finished,
                         )
                     })
                     .collect()

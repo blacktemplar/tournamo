@@ -317,3 +317,17 @@
   grid-column: 2;
   font-size: 0.9em;
 }
+
+/* the side that lost by its absence: the note at the right edge of its line, beside its name, which
+ * wraps where both do not fit; its look is that of the list (matches.css) */
+.pairing .side.absent {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pairing .by-absence {
+  flex: none;
+  font-size: 0.9em;
+}

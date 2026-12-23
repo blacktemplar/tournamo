@@ -7,7 +7,7 @@
 //! the pairing, which opens the dialog entering it; the focus stays on the pairing, which now shows
 //! the result, rather than moving to a side of the next match, which a second Enter would report
 //! without the operator having read it. A finished match is reopened by the button below its
-//! number.
+//! number, unless an absence decided it.
 
 use dioxus::prelude::*;
 use tournament_app::{
@@ -232,12 +232,14 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
         .r#match
         .as_ref()
         .and_then(|row| scores_text(&tr, row));
+    // goes with the absence, as in the list of matches
+    let by_absence = pairing.r#match.as_ref().is_some_and(|row| row.by_absence);
     // reopened in its number's place, so that the bracket keeps its size; refused, the page says
     // which results are in the way
     let to_reopen = pairing
         .r#match
         .as_ref()
-        .filter(|row| row.result.is_some() && ctx.changes())
+        .filter(|row| row.result.is_some() && !by_absence && ctx.changes())
         .map(|row| (row.phase, row.id, row.number));
     let reopen = move |phase, id| {
         if let Some(reopened) = ctx.act(move |session| session.undo_report(phase, id)) {
@@ -249,8 +251,11 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
         let entry = &pairing.sides[side];
         // the line between the sides, which long names would run together without
         let second = if side == 1 { "side-b" } else { "" };
-        let class = if result == Some([MatchResult::AWins, MatchResult::BWins][side]) {
+        let won = result == Some([MatchResult::AWins, MatchResult::BWins][side]);
+        let class = if won {
             "winner"
+        } else if by_absence {
+            "absent"
         } else {
             match entry {
                 BracketEntry::Team(_) => "",
@@ -260,7 +265,16 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
             }
         };
         rsx! {
-            span { class: "side {second} {class}", {entry_text(&tr, entry)} }
+            span { class: "side {second} {class}",
+                {entry_text(&tr, entry)}
+                // on the line of whoever lost by it, so that it is read with their name
+                if by_absence && !won {
+                    span { class: "by-absence",
+                        span { class: "visually-hidden", ", " }
+                        {tr.get("decided-by-absence")}
+                    }
+                }
+            }
         }
     };
     rsx! {

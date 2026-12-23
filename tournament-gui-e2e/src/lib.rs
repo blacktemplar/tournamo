@@ -4677,6 +4677,43 @@ impl Gui {
             .await
     }
 
+    /// Waits until the sides of the bracket that lost by their absence are `names`, in any order,
+    /// each noted as `absent`, e.g. `"Absent"`, after its name, at the right edge of its line.
+    ///
+    /// # Panics
+    /// Panics if they are not in time.
+    pub async fn expect_absent_in_bracket(
+        &self,
+        names: &[&str],
+        absent: &str,
+    ) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                r#"
+                const notes = [...document.querySelectorAll(".bracket .by-absence")];
+                const said = notes.map((note) => note.parentElement.textContent).sort();
+                const expected = arguments[0].map((name) => `${name}, ${arguments[1]}`).sort();
+                if (JSON.stringify(said) !== JSON.stringify(expected)) {
+                    return `they are ${JSON.stringify(said)}`;
+                }
+                const off = notes.filter((note) => {
+                    const range = document.createRange();
+                    range.setStartBefore(note.parentElement.firstChild);
+                    range.setEndBefore(note);
+                    const name = range.getBoundingClientRect();
+                    const side = note.parentElement.getBoundingClientRect();
+                    const shown = note.getBoundingClientRect();
+                    return shown.top >= name.bottom || shown.bottom <= name.top
+                        || shown.left < name.right || Math.abs(shown.right - side.right) > 1;
+                });
+                return off.length > 0 ? `${off.length} are not at the edge of the line` : null;
+                "#,
+                vec![names.into(), absent.into()],
+                &format!("the sides absent in the bracket must be {names:?}"),
+            )
+            .await
+    }
+
     /// Chooses `option` in the choice of the result in the dialog open whether a side forfeited
     /// the match, e.g. `"Alice did not turn up"`.
     pub async fn choose_forfeit(&self, option: &str) -> WebDriverResult<()> {

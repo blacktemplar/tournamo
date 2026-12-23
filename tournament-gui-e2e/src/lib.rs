@@ -1754,6 +1754,40 @@ impl Gui {
         Ok(())
     }
 
+    /// Waits until the only place marked as invalid (`aria-invalid`) in the basic view is described
+    /// by `issue`, what is wrong with it.
+    ///
+    /// # Panics
+    /// Panics if it is not in time, with what describes it instead.
+    pub async fn expect_invalid_place(&self, issue: &str) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                "const places = [...document.querySelectorAll(
+                    '.basic-source input[aria-invalid=true]')];
+                if (places.length !== 1) return `${places.length} places are marked`;
+                const description = document.getElementById(
+                    places[0].getAttribute('aria-describedby'))?.textContent.trim();
+                return description === arguments[0] ? null : `it is described by ${description}`;",
+                vec![issue.into()],
+                "the only place marked as invalid must be described by its issue",
+            )
+            .await
+    }
+
+    /// Waits until the focus is on a place marked as invalid in the basic view.
+    ///
+    /// # Panics
+    /// Panics if it is not in time.
+    pub async fn expect_focus_on_invalid_place(&self) -> WebDriverResult<()> {
+        self.page
+            .expect(
+                By::Css(".basic-source input:focus[aria-invalid=true]"),
+                |query| query,
+                "the focus on the place marked as invalid",
+            )
+            .await
+    }
+
     /// Names the phase named `phase`, one of several forms shown at once, `name` instead.
     pub async fn rename_in_phase(&self, phase: &str, name: &str) -> WebDriverResult<()> {
         let input = self

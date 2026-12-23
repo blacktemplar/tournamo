@@ -472,7 +472,7 @@ fn NumberField(
                 value: typed().or(value).unwrap_or_default(),
                 disabled,
                 aria_invalid: invalid.then_some("true"),
-                aria_describedby: "{id}-description {id}-issues",
+                aria_describedby: "{id}-description {id}-issues {id}-warnings",
                 oninput: move |event| typed.set(Some(event.value())),
                 onkeydown: move |event| {
                     if event.key() == Key::Enter {

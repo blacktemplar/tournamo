@@ -348,6 +348,12 @@ pub(super) fn BasicFieldsOf(
                             inputmode: "numeric",
                             autocomplete: "off",
                             disabled,
+                            aria_invalid: (row.to_rejected.is_some() || row.issue.is_some())
+                                .then_some("true"),
+                            aria_describedby: format!(
+                                "basic-source-{}-{index}-issues",
+                                phase_id_text(phase)
+                            ),
                             value: "{row.to}",
                             onchange: move |event| {
                                 form.write().enter_place(index, End::To, &event.value());
@@ -370,13 +376,11 @@ pub(super) fn BasicFieldsOf(
                         },
                         mark: row.mark.clone(),
                     }
-                    if let Some(rejected) = &row.to_rejected {
-                        " "
-                        span { class: "error", {tr.sentence(rejected)} }
-                    }
-                    if let Some(issue) = &row.issue {
-                        " "
-                        span { class: "error", {tr.sentence(issue)} }
+                    span { id: format!("basic-source-{}-{index}-issues", phase_id_text(phase)),
+                        for issue in row.to_rejected.iter().chain(&row.issue) {
+                            " "
+                            span { class: "error", {tr.sentence(issue)} }
+                        }
                     }
                 }
             }

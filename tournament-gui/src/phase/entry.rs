@@ -167,10 +167,23 @@ pub(super) fn Entry(edited: EditedForm, entry: EntryView, disabled: bool) -> Ele
                             }
                             button {
                                 r#type: "button",
+                                id: element(&format!("source-{index}-remove")),
                                 class: "quiet small",
                                 disabled,
                                 aria_label: t!(tr, "remove-source", number = index + 1),
-                                onclick: move |_| form.write().remove_source(index),
+                                onclick: move |_| {
+                                    form.write().remove_source(index);
+                                    // the source after it, which takes its place, else the one
+                                    // before it, else the button adding one
+                                    let button = |index: usize| {
+                                        format!("#{}", element(&format!("source-{index}-remove")))
+                                    };
+                                    crate::focus::focus_later(&[
+                                        &button(index),
+                                        &button(index.saturating_sub(1)),
+                                        &format!("#{}", element("add-source")),
+                                    ]);
+                                },
                                 icons::Trash {}
                             }
                             Issues {
@@ -194,6 +207,7 @@ pub(super) fn Entry(edited: EditedForm, entry: EntryView, disabled: bool) -> Ele
                     }
                 }
                 button {
+                    id: element("add-source"),
                     r#type: "button",
                     disabled,
                     onclick: move |_| form.write().add_source(),

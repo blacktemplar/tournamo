@@ -66,6 +66,7 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
             .await?;
         gui.click_in_dialog("Cancel").await?;
         gui.expect_no_dialog().await?;
+        gui.expect_focus_on("#round-menu-button-b").await?;
         gui.page.check_accessibility().await?;
         gui.click("All").await?;
 

@@ -117,7 +117,7 @@ pub fn RoundMenu(
                 }
             }
         }
-        ChangeMatchesDialog { open: dialog_open, changing }
+        ChangeMatchesDialog { open: dialog_open, changing, suffix }
     }
 }
 
@@ -161,18 +161,23 @@ fn UnpairRound(
     }
 }
 
-/// The dialog changing the matches of the round `changing` names while `open`.
+/// The dialog changing the matches of the round `changing` names while `open`, of the menu whose
+/// ids end in `suffix`.
 #[component]
 fn ChangeMatchesDialog(
     open: Signal<bool>,
     changing: Signal<Option<(RoundOf, Option<String>)>>,
+    suffix: String,
 ) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let close = use_callback(move |()| {
         open.set(false);
         changing.set(None);
-        focus_later(&["#round-menu-button", "#matches"]);
+        focus_later(&[
+            &format!("#round-menu-button{suffix}"),
+            &format!("#matches{suffix}"),
+        ]);
     });
     let round = changing().map(|(of, _)| of.round.get());
     rsx! {

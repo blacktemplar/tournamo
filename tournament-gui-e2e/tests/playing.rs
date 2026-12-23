@@ -1187,6 +1187,7 @@ async fn the_matches_of_a_round_are_changed_by_swapping_teams() {
         gui.page.check_accessibility().await?;
         gui.click_in_dialog("Cancel").await?;
         gui.expect_no_dialog().await?;
+        gui.expect_focus_on("#round-menu-button").await?;
 
         gui.change_matches(None, &[("Alice", "Bob")]).await?;
         gui.expect_announcement("The matches of round 1 are changed.")

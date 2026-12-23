@@ -8,6 +8,12 @@ on:
   # run on a release tag to deploy it again, e.g. after changing the media owner
   workflow_dispatch:
 
+# a push to a pull request stops the run of the push before it; runs of main and of tags, each in a
+# group of its own, always finish
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 

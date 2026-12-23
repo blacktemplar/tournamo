@@ -16,6 +16,7 @@
 mod absences;
 mod announcement;
 mod bracket;
+mod bracket_sheets;
 mod competition;
 mod competitions;
 mod components;
@@ -272,6 +273,7 @@ fn App() -> Element {
     focus::use_result_entry_shortcut();
     places::use_division_swipe();
     print::use_time_of_printing();
+    bracket_sheets::use_bracket_sheets(page.translator);
     // a fragment naming nothing shows the list, saying so; on a change of the URL after the error
     // of the screen before is gone
     use_effect(move || {

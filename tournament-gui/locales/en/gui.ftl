@@ -705,6 +705,10 @@ bracket = Bracket
 bracket-winners = Winners bracket
 bracket-losers = Losers bracket
 bracket-grand-final = Grand final
+# above a sheet of a printed bracket: its first and its last round
+bracket-sheet-rounds = { $first } to { $last }
+# after the rounds, where several sheets show the same: which of them it is
+bracket-sheet-number = { $number } of { $count }
 # above the bracket, while a match in it has no result: the names of its sides are buttons
 bracket-report-hint = Choosing the name of the side that won reports the result.
 bracket-enter-hint = Choosing a match opens its result to enter.

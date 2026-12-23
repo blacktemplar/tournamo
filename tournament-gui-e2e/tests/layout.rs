@@ -1379,6 +1379,115 @@ async fn a_printed_bracket_has_neither_its_hint_nor_room_for_the_bars() {
     .await;
 }
 
+/// On paper, a large bracket is split over sheets, those of upright or of sideways paper: each
+/// headed with its rounds and which of them it is, within the paper, its lines leading to no other.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_large_bracket_is_split_over_sheets() {
+    run_in_new_competition(async |gui| {
+        let names: Vec<String> = (1..=64).map(|number| format!("Player {number}")).collect();
+        gui.paste_entrant_names(&names.join("\n")).await?;
+        show_bracket(&gui, "Single elimination", &[]).await?;
+
+        gui.page.emulate_print().await?;
+
+        // A4 without its margins
+        let upright = [
+            "Round of 64 to Semifinals · 1 of 2",
+            "Round of 64 to Semifinals · 2 of 2",
+            "Final",
+        ];
+        let sideways = [
+            "Round of 64 to Quarterfinals · 1 of 4",
+            "Round of 64 to Quarterfinals · 2 of 4",
+            "Round of 64 to Quarterfinals · 3 of 4",
+            "Round of 64 to Quarterfinals · 4 of 4",
+            "Semifinals to Final",
+        ];
+        for (width, height, headings) in [(716, 1046, &upright[..]), (1046, 716, &sideways[..])] {
+            gui.page.resize(width, height).await?;
+            gui.page
+                .expect_script(
+                    r#"
+                    const sheets = [...document.querySelectorAll(".bracket-sheet")]
+                        .filter((sheet) => sheet.checkVisibility());
+                    const headings = sheets.map((sheet) => sheet.querySelector(":scope > h3")
+                        .textContent.replace(/[\u2068\u2069]/g, ""));
+                    const beyond = sheets.filter((sheet) => {
+                        const bracket = sheet.querySelector(".bracket").getBoundingClientRect();
+                        return bracket.right > innerWidth
+                            || sheet.getBoundingClientRect().height > innerHeight;
+                    });
+                    const off = sheets.filter((sheet) => {
+                        const columns = sheet.querySelectorAll(".bracket-column");
+                        return columns[0].querySelector(".line-in") || columns[columns.length - 1]
+                            .querySelector(".line-straight, .line-down, .line-up");
+                    });
+                    const whole = document.querySelector(".bracket-frame").checkVisibility();
+                    return JSON.stringify(headings) === JSON.stringify(arguments[0])
+                        && !beyond.length && !off.length && !whole
+                        ? null : JSON.stringify(
+                            { headings, beyond: beyond.length, off: off.length, whole });
+                    "#,
+                    vec![serde_json::json!(headings)],
+                    "each sheet must fit the paper, headed, no line leading off it",
+                )
+                .await?;
+            gui.expect_bracket_lines_meet().await?;
+        }
+
+        gui.page.emulate_screen().await?;
+        gui.expect_displayed(&[".bracket-frame"], &[".bracket-sheet"])
+            .await
+    })
+    .await;
+}
+
+/// On paper, a bracket that fits it is on one sheet, as large as on the screen.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_small_bracket_keeps_its_size_on_paper() {
+    run_in_new_competition(async |gui| {
+        let names = ["Alice", "Bob", "Carol", "Dave"];
+        show_bracket(&gui, "Single elimination", &names).await?;
+        let widths = async || {
+            gui.page
+                .driver
+                .execute(
+                    "return [...document.querySelectorAll('.bracket')]
+                        .map((bracket) => bracket.getBoundingClientRect().width)
+                        .filter((width) => width > 0);",
+                    vec![],
+                )
+                .await?
+                .convert::<Vec<f64>>()
+        };
+        let on_screen = widths().await?;
+
+        gui.page.emulate_print().await?;
+        // A4 upright without its margins: narrower than the card on screen, wider than the bracket
+        gui.page.resize(716, 1046).await?;
+
+        gui.expect_displayed(&[".print-heading"], &[]).await?;
+        let printed = widths().await?;
+        assert!(
+            matches!((&on_screen[..], &printed[..]), ([a], [b]) if (a - b).abs() < 1.0),
+            "{on_screen:?}px wide on the screen, {printed:?}px on paper"
+        );
+
+        // nor does the banner of the winner, which the bracket shows, take of its sheet
+        gui.page.emulate_screen().await?;
+        for number in ["1", "2", "3", "4"] {
+            gui.win_in_bracket(number).await?;
+        }
+        gui.expect_displayed(&[".winners-banner"], &[]).await?;
+        gui.page.emulate_print().await?;
+        gui.expect_displayed(&[".bracket-sheet"], &[".winners-banner"])
+            .await
+    })
+    .await;
+}
+
 /// On a phone held sideways, only the bar stays on top, the view switch scrolling away with the
 /// page, so that the page keeps most of the low screen.
 #[tokio::test]

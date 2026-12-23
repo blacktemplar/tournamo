@@ -1525,9 +1525,8 @@ impl Gui {
             .await
     }
 
-    /// Tells the page laid out for print that it is printed, as the browser does, and waits until
-    /// it is headed with `competition`, `place`, e.g. `"Knockout · Bracket"`, and the time,
-    /// `as_of` before it, with the year and the minutes.
+    /// Waits until the page laid out for print is headed with `competition`, `place`, e.g.
+    /// `"Knockout · Bracket"`, and the time, `as_of` before it, with the year and the minutes.
     pub async fn expect_print_heading(
         &self,
         competition: &str,
@@ -1538,7 +1537,6 @@ impl Gui {
             .expect_script(
                 r#"
                 const [competition, place, asOf] = arguments;
-                window.dispatchEvent(new Event("beforeprint"));
                 const heading = document.querySelector(".print-heading");
                 const lines = heading.innerText.replace(/[\u2068\u2069]/g, "")
                     .split("\n").filter((line) => line.trim());

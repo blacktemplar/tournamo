@@ -3381,6 +3381,26 @@ else shows the draw (all zero, e.g. of a Monster DYP's random rounds).
   is their scroll container. Its edges fade out where more is out of sight,
   over the pairings, measured on scroll and resize, since a shadow behind them
   is covered.
+- **Printed split over sheets** (`tournament-app`'s `bracket_sheets`): a sheet
+  takes a power of two of the pairings of its first round, as many as fit its
+  height, and the rounds after it that fit its width, up to the one before two
+  sheets meet, so that no line crosses sheets; the rounds left go on on new
+  sheets the same way. Each part of a double elimination is split on its own,
+  its parts sharing a sheet where they fit. Groups are all on one sheet if they
+  fit it, else each starts its own, so that players find theirs. Scaled down, to
+  75 % at most, only where that takes fewer sheets; long names, which make rows
+  higher and columns wider, leave less on a sheet instead.
+  - The GUI measures a copy of the bracket as `beforeprint` fires and lays the
+    sheets out of copies of its columns, removed on `afterprint`: Dioxus would
+    render a change only after the browser took the page.
+  - The paper is chosen after `beforeprint`, so the sheets are planned for A4
+    upright and for A4 sideways, and the print style shows those of its
+    orientation, scaled down where the paper is smaller (Letter, A5). On larger
+    paper they are the same; the scale of the print dialog enlarges them.
+  - Rejected: scaling the whole bracket to one sheet (64 entrants on A4 at a
+    third of their size); letting the browser break it, which cuts pairings in
+    two; groups sharing sheets wherever they fit, which saves paper but may put
+    the parts of one on two sheets.
 - **Shown in place of the columns** by the view switch, the rest kept `hidden`
   so state survives; the URL names the view (`#<key>/bracket`), so that a
   reload and the history keep it, and a competition opened shows its matches

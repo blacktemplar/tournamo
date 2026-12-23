@@ -100,6 +100,8 @@ pub fn Bracket(division: DivisionRef, heading: Option<String>) -> Element {
                     }
                 }
             }
+            // what is printed instead, filled in as it is (bracket_sheets.rs)
+            div { class: "bracket-sheets", "data-heading": heading }
         }
     }
 }

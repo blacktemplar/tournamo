@@ -59,6 +59,16 @@ entrants or the matches of a round for a notice board, leaves out the
 navigation, the buttons and the notes on using them, and heads the first sheet
 with the competition, the phase and its view, and the date and time of printing.
 
+A bracket larger than the paper is split over several sheets. Each takes some
+matches of a round and the rounds that follow from them, and is headed with its
+rounds and which of these sheets it is, e.g. "Round of 64 to Semifinals · 1 of
+2"; the last rounds have a sheet of their own. Each group starts a sheet of its
+own, unless all groups fit on one. Where that saves sheets, the bracket is
+printed smaller, down to three quarters of its size: 32 entrants fit on one
+upright A4 sheet, 128 on five. The preview of the browser shows whether upright
+or sideways takes fewer sheets. The sheets are made for A4; on larger paper,
+enlarge them with the scale in the print dialog.
+
 ## Rounds
 
 Every match of the phase, round by round, the finished ones too: the place to

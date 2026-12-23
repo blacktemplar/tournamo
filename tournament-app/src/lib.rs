@@ -6,11 +6,12 @@
 //! [`view`]s. A phase is configured through a [`form`] generated from its schema. The names of
 //! the entrants are [`people`], kept apart from the competition's log. A
 //! session is saved to and loaded from a [`Storage`](storage::Storage), whose methods are
-//! asynchronous, and exported to and imported from a [`file`](mod@file). What the operator is told
-//! is translated by [`i18n`].
+//! asynchronous, and exported to and imported from a [`file`](mod@file). [`bracket_sheets`] splits
+//! a bracket over the sheets it is printed on. What the operator is told is translated by [`i18n`].
 //!
 //! The crate builds for WebAssembly, where the GUI runs it.
 
+pub mod bracket_sheets;
 mod clock;
 pub mod error;
 pub mod file;

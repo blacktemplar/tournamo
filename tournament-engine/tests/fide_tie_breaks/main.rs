@@ -16,8 +16,10 @@ mod corpus;
 mod convert;
 
 use convert::{competition_with, division};
+use serde::{Deserialize, Serialize};
 use tournament_engine::{
-    CompetitionStateMachine, PhasePluginsBuilder, Score,
+    CompetitionStateMachine, DivisionView, PhasePluginsBuilder, Score,
+    plugin_factory::{Plugin, PluginType},
     plugins::{
         metrics_calculator::{
             Buchholz, BuchholzCalculator, Cell, EarlierStartingPlace,
@@ -26,7 +28,7 @@ use tournament_engine::{
             ProgressiveScores, ProgressiveScoresCalculator, RoundsWon, RoundsWonCalculator,
             SonnebornBerger, SonnebornBergerCalculator, WinsDrawsLosses,
         },
-        phase_format::Dutch,
+        phase_format::{PhaseFormat, Schedule},
         ranker::SliceRanker as _,
     },
     trf::{History, TrfFile, entrant_id},
@@ -50,14 +52,30 @@ const MANY_UNPLAYED: &str = include_str!("fixtures/swiss_with_many_unplayed_roun
 const MANY_UNPLAYED_VALUES: &str =
     include_str!("fixtures/swiss_with_many_unplayed_rounds.2026-03-01.all.txt");
 
+/// A format that pairs nothing when asked: only the rounds given count here, not what a format
+/// would pair instead.
+#[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
+#[plugin(id = "test::pairs_nothing", label = "pairs nothing")]
+struct PairsNothing;
+
+#[typetag::serde(name = <PairsNothing as PluginType>::ID)]
+impl PhaseFormat for PairsNothing {
+    fn pairs_when_asked(&self) -> bool {
+        true
+    }
+
+    fn create_new_matches(&mut self, _: &DivisionView<'_>) -> Schedule {
+        Schedule::default()
+    }
+}
+
 /// The competition of the tournament `trf`, its phase with the plugins `more` adds.
 fn competition(
     trf: &str,
     more: impl FnOnce(PhasePluginsBuilder) -> PhasePluginsBuilder,
 ) -> CompetitionStateMachine {
     let (history, _) = History::from_trf(&TrfFile::parse(trf).unwrap()).unwrap();
-    let rounds = u32::try_from(history.rounds.len()).unwrap();
-    competition_with(&history, Box::new(Dutch::new(rounds, None)), more)
+    competition_with(&history, Box::new(PairsNothing), more)
 }
 
 /// The metric `M` of the player of the starting number `number` in `machine`, as a score.
@@ -572,7 +590,7 @@ mod with_corpus {
     /// lot, and checks that each player's rank in the corpus is one of the ranks its tie in our
     /// standings takes up.
     #[test]
-    #[ignore = "the corpus of Gacrux: a minute"]
+    #[ignore = "the corpus of Gacrux: half a minute"]
     fn the_ranks_of_the_corpus_are_those_its_tie_breaks_give() {
         let Some(corpus) = corpus::from_env("the ranks of the corpus") else {
             return;

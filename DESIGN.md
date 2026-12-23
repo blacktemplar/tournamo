@@ -1618,7 +1618,7 @@ table was made in its `README.md`). Where `GACRUX_CORPUS` names the corpus (see
 list of tie-breaks (record `212`) we offer is ranked by that list, and each
 player's rank in the corpus must be one the tie it is in here takes up (ties
 are broken by lot here; the corpus records only the final ranks, not the
-values).
+values). No format is asked for pairings here: the rounds are those of the file.
 
 **Rounds not played (Article 16).** Buchholz counts a round a ranking did not
 play as a game against a dummy of the ranking's own score, capped for a forfeit
@@ -2426,7 +2426,9 @@ tournaments of each direction, of up to 61 and 80 players, 18 large ones of
 `#[ignore]`d and runs through `full-set.sh` (the manual hook `bbp-pairings`,
 by default with `bbpPairings` on the PATH and the corpus in `target/gacrux`), in
 CI on the release of bbpPairings the workflow pins by checksum and the corpus
-at the commit `fetch-gacrux-corpus.sh` pins, with its checksums.
+at the commit `fetch-gacrux-corpus.sh` pins, with its checksums. CI splits it
+over three runners: the pairings of the corpus, most of the work, in two parts
+(`GACRUX_PART`, every other tournament), and all other tests.
 The converters live in the tests until the app imports and exports TRF.
 
 ### The matching of the Dutch system

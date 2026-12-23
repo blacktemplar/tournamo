@@ -1618,7 +1618,7 @@ table was made in its `README.md`). Where `GACRUX_CORPUS` names the corpus (see
 list of tie-breaks (record `212`) we offer is ranked by that list, and each
 player's rank in the corpus must be one the tie it is in here takes up (ties
 are broken by lot here; the corpus records only the final ranks, not the
-values).
+values). No format is asked for pairings here: the rounds are those of the file.
 
 **Rounds not played (Article 16).** Buchholz counts a round a ranking did not
 play as a game against a dummy of the ranking's own score, capped for a forfeit

@@ -508,6 +508,7 @@ bye-absent = Abwesend: { $team }
 bye-withdrawn = Zurückgezogen: { $team }
 bye-asked-for = { $team }: { $kind }
 decided-by-absence = Abwesend
+decided-by-withdrawal = Zurückgezogen
 standings = Tabelle
 rank = Platz
 played = Spiele

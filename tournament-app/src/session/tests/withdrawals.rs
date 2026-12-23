@@ -1,12 +1,12 @@
 use tournament_engine::{
-    Source, SourceOf,
+    AbsenceKind, Sides, Source, SourceOf,
     plugins::teams::{BestWithWorst, Keep},
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::{error::WithdrawError, form::Editable as _};
+use crate::{error::WithdrawError, form::Editable as _, view::LostBy};
 
 /// The matches of the entrant named `name`, round by round.
 fn matches_of(session: &Session, name: &str) -> Vec<MatchRow> {
@@ -26,7 +26,11 @@ fn a_withdrawn_entrant_loses_the_matches_left_and_is_marked_in_the_standings() {
     assert_eq!(row.name.as_deref(), Some("Alice"));
     assert!(session.is_withdrawn(alice));
     assert_eq!(names(&session.withdrawn()), ["Alice"]);
-    assert!(matches_of(&session, "Alice").iter().all(|row| row.forfeit));
+    assert!(
+        matches_of(&session, "Alice")
+            .iter()
+            .all(|row| row.forfeit && row.lost_by_either() == Some(LostBy::Withdrawal))
+    );
     let standings = session.standings(session.only()).unwrap();
     let withdrawn: Vec<_> = standings
         .rows
@@ -37,6 +41,36 @@ fn a_withdrawn_entrant_loses_the_matches_left_and_is_marked_in_the_standings() {
     assert_eq!(withdrawn, ["Alice"]);
     let last = standings.rows.last().unwrap();
     assert_eq!((names(&last.entrants)[0], last.withdrawn), ("Alice", true));
+}
+
+#[test]
+fn each_side_of_a_match_says_whether_it_is_absent_or_withdrew() {
+    let mut session = Given::new().started();
+    let alice = id_of(&session, "Alice");
+    let last = matches_of(&session, "Alice").pop().unwrap();
+    let (opponent, expected) = if last.a[0].id == alice {
+        let expected = Sides::new(Some(LostBy::Withdrawal), Some(LostBy::Absence));
+        (last.b[0].id, expected)
+    } else {
+        let expected = Sides::new(Some(LostBy::Absence), Some(LostBy::Withdrawal));
+        (last.a[0].id, expected)
+    };
+    session
+        .mark_absent(
+            session.first(),
+            opponent,
+            last.round,
+            None,
+            AbsenceKind::Absent,
+        )
+        .unwrap();
+
+    session.withdraw(alice).unwrap();
+
+    let last = matches_of(&session, "Alice").pop().unwrap();
+    assert_eq!(last.result, Some(MatchResult::DoubleForfeit));
+    assert_eq!(last.lost_by, expected);
+    assert_eq!(last.lost_by_either(), Some(LostBy::Absence));
 }
 
 #[test]

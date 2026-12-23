@@ -265,6 +265,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   Reopening it was refused, since the result goes with the absence. The
   bracket now says *Absent* instead, on the line of whoever was absent.
 
+- **A match lost by a withdrawal says so.** In the list of matches it was
+  noted *Absent*, though it goes with the withdrawal, which is taken back
+  under *Entrants*. Now it says *Withdrawn*, there and in the bracket. Where
+  the other side was absent, the bracket notes each on its own line, and the
+  list says *Absent*.
+
 - **Clearing the last rating keeps the ratings shown.** Where they showed
   because an entrant had one, e.g. pasted with the names, clearing the last one
   removed the field being edited with all the others. Now they stay until

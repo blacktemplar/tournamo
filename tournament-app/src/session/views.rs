@@ -7,7 +7,7 @@ use std::{
 
 use tournament_engine::{
     Annotated as _, Bye, ByeKind, Decision, Division, DivisionData, EntrantId, Match, PhaseId,
-    Ranking, RankingId, Standing, Table, TypeMap,
+    Ranking, RankingId, Sides, Standing, Table, TypeMap,
     entities::columns::{Rule, ShownColumn},
     plugins::{
         match_format::Parts,
@@ -25,8 +25,8 @@ use crate::{
     storage::Progress,
     view::{
         self, ByeRow, Column, CriterionTexts, Cut, DivisionRef, DivisionRounds, Entered,
-        EntrantRow, ListedMatch, MatchRow, MatchesOf, Medal, RecordedRound, Round, RoundSummary,
-        RoundsView, StageName, StandingCell, StandingRow, Standings, TypedEntry,
+        EntrantRow, ListedMatch, LostBy, MatchRow, MatchesOf, Medal, RecordedRound, Round,
+        RoundSummary, RoundsView, StageName, StandingCell, StandingRow, Standings, TypedEntry,
     },
 };
 
@@ -632,13 +632,35 @@ impl Session {
             result: r#match.result(),
             draws: division.format().allows_draws(),
             forfeit: r#match.decision().is_some_and(Decision::is_forfeit),
-            by_absence: data.is_decided_by_absence(r#match),
+            lost_by: lost_by(data, r#match),
             scores: view::scores(&root, r#match),
             parts_won: view::parts_won(&root, r#match),
             details: !root.fields.is_empty() || !matches!(root.parts, Parts::None),
             catch_up: r#match.is_catch_up(),
         }
     }
+}
+
+/// Why each side of `match` of `data` lost it by not being there, see [`MatchRow::lost_by`].
+fn lost_by(data: &DivisionData, r#match: &Match) -> Sides<Option<LostBy>> {
+    if !data.is_decided_by_absence(r#match) {
+        return Sides::default();
+    }
+    let round = r#match.round();
+    Sides::from_fn(|team| {
+        r#match
+            .rankings_of(team)
+            .iter()
+            .filter(|ranking| data.absence_of(**ranking, round).is_some())
+            .map(|ranking| {
+                if withdrawn_from(data, *ranking, round) {
+                    LostBy::Withdrawal
+                } else {
+                    LostBy::Absence
+                }
+            })
+            .min()
+    })
 }
 
 /// Whether `ranking` of `data` is withdrawn from `round`: its withdrawal covers the round.

@@ -24,7 +24,7 @@ use crate::{
     competition::{Ctx, use_just_reported},
     focus::{move_focus, use_focus},
     i18n::t,
-    icons,
+    icons, lost_by_text,
     play::{Focus, id_suffix},
     result::{EnterResult, ResultDetails},
     result_text, scores_text, team_name,
@@ -232,14 +232,13 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
         .r#match
         .as_ref()
         .and_then(|row| scores_text(&tr, row));
-    // goes with the absence, as in the list of matches
-    let by_absence = pairing.r#match.as_ref().is_some_and(|row| row.by_absence);
+    // not reopened where it goes with an absence or a withdrawal, as in the list of matches; else
     // reopened in its number's place, so that the bracket keeps its size; refused, the page says
     // which results are in the way
     let to_reopen = pairing
         .r#match
         .as_ref()
-        .filter(|row| row.result.is_some() && !by_absence && ctx.changes())
+        .filter(|row| row.result.is_some() && row.lost_by_either().is_none() && ctx.changes())
         .map(|row| (row.phase, row.id, row.number));
     let reopen = move |phase, id| {
         if let Some(reopened) = ctx.act(move |session| session.undo_report(phase, id)) {
@@ -252,9 +251,13 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
         // the line between the sides, which long names would run together without
         let second = if side == 1 { "side-b" } else { "" };
         let won = result == Some([MatchResult::AWins, MatchResult::BWins][side]);
+        let lost_by = pairing
+            .r#match
+            .as_ref()
+            .and_then(|row| [row.lost_by.a, row.lost_by.b][side]);
         let class = if won {
             "winner"
-        } else if by_absence {
+        } else if lost_by.is_some() {
             "absent"
         } else {
             match entry {
@@ -268,10 +271,10 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
             span { class: "side {second} {class}",
                 {entry_text(&tr, entry)}
                 // on the line of whoever lost by it, so that it is read with their name
-                if by_absence && !won {
+                if let Some(lost_by) = lost_by {
                     span { class: "by-absence",
                         span { class: "visually-hidden", ", " }
-                        {tr.get("decided-by-absence")}
+                        {lost_by_text(&tr, lost_by)}
                     }
                 }
             }

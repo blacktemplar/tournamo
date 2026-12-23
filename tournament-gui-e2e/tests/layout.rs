@@ -38,32 +38,34 @@ async fn the_lines_of_the_bracket_meet_whatever_the_names() {
     .await;
 }
 
-/// Both sides of a final absent are each noted on their line of the bracket, also on the narrowest
-/// phone in German, where a long name wraps beside the note.
+/// The sides of a final neither turned up for are each noted on their line of the bracket, one as
+/// withdrawn, one as absent, also on the narrowest phone in German, where a long name wraps beside
+/// the note.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_absent_are_noted_on_their_lines_of_the_bracket_on_a_phone_in_german() {
     run_in_new_competition(async |gui| {
-        // rated, so that these two meet in the final; a match forfeited already takes no second
-        // absence, so both are absent before the final is scheduled
-        let finalists = [LONG_NAME, "Bo"];
+        // rated, so that the first two meet in the final, which both miss from before it is
+        // scheduled: a match forfeited already takes no second absence
         gui.paste_entrant_names(&format!("{LONG_NAME};4\nBo;3\nCarol;2\nDave;1\n"))
             .await?;
         show_bracket(&gui, "Single elimination", &[]).await?;
         gui.show_view("Players").await?;
-        for name in finalists {
-            gui.mark_absent(name, "2", Some("2"), "absent").await?;
-        }
-        for name in finalists {
-            gui.enter_result(name).await?;
-        }
+        gui.mark_absent("Bo", "2", Some("2"), "absent").await?;
+        gui.enter_result(LONG_NAME).await?;
+        gui.go_to("Entrants").await?;
+        gui.click_labelled(&format!("Withdraw {LONG_NAME}")).await?;
+        gui.go_to("1 · Single elimination").await?;
+        gui.enter_result("Bo").await?;
         gui.show_view("Bracket").await?;
-        gui.expect_absent_in_bracket(&finalists, "Absent").await?;
+        gui.expect_absent_in_bracket(&[(LONG_NAME, "Withdrawn"), ("Bo", "Absent")])
+            .await?;
 
         gui.page.resize(320, 740).await?;
         gui.choose_language("Deutsch").await?;
 
-        gui.expect_absent_in_bracket(&finalists, "Abwesend").await?;
+        gui.expect_absent_in_bracket(&[(LONG_NAME, "Zurückgezogen"), ("Bo", "Abwesend")])
+            .await?;
         gui.page.expect_room_for_words(".pairing .side").await?;
         gui.page.expect_no_sideways_scroll().await
     })

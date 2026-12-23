@@ -1075,7 +1075,7 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
         gui.expect_absences(&["Alice: round 1, absent"]).await?;
         gui.show_view("Rounds").await?;
         gui.expect_results(&["Bob won by forfeit"]).await?;
-        gui.expect_decided_by_absence(1).await?;
+        gui.expect_decided_by_absence(&["Absent"]).await?;
 
         gui.show_view("Players").await?;
         gui.take_back_absence("Alice").await?;
@@ -1084,7 +1084,7 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
         gui.expect_absences(&[]).await?;
         gui.show_view("Rounds").await?;
         gui.expect_results(&[]).await?;
-        gui.expect_decided_by_absence(0).await
+        gui.expect_decided_by_absence(&[]).await
     })
     .await;
 }
@@ -1106,7 +1106,7 @@ async fn a_match_decided_by_an_absence_is_not_reopened_in_the_bracket() {
 
         gui.show_view("Bracket").await?;
 
-        gui.expect_absent_in_bracket(&["Alice"], "Absent").await?;
+        gui.expect_absent_in_bracket(&[("Alice", "Absent")]).await?;
         gui.page
             .expect_texts(By::Css(".bracket .reopen-icon"), &[])
             .await?;
@@ -1115,7 +1115,7 @@ async fn a_match_decided_by_an_absence_is_not_reopened_in_the_bracket() {
         gui.show_view("Players").await?;
         gui.take_back_absence("Alice").await?;
         gui.show_view("Bracket").await?;
-        gui.expect_absent_in_bracket(&[], "Absent").await?;
+        gui.expect_absent_in_bracket(&[]).await?;
         gui.win_in_bracket("1").await?;
         gui.page
             .query(By::Css(".bracket .reopen-icon"))
@@ -1300,7 +1300,7 @@ async fn changing_matches_warns_of_teams_that_meet_in_another_round() {
 }
 
 /// An entrant who leaves is withdrawn under the entrants: they lose their matches left by
-/// forfeit, and the standings say so, until the withdrawal is taken back.
+/// forfeit, and the matches and standings say so, until the withdrawal is taken back.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_withdrawn_entrant_loses_by_forfeit_until_the_withdrawal_is_taken_back() {
@@ -1313,6 +1313,7 @@ async fn a_withdrawn_entrant_loses_by_forfeit_until_the_withdrawal_is_taken_back
         gui.page.check_accessibility().await?;
         gui.go_to("1 · Round robin").await?;
         gui.expect_results(&["Bob won by forfeit"]).await?;
+        gui.expect_decided_by_absence(&["Withdrawn"]).await?;
         gui.expect_withdrawn_in_standings(1).await?;
 
         gui.go_to("Entrants").await?;

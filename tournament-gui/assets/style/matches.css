@@ -873,7 +873,7 @@ details.round[open] .pairings {
 }
 
 /* in place of the buttons of a match lost by forfeit since a side is absent: it goes with the
- * absence, changed in the dialog of the absences */
+ * absence, changed in the dialog of the absences, or the withdrawal, taken back under the entrants */
 .by-absence {
   justify-self: end;
   color: var(--text-muted);

@@ -27,7 +27,7 @@ use crate::{
     copy::CopyTable,
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
-    icons,
+    icons, lost_by_text,
     phase::answer,
     result::{EnterResult, ResultDetails, ResultOf},
     result_text, result_with_scores,
@@ -1070,9 +1070,10 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
         if row.details {
             ResultDetails { row: row.clone() }
         }
-        if row.by_absence {
-            // goes with the absence, which is taken back or changed in its dialog
-            span { class: "by-absence", {tr.get("decided-by-absence")} }
+        if let Some(lost_by) = row.lost_by_either() {
+            // goes with the absence, which is taken back or changed in its dialog, or with the
+            // withdrawal, taken back under the entrants
+            span { class: "by-absence", {lost_by_text(&tr, lost_by)} }
         } else {
             div { class: "finished-actions",
                 EnterResult {

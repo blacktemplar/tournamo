@@ -24,8 +24,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   swaps two teams at a time, each taking the other's place in
   a match, on a side or with a bye, e.g. so that two members of a club do not
   meet; matches with a result stay, and later rounds are paired on the matches
-  as changed. Swiss systems, round robins and random rounds take it, a knockout
-  does not. *Unpair round N* moved into the same menu.
+  as changed. It warns of two teams that also meet in another round, and
+  refuses nothing for it. Swiss systems, round robins and random rounds take
+  it, a knockout does not. *Unpair round N* moved into the same menu.
 
 ### Changed
 

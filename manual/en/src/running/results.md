@@ -76,7 +76,9 @@ after it is unpaired, since that round was paired on it.
 hand, e.g. so that two members of a club do not meet, or to undo a pairing
 mistake: pick two teams and *Swap* them, each taking the other's place, in a
 match, on a side, or with a bye; swap as often as needed, then *Change
-matches*. Matches with a result stay as they are, and later rounds
+matches*. A warning names two teams that also meet in another round, earlier or
+later, e.g. *Eva and Ann also meet in round 1*; the change can be made all the
+same. Matches with a result stay as they are, and later rounds
 are paired on the matches as changed. *Undo* changes them back. This works in
 formats that pair round by round or schedule every round at the start (Swiss
 systems, round robins, random rounds), not in a knockout, which keeps its

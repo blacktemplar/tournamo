@@ -443,6 +443,10 @@ swap = Tauschen
 swap-same = wähle zwei verschiedene Teams
 swap-not-taken = diese zwei Teams können ihre Plätze nicht tauschen
 swapped = { $a } und { $b } getauscht.
+rematch = { $a } und { $b } treffen auch in { $count ->
+    [one] Runde
+   *[other] den Runden
+ } { $rounds } aufeinander.
 catch-up-of = Nachholspiel: { $match }
 announce-changed-round = Die Spiele von Runde { $round } sind geändert.
 announce-changed-round-in = Die Spiele von Runde { $round } von { $division } sind geändert.

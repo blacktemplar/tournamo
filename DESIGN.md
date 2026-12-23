@@ -838,6 +838,14 @@ for a round changed by hand.
   a change of matches in its way (`Conflicting::Change`) next to results and
   pairings.
 
+- **Rematches are pointed out, not refused** (`Session::rematches`, #241): the
+  arbiter decides. One rule serves every format: a match the round does not
+  have yet, between two teams that have a match in any other round of the
+  division, a later one too (a round robin has scheduled it already), but for
+  one decided by a forfeit, which may be repeated in a Swiss system. In a
+  Monster DYP only the same two teams meeting again counts: its single
+  opponents may meet as often as its settings allow.
+
 Not yet: setting a round the format paired nothing in (the Dutch system finding
 no pairing, which an imported history may need, #128): a change adds only to
 rounds paired already.

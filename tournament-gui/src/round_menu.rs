@@ -241,6 +241,23 @@ fn ChangeMatchesForm(of: RoundOf, heading: Option<String>, close: EventHandler<(
         .iter()
         .map(|bye| t!(tr, "bye", team = side(&Vec1::new(*bye))))
         .collect();
+    let rematches: Vec<String> = ctx
+        .session
+        .read()
+        .rematches(of, &shown)
+        .iter()
+        .map(|rematch| {
+            let rounds: Vec<String> = rematch.rounds.iter().map(ToString::to_string).collect();
+            t!(
+                tr,
+                "rematch",
+                a = team_name(&tr, &rematch.a),
+                b = team_name(&tr, &rematch.b),
+                count = rounds.len(),
+                rounds = rounds.join(", ")
+            )
+        })
+        .collect();
     let disabled = !ctx.changes();
     let swap = {
         let teams = teams.clone();
@@ -341,9 +358,14 @@ fn ChangeMatchesForm(of: RoundOf, heading: Option<String>, close: EventHandler<(
                 }
                 button { r#type: "button", disabled, onclick: swap, {tr.get("swap")} }
             }
-            p { class: "hint", role: "status",
-                if let Some(text) = swapped() {
-                    "{text}"
+            div { role: "status",
+                p { class: "hint",
+                    if let Some(text) = swapped() {
+                        "{text}"
+                    }
+                }
+                for (index , text) in rematches.into_iter().enumerate() {
+                    p { key: "{index}", class: "warnings", "{text}" }
                 }
             }
             div { class: "dialog-buttons",

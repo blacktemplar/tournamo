@@ -2517,6 +2517,17 @@ impl Gui {
             .await
     }
 
+    /// Waits until the sidebar counts `counts` beside its phases, in this order: the matches
+    /// played of all, e.g. `"1/6"`, for each phase that has any.
+    ///
+    /// # Panics
+    /// Panics if it does not in time.
+    pub async fn expect_phase_counts(&self, counts: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css(".sidebar a.phase-link > .nav-count"), counts)
+            .await
+    }
+
     /// Waits until the bar on top is headed `title`, the place shown, e.g. a phase or
     /// `"Ranking"`.
     ///

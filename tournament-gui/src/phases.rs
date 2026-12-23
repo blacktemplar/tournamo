@@ -62,28 +62,15 @@ pub fn StartPhaseButton(phase: PhaseId, primary: bool) -> Element {
     let disabled = !ctx.changes() || refused.is_some();
     let described = format!("start-refusal-{}", phase_id_text(phase));
     let start = move || {
-        if ctx
-            .act(move |session: &mut Session| session.start_phase(phase))
-            .is_some()
-        {
-            let session = ctx.session.peek();
-            let phases = session.phases();
-            let matches =
-                phases
-                    .iter()
-                    .find(|overview| overview.id == phase)
-                    .map_or(0, |overview| {
-                        overview
-                            .divisions
-                            .iter()
-                            .map(|division| division.matches - division.played)
-                            .sum()
-                    });
-            let opening = session.opening_view(phase).map(|view| (phase, view));
-            drop(session);
+        if let Some(started) = ctx.act(move |session: &mut Session| session.start_phase(phase)) {
+            let opening = ctx
+                .session
+                .peek()
+                .opening_view(phase)
+                .map(|view| (phase, view));
             // what shows its draw, whatever else is running
             go_to_opening(ctx, opening);
-            ctx.announce(Announcement::StartedPhase(name.clone(), matches));
+            ctx.announce(Announcement::StartedPhase(name.clone(), started));
         }
     };
     let ask_or_start = {

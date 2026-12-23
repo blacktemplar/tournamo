@@ -825,21 +825,25 @@ announce-paired-in = Round { $round } in { $division } is paired: { $count ->
 announce-no-pairing = No pairing fits round { $round }, so the phase ends.
 announce-unpaired = Round { $round } is unpaired, to pair again.
 announce-unpaired-in = Round { $round } in { $division } is unpaired, to pair again.
-# $count: the matches without a result
-announce-started-phase = Started { $phase }: { $count ->
-        [one] one match
-       *[other] { $count } matches
-    } to play.
+# $count: the matches without a result, none where the first round is to be paired
+announce-started-phase = { $count ->
+        [0] Started { $phase }.
+        [one] Started { $phase }: one match to play.
+       *[other] Started { $phase }: { $count } matches to play.
+    }
+# after either of the two, where the first round is to be paired
+announce-pair-first-round = Pair round 1 to get the first matches.
 # $count: the matches with a result, at least one
 announce-results-stay = { $count ->
         [one] The result reported stays.
        *[other] The { $count } results reported stay.
     }
-# $count: the matches without a result
-announce-started = Started: { $count ->
-        [one] one match
-       *[other] { $count } matches
-    } to play.
+# $count: the matches without a result, none where the first round is to be paired
+announce-started = { $count ->
+        [0] Started.
+        [one] Started: one match to play.
+       *[other] Started: { $count } matches to play.
+    }
 action-add-entrant = adding { $name }
 # $count: at least two
 action-add-entrants = adding { $count } entrants

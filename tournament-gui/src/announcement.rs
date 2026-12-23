@@ -6,7 +6,7 @@ use tournament_app::{
     i18n::{Translator, capitalized},
     view::{
         AbsenceRow, Action, BracketMove, Edited, EntrantRow, Finished, MovedTo, PairedRound,
-        PhaseName, Reopened, Reported, RoundOf,
+        PhaseName, Reopened, Reported, RoundOf, Started,
     },
 };
 
@@ -31,12 +31,12 @@ pub enum Announcement {
     AddedPhases(usize),
     /// The phase changed, with the number of matches that have a result after the change.
     EditedPhase(usize),
-    /// The start, with the number of matches it scheduled.
-    Started(usize),
+    /// The start, with what it scheduled.
+    Started(Started),
     /// A phase removed.
     RemovedPhase,
-    /// A phase started on its own, as it is called, with the number of matches it scheduled.
-    StartedPhase(Option<PhaseName>, usize),
+    /// A phase started on its own, as it is called, with what it scheduled.
+    StartedPhase(Option<PhaseName>, Started),
     /// The start of the competition undone, see
     /// [`Session::unstart_phase`](tournament_app::session::Session::unstart_phase).
     Unstarted,
@@ -115,16 +115,24 @@ impl Announcement {
                 }
                 sentences.join(" ")
             }
-            Self::Started(matches) => t!(tr, "announce-started", count = *matches),
-            Self::RemovedPhase => tr.get("announce-removed-phase"),
-            Self::StartedPhase(phase, matches) => t!(
+            Self::Started(started) => with_pairing(
                 tr,
-                "announce-started-phase",
-                phase = phase
-                    .as_ref()
-                    .map(|phase| tr.phase_name(phase))
-                    .unwrap_or_default(),
-                count = *matches,
+                t!(tr, "announce-started", count = started.matches),
+                started,
+            ),
+            Self::RemovedPhase => tr.get("announce-removed-phase"),
+            Self::StartedPhase(phase, started) => with_pairing(
+                tr,
+                t!(
+                    tr,
+                    "announce-started-phase",
+                    phase = phase
+                        .as_ref()
+                        .map(|phase| tr.phase_name(phase))
+                        .unwrap_or_default(),
+                    count = started.matches,
+                ),
+                started,
             ),
             Self::Unstarted => tr.get("announce-unstarted"),
             Self::UnstartedPhase(phase) => {
@@ -304,6 +312,16 @@ impl Announcement {
             Self::Imported(name) => t!(tr, "announce-imported", name = name.as_str()),
             Self::Followed(said) => said.clone(),
         }
+    }
+}
+
+/// `text`, that something started, then that its first round is to be paired where `started` says
+/// so.
+fn with_pairing(tr: &Translator, text: String, started: &Started) -> String {
+    if started.to_pair {
+        format!("{text} {}", tr.get("announce-pair-first-round"))
+    } else {
+        text
     }
 }
 

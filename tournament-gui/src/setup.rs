@@ -802,17 +802,9 @@ pub fn AskToStart(open: Signal<bool>) -> Element {
 /// Starts the competition and goes to what shows its draw, see [`go_to_opening`], which the setup
 /// gives way to.
 fn start(ctx: Ctx) {
-    if ctx.act(Session::start).is_some() {
-        let matches = ctx
-            .session
-            .peek()
-            .phases()
-            .iter()
-            .flat_map(|phase| &phase.divisions)
-            .map(|division| division.matches - division.played)
-            .sum();
+    if let Some(started) = ctx.act(Session::start) {
         let opening = ctx.session.peek().opening_after_start();
         go_to_opening(ctx, opening);
-        ctx.announce(Announcement::Started(matches));
+        ctx.announce(Announcement::Started(started));
     }
 }

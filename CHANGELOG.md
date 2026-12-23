@@ -241,6 +241,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   other was closed, and its next change replaced the results saved there. Now
   it stays read-only and asks to reload the page.
 
+- **Starting a Swiss says to pair round 1.** The message of the start said
+  "0 matches to play". It now says to pair round 1 to get the first matches,
+  and the phase no longer counts "0/0" matches before that.
+
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of
   taking back an absence or a withdrawal, the message said to reopen the match

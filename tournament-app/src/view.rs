@@ -1155,6 +1155,17 @@ pub enum Finished {
     Division,
 }
 
+/// What a start scheduled, see [`Session::start`](crate::session::Session::start) and
+/// [`Session::start_phase`](crate::session::Session::start_phase).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Started {
+    /// The matches to play, without those decided at once, e.g. by an absence.
+    pub matches: usize,
+    /// Whether round 1 of a phase started is still to be paired, see
+    /// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
+    pub to_pair: bool,
+}
+
 /// The view of a started phase that shows best what it is about, which a GUI opens when the phase
 /// starts, see [`Session::opening_view`](crate::session::Session::opening_view).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

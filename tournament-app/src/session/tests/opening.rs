@@ -7,7 +7,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     form::{Editable as _, End},
-    view::{Finished, MovedTo, OpeningView, Reported},
+    view::{Finished, MovedTo, OpeningView, Reported, Started},
 };
 
 /// A started phase opens on what shows its draw: a knockout's bracket, the rounds of a format
@@ -92,6 +92,46 @@ fn the_start_opens_its_one_phase_or_else_the_overview() {
     }
     session.start().unwrap();
     assert_eq!(session.opening_after_start(), None, "two phases started");
+}
+
+/// A start says how many matches it scheduled, and whether a first round is to be paired: of every
+/// phase starting with the competition, or of the one phase started later.
+#[test]
+fn a_start_says_what_it_scheduled() {
+    let started = |matches, to_pair| Started { matches, to_pair };
+    let start = |given: Given| given.added().start().unwrap();
+    assert_eq!(start(Given::new()), started(6, false));
+    assert_eq!(start(Given::new().divisions(2)), started(2, false));
+    assert_eq!(start(Given::new().format(Dutch::ID)), started(0, true));
+
+    // a round robin of the first two and a Swiss of the others, then a Swiss after a round robin
+    let mut session = Session::new("cup");
+    session
+        .add_entrants("Alice\nBob\nCarol\nDave\nErin\nFrank")
+        .unwrap();
+    for (format, from, to) in [(RoundRobin::ID, "1", "2"), (Dutch::ID, "3", "")] {
+        let mut form = session.phase_form().unwrap();
+        form.choose(&ConfigPath::ROOT.field("format"), Some(format))
+            .unwrap();
+        form.take_some_places();
+        form.choose_source(0, None);
+        form.enter_place(0, End::From, from);
+        form.enter_place(0, End::To, to);
+        session.add_phase(&form).unwrap();
+    }
+    assert_eq!(session.start().unwrap(), started(1, true));
+
+    let mut session = Given::new().added();
+    let mut swiss = session.phase_form().unwrap();
+    swiss
+        .choose(&ConfigPath::ROOT.field("format"), Some(Dutch::ID))
+        .unwrap();
+    session.add_phase(&swiss).unwrap();
+    session.start().unwrap();
+    let first = session.first();
+    play_out(&mut session, first);
+    let last = session.phases()[1].id;
+    assert_eq!(session.start_phase(last).unwrap(), started(0, true));
 }
 
 /// Reports `result` for the open match of the first phase numbered `number`.

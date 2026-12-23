@@ -43,6 +43,30 @@ async fn the_overview_says_what_is_ready_and_how_far_each_phase_is() {
     .await;
 }
 
+/// The start of a Swiss says to pair its first round, and no list counts its matches while it has
+/// none.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_start_of_a_swiss_says_to_pair_its_first_round() {
+    run_in_new_competition(async |gui| {
+        start(&gui, &["Alice", "Bob", "Carol", "Dave"], "Dutch system").await?;
+        gui.click_in_dialog("Start anyway").await?;
+
+        gui.expect_announcement("Started. Pair round 1 to get the first matches.")
+            .await?;
+        gui.expect_phase_counts(&[]).await?;
+        gui.go_to("Overview").await?;
+        gui.expect_needs(&["Pair round 1"]).await?;
+        gui.expect_phase_progress(&[]).await?;
+
+        gui.click("Pair round 1").await?;
+
+        gui.expect_phase_counts(&["0/2"]).await?;
+        gui.expect_phase_progress(&["Round 1 · 0/2 played"]).await
+    })
+    .await;
+}
+
 /// Of two phases starting with the competition, the start names the Swiss that may end early, and
 /// a later phase is asked about at its own start, which leads to its settings.
 #[tokio::test]

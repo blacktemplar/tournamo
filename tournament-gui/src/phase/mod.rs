@@ -13,9 +13,13 @@ use tournament_app::{
     error::PhaseDraftError,
     form::{FormView, Hidden, Path, PhaseForm, Section, by_section},
     i18n::{Arg, Message as _, Text},
-    view::{Count, MatchesOf},
+    view::MatchesOf,
 };
-use tournament_engine::{PhaseId, PhasePlugins, plugin_factory::schema::Level};
+use tournament_engine::{
+    PhaseId, PhasePlugins,
+    plugin_factory::schema::Level,
+    plugins::phase_format::{Extent, Length},
+};
 
 pub use self::{
     basic::BasicView,
@@ -37,6 +41,7 @@ use crate::{
     icons, level,
     phases::{StartPhaseButton, phase_id_text, sources_text},
     places::Place,
+    play::NoPairing,
 };
 
 /// The form of a new phase, `form` or else one of its own, and the button adding it; once added,
@@ -260,42 +265,44 @@ pub(super) fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()
 #[component]
 pub fn PhaseScale(form: Option<Signal<PhaseForm>>, phase: Option<PhaseId>) -> Element {
     let ctx = use_context::<Ctx>();
-    // played out anew only when the phase or the entrants change, see `Session::scale`
-    let scale = use_memo(move || {
-        let session = ctx.session.read();
-        let form = match (form, phase) {
-            (Some(form), _) => form.read().clone(),
-            (None, Some(phase)) => {
-                let started = session
-                    .competition()
-                    .phase(&phase)
-                    .is_some_and(|phase| phase.is_started());
-                if started {
-                    return None;
-                }
-                session.phase_form_to_edit(phase).ok()?
-            }
-            (None, None) => return None,
-        };
-        match session.unfit(&form) {
-            Some(unfit) => Some(Err(unfit)),
-            None => session.scale(&form).map(Ok),
-        }
-    });
-    let tr = ctx.translator.read();
-    let count = |count: Count, [exact, range, at_least]: [&'static str; 3]| {
-        let text = match count.most {
-            Some(most) if most == count.least => Text::new(exact).with("count", most),
-            Some(most) => Text::new(range)
-                .with("least", count.least)
-                .with("most", most),
-            None => Text::new(at_least).with("count", count.least),
-        };
-        tr.text(&text)
+    let session = ctx.session.read();
+    let form = match (form, phase) {
+        (Some(form), _) => Some(form.read().clone()),
+        (None, Some(phase)) => session
+            .competition()
+            .phase(&phase)
+            .filter(|phase| !phase.is_started())
+            .and_then(|_| session.phase_form_to_edit(phase).ok()),
+        (None, None) => None,
     };
-    let warning = scale().and_then(|scale| scale.ok()?.warning());
-    let text = scale().map(|scale| match scale {
+    let scale = form.and_then(|form| match session.unfit(&form) {
+        Some(unfit) => Some(Err(unfit)),
+        None => session.scale(&form).map(Ok),
+    });
+    drop(session);
+    let tr = ctx.translator.read();
+    let warning = match &scale {
+        Some(Ok(scale)) => scale.warning(),
+        _ => None,
+    };
+    let text = scale.map(|scale| match scale {
         Ok(scale) => {
+            let Length {
+                rounds,
+                matches,
+                may_end_early,
+            } = scale.length;
+            let count = |extent: Extent, [exact, range, up_to]: [&'static str; 3]| {
+                tr.text(&if extent.min == extent.max {
+                    Text::new(exact).with("count", extent.max)
+                } else if may_end_early {
+                    Text::new(up_to).with("count", extent.max)
+                } else {
+                    Text::new(range)
+                        .with("least", extent.min)
+                        .with("most", extent.max)
+                })
+            };
             let key = if scale.teams == scale.entrants {
                 "phase-scale"
             } else {
@@ -308,22 +315,18 @@ pub fn PhaseScale(form: Option<Signal<PhaseForm>>, phase: Option<PhaseId>) -> El
                     .with(
                         "rounds",
                         count(
-                            scale.rounds,
-                            [
-                                "scale-rounds",
-                                "scale-rounds-range",
-                                "scale-rounds-at-least",
-                            ],
+                            rounds,
+                            ["scale-rounds", "scale-rounds-range", "scale-rounds-up-to"],
                         ),
                     )
                     .with(
                         "matches",
                         count(
-                            scale.matches,
+                            matches,
                             [
                                 "scale-matches",
                                 "scale-matches-range",
-                                "scale-matches-at-least",
+                                "scale-matches-up-to",
                             ],
                         ),
                     ),
@@ -360,9 +363,15 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
         .competition()
         .phase(&phase)
         .is_some_and(|phase| phase.is_started());
+    // before the start more entrants may still be entered, so only the start asks about it
+    let may_end_early = started && ctx.session.read().may_end_early(phase);
     rsx! {
         Summary { fields: view.summary(), columns }
         PhaseScale { phase }
+        if may_end_early {
+            p { class: "warnings", {ctx.translator.read().get("may-end-early")} }
+        }
+        NoPairing { phase }
         if actions.edit_phase {
             div { class: "phase-actions",
                 EditPhase { phase }

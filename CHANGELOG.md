@@ -204,6 +204,17 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Fixed
 
+- **A Swiss says how long it takes.** The setup said that a phase of the Dutch
+  system, or of a Monster DYP drawn by points, takes 0 rounds and 0 matches. It
+  now gives its rounds and matches. Where more rounds are set than the entrants
+  are sure to have pairings for, it says "up to", and *Start* asks whether to
+  start although the phase may end early, or to add entrants or change the
+  rounds or the format first. While the phase runs, its settings warn of it as
+  long as it may still happen.
+- **The setup stays fast with many entrants.** How long a phase takes was found
+  by playing it out after every change of its form, which held the page up with
+  a hundred entrants. It is now calculated. A phase set up with an earlier
+  version of its format says it again once its format is updated.
 - **The first list of choices opens in its final look.** On a slow connection
   the first one opened, e.g. the criteria of a ranking, showed without its style
   and then moved from under the pointer; a page used offline before any was
@@ -229,6 +240,20 @@ later one: a file whose `"format"` changes is migrated, not refused.
   saved, e.g. since that one ran a newer version, could still be used once the
   other was closed, and its next change replaced the results saved there. Now
   it stays read-only and asks to reload the page.
+
+- **Starting a Swiss says to pair round 1.** The message of the start said
+  "0 matches to play". It now says to pair round 1 to get the first matches,
+  and the phase no longer counts "0/0" matches before that.
+
+- **A Swiss that ran out of pairings keeps saying so.** Where no pairing was
+  left for a round, only a passing message said that the phase ended there. Now
+  its *Rounds* and *Settings* say so, and *Unpair round N* is in the *Round* menu
+  of the last round also without groups, where it was missing: until then a
+  result could not be reopened nor fewer rounds set.
+
+- **No empty choice of rounds.** The choice of the round shown was there, empty,
+  before round 1 of a Swiss was paired. It is now hidden until then, and while a
+  typed result shows the matches it fits, whichever their round.
 
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of

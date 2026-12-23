@@ -278,6 +278,47 @@ fn undo_pairs_a_round_unpaired_again() {
     assert_eq!(matches(&session).len(), 2);
 }
 
+/// A round no pairing is left for ends the phase, which can be told afterwards, and is unpaired
+/// from the last round, so that a result can be reopened and fewer rounds set.
+#[test]
+fn a_round_without_a_pairing_is_told_and_unpaired_from_the_last_round() {
+    let mut session = swiss();
+    let phase = session.first();
+    let first = DivisionRef::first(phase);
+    // each of the four has met everyone after three rounds
+    for _ in 1..=3 {
+        session.pair_round(first).unwrap();
+        play_round(&mut session);
+        assert!(session.rounds_without_pairing(phase).is_empty());
+    }
+
+    assert_eq!(session.pair_round(first).unwrap().matches, 0);
+
+    let fourth = RoundOf {
+        division: first,
+        round: round(4),
+    };
+    assert_eq!(session.rounds_without_pairing(phase), [fourth]);
+    let to_unpair = |session: &Session, chosen| {
+        let view = session.rounds_view(MatchesOf::phase(phase), Some(round(chosen)), "");
+        view.unwrap().to_unpair
+    };
+    assert_eq!(to_unpair(&session, 3), [fourth]);
+    assert_eq!(to_unpair(&session, 2), []);
+
+    let mut form = session.phase_form_to_edit(phase).unwrap();
+    let rounds = ConfigPath::ROOT.field("format").field("rounds");
+    form.enter(&rounds, "3").unwrap();
+    assert!(
+        session.edit_phase(phase, &form).is_err(),
+        "round 4 is asked for"
+    );
+    session.unpair_round(first).unwrap();
+    session.edit_phase(phase, &form).unwrap();
+    assert!(session.rounds_without_pairing(phase).is_empty());
+    assert_eq!(to_pair(&session), None);
+}
+
 #[test]
 fn a_format_scheduling_on_its_own_has_no_round_to_unpair() {
     let mut session = Given::new().started();

@@ -43,6 +43,82 @@ async fn the_overview_says_what_is_ready_and_how_far_each_phase_is() {
     .await;
 }
 
+/// The start of a Swiss says to pair its first round, and no list counts its matches while it has
+/// none.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_start_of_a_swiss_says_to_pair_its_first_round() {
+    run_in_new_competition(async |gui| {
+        start(&gui, &["Alice", "Bob", "Carol", "Dave"], "Dutch system").await?;
+        gui.click_in_dialog("Start anyway").await?;
+
+        gui.expect_announcement("Started. Pair round 1 to get the first matches.")
+            .await?;
+        gui.expect_phase_counts(&[]).await?;
+        gui.go_to("Overview").await?;
+        gui.expect_needs(&["Pair round 1"]).await?;
+        gui.expect_phase_progress(&[]).await?;
+
+        gui.click("Pair round 1").await?;
+
+        gui.expect_phase_counts(&["0/2"]).await?;
+        gui.expect_phase_progress(&["Round 1 · 0/2 played"]).await
+    })
+    .await;
+}
+
+/// Of two phases starting with the competition, the start names the Swiss that may end early, and
+/// a later phase is asked about at its own start, which leads to its settings.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn each_swiss_that_may_end_early_is_asked_about_at_its_start() {
+    let asked = |phase| {
+        format!(
+            "{phase}: So many rounds for so few entrants: there may be no pairing left before the \
+             last round, and the phase then ends early. The number of rounds can still be changed \
+             while the phase runs."
+        )
+    };
+    let question = || By::Css("[role=dialog] h2 + *");
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.type_phase_name("Opening").await?;
+        gui.choose_format("Round robin").await?;
+        gui.click("Only some places").await?;
+        gui.enter_place(0, "to", "2").await?;
+        gui.add_phase().await?;
+        gui.open_new_phase("Swiss").await?;
+        gui.choose_format("Dutch system").await?;
+        gui.choose_source(0, "the registration").await?;
+        gui.enter_place(0, "from", "3").await?;
+        gui.add_phase().await?;
+        gui.open_new_phase("Rest").await?;
+        gui.choose_format("Dutch system").await?;
+        gui.choose_source(0, "Opening").await?;
+        gui.add_phase().await?;
+
+        gui.start().await?;
+        gui.page
+            .expect_texts(question(), &[&asked("Swiss")])
+            .await?;
+        gui.click_in_dialog("Start anyway").await?;
+        // who plays the round robin is drawn by lot
+        gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"])
+            .await?;
+        gui.go_to("Overview").await?;
+        gui.click("Start Rest").await?;
+        gui.page.expect_texts(question(), &[&asked("Rest")]).await?;
+        gui.click_in_dialog("Change rounds or format").await?;
+        gui.expect_place("Rest").await?;
+        gui.click("Start Rest").await?;
+        gui.click_in_dialog("Start anyway").await?;
+        gui.click("Pair round 1").await
+    })
+    .await;
+}
+
 /// A round to pair is paired from the overview, which then says the matches are ready, the focus
 /// on its heading.
 #[tokio::test]
@@ -50,6 +126,7 @@ async fn the_overview_says_what_is_ready_and_how_far_each_phase_is() {
 async fn a_round_is_paired_from_the_overview() {
     run_in_new_competition(async |gui| {
         start(&gui, &["Alice", "Bob", "Carol", "Dave"], "Dutch system").await?;
+        gui.click_in_dialog("Start anyway").await?;
         gui.go_to("Overview").await?;
         gui.expect_needs(&["Pair round 1"]).await?;
 

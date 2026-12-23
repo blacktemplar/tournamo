@@ -27,7 +27,7 @@ use crate::{
     i18n::Language,
     people::People,
     storage::CompetitionKey,
-    view::{Actions, DivisionRef, MatchesOf, Plugin, Scope},
+    view::{Actions, DivisionRef, MatchesOf, Plugin, Scope, Started},
 };
 
 /// The name of a competition imported from a file that names it by nothing but spaces, and whose
@@ -49,9 +49,6 @@ pub(crate) fn cut(name: &str) -> String {
     let tidied: String = tidied(name).chars().take(MAX_NAME).collect();
     tidied.trim_end().to_owned()
 }
-
-/// The most matches [`Session::scale`] plays out, far more than a day's play.
-pub const MOST_MATCHES: usize = 10_000;
 
 /// The result of a match whose report was undone, and the template of the match it was reported
 /// with.
@@ -278,14 +275,15 @@ impl Session {
         }
     }
 
-    /// Starts the competition, which schedules the first matches. The registration is ordered by
+    /// Starts the competition, which schedules the first matches, and returns what it scheduled in
+    /// all phases started. The registration is ordered by
     /// rating, best first, entrants of equal ratings and those without one by lot (see
     /// [`Self::set_rating`]); only that order is in the log, not the ratings.
     ///
     /// # Errors
     /// Returns an error if the competition has started already, has no phase, or fewer than two
     /// entrants, or fewer than the format of a phase starting needs, or its groups need.
-    pub fn start(&mut self) -> Result<(), StartError> {
+    pub fn start(&mut self) -> Result<Started, StartError> {
         if let Some(
             needed @ (StartError::TooFewForFormat(_)
             | StartError::TooFewForDivisions { .. }
@@ -306,7 +304,7 @@ impl Session {
                     _ => None,
                 })
             })?;
-        Ok(())
+        Ok(phases::scheduled(self.competition().phases().values()))
     }
 
     /// The phase `id`, whether started or not.

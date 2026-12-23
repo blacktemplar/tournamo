@@ -121,11 +121,6 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         with_stage,
         ..
     } = view;
-    // unpaired from the round it is of
-    let unpair_shown: Vec<_> = to_unpair
-        .into_iter()
-        .filter(|to_unpair| shown == to_unpair.round)
-        .collect();
     let (entered, preview, warnings) = match typed {
         Some(TypedEntry {
             text,
@@ -164,7 +159,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                 // the matches it fits
                 if !cards && entered.is_none() {
                     RoundMenu {
-                        to_unpair: unpair_shown,
+                        to_unpair,
                         to_change,
                         headings: headings.clone(),
                         focus,
@@ -301,6 +296,40 @@ fn RoundsOfPhase(
                     focus,
                 }
             }
+            if let Some(phase) = ctx.phase() {
+                NoPairing { phase }
+            }
+    }
+}
+
+/// That a round found no pairing, after which no more are played, of each division of the phase
+/// `phase` where one did, named where there are several, or of the division `only`.
+#[component]
+pub fn NoPairing(phase: PhaseId, only: Option<usize>) -> Element {
+    let ctx = use_context::<Ctx>();
+    let session = ctx.session.read();
+    let tr = ctx.translator.read();
+    let divisions = divisions_of(&session, &tr, phase);
+    let texts: Vec<_> = session
+        .rounds_without_pairing(phase)
+        .into_iter()
+        .filter(|of| only.is_none_or(|only| only == of.division.division))
+        .map(|of| {
+            let text = t!(tr, "no-pairing", round = of.round);
+            let heading = divisions
+                .iter()
+                .find(|(division, _)| *division == of.division)
+                .and_then(|(_, heading)| heading.as_ref());
+            match heading {
+                Some(heading) if only.is_none() => format!("{heading}: {text}"),
+                _ => text,
+            }
+        })
+        .collect();
+    rsx! {
+        for text in texts {
+            p { class: "warnings", {text} }
+        }
     }
 }
 
@@ -384,6 +413,7 @@ fn DivisionRoundsCard(
             if let Some(to_pair) = to_pair {
                 PairRound { heading, to_pair, focus }
             }
+            NoPairing { phase: division.phase, only: division.division }
         }
     }
 }

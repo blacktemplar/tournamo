@@ -41,6 +41,14 @@ Zahl, ein Monster-DYP mindestens vier. Wird eine Phase sehr lang, z. B. Jeder
 gegen jeden mit hundert Teilnehmern, warnt ihr Formular und sagt, wie viele
 Runden und Spiele sie braucht.
 
+Sind für ein Schweizer System mehr Runden eingestellt, als für seine Spieler
+sicher ausgelost werden können, steht dort „bis zu“ so vielen, und *Starten*
+fragt erst nach, weil es vorzeitig enden kann (siehe
+[Holländisches System](../reference/formats/dutch.md#wie-viele-runden)): weitere
+Teilnehmer hinzufügen, die Runden oder das Format ändern, oder *Trotzdem starten*.
+Die Zahl der Runden lässt sich auch noch ändern, während es läuft, in seinen
+*Einstellungen*, die warnen, solange es vorzeitig enden kann.
+
 ## Den Start rückgängig machen
 
 Der Start wird wie jede Aktion mit *Rückgängig* zurückgenommen, oder mit *Start

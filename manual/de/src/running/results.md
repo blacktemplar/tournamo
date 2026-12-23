@@ -66,7 +66,10 @@ sich die Runde noch vorbereiten: [Abwesenheiten](absences.md) und beantragte
 Freilose, [Rückzüge](withdrawals.md) und [Nachzügler](late-entrants.md) zählen
 alle für sie. Die Schaltfläche nennt, wer in der Runde abwesend ist. Hat die
 Phase Gruppen, lost jede Gruppe ihre Runden für sich aus. Passt keine Paarung
-mehr zu den Regeln, endet die Phase dort.
+mehr zu den Regeln, endet die Phase dort, und ihre *Runden* und *Einstellungen*
+sagen es. Um danach ein Ergebnis wieder zu öffnen oder weniger Runden
+einzustellen, nimm zuerst die Runde ohne Paarung mit *Auslosung von Runde N
+zurücknehmen* im Menü der letzten Runde zurück.
 
 *Auslosung von Runde N zurücknehmen*, im Menü *Runde* über den Spielen in den
 *Runden* der Phase (bei Gruppen das *…* der Karte der Gruppe), nimmt die Auslosung zurück, solange kein Spiel der Runde ein

@@ -74,8 +74,8 @@ pub trait PhaseFormat: Plugin + DynClone {
         false
     }
 
-    /// The round this format [pairs when asked](Self::pairs_when_asked) next in `phase`, whose
-    /// every match is finished: `None` once it has paired its last round, or where it pairs nothing
+    /// The round this format [pairs when asked](Self::pairs_when_asked) next in `phase`, once every
+    /// match of it is finished: `None` once it has paired its last round, or where it pairs nothing
     /// more, e.g. with too few rankings.
     ///
     /// By default `None`, for a format scheduling on its own.
@@ -89,6 +89,17 @@ pub trait PhaseFormat: Plugin + DynClone {
     /// still replays; a consumer may refuse to start such a phase.
     fn min_entrants(&self) -> usize {
         2
+    }
+
+    /// How many rounds and matches a division of `teams` teams takes, at least
+    /// [`Self::min_entrants`] of them, as far as that is known before it starts; `None`, by
+    /// default, if the format does not say.
+    ///
+    /// Only for a phase not started; of a running one it is no more than an estimate. Absences,
+    /// withdrawals, late entrants and matches lost by both sides are not considered.
+    fn length(&self, teams: usize) -> Option<Length> {
+        let _ = teams;
+        None
     }
 
     /// The stage of the phase a match or a bye with `annotations` belongs to, e.g. the semifinals,
@@ -288,6 +299,7 @@ pub mod double_elimination;
 pub mod dutch;
 #[cfg(feature = "test-util")]
 pub mod given_rounds;
+mod length;
 pub mod monster_dyp;
 pub mod round_robin;
 pub mod single_elimination;
@@ -300,6 +312,7 @@ pub use double_elimination::{DoubleElimination, DoubleEliminationRound};
 pub use dutch::Dutch;
 #[cfg(feature = "test-util")]
 pub use given_rounds::{Answer, GivenRounds, Pairings};
+pub use length::{Extent, Length};
 pub use monster_dyp::MonsterDyp;
 pub use round_robin::{RoundRobin, random_rounds::RandomRounds};
 pub use single_elimination::{KnockoutRound, SingleElimination};

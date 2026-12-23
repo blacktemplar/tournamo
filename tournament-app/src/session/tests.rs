@@ -43,9 +43,9 @@ use crate::{
     storage::{CompetitionKey, Listing, MemoryStorage, Progress, Save, Storage, Stored},
     view::{
         Action, BracketColumn, BracketEntry, BracketLine, BracketPart, BracketSection,
-        BracketSource, Chart, Column, Count, DivisionRef, Edited, EntrantRow, MatchRow, MatchesOf,
-        Medal, NameSearch, Outcome, Plugin, RoundSummary, RoundsView, Scale, StageName,
-        StandingCell, Unplayed,
+        BracketSource, Chart, Column, DivisionRef, Edited, EntrantRow, MatchRow, MatchesOf, Medal,
+        NameSearch, Outcome, Plugin, RoundSummary, RoundsView, Scale, StageName, StandingCell,
+        Unplayed,
     },
 };
 

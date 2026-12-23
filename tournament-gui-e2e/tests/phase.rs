@@ -1,5 +1,6 @@
 use tournament_gui_e2e::{
-    Gui, Key, OWN_PHASES, run_in_new_competition, thirtyfour::error::WebDriverResult,
+    Gui, Key, OWN_PHASES, run_in_new_competition,
+    thirtyfour::{By, error::WebDriverResult},
 };
 
 /// Enters Alice and Bob, adds a round robin with what it recommends, starts, and shows the
@@ -96,6 +97,55 @@ async fn a_field_for_draws_is_left_out_without_draws() {
         gui.expect_field_shown("Points for a win", true).await?;
         gui.expect_field_shown("Points for a draw", false).await?;
         gui.page.check_accessibility().await
+    })
+    .await;
+}
+
+/// A Swiss of more rounds than it is sure to find pairings for says how many it takes at most,
+/// and only its start asks about it: it leads to the entrants and to how it is played, or starts
+/// anyway, after which its settings warn of it until fewer rounds are set.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_swiss_of_too_many_rounds_is_asked_about_at_its_start() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Dutch system").await?;
+        let says = Some("With 6 entrants, the phase takes up to 5 rounds and up to 15 matches.");
+        gui.expect_phase_scale(says).await?;
+        gui.add_phase().await?;
+        gui.go_to("Overview").await?;
+        gui.expect_phase_scale(says).await?;
+
+        gui.start().await?;
+        gui.expect_dialog("Start with so few entrants?").await?;
+        gui.page.check_accessibility().await?;
+        gui.click_in_dialog("Add entrants").await?;
+        gui.expect_focus_on_entrant_name().await?;
+        gui.go_to("Overview").await?;
+        gui.start().await?;
+        gui.click_in_dialog("Change rounds or format").await?;
+        gui.expect_focus_on("#phase").await?;
+        gui.start().await?;
+        gui.click_in_dialog("Start anyway").await?;
+
+        gui.show_view("Settings").await?;
+        let warnings = || By::Css("main .warnings");
+        gui.page
+            .expect_texts(
+                warnings(),
+                &[
+                    "So many rounds for so few entrants: there may be no pairing left before the \
+                   last round, and the phase then ends early.",
+                ],
+            )
+            .await?;
+        gui.page.check_accessibility().await?;
+        gui.click("Edit phase").await?;
+        gui.enter("format.rounds", "3").await?;
+        gui.click("Save changes").await?;
+        gui.page.expect_texts(warnings(), &[]).await
     })
     .await;
 }

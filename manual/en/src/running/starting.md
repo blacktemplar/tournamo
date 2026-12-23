@@ -38,6 +38,13 @@ says why: e.g. drawn pairs need an even number, a Monster DYP at least four.
 Where a phase would be very long, e.g. a round robin of a hundred entrants, its
 form warns, and says how many rounds and matches it takes.
 
+A Swiss set to play more rounds than its players are sure to have pairings for
+says "up to" as many, and *Start* asks first, since it may end early (see [Dutch
+system](../reference/formats/dutch.md#how-many-rounds)): add more entrants,
+change the rounds or the format, or *Start anyway*. The number of rounds can still
+be changed while it runs, in its *Settings*, which warn as long as it may end
+early.
+
 ## Undoing the start
 
 The start is undone like any action, with *Undo*, or with *Undo the start*

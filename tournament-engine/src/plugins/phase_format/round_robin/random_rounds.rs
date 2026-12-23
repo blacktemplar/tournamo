@@ -16,7 +16,8 @@ use crate::{
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
         phase_format::{
-            PhaseFormat, PhaseSuggestions, Replan, Schedule, round_robin::circle::Circle,
+            Length, PhaseFormat, PhaseSuggestions, Replan, Schedule,
+            round_robin::{circle::Circle, full_rounds},
         },
     },
     transitions::AddedMatch,
@@ -108,6 +109,11 @@ impl PhaseFormat for RandomRounds {
             circle.schedule_round(rotation, round, &mut schedule);
         }
         schedule
+    }
+
+    fn length(&self, teams: usize) -> Option<Length> {
+        let rounds = full_rounds(teams).min(self.rounds as usize);
+        Some(Length::exactly(rounds, rounds * (teams / 2)))
     }
 
     /// Matches of one ranking against another: every round is drawn at the start.

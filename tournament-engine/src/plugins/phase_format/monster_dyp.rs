@@ -16,7 +16,7 @@ use crate::{
             points::{MorePoints, Points, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
-        phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
+        phase_format::{Length, PhaseFormat, PhaseSuggestions, Schedule},
     },
     transitions::AddedMatch,
 };
@@ -499,6 +499,11 @@ impl PhaseFormat for MonsterDyp {
 
     fn min_entrants(&self) -> usize {
         4
+    }
+
+    fn length(&self, teams: usize) -> Option<Length> {
+        let rounds = self.rounds as usize;
+        Some(Length::exactly(rounds, rounds * (teams / 4)))
     }
 
     /// Any: the format keeps nothing of the results, and rounds drawn are kept as they are.

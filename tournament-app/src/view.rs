@@ -11,7 +11,7 @@ use tournament_engine::{
         draw::DivisionOrder,
         match_format::{Level, Parts},
         metrics_calculator::Cell,
-        phase_format::Stage,
+        phase_format::{Length, Stage},
     },
     vec1::Vec1,
 };
@@ -58,8 +58,8 @@ pub struct Scale {
     pub entrants: usize,
     /// The teams it forms of them, as many as entrants where everyone plays on their own.
     pub teams: usize,
-    pub rounds: Count,
-    pub matches: Count,
+    /// The rounds and matches of all its divisions together.
+    pub length: Length,
 }
 
 impl Scale {
@@ -69,19 +69,9 @@ impl Scale {
     /// That the phase may take more than [`Self::MOST_ROUNDS`] rounds, e.g. a round robin of
     /// hundreds of entrants, which may not be meant; a competition that big is slow to save.
     pub fn warning(&self) -> Option<Text> {
-        let rounds = self.rounds.most.unwrap_or(self.rounds.least);
+        let rounds = self.length.rounds.max;
         (rounds > Self::MOST_ROUNDS).then(|| Text::new("warning-many-rounds").with("count", rounds))
     }
-}
-
-/// A number that may depend on the results, e.g. the matches of a double elimination, whose grand
-/// final is played again if its first is lost by the champion of the winner bracket.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Count {
-    pub least: usize,
-    /// `None` where it is not known, since there are too many to count (see
-    /// [`Session::scale`](crate::session::Session::scale)): at least `least`.
-    pub most: Option<usize>,
 }
 
 /// Every plugin a phase can be configured with, by what it is, e.g. for a help explaining them,
@@ -139,7 +129,8 @@ pub struct RoundsView {
     /// The rounds to pair now, of the divisions shown, see
     /// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
     pub to_pair: Vec<RoundToPair>,
-    /// The rounds that can be unpaired now, of the divisions shown, see
+    /// The rounds that can be unpaired now, of the divisions shown, where that is the round shown,
+    /// or one that no pairing was found for, after the last, which is shown; see
     /// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
     pub to_unpair: Vec<RoundOf>,
     /// The round shown of each division shown whose matches can be changed by hand, see
@@ -989,12 +980,15 @@ pub struct DivisionOverview {
 
 /// Every entrant's place in the competition, see
 /// [`Session::ranking`](crate::session::Session::ranking).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CompetitionRanking {
     /// Best first, the entrants of one ranking kept together.
     pub rows: Vec<PlacedRow>,
     /// Whether every phase is finished; else the places are as things stand.
     pub is_final: bool,
+    /// The phases rows wait for that wait for phases before them themselves, in the order of the
+    /// phases, each with why it cannot start yet.
+    pub waiting: Vec<(PhaseName, Text)>,
 }
 
 /// A row of the [`CompetitionRanking`]: entrants ranked together and their place.
@@ -1163,6 +1157,17 @@ pub enum Finished {
     Round(NonZeroU32),
     /// Its division is finished (see [`Division::is_finished`]), in a phase of several divisions.
     Division,
+}
+
+/// What a start scheduled, see [`Session::start`](crate::session::Session::start) and
+/// [`Session::start_phase`](crate::session::Session::start_phase).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Started {
+    /// The matches to play, without those decided at once, e.g. by an absence.
+    pub matches: usize,
+    /// Whether round 1 of a phase started is still to be paired, see
+    /// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
+    pub to_pair: bool,
 }
 
 /// The view of a started phase that shows best what it is about, which a GUI opens when the phase

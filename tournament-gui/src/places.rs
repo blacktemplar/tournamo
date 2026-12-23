@@ -402,13 +402,10 @@ pub fn Sidebar() -> Element {
 }
 
 /// How far `phase` is, as a list of the phases shows it beside its name: the matches with a
-/// result of all its matches once started.
+/// result of all its matches, once it has any.
 fn progress(phase: &PhaseOverview) -> Option<String> {
-    if phase.divisions.is_empty() {
-        return None;
-    }
     let (played, matches) = played_of(phase);
-    Some(format!("{played}/{matches}"))
+    (matches > 0).then(|| format!("{played}/{matches}"))
 }
 
 /// The matches of `phase` with a result, and all its matches.
@@ -561,8 +558,9 @@ pub fn PhaseList(adding: bool) -> Element {
                         (
                             division.letter(),
                             heading.unwrap_or_default(),
-                            format!("{}/{}", overview.played, overview.matches),
-                            overview.played == overview.matches,
+                            (overview.matches > 0)
+                                .then(|| format!("{}/{}", overview.played, overview.matches)),
+                            overview.matches > 0 && overview.played == overview.matches,
                         )
                     })
                     .collect()
@@ -612,7 +610,9 @@ pub fn PhaseList(adding: bool) -> Element {
                                     li { key: "{letter}", class: if done { "done" },
                                         span { aria_hidden: "true", "{letter}" }
                                         span { class: "visually-hidden", "{heading}:" }
-                                        " {played}"
+                                        if let Some(played) = played {
+                                            " {played}"
+                                        }
                                     }
                                 }
                             }

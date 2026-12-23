@@ -241,8 +241,8 @@ scale-matches = { $count ->
        *[other] { $count } Spielen
     }
 scale-matches-range = { $least } bis { $most } Spielen
-scale-rounds-at-least = mindestens { $count } Runden
-scale-matches-at-least = mindestens { $count } Spielen
+scale-rounds-up-to = bis zu { $count } Runden
+scale-matches-up-to = bis zu { $count } Spielen
 start = Starten
 start-new-phase-open = Erst die neue Phase hinzufügen oder verwerfen.
 start-template-unadded = Erst die Phasen oben hinzufügen.
@@ -373,6 +373,11 @@ phase-finished = { $phase } ist beendet
 tie-at-cut-title = Mit einem Gleichstand starten, den das Los entscheidet?
 tie-at-cut-description = Um ihn anders zu entscheiden, brich ab und füge der Wertung der Phase zuerst ein Kriterium hinzu.
 start-anyway = Trotzdem starten
+may-end-early = So viele Runden für so wenige Teilnehmer: Vor der letzten Runde ist vielleicht keine Auslosung mehr möglich, und die Phase endet dann vorzeitig.
+may-end-early-title = Mit so wenigen Teilnehmern starten?
+may-end-early-phases = { $phases }:
+may-end-early-later = Die Zahl der Runden lässt sich noch ändern, während die Phase läuft.
+change-rounds-or-format = Runden oder Format ändern
 ranking = Rangliste
 ranking-provisional = Vorläufig: nicht jede Phase ist beendet.
 ranking-phase-waits = { $phase }: { $why }
@@ -611,21 +616,24 @@ announce-paired-in = Runde { $round } in { $division } ist ausgelost: { $count -
         [one] ein Spiel
        *[other] { $count } Spiele
     } zu spielen.
-announce-no-pairing = Für Runde { $round } passt keine Auslosung, also endet die Phase.
+no-pairing = Für Runde { $round } passt keine Auslosung, also werden keine weiteren Runden gespielt.
 announce-unpaired = Die Auslosung von Runde { $round } ist zurückgenommen; die Runde ist neu auszulosen.
 announce-unpaired-in = Die Auslosung von Runde { $round } in { $division } ist zurückgenommen; die Runde ist neu auszulosen.
-announce-started-phase = { $phase } gestartet: { $count ->
-        [one] ein Spiel
-       *[other] { $count } Spiele
-    } zu spielen.
+announce-started-phase = { $count ->
+        [0] { $phase } gestartet.
+        [one] { $phase } gestartet: ein Spiel zu spielen.
+       *[other] { $phase } gestartet: { $count } Spiele zu spielen.
+    }
+announce-pair-first-round = Für die ersten Spiele ist Runde 1 auszulosen.
 announce-results-stay = { $count ->
         [one] Das gemeldete Ergebnis bleibt.
        *[other] Die { $count } gemeldeten Ergebnisse bleiben.
     }
-announce-started = Gestartet: { $count ->
-        [one] ein Spiel
-       *[other] { $count } Spiele
-    } zu spielen.
+announce-started = { $count ->
+        [0] Gestartet.
+        [one] Gestartet: ein Spiel zu spielen.
+       *[other] Gestartet: { $count } Spiele zu spielen.
+    }
 action-add-entrant = Hinzufügen von { $name }
 action-add-entrants = Hinzufügen von { $count } Teilnehmern
 action-remove-entrant = Entfernen von { $name }

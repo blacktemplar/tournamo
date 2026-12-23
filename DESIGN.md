@@ -757,7 +757,10 @@ and byes asked for, withdrawals and late entrants all take effect in it. Undoing
 it unpairs the round. A phase is not finished while a division has a round to
 pair. A round of byes alone (nobody left to pair) is followed by the next round
 to pair; a round no pairing fits pairs nothing and ends the phase (the Dutch
-system keeps the round, `unpaired`, so that it is not offered again).
+system keeps the round, `unpaired`, so that it is not offered again). The app
+tells it by the `PairRound` that scheduled nothing
+(`Session::rounds_without_pairing`), and keeps saying so in the rounds and the
+settings; the round is unpaired from the last one.
 
 `PairRound` applies only to the round to pair, so a change that would leave a
 pairing in the log on another round is refused, as one leaving a result
@@ -2745,6 +2748,32 @@ to 61 players and 5 to 11 rounds, and 2500 competitions of ours of 2 to 80
 players) has no mismatch, so no finding of a difference between the rules and
 bbpPairings is recorded yet.
 
+### How many rounds the Dutch system plays
+
+`PhaseFormat::length` says before the start how many rounds and matches a
+division takes. The other formats know it exactly, but for the second grand
+final of a double elimination. The Dutch system plays its rounds unless no
+pairing is left: two players never meet twice, nor, by colours, two who must
+both get the same colour, so the players may be split into groups that cannot
+be paired within themselves before everyone has met everyone. Whether that
+happens depends on the results, and no simple rule tells the first round it can
+happen in.
+
+So the number of rounds relied on comes from simulations: 1 round for 2 players,
+3 for 3 or 4, and n - 3 from 5 on, n being the number of players rounded up to
+an even one, whether colours count or not. Up to it, less than 1 % of simulated
+tournaments with up to 50 % draws ended early, for every number of players tried
+(up to 16). The exception are 10 players over 7 rounds with more draws: about
+5 % end early with 70 % of draws and 17 % with 80 %, by colours. With more
+rounds set than that, the format says that it may end early (`may_end_early`),
+which a consumer warns of. The tests of `length.rs` play every format out
+with random results from fixed seeds and compare what it says.
+
+Rejected: playing the phase out before the start, as was done until then. Two
+plays do not bound what depends on the results (6 players over 5 rounds were
+said to take 3 to 4 rounds, and mostly took 5), and pairing a large field takes
+seconds.
+
 ## Dependencies this implies
 
 - `typetag` (with `inventory`, `erased_serde`) and `serde` for trait objects;
@@ -3138,12 +3167,18 @@ rather than snapshotting fields before they have been chosen.
   whose way back led to all competitions also when it was opened from a
   competition, and whose links from a competition opened a tab of their own to
   keep the session.
-- **How long a phase takes shows before the start** (`Session::scale`), found
-  by playing it out apart from the competition with as many entrants, once
-  with every match won by side A and once by side B, so that a number
-  depending on the results (a grand final played again) is a range. It knows
-  no format, and a few milliseconds suffice; the GUI plays it out again only
-  when the phase or the entrants change.
+- **How long a phase takes shows before the start** (`Session::scale`), as its
+  format says for the teams of each division (`PhaseFormat::length`), and
+  nothing where it does not say. What depends on the results is a range (a
+  grand final played again), but "up to" the most where the phase may end early
+  (see *How many rounds the Dutch system plays*): the fewest is not guaranteed
+  there. Only the start asks about it, before it starts
+  (`Session::early_ends_at_start`), since the phases are often set up before
+  most entrants are entered; it is not refused, as ending early may be fine, and
+  fewer rounds can be set later. While the phase runs, its settings warn of it
+  (`Session::may_end_early`) as long as a round is left to pair, going by the
+  entrants not withdrawn. Rejected: warning in the form, where it says nothing
+  while the entrants are missing.
 - **Widgets from the Dioxus team's components** (`select`, `dialog`), copied
   into `src/components/` and changed there: a plugin's option shows its
   description, which a native `option` cannot.

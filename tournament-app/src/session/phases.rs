@@ -24,10 +24,11 @@ use super::{
 };
 use crate::{
     error::{RemovePhaseError, StartPhaseError, Tie, UnstartPhaseError},
+    i18n::Message as _,
     view::{
         Advance, Advancing, CompetitionRanking, DivisionOverview, DivisionRef, Left, Medal, Open,
         OpenMatch, PhaseName, PhaseOverview, PhaseState, PlacedRow, Plugin, SourceProgress,
-        SourceRow,
+        SourceRow, Started,
     },
 };
 
@@ -230,7 +231,7 @@ impl Session {
     /// Returns an error if the phase does not exist, has started, starts with the competition,
     /// the competition has not started, a phase it takes entrants from is not finished, or it
     /// would start with fewer entrants than its format needs.
-    pub fn start_phase(&mut self, id: PhaseId) -> Result<(), StartPhaseError> {
+    pub fn start_phase(&mut self, id: PhaseId) -> Result<Started, StartPhaseError> {
         if let Some(refusal) = self.start_phase_refusal(id)
             && !matches!(refusal, StartPhaseError::CutThroughTie(_))
         {
@@ -246,7 +247,7 @@ impl Session {
                     _ => StartPhaseError::Rejected(error),
                 }
             })?;
-        Ok(())
+        Ok(scheduled(self.phase(id)))
     }
 
     /// The ties the cuts of the sources of `phase` go through: for each source of a phase, at its
@@ -454,7 +455,20 @@ impl Session {
                 medal: is_final.then(|| Medal::of(placed.place)).flatten(),
             });
         }
-        CompetitionRanking { rows, is_final }
+        let waiting = self
+            .phases()
+            .into_iter()
+            .filter(|phase| rows.iter().any(|row| row.waiting && row.phase == phase.id))
+            .filter_map(|phase| match self.start_phase_refusal(phase.id)? {
+                refusal @ StartPhaseError::Waiting(_) => Some((phase.name, refusal.text())),
+                _ => None,
+            })
+            .collect();
+        CompetitionRanking {
+            rows,
+            is_final,
+            waiting,
+        }
     }
 
     /// Whether the [`ranking`](Self::ranking) is final, without working it out.
@@ -530,13 +544,6 @@ fn open_in(phase: &Phase) -> Open {
     if !phase.is_started() {
         return Open::NotStarted;
     }
-    fn open_matches(division: &Division) -> impl Iterator<Item = &Match> {
-        division
-            .data()
-            .matches()
-            .values()
-            .filter(|r#match| !r#match.is_finished())
-    }
     if let [division] = phase.divisions() {
         let mut open: Vec<OpenMatch> = open_matches(division)
             .map(|r#match| OpenMatch {
@@ -565,6 +572,28 @@ fn open_in(phase: &Phase) -> Open {
             })
             .collect(),
     }
+}
+
+/// The matches of `division` without a result.
+fn open_matches(division: &Division) -> impl Iterator<Item = &Match> {
+    division
+        .data()
+        .matches()
+        .values()
+        .filter(|r#match| !r#match.is_finished())
+}
+
+/// What the start of `phases`, just started, scheduled.
+pub(super) fn scheduled<'a>(phases: impl IntoIterator<Item = &'a Phase>) -> Started {
+    let mut started = Started {
+        matches: 0,
+        to_pair: false,
+    };
+    for division in phases.into_iter().flat_map(Phase::divisions) {
+        started.matches += open_matches(division).count();
+        started.to_pair |= division.round_to_pair().is_some();
+    }
+    started
 }
 
 /// Whether the phase `phase` has started with several divisions side by side, e.g. groups, rather

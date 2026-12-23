@@ -40,6 +40,26 @@ The phase ends after its *Rounds*. Where no pairing fits the rules any more
 (e.g. more rounds than a small field can play without rematches), no further
 round is paired and the phase ends early.
 
+## How many rounds
+
+With few players and many rounds, whether every round finds a pairing depends
+on the results. These numbers of rounds are as good as always played to the end:
+
+| Players | Rounds |
+| --- | --- |
+| 2 | 1 |
+| 3 to 6 | 3 |
+| 7 or 8 | 5 |
+| 9 or 10 | 7 |
+| 11 or 12 | 9 |
+| more | 3 fewer than players, an odd number counted as one more |
+
+With more rounds set, *Start* asks first whether to start all the same, since the
+phase may end early, and the phase's *Settings* warn of it while a round is left
+to pair; fewer rounds can be set there then too. The numbers come from simulated tournaments, of which fewer than one in a
+hundred ended before. The one exception: 10 players over 7 rounds where most
+matches are drawn, which ended early in about one of twenty with 70 % draws.
+
 ## The standings
 
 Suggested: **more points**, then **more Buchholz** without the lowest round

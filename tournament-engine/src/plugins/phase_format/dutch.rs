@@ -26,7 +26,9 @@ use crate::{
             PointsByRoundCalculator, PointsCalculator, SonnebornBergerCalculator,
             WinsDrawsLossesCalculator,
         },
-        phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
+        phase_format::{
+            Extent, Length, PhaseFormat, PhaseSuggestions, Schedule, round_robin::full_rounds,
+        },
     },
     transitions::AddedMatch,
 };
@@ -317,6 +319,34 @@ impl PhaseFormat for Dutch {
             self.unpaired = Some(round);
         }
         schedule
+    }
+
+    /// At most as many rounds as nobody meets anyone twice in. The fewest are not guaranteed, only
+    /// missed in less than 1 % of simulated tournaments with up to 50 % draws: up to a number of
+    /// rounds found by simulation, by which the players nearly run out of opponents, a pairing is
+    /// as good as always left; with more rounds, the phase [may end
+    /// early](Length::may_end_early).
+    fn length(&self, teams: usize) -> Option<Length> {
+        let selected = self.rounds as usize;
+        let players = teams.next_multiple_of(2);
+        let relied_on = match players {
+            2 => 1,
+            4 => 3,
+            _ => players - 3,
+        };
+        let rounds = Extent {
+            min: selected.min(relied_on),
+            max: selected.min(full_rounds(teams)),
+        };
+        let per_round = teams / 2;
+        Some(Length {
+            rounds,
+            matches: Extent {
+                min: rounds.min * per_round,
+                max: rounds.max * per_round,
+            },
+            may_end_early: selected > relied_on,
+        })
     }
 
     /// Every round, so that who is absent from it or joins late can be said before it is paired.

@@ -172,6 +172,7 @@ pub fn Competitions() -> Element {
                                 }
                                 // quieter than the others, being what is done the least
                                 button {
+                                    id: delete_button(listing.key),
                                     class: "small icon-only quiet muted",
                                     aria_label: t!(tr, "delete-competition", name = &*listing.name),
                                     title: t!(tr, "delete-competition", name = &*listing.name),
@@ -298,7 +299,10 @@ fn AskDialog(asked: Signal<Option<Ask>>, changed: Signal<u32>, listings: Vec<Lis
                     div { class: "dialog-buttons",
                         button {
                             class: "primary danger",
-                            onclick: move |_| _ = spawn(delete(page, key, asked, changed, error)),
+                            onclick: move |_| {
+                                let listings = listings.clone();
+                                _ = spawn(delete(page, key, listings, asked, changed, error));
+                            },
                             {tr.get("delete")}
                         }
                         // what the description advises, without leaving the dialog
@@ -319,6 +323,28 @@ fn AskDialog(asked: Signal<Option<Ask>>, changed: Signal<u32>, listings: Vec<Lis
             }
         }
     }
+}
+
+/// The id of the button deleting the competition `key`.
+fn delete_button(key: CompetitionKey) -> String {
+    format!("delete-{key}")
+}
+
+/// Where the focus goes once `key` of `listings` is deleted: to the button deleting the
+/// competition below it in the list, else the one above it, else to the name of a new one. By key,
+/// as the list may still show the one deleted.
+fn after_deletion(listings: &[Listing], key: CompetitionKey) -> Vec<String> {
+    let position = listings.iter().position(|listing| listing.key == key);
+    // shown the latest first
+    let below = position.and_then(|position| position.checked_sub(1));
+    let above = position.map(|position| position + 1);
+    [below, above]
+        .into_iter()
+        .flatten()
+        .filter_map(|neighbour| listings.get(neighbour))
+        .map(|listing| format!("#{}", delete_button(listing.key)))
+        .chain(["#competition-name".to_owned()])
+        .collect()
 }
 
 /// Names the competition `key` `name`, and closes the dialog, or shows in it why not. Either way,
@@ -348,11 +374,12 @@ async fn rename(
     }
 }
 
-/// Deletes the competition `key`, unless another tab has it open, and closes the dialog, or shows
-/// in it why not. Either way, why the action before was refused is gone.
+/// Deletes the competition `key` of `listings`, unless another tab has it open, and closes the
+/// dialog, or shows in it why not. Either way, why the action before was refused is gone.
 async fn delete(
     mut page: Page,
     key: CompetitionKey,
+    listings: Vec<Listing>,
     mut asked: Signal<Option<Ask>>,
     mut changed: Signal<u32>,
     mut error: Signal<Option<Text>>,
@@ -372,6 +399,9 @@ async fn delete(
         Ok(()) => {
             asked.set(None);
             changed += 1;
+            // the button deleting it goes with it
+            let after = after_deletion(&listings, key);
+            focus_later(&after.iter().map(String::as_str).collect::<Vec<_>>());
             tell_saved(key);
         }
         Err(why) => error.set(Some(

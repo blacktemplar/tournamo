@@ -239,6 +239,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   on the page, and a screen reader says that a new one was created.
 - **Pairing a round from the overview keeps the focus.** It moves to the
   heading *Needs you now*, rather than being lost with the button.
+- **Deleting a competition keeps the focus in the list.** It moves to the
+  button deleting the next one, rather than being lost with the row.
+- **The storage warning keeps the focus.** *Don't show again* and *Install the
+  app* move it to the page's content, rather than losing it with the button.
+- **Removing a source of a phase keeps the focus.** It moves to the button
+  removing the next source, or to *Add source* once none is left.
 - **A withdrawn entrant is called withdrawn in the rounds.** Under the rounds
   after their withdrawal they show as *Withdrawn*, and beside *Pair round* as
   paired without the withdrawn, no longer as *Absent* as if they were expected

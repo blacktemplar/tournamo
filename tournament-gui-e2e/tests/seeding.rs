@@ -103,6 +103,29 @@ async fn groups_are_dealt_the_rated_registration_back_and_forth() {
     .await;
 }
 
+/// The button removing a source goes with its row, so the focus moves to that of the source now in
+/// its place, else of the one before, else to the button adding one.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn removing_a_source_moves_the_focus_on() {
+    run_in_new_competition(async |gui| {
+        gui.choose_format("Round robin").await?;
+        gui.click("Only some places").await?;
+        gui.click("Add source").await?;
+        gui.click("Add source").await?;
+
+        gui.click_labelled("Remove source 1").await?;
+        gui.expect_focus_labelled("Remove source 1").await?;
+
+        gui.click_labelled("Remove source 2").await?;
+        gui.expect_focus_labelled("Remove source 1").await?;
+
+        gui.click_labelled("Remove source 1").await?;
+        gui.expect_focus("Add source").await
+    })
+    .await;
+}
+
 /// The best four rated go straight to the main phase, the others play a qualification for the
 /// other four places of it.
 #[tokio::test]

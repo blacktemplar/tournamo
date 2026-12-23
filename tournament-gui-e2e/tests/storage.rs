@@ -156,6 +156,33 @@ async fn the_question_whether_to_delete_opens_at_cancel() {
     .await;
 }
 
+/// The button deleting a competition goes with it, so the focus moves to that of the next one, else
+/// of the one before, else to the name of a new competition.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn deleting_a_competition_moves_the_focus_on() {
+    run(async |gui| {
+        for name in ["Cup", "League", "Open"] {
+            gui.new_competition(name).await?;
+            gui.follow("All competitions").await?;
+        }
+        gui.expect_competitions(&["Open", "League", "Cup"]).await?;
+
+        gui.delete_competition("League").await?;
+        gui.expect_competitions(&["Open", "Cup"]).await?;
+        gui.expect_focus_labelled("Delete Cup").await?;
+
+        gui.delete_competition("Cup").await?;
+        gui.expect_competitions(&["Open"]).await?;
+        gui.expect_focus_labelled("Delete Open").await?;
+
+        gui.delete_competition("Open").await?;
+        gui.expect_competitions(&[]).await?;
+        gui.expect_focus_on("#competition-name").await
+    })
+    .await;
+}
+
 /// The question whether to delete offers to export the competition first, as it advises.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

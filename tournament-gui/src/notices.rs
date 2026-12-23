@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 use tournament_app::i18n::{Text, Translator};
 
-use crate::{Page, REPOSITORY, i18n::t, install};
+use crate::{Page, REPOSITORY, focus::focus_later, i18n::t, install};
 
 /// Where the browser remembers that the operator does not want to see the warning again.
 const WARNING_DISMISSED: &str = "tournamo.storage-warning-dismissed";
@@ -154,6 +154,8 @@ fn StorageWarning(export: Option<EventHandler>) -> Element {
                                 // the offer is shown once; another one is announced
                                 page.installable.set(false);
                                 install::install();
+                                // the button is gone with the offer
+                                focus_later(&["main"]);
                             },
                             {tr.get("install")}
                         }
@@ -162,6 +164,8 @@ fn StorageWarning(export: Option<EventHandler>) -> Element {
                         onclick: move |_| {
                             remember_dismissed();
                             page.warning_dismissed.set(true);
+                            // the button is gone with the warning
+                            focus_later(&["main"]);
                         },
                         {tr.get("dont-show-again")}
                     }

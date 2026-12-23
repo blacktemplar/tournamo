@@ -11,7 +11,7 @@ use tournament_engine::{MatchResult, Team};
 use super::{EnterResult, value::ValueInput, with_parts_won};
 use crate::{
     capitalized,
-    competition::Ctx,
+    competition::{Ctx, use_just_reported},
     focus::{move_focus, use_focus},
     i18n::t,
     play::Focus,
@@ -35,6 +35,8 @@ pub(super) fn QuickResult(
     let on_mounted = EventHandler::new(use_focus(focus, Focus::Report(id)));
     // only reported by the tab that changes the competition
     let disabled = !ctx.changes();
+    // right after a report this match may have moved under the pointer, see `REPORT_DELAY_MS`
+    let waiting = use_just_reported();
     let tr = ctx.translator.read();
     let (a, b) = (team_name(&tr, &row.a), team_name(&tr, &row.b));
     let entered = quick
@@ -92,7 +94,14 @@ pub(super) fn QuickResult(
                     r#type: "submit",
                     form: "{form_id}",
                     disabled,
+                    class: if waiting { "just-reported" },
                     aria_label: t!(tr, "report-match", number = row.number),
+                    // Enter in a value clicks it too, not as a pointer does, and reports at once
+                    onclick: move |click| {
+                        if ctx.ignores(&click) {
+                            click.prevent_default();
+                        }
+                    },
                     {tr.get("report")}
                 }
                 EnterResult {

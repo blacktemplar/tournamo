@@ -202,6 +202,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   Reopening it was refused, since the result goes with the absence. The
   bracket now says *Absent* instead, on the line of whoever was absent.
 
+- **Clearing the last rating keeps the ratings shown.** Where they showed
+  because an entrant had one, e.g. pasted with the names, clearing the last one
+  removed the field being edited with all the others. Now they stay until
+  *Ratings* is switched off.
 - **A phase of pairs counts only who goes on.** After a withdrawal, a later
   phase of drawn pairs, or of the best with the worst, did not start although
   the entrants left made pairs; and a started phase of an odd number of

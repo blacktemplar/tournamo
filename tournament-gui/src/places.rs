@@ -47,7 +47,8 @@ pub enum Place {
     Ranking,
     /// A phase.
     Phase {
-        /// Its number from 1, or else the phase shown first.
+        /// Its number from 1; `None` only where the URL names none, which [`Ctx::place`] resolves
+        /// to the phase shown first.
         number: Option<NonZeroUsize>,
         /// Its view, or else the one seen last of it (see [`Ctx::view_of`]).
         view: Option<View>,
@@ -139,16 +140,13 @@ impl Place {
                 view,
                 division,
             } => {
-                let mut place = number.map_or(1, NonZeroUsize::get).to_string();
+                let mut parts = Vec::new();
+                parts.extend(number.map(|number| number.to_string()));
                 if let Some(view) = view {
-                    place.push('/');
-                    place.push_str(view.fragment_of(chart));
-                    if let Some(division) = division {
-                        place.push('/');
-                        place.push_str(&division_letter(division).to_lowercase());
-                    }
+                    parts.push(view.fragment_of(chart).to_owned());
+                    parts.extend(division.map(|index| division_letter(index).to_lowercase()));
                 }
-                place
+                parts.join("/")
             }
         };
         format!("{key}/{place}")
@@ -830,6 +828,22 @@ mod tests {
         assert_eq!(Place::in_fragment("matchesx"), None);
         assert_eq!(Place::in_fragment("2/nothing"), None);
         assert_eq!(Place::in_fragment("2/rounds/3"), None);
+    }
+
+    #[test]
+    fn a_phase_is_written_as_it_is_read() {
+        let key = CompetitionKey::new(tournament_engine::uuid::Uuid::nil());
+        for (read, written) in [
+            ("2", "2"),
+            ("2/rounds", "2/rounds"),
+            ("2/standings/c", "2/standings/c"),
+            // of the phase shown first, not of phase 1
+            ("standings/c", "standings/c"),
+            ("phase", "settings"),
+        ] {
+            let place = Place::in_fragment(read).unwrap();
+            assert_eq!(place.fragment(key, None), format!("{key}/{written}"));
+        }
     }
 
     #[test]

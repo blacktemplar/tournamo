@@ -15,7 +15,7 @@ use crate::{
     error::SourcesError,
     i18n::{Arg, Text},
     rejected::Rejections,
-    view::{PhaseName, Plugin},
+    view::{PhaseName, Plugin, SourceRow},
 };
 
 /// What a [`PhaseForm`] knows of the competition its phase is of, to offer and check sources.
@@ -414,29 +414,12 @@ impl PhaseForm {
     /// What `source` says, e.g. "places 1–4 of Group phase"; `None` if it takes places of a
     /// phase not before this one.
     fn source_said(&self, source: &Source) -> Option<Text> {
-        let (from, to) = (source.from(), source.to());
-        let everyone = from.get() == 1 && to.is_none();
-        Some(match source.of() {
-            SourceOf::Registration => match to {
-                _ if everyone => Text::new("everyone-registered"),
-                Some(to) => Text::new("registration-places")
-                    .with("from", from)
-                    .with("to", to),
-                None => Text::new("registration-places-from").with("from", from),
-            },
-            SourceOf::Phase(id) => {
-                let (_, name) = self
-                    .context
-                    .earlier
-                    .iter()
-                    .find(|(phase, _)| *phase == id)?;
-                let text = match to {
-                    _ if everyone => Text::new("every-place-of"),
-                    Some(to) => Text::new("places-of").with("from", from).with("to", to),
-                    None => Text::new("places-from-of").with("from", from),
-                };
-                text.with("phase", name.clone())
-            }
+        SourceRow::of(source).text(|id| {
+            self.context
+                .earlier
+                .iter()
+                .find(|(phase, _)| *phase == id)
+                .map(|(_, name)| name)
         })
     }
 

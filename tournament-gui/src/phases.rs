@@ -6,7 +6,7 @@ use tournament_app::{
     error::StartPhaseError,
     i18n::{Message as _, Text, Translator},
     session::Session,
-    view::{PhaseName, PhaseOverview, PlacedRow, SourceRow},
+    view::{PhaseOverview, PlacedRow, SourceRow},
 };
 use tournament_engine::PhaseId;
 
@@ -23,53 +23,16 @@ use crate::{
 
 /// Where a phase takes its entrants from, as a list says it, e.g. "Places 1–8 of Group phase".
 pub fn sources_text(tr: &Translator, phases: &[PhaseOverview], sources: &[SourceRow]) -> String {
-    sources_named(tr, sources, |id| {
+    let name_of = |id| {
         phases
             .iter()
             .find(|phase| phase.id == id)
             .map(|phase| &phase.name)
-    })
-}
-
-/// Where a phase takes its entrants from, as [`sources_text`] says it, the phases named by
-/// `name_of`.
-pub fn sources_named<'a>(
-    tr: &Translator,
-    sources: &[SourceRow],
-    name_of: impl Fn(PhaseId) -> Option<&'a PhaseName>,
-) -> String {
+    };
     let texts: Vec<_> = sources
         .iter()
-        .map(|source| {
-            let of = source
-                .phase
-                .and_then(&name_of)
-                .map(|name| tr.phase_name(name));
-            let everyone = source.from.get() == 1 && source.to.is_none();
-            match (of, everyone) {
-                (None, true) => tr.get("everyone-registered"),
-                (Some(of), true) => t!(tr, "every-place-of", phase = of),
-                (Some(of), false) => match source.to {
-                    Some(to) => t!(
-                        tr,
-                        "places-of",
-                        from = source.from.get(),
-                        to = to.get(),
-                        phase = of
-                    ),
-                    None => t!(tr, "places-from-of", from = source.from.get(), phase = of),
-                },
-                (None, false) => match source.to {
-                    Some(to) => t!(
-                        tr,
-                        "registration-places",
-                        from = source.from.get(),
-                        to = to.get()
-                    ),
-                    None => t!(tr, "registration-places-from", from = source.from.get()),
-                },
-            }
-        })
+        .filter_map(|source| source.text(name_of))
+        .map(|text| tr.text(&text))
         .collect();
     crate::capitalized(&texts.join(&tr.get("list-separator")))
 }

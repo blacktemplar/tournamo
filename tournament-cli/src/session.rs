@@ -855,21 +855,22 @@ impl Session {
             } else {
                 String::new()
             };
-            let left_out = if to_pair.absent.is_empty() && to_pair.withdrawn.is_empty() {
+            let absent = to_pair.absent.iter().map(|team| (team, "absent"));
+            let withdrawn = to_pair.withdrawn.iter().map(|team| (team, "withdrawn"));
+            let left_out: Vec<_> = absent
+                .chain(withdrawn)
+                .map(|(team, why)| {
+                    let names: Vec<_> = team
+                        .iter()
+                        .map(|entrant| entrant.name.clone().unwrap_or_default())
+                        .collect();
+                    format!("{} ({why})", names.join(" & "))
+                })
+                .collect();
+            let left_out = if left_out.is_empty() {
                 String::new()
             } else {
-                let names: Vec<_> = to_pair
-                    .absent
-                    .iter()
-                    .chain(&to_pair.withdrawn)
-                    .map(|team| {
-                        team.iter()
-                            .map(|entrant| entrant.name.clone().unwrap_or_default())
-                            .collect::<Vec<_>>()
-                            .join(" & ")
-                    })
-                    .collect();
-                format!(", without {}", names.join(", "))
+                format!(", without {}", left_out.join(", "))
             };
             lines.push(if paired.matches == 0 {
                 format!(
@@ -1491,13 +1492,16 @@ fn table(header: &[&str], rows: &[Vec<String>]) -> String {
 mod tests {
     use plugin_factory::{PluginType, draft::Problem};
     use tournament_app::error::{AddEntrantError, EditPhaseError, ReportError, StartError};
-    use tournament_engine::plugins::{
-        match_format::{BestOf, WinnerOnly},
-        metrics_calculator::{
-            FewerMatchesPlayed, MorePoints, MoreSonnebornBerger, MoreWins, PointsCalculator,
-            SonnebornBergerCalculator, WinsDrawsLossesCalculator,
+    use tournament_engine::{
+        AbsenceKind,
+        plugins::{
+            match_format::{BestOf, WinnerOnly},
+            metrics_calculator::{
+                FewerMatchesPlayed, MorePoints, MoreSonnebornBerger, MoreWins, PointsCalculator,
+                SonnebornBergerCalculator, WinsDrawsLossesCalculator,
+            },
+            phase_format::{MonsterDyp, RoundRobin, SingleElimination},
         },
-        phase_format::{MonsterDyp, RoundRobin, SingleElimination},
     };
     #[cfg(target_arch = "wasm32")]
     use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -2686,6 +2690,26 @@ mod tests {
             execute(&mut session, "pair"),
             Err(Error::NothingToPair)
         ));
+    }
+
+    #[test]
+    fn a_round_paired_names_the_absent_and_the_withdrawn() {
+        let mut session = Session::new(MemoryStorage::default());
+        output(&mut session, "add Alice Bob Carol Dave");
+        output(&mut session, "add-phase dutch-system rounds=2");
+        output(&mut session, "start");
+        let phase = session.competition().phases()[0].id();
+        let [alice, bob] = ["Alice", "Bob"].map(|name| session.entrant_named(name).unwrap().id());
+        session
+            .session
+            .mark_absent(phase, bob, NonZeroU32::MIN, None, AbsenceKind::Absent)
+            .unwrap();
+        session.session.withdraw(alice).unwrap();
+
+        assert_eq!(
+            output(&mut session, "pair"),
+            "round 1 paired, 1 match(es) scheduled, without Bob (absent), Alice (withdrawn)"
+        );
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    i18n::{PluginText, Text},
+    i18n::{PluginText, Text, capitalized},
     result_form::{QuickEntry, QuickField, ResultForm},
     view::MatchRow,
 };
@@ -10,7 +10,6 @@ use tournament_engine::{MatchResult, Team};
 
 use super::{EnterResult, value::ValueInput, with_parts_won};
 use crate::{
-    capitalized,
     competition::{Ctx, use_just_reported},
     focus::{move_focus, use_focus},
     i18n::t,

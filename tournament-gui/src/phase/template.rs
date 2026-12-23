@@ -5,7 +5,7 @@
 use dioxus::prelude::*;
 use tournament_app::{
     form::{PhaseForm, TemplateForm},
-    i18n::{Message as _, PluginText},
+    i18n::{Message as _, PluginText, capitalized, sentence},
     session::Session,
 };
 use tournament_engine::plugin_factory::schema::Level;
@@ -17,11 +17,9 @@ use super::{
 };
 use crate::{
     announcement::Announcement,
-    capitalized,
     competition::Ctx,
     focus::focus_later,
     i18n::{collation_key, t},
-    sentence,
 };
 
 /// How the competition is played: by a template or own phases.

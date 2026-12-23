@@ -76,6 +76,31 @@ fn a_text_is_said_in_the_language_with_its_variables() {
 }
 
 #[test]
+fn a_text_is_capitalized_past_the_marks_it_starts_with() {
+    assert_eq!(
+        capitalized("random rounds: rounds"),
+        "Random rounds: rounds"
+    );
+    assert_eq!(
+        capitalized("\u{2068}alice\u{2069} wins"),
+        "\u{2068}Alice\u{2069} wins"
+    );
+    assert_eq!(capitalized(""), "");
+}
+
+#[test]
+fn a_sentence_ends_with_one_mark() {
+    assert_eq!(sentence("übrig"), "Übrig.");
+    assert_eq!(sentence("\u{2068}alice\u{2069}"), "\u{2068}Alice\u{2069}.");
+    assert_eq!(sentence("wer?"), "Wer?");
+    assert_eq!(
+        sentence("ended: \u{2068}done.\u{2069}"),
+        "Ended: \u{2068}done.\u{2069}"
+    );
+    assert_eq!(sentence(""), "");
+}
+
+#[test]
 fn a_sentence_begins_with_a_capital_letter_and_ends_with_a_full_stop() {
     let resources: Resources =
         |_| "fragment = übrig\nvariable = { $name } fehlt\nquestion = wer?\nended = { $reason }\n";

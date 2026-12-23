@@ -15,7 +15,7 @@ use plugin_factory::{
     config::{PluginConfig, Value},
     schema::{Field, FieldKind, Level, NumberRange},
 };
-use tournament_app::i18n::{Language, PluginText, Translator};
+use tournament_app::i18n::{Language, PluginText, Translator, capitalized};
 use tournament_engine::plugins::{
     draw::Draw, match_format::MatchFormat, metrics_calculator::MetricsCalculator,
     phase_format::PhaseFormat, ranker::SliceRanker, seeding::Seeding, teams::Teams,
@@ -261,14 +261,6 @@ fn range(range: NumberRange, tr: &Translator) -> String {
         said = format!("{said}, {} {}", words.multiple_of, tr.number(multiple));
     }
     said
-}
-
-/// `text` with its first letter in upper case.
-fn capitalized(text: &str) -> String {
-    let mut chars = text.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect()
-    })
 }
 
 /// `text` fit for a cell of a table: no line breaks, no `|` taken for the next cell, and without

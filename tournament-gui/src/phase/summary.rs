@@ -3,12 +3,12 @@
 use dioxus::prelude::*;
 use tournament_app::{
     form::{FormField, FormView, Input, ListInput, PluginInput},
-    i18n::Translator,
+    i18n::{Translator, capitalized},
 };
 use tournament_engine::{PhasePlugins, Table};
 
 use super::fields::{metric_label, plugin_label};
-use crate::{capitalized, competition::Ctx};
+use crate::competition::Ctx;
 
 /// How the phase is played, read from the fields of its form, then what its tables of standings
 /// show or hide against the rule, as `columns` of a term and the metrics.

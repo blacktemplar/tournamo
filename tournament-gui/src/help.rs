@@ -9,16 +9,16 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    i18n::{Language, PluginText, Translator},
+    i18n::{Language, PluginText, Translator, capitalized, sentence},
     session::Session,
     view::Plugin,
 };
 
 use crate::{
-    HELP, Page, REPOSITORY, capitalized,
+    HELP, Page, REPOSITORY,
     components::dialog::{Dialog, DialogTitle},
     i18n::{collation_key, t},
-    icons, sentence,
+    icons,
 };
 
 /// The media owner the help names, name and town (e.g. `Jane Doe, Vienna`), from the environment

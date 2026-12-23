@@ -12,11 +12,12 @@
 
 use dioxus::prelude::*;
 use futures_util::StreamExt as _;
+use tournament_app::i18n::sentence;
 use tournament_browser::channel::Events;
 use wasm_bindgen::JsCast as _;
 use web_sys::KeyboardEvent;
 
-use crate::{Page, i18n::t, icons, sentence};
+use crate::{Page, i18n::t, icons};
 
 /// What the toggletips of the page share.
 #[derive(Clone, Copy)]

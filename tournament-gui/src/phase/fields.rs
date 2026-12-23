@@ -6,7 +6,7 @@ use tournament_app::{
         Editable, Followed, FormField, Input, Mark, MetricOption, Path, PhaseForm, PluginInput,
         PluginOption,
     },
-    i18n::{Arg, MetricText, PluginText, Text, Translator},
+    i18n::{Arg, MetricText, PluginText, Text, Translator, capitalized, sentence},
 };
 use tournament_engine::{
     PhaseId, PhasePlugins,
@@ -16,14 +16,12 @@ use tournament_engine::{
 use super::lists::{MetricsList, OrderedList, UnorderedList};
 use crate::{
     announcement::Announcement,
-    capitalized,
     competition::Ctx,
     components::select::{Select, SelectOption},
     focus::focus_later,
     i18n::{collation_key, t},
     icons,
     phases::phase_id_text,
-    sentence,
     toggletip::Toggletip,
 };
 

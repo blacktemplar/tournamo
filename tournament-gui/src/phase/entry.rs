@@ -2,7 +2,10 @@
 //! from.
 
 use dioxus::prelude::*;
-use tournament_app::form::{End, EntryView};
+use tournament_app::{
+    form::{End, EntryView},
+    i18n::capitalized,
+};
 use tournament_engine::PhaseId;
 
 use super::fields::{EditedForm, Issues, MarkDot, Warnings};
@@ -64,7 +67,7 @@ pub(super) fn Entry(edited: EditedForm, entry: EntryView, disabled: bool) -> Ele
                     }
                 }
                 span { class: "answer",
-                    {crate::capitalized(&tr.get("everyone-registered"))}
+                    {capitalized(&tr.get("everyone-registered"))}
                     " "
                     button {
                         id: element("some-places"),

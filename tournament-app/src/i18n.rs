@@ -518,21 +518,7 @@ impl Translator {
     /// `text` as a sentence of its own, as [`Self::text`] says it beginning with a capital letter
     /// and ending with a full stop, e.g. an error, which says itself as part of a sentence.
     pub fn sentence(&self, text: &Text) -> String {
-        let said = self.text(text);
-        let isolating = |char: char| matches!(char, '\u{2068}' | '\u{2069}');
-        // a text beginning with a variable begins with the mark isolating it
-        let (marks, rest) = said.split_at(said.find(|char| !isolating(char)).unwrap_or(said.len()));
-        let mut rest = rest.chars();
-        let mut sentence = marks.to_owned();
-        sentence.extend(rest.next().into_iter().flat_map(char::to_uppercase));
-        sentence.push_str(rest.as_str());
-        if !sentence
-            .trim_end_matches(isolating)
-            .ends_with(['.', '!', '?', '…'])
-        {
-            sentence.push('.');
-        }
-        sentence
+        sentence(&self.text(text))
     }
 
     /// The message `key`, which has no variables, see [`Self::text`].
@@ -858,13 +844,30 @@ fn messages(
     messages
 }
 
-/// `label` with its first letter in upper case.
-fn capitalized(label: &str) -> String {
-    let mut chars = label.chars();
-    chars
-        .next()
-        .map(|first| first.to_uppercase().chain(chars).collect())
-        .unwrap_or_default()
+/// Whether `char` is one of the invisible marks isolating a variable from the text around it.
+fn isolating(char: char) -> bool {
+    matches!(char, '\u{2068}' | '\u{2069}')
+}
+
+/// `text` with its first letter in upper case, as a label or a sentence on the screen starts.
+pub fn capitalized(text: &str) -> String {
+    // a text beginning with a variable begins with the mark isolating it
+    let start = text.find(|char| !isolating(char)).unwrap_or(text.len());
+    let (marks, rest) = text.split_at(start);
+    let mut rest = rest.chars();
+    let first = rest.next().into_iter().flat_map(char::to_uppercase);
+    marks.chars().chain(first).chain(rest).collect()
+}
+
+/// `text`, a lowercase fragment like a plugin's description, as a sentence: [`capitalized`], with a
+/// full stop unless it ends with a mark of its own. An empty text stays empty.
+pub fn sentence(text: &str) -> String {
+    let mut sentence = capitalized(text);
+    let said = sentence.trim_end_matches(isolating);
+    if !said.is_empty() && !said.ends_with(['.', '!', '?', '…']) {
+        sentence.push('.');
+    }
+    sentence
 }
 
 /// The messages of this crate and of `resources` in `language`.

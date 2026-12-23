@@ -5,7 +5,7 @@ use tournament_app::{
     form::{
         self, Because, By, Item, ListInput, MetricOption, Path, PhaseForm, PluginOption, SetEntry,
     },
-    i18n::Translator,
+    i18n::{Translator, capitalized},
 };
 use tournament_engine::Table;
 
@@ -14,7 +14,6 @@ use super::fields::{
     metric_description, metric_label, plugin_description, plugin_label,
 };
 use crate::{
-    capitalized,
     competition::Ctx,
     components::select::Select,
     focus::focus_later,

@@ -5,12 +5,11 @@
 use dioxus::prelude::*;
 use tournament_app::{
     error::StartPhaseError,
-    i18n::{Message as _, PluginText},
+    i18n::{Message as _, PluginText, capitalized},
     view::{Due, PlacedRow, Scope},
 };
 
 use crate::{
-    capitalized,
     competition::{Ctx, Finished},
     focus::use_focus,
     i18n::t,

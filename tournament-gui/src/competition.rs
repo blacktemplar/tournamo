@@ -441,6 +441,8 @@ pub fn Competition(competition: CompetitionKey) -> Element {
     let mut page = use_context::<Page>();
     let mut opening = use_signal(|| Opening::Loading);
     use_hook(move || page.ask_to_persist());
+    // taken whether or not it loads, so that it is not said of another competition opened later
+    let opened = use_hook(move || page.opened.take());
     use_future(move || async move {
         let storage = page
             .storage
@@ -456,13 +458,16 @@ pub fn Competition(competition: CompetitionKey) -> Element {
                 page.error.set(Some(error.text()));
                 let stored = !matches!(error, LoadError::NotFound | LoadError::Storage(_));
                 opening.set(Opening::Failed { stored });
+                if opened.is_some() {
+                    focus_later_if_lost(&["main"]);
+                }
             }
         }
     });
     let tr = page.translator.read();
     match opening() {
         Opening::Loaded(loaded) => rsx! {
-            Screen { competition, loaded }
+            Screen { competition, loaded, opened }
         },
         opening => rsx! {
             main { tabindex: "-1",
@@ -518,7 +523,7 @@ fn phase_numbered(session: &Session, number: Option<NonZeroUsize>) -> Option<Pha
 }
 
 #[component]
-fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
+fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>) -> Element {
     let page = use_context::<Page>();
     let ctx = use_context_provider(|| {
         let (session, lock) = loaded
@@ -557,8 +562,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
     use_hook(move || ctx.save());
     // opened from another screen, whose focus is gone with it
     use_hook(move || {
-        let mut opened = page.opened;
-        let Some(how) = opened.take() else {
+        let Some(how) = opened else {
             return;
         };
         let name = || ctx.session.peek().name().to_owned();

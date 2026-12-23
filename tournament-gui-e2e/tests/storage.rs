@@ -499,6 +499,7 @@ async fn a_competition_that_no_longer_loads_is_still_exported() {
                 "why the competition does not load",
             )
             .await?;
+        gui.expect_focus_on_content().await?;
         gui.click("Export this competition").await?;
         let file = gui.page.expect_download("Cup.json").await?;
         let file = std::fs::read_to_string(file).unwrap();

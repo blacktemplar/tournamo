@@ -202,9 +202,8 @@ struct Page {
     screen: Signal<Screen>,
     /// Where the help shown over it is opened at, see [`HelpDialog`]; `None` while it is closed.
     help: Signal<Option<String>>,
-    /// How the competition opened next came to be opened from another screen, which its screen
-    /// says and moves the focus on for once it is loaded; `None` where it is opened as the page is
-    /// loaded.
+    /// How the competition opened next came to be opened from another screen, which [`Competition`]
+    /// takes as it opens it; `None` where it is opened as the page is loaded.
     opened: Signal<Option<OpenedAs>>,
 }
 

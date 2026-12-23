@@ -9,7 +9,7 @@ use crate::{
     i18n::{Language, Text, Translator},
     people::Rating,
     result_form::ResultForm,
-    view::{Advance, Advancing, Cut, Open, PhaseState, SourceProgress, SourceRow},
+    view::{Advance, Advancing, Cut, Open, PhaseState, RoundOf, SourceProgress, SourceRow},
 };
 
 /// A round robin of Alice, Bob, Carol and Dave, then a knockout of its places 1–2, added through
@@ -118,7 +118,13 @@ fn bob_beaten_after_the_final() -> (Session, ResultForm) {
     let r#final = phase(&session, 2);
     session.start_phase(r#final).unwrap();
     play_out(&mut session, r#final);
-    let bob_carol = matches(&session)
+    let form = bob_beaten_by_carol(&session);
+    (session, form)
+}
+
+/// The form editing the result of Bob against Carol in the first phase, entered as won by Carol.
+fn bob_beaten_by_carol(session: &Session) -> ResultForm {
+    let bob_carol = matches(session)
         .into_iter()
         .find(|row| {
             let mut both = names(&row.a);
@@ -132,9 +138,9 @@ fn bob_beaten_after_the_final() -> (Session, ResultForm) {
     } else {
         MatchResult::BWins
     };
-    let mut form = session.edit_form(qualification, bob_carol.id).unwrap();
+    let mut form = session.edit_form(session.first(), bob_carol.id).unwrap();
     form.choose(&[], Some(carol));
-    (session, form)
+    form
 }
 
 /// A result of a phase whose next phase has started is corrected in place: the standings count
@@ -772,5 +778,31 @@ fn a_phase_waiting_for_a_phase_not_started_says_so() {
             .unwrap()
             .to_string(),
         "the phase can start once its entrants are known: Final has not started yet"
+    );
+}
+
+/// A round robin schedules its rounds at the start, so there is nothing to unpair.
+#[test]
+fn an_edit_a_later_phase_changed_by_hand_does_not_fit_names_its_round() {
+    let mut session = with_final(Given::new().added());
+    session.start().unwrap();
+    let (qualification, last) = (session.first(), phase(&session, 2));
+    play_out_by_name(&mut session, qualification);
+    session.start_phase(last).unwrap();
+    let of = RoundOf {
+        division: DivisionRef::first(last),
+        round: round(1),
+    };
+    let mut pairing = session.round_pairing(of).unwrap();
+    let sides = pairing.matches[0].clone();
+    assert!(pairing.swap(&sides.a, &sides.b));
+    session.change_round(of, &pairing).unwrap();
+    let form = bob_beaten_by_carol(&session);
+
+    let refused = session.edit_report(&form).unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        "in 2 · Round robin, the matches of round 1 were changed by hand after this"
     );
 }

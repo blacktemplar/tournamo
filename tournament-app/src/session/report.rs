@@ -233,7 +233,7 @@ impl Session {
             Obstacle::Results(results) => UndoReportError::DependedOnBy(numbers(results)),
             Obstacle::Paired(rounds) => UndoReportError::PairedAfter(rounds),
             Obstacle::PhaseStarted(phase) => UndoReportError::PhaseStarted(phase),
-            Obstacle::Other(_) => UndoReportError::DependedOn,
+            Obstacle::ChangedByHand { .. } | Obstacle::Other(_) => UndoReportError::DependedOn,
         }
     }
 
@@ -282,9 +282,9 @@ impl Session {
     /// Returns an error if the phase has not started, has no such match, the match has no result,
     /// anything typed into the form was not taken ([`ResultForm::enter`]), the result neither says
     /// nor suggests who won or is a draw the format does not take, later results no longer apply
-    /// with it ([`EditReportError::DoesNotFit`], naming every one), or a phase taking entrants
-    /// from its phase has started and would no longer take the same
-    /// ([`EditReportError::PhaseStarted`]).
+    /// with it ([`EditReportError::DoesNotFit`], naming every one), a later change of matches by
+    /// hand does not ([`EditReportError::ChangedByHand`]), or a phase taking entrants from its
+    /// phase has started and would no longer take the same ([`EditReportError::PhaseStarted`]).
     pub fn edit_report(&mut self, form: &ResultForm) -> Result<Edited, EditReportError> {
         let (phase, id) = (form.phase(), form.match_id());
         self.finished_match(phase, id)?;
@@ -316,6 +316,9 @@ impl Session {
                     match self.obstacle(change) {
                         Obstacle::Results(results) => EditReportError::DoesNotFit(numbers(results)),
                         Obstacle::PhaseStarted(phase) => EditReportError::PhaseStarted(phase),
+                        Obstacle::ChangedByHand { rounds, unpair } => {
+                            EditReportError::ChangedByHand { rounds, unpair }
+                        }
                         Obstacle::Paired(_) | Obstacle::Other(_) => EditReportError::DependedOn,
                     }
                 }

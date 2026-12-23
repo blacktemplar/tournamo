@@ -40,3 +40,5 @@ deren kampflose Spiele weitere Spiele folgten, eine Phase so ändern, dass
 gespielte Spiele wegfallen, ein Ergebnis ändern, von dem spätere Spiele
 abhängen), wird sie abgelehnt, und die Ablehnung nennt jedes Spiel, das im Weg
 ist. Nimm diese zuerst zurück oder wähle eine Änderung, die zu ihnen passt.
+Wo nur [von Hand geänderte Spiele](results.md#die-spiele-einer-runde-ändern) im
+Weg sind, nennt sie deren Runde.

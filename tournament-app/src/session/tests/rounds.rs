@@ -9,8 +9,10 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    error::{ChangeRoundError, PairError, UnpairError},
-    view::{RoundOf, RoundPairing, RoundToPair},
+    error::{AbsenceError, ChangeRoundError, PairError, UnpairError, WithdrawError},
+    form::Editable as _,
+    result_form::ResultForm,
+    view::{RoundOf, RoundPairing, RoundToPair, RoundsInTheWay},
 };
 
 /// A Swiss of the Dutch system among Alice, Bob, Carol and Dave, started, no round paired.
@@ -666,4 +668,139 @@ fn a_knockout_keeps_its_matches() {
     let of = MatchesOf::phase(session.first());
 
     assert!(session.rounds_to_change(of, round(1)).is_empty());
+}
+
+/// Swaps side A of the first open match of the round `of` with side B of the last by hand.
+fn swap_by_hand(session: &mut Session, of: RoundOf) {
+    let mut pairing = session.round_pairing(of).unwrap();
+    let a = pairing.matches.first().unwrap().a.to_vec();
+    let b = pairing.matches.last().unwrap().b.to_vec();
+    assert!(pairing.swap(&a, &b));
+    session.change_round(of, &pairing).unwrap();
+}
+
+/// The form editing the result of the match `id` of the first phase to its other side winning.
+fn other_winner(session: &Session, id: MatchId) -> ResultForm {
+    let mut form = session.edit_form(session.first(), id).unwrap();
+    let other = match form.view().root.result {
+        Some(MatchResult::AWins) => MatchResult::BWins,
+        _ => MatchResult::AWins,
+    };
+    form.choose(&[], Some(other));
+    form
+}
+
+/// Whether `rounds` are the round `number` of the only division of a phase alone.
+fn is_round(rounds: &RoundsInTheWay, number: u32) -> bool {
+    rounds.rounds == [(0, round(number))]
+}
+
+#[test]
+fn an_edit_a_later_round_changed_by_hand_does_not_fit_names_that_round() {
+    let mut session = swiss();
+    pair(&mut session);
+    play_round(&mut session);
+    let form = other_winner(&session, matches(&session)[0].id);
+    pair(&mut session);
+    let second = RoundOf {
+        round: round(2),
+        ..first_round(&session)
+    };
+    // changed twice, the round is named once
+    swap_by_hand(&mut session, second);
+    swap_by_hand(&mut session, second);
+
+    let refused = session.edit_report(&form).unwrap_err();
+
+    assert!(
+        matches!(
+            &refused,
+            EditReportError::ChangedByHand { rounds, unpair: true } if is_round(rounds, 2)
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(
+        refused.to_string(),
+        "in 1 · Dutch system, the matches of round 2 were changed by hand after this; unpair \
+         that round first"
+    );
+    session.unpair_round(second.division).unwrap();
+    session.edit_report(&form).unwrap();
+}
+
+/// Without the first of the registration everyone else moves up, so round 1 is paired otherwise.
+#[test]
+fn an_absence_a_round_was_changed_by_hand_after_names_that_round() {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
+        .format(Dutch::ID)
+        .started();
+    let (phase, of) = (session.first(), first_round(&session));
+    let first = session.competition().registration()[0];
+    let row = session
+        .mark_absent(phase, first, round(1), Some(round(1)), AbsenceKind::Absent)
+        .unwrap();
+    pair(&mut session);
+    swap_by_hand(&mut session, of);
+
+    let refused = session.take_back_absence(phase, &row.absence).unwrap_err();
+
+    assert!(
+        matches!(
+            &refused,
+            AbsenceError::ChangedByHand { rounds, unpair: true } if is_round(rounds, 1)
+        ),
+        "{refused:?}"
+    );
+    session.unpair_round(of.division).unwrap();
+    session.take_back_absence(phase, &row.absence).unwrap();
+}
+
+#[test]
+fn a_withdrawal_a_round_was_changed_by_hand_after_names_that_round() {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
+        .format(Dutch::ID)
+        .started();
+    let of = first_round(&session);
+    let first = session.competition().registration()[0];
+    session.withdraw(first).unwrap();
+    pair(&mut session);
+    swap_by_hand(&mut session, of);
+
+    let refused = session.reinstate(first).unwrap_err();
+
+    assert!(
+        matches!(
+            &refused,
+            WithdrawError::ChangedByHand { rounds, unpair: true } if is_round(rounds, 1)
+        ),
+        "{refused:?}"
+    );
+    session.unpair_round(of.division).unwrap();
+    session.reinstate(first).unwrap();
+}
+
+/// A knockout takes no change of its matches.
+#[test]
+fn an_edit_of_a_phase_a_round_changed_by_hand_does_not_fit_names_that_round() {
+    let mut session = Given::new().format(RoundRobin::ID).started();
+    let (phase, of) = (session.first(), first_round(&session));
+    swap_by_hand(&mut session, of);
+    let mut form = session.phase_form_to_edit(phase).unwrap();
+    form.choose(
+        &ConfigPath::ROOT.field("format"),
+        Some(SingleElimination::ID),
+    )
+    .unwrap();
+
+    let refused = session.edit_phase(phase, &form).unwrap_err();
+
+    assert!(
+        matches!(
+            &refused,
+            EditPhaseError::ChangedByHand { rounds, unpair: false } if is_round(rounds, 1)
+        ),
+        "{refused:?}"
+    );
 }

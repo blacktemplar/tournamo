@@ -190,6 +190,9 @@ impl Session {
                     Obstacle::Results(results) => AbsenceError::DependedOnBy(numbers(results)),
                     Obstacle::Paired(rounds) => AbsenceError::PairedAfter(rounds),
                     Obstacle::PhaseStarted(phase) => AbsenceError::PhaseStarted(phase),
+                    Obstacle::ChangedByHand { rounds, unpair } => {
+                        AbsenceError::ChangedByHand { rounds, unpair }
+                    }
                     Obstacle::Other(_) => AbsenceError::DependedOn,
                 }
             }

@@ -36,4 +36,6 @@ contradict results already reported (undoing an absence whose forfeits were
 followed by later matches, editing a phase so that played matches no longer
 exist, changing a result that later matches depend on), it is refused, and the
 refusal names every match in the way. Take those back first, or choose a change
-that fits them.
+that fits them. Where only
+[matches changed by hand](results.md#changing-the-matches-of-a-round) are in the
+way, it names their round.

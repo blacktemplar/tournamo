@@ -78,6 +78,9 @@ impl Session {
             Obstacle::Results(results) => WithdrawError::DependedOnBy(numbers(results)),
             Obstacle::Paired(rounds) => WithdrawError::PairedAfter(rounds),
             Obstacle::PhaseStarted(phase) => WithdrawError::PhaseStarted(phase),
+            Obstacle::ChangedByHand { rounds, unpair } => {
+                WithdrawError::ChangedByHand { rounds, unpair }
+            }
             Obstacle::Other(_) => WithdrawError::DependedOn,
         }
     }

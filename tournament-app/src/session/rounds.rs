@@ -394,3 +394,20 @@ fn round_change(
     }
     Ok(change)
 }
+
+/// The round whose matches `change` changed.
+pub(super) fn round_changed(change: &ChangeMatches) -> RoundOf {
+    RoundOf {
+        division: DivisionRef {
+            phase: change.phase_id(),
+            division: change.division(),
+        },
+        round: change
+            .added_matches()
+            .iter()
+            .map(|added| added.round)
+            .chain(change.added_byes().iter().map(|added| added.round))
+            .min()
+            .expect("a change adds a match or a bye"),
+    }
+}

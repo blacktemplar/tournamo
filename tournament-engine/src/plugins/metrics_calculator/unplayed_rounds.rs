@@ -40,6 +40,7 @@ pub(crate) struct FideRounds {
 
 impl FideRounds {
     /// Nothing counted yet, nothing prepared.
+    #[cfg(feature = "test-util")]
     pub(crate) const fn new() -> Self {
         Self {
             points: None,

@@ -10,7 +10,11 @@ use tournament_engine::{
     vec1::Vec1,
 };
 
-use super::{Session, refused, views};
+use super::{
+    Session,
+    obstacle::{Obstacle, numbers},
+    refused, views,
+};
 use crate::{
     error::{ChangeRefusal, ChangeRoundError, PairError, Refusal, UnpairError},
     view::{DivisionRef, EntrantRow, MatchesOf, PairedRound, RoundOf, RoundPairing, RoundToPair},
@@ -142,11 +146,9 @@ impl Session {
     /// Why undoing the pairing of the latest round of `division` was rejected: the results that
     /// depend on it, if they can be told.
     fn unpair_refusal(&self, division: DivisionRef) -> UnpairError {
-        let Some((target, _)) = self.machine.paired_by(division.phase, division.division) else {
-            return UnpairError::DependedOn;
-        };
-        match self.conflicting_numbers(Change::Undo(target)) {
-            Ok(numbers) if !numbers.is_empty() => UnpairError::DependedOnBy(numbers),
+        let paired = self.machine.paired_by(division.phase, division.division);
+        match self.obstacle(paired.map(|(target, _)| Change::Undo(target))) {
+            Obstacle::Results(results) => UnpairError::DependedOnBy(numbers(results)),
             _ => UnpairError::DependedOn,
         }
     }

@@ -5,13 +5,18 @@ use tournament_engine::{
     MatchId, MatchResult, Part, PhaseId, ReportMatchResult,
     plugins::match_format::Template,
     transitions::{
-        Change, ConflictsError, CorrectMatchResultError, CorrectionError, ReplaceMatchResultError,
+        Change, CorrectMatchResultError, CorrectionError, ReplaceMatchResultError,
         ReportMatchResultError, UndoMatchResultError,
     },
     undoable_state_machine::Transition as _,
 };
 
-use super::{Session, UndoneReport, bracket::plays_bracket, refused};
+use super::{
+    Session, UndoneReport,
+    bracket::plays_bracket,
+    obstacle::{Obstacle, numbers},
+    refused,
+};
 use crate::{
     error::{EditReportError, Refusal, ReportError, UndoReportError},
     result_form::{ResultForm, ResultView},
@@ -223,19 +228,12 @@ impl Session {
     /// Why undoing the result of the match `match_id` of the phase `phase_id` was rejected: the
     /// results that depend on it, if they can be told.
     fn undo_refusal(&self, phase_id: PhaseId, match_id: MatchId) -> UndoReportError {
-        let Some(report) = self.machine.reported_by(phase_id, match_id) else {
-            return UndoReportError::DependedOn;
-        };
-        let change = Change::Undo(report);
-        match self.conflicting_numbers(change) {
-            Ok(numbers) if !numbers.is_empty() => UndoReportError::DependedOnBy(numbers),
-            Ok(_) => self
-                .conflicting_pairings(change)
-                .map_or(UndoReportError::DependedOn, UndoReportError::PairedAfter),
-            Err(ConflictsError::Other(entry, _)) => self
-                .started_by(entry)
-                .map_or(UndoReportError::DependedOn, UndoReportError::PhaseStarted),
-            _ => UndoReportError::DependedOn,
+        let report = self.machine.reported_by(phase_id, match_id);
+        match self.obstacle(report.map(Change::Undo)) {
+            Obstacle::Results(results) => UndoReportError::DependedOnBy(numbers(results)),
+            Obstacle::Paired(rounds) => UndoReportError::PairedAfter(rounds),
+            Obstacle::PhaseStarted(phase) => UndoReportError::PhaseStarted(phase),
+            Obstacle::Other(_) => UndoReportError::DependedOn,
         }
     }
 
@@ -310,20 +308,15 @@ impl Session {
                 },
                 ReplaceMatchResultError::Rejected(_) => {
                     let with: CompetitionTransition = report().expect("decided").into();
-                    let conflicts = self.machine.reported_by(phase, id).map(|target| {
-                        self.conflicting_numbers(Change::Replace {
-                            target,
-                            with: &with,
-                        })
+                    let reported = self.machine.reported_by(phase, id);
+                    let change = reported.map(|target| Change::Replace {
+                        target,
+                        with: &with,
                     });
-                    match conflicts {
-                        Some(Ok(numbers)) if !numbers.is_empty() => {
-                            EditReportError::DoesNotFit(numbers)
-                        }
-                        Some(Err(ConflictsError::Other(entry, _))) => self
-                            .started_by(entry)
-                            .map_or(EditReportError::DependedOn, EditReportError::PhaseStarted),
-                        _ => EditReportError::DependedOn,
+                    match self.obstacle(change) {
+                        Obstacle::Results(results) => EditReportError::DoesNotFit(numbers(results)),
+                        Obstacle::PhaseStarted(phase) => EditReportError::PhaseStarted(phase),
+                        Obstacle::Paired(_) | Obstacle::Other(_) => EditReportError::DependedOn,
                     }
                 }
             })?;

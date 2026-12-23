@@ -33,7 +33,7 @@ use super::*;
 use crate::{
     error::{
         AddEntrantError, AddPhaseError, EditPhaseError, EditReportError, ImportError, LoadError,
-        NoPhase, PhaseDraftError, RateEntrantError, RedoError, RemoveEntrantError,
+        MatchesOfPhase, NoPhase, PhaseDraftError, RateEntrantError, RedoError, RemoveEntrantError,
         RenameEntrantError, ReportEnteredError, ReportError, SourcesError, StartError, UndoError,
         UndoReportError,
     },

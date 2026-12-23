@@ -121,7 +121,7 @@ pub fn Entrants() -> Element {
                 }
             }
             if ratings {
-                p { id: "ratings-note", class: "hint",
+                p { id: "ratings-note", class: "hint how-to",
                     {tr.get("ratings-note")}
                     " "
                     help::HelpButton { section: help::SEEDING, text: tr.get("seeding-explained") }
@@ -130,7 +130,7 @@ pub fn Entrants() -> Element {
             // below the list, so that the entrant just added shows right above the field, which
             // keeps the focus for the next
             form {
-                class: "row",
+                class: "row add-entrant",
                 onsubmit: move |event| {
                     event.prevent_default();
                     // as `Ctx::act`, but with why it is refused at the field
@@ -283,7 +283,7 @@ pub fn EntrantList() -> Element {
                         LateEntrantDialog { entries: late_entries }
                     }
                 }
-                p { class: "hint", {tr.get("entrants-after-start")} }
+                p { class: "hint how-to", {tr.get("entrants-after-start")} }
                 ol { id: "entrant-list", class: "started",
                     for (position , (row , name)) in entrants.into_iter().enumerate() {
                         EntrantItem {

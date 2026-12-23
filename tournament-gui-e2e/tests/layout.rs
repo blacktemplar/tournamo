@@ -1140,6 +1140,172 @@ async fn the_page_prints_the_competition_without_its_controls() {
     .await;
 }
 
+/// On paper, the entrants are a list of names, with their ratings before the start, without the
+/// buttons and fields changing them and the notes on doing so.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn printed_entrants_have_no_controls() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.show_ratings().await?;
+        gui.rate_entrant("Alice", "1800").await?;
+        gui.page.emulate_print().await?;
+        gui.expect_displayed(
+            &["#entrant-list .name", "#entrant-list .rating"],
+            &["button", ".how-to", ".bar-actions", "#entrant-name"],
+        )
+        .await?;
+
+        gui.page.emulate_screen().await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.go_to_entrants().await?;
+        gui.expect_displayed(&["button.withdraw", ".how-to"], &[])
+            .await?;
+        gui.page.emulate_print().await?;
+        gui.expect_displayed(&["#entrant-list .name"], &["button", ".how-to"])
+            .await
+    })
+    .await;
+}
+
+/// On paper, the players, the rounds and the matches show who plays, who is absent and the
+/// results, without the buttons and fields changing them and the notes on doing so.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn printed_players_and_matches_have_no_controls() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_plugin("match_format", "Best of games").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_floor().await?;
+        gui.expect_displayed(&[".match .quick-result"], &[]).await?;
+
+        gui.page.emulate_print().await?;
+        gui.expect_displayed(
+            &["#match-list .side"],
+            &["main button", "main input", "main select"],
+        )
+        .await?;
+
+        gui.page.emulate_screen().await?;
+        gui.enter_result("1 21-4 21-3").await?;
+        gui.mark_absent("Alice", "2", Some("2"), "absent").await?;
+        gui.show_view("Players").await?;
+        gui.expect_displayed(&["#absence-list input", ".how-to"], &[])
+            .await?;
+        gui.page.emulate_print().await?;
+        gui.expect_displayed(
+            &["#absence-list .absence", "#player-list .name"],
+            &["button", "main input", ".how-to"],
+        )
+        .await?;
+
+        gui.page.emulate_screen().await?;
+        gui.show_view("Rounds").await?;
+        gui.page.emulate_print().await?;
+        gui.expect_displayed(
+            &["#match-list .side", "#match-list .scores", "main h3"],
+            &["main button", "main input", "main select"],
+        )
+        .await
+    })
+    .await;
+}
+
+/// On paper, the dash of a match to play is between its names, whether its result is reported by
+/// buttons beside them or entered below them.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn printed_matches_to_play_have_the_dash_between_the_names() {
+    for match_format in ["Winner only", "Best of games"] {
+        run_in_new_competition(async |gui| {
+            // as wide as a sheet of A4
+            gui.page.resize(718, 900).await?;
+            for name in ["Alice", "Bob"] {
+                gui.add_entrant(name).await?;
+            }
+            gui.choose_plugin("match_format", match_format).await?;
+            gui.add_phase().await?;
+            gui.start().await?;
+            gui.show_floor().await?;
+            gui.page.emulate_print().await?;
+            gui.expect_displayed(&[".match .versus"], &["main button"])
+                .await?;
+
+            let a = gui.page.rects_of(".match .side.a").await?[0];
+            let dash = gui.page.rects_of(".match .versus").await?[0];
+            let b = gui.page.rects_of(".match .side.b").await?[0];
+
+            assert!(
+                a.right <= dash.left && dash.right <= b.left,
+                "{match_format}: {a:?} {dash:?} {b:?}"
+            );
+            assert!(
+                dash.top < a.bottom && a.top < dash.bottom,
+                "{match_format}: {a:?} {dash:?}"
+            );
+            Ok(())
+        })
+        .await;
+    }
+}
+
+/// On paper, the overview shows the phases, without what needs the operator and the links drawn as
+/// buttons.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_printed_overview_has_no_controls() {
+    run_in_new_competition(async |gui| {
+        start_round_robin_of(&gui, &["Alice", "Bob", "Carol"]).await?;
+        gui.go_to("Overview").await?;
+        gui.expect_displayed(&[".needs a.button"], &[]).await?;
+
+        gui.page.emulate_print().await?;
+
+        gui.expect_displayed(&["#main .card"], &["main button", "a.button", ".needs"])
+            .await
+    })
+    .await;
+}
+
+/// On paper, what a button holds of the competition stays: the names of the matches to play in a
+/// bracket, whether a click on them reports who won or opens a dialog, and the answers chosen in
+/// the form of a phase.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn printed_buttons_keep_the_names_and_answers_they_hold() {
+    for (match_format, names) in [
+        ("Winner only", ".pairing button.side"),
+        ("Best of games", ".pairing button.pairing-entry .side"),
+    ] {
+        run_in_new_competition(async |gui| {
+            for name in ["Alice", "Bob", "Carol", "Dave"] {
+                gui.add_entrant(name).await?;
+            }
+            gui.choose_format("Single elimination").await?;
+            gui.choose_plugin("match_format", match_format).await?;
+            gui.page.emulate_print().await?;
+            gui.expect_displayed(&["main button[aria-haspopup=listbox]"], &[])
+                .await?;
+
+            gui.page.emulate_screen().await?;
+            gui.add_phase().await?;
+            gui.start().await?;
+            gui.show_view("Bracket").await?;
+            gui.page.emulate_print().await?;
+            gui.expect_displayed(&[names], &[".bracket button:not(.side, .pairing-entry)"])
+                .await
+        })
+        .await;
+    }
+}
+
 /// A printed page is headed with the competition, the phase and the view shown, and the time of
 /// printing, in the language of the page.
 #[tokio::test]

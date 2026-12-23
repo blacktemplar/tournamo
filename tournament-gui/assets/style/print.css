@@ -12,12 +12,15 @@
     color-scheme: light;
   }
 
-  /* what operates the page rather than shows the competition */
+  /* what operates the page rather than shows the competition: every button but those holding what
+   * is printed, the names of a match to play in the bracket and the answer chosen in a select */
+  button:not(.pairing .side, .pairing-entry, [aria-haspopup="listbox"]),
+  a.button,
   header.bar,
   .bar-actions,
-  .skip-link,
   .how-to,
   .segmented,
+  .levels,
   .warning,
   .notice,
   .toast,
@@ -25,13 +28,15 @@
   .sidebar,
   .tab-bar,
   .view-switch,
-  #result-entry-toggle,
-  .report .win,
-  .report .draw,
   .toggletip,
-  .copy,
   .result-entry,
-  .start-buttons {
+  .start-buttons,
+  .needs,
+  .due,
+  .pair-round,
+  .match:not(.finished) .report,
+  .absence-list form,
+  .add-entrant {
     display: none !important;
   }
 
@@ -108,11 +113,39 @@
     background: none;
   }
 
-  /* the names of a match to play, in buttons on screen, as text */
+  /* the buttons left, as the text they hold */
   button {
     border: none;
     background: none;
     box-shadow: none;
     color: var(--text);
+  }
+
+  /* underlined on screen since the match opens */
+  .scores,
+  .outcome.scored {
+    text-decoration: none !important;
+  }
+
+  /* the dash between the names of a match to play, whose buttons are gone: of a card, and of a
+   * match on one line (see matches.css), where the buttons were */
+  .match:not(.finished) .versus {
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  @container match-list (width >= 34rem) {
+    .match:not(.finished, :has(.quick-result)) .versus {
+      grid-column: 3 / 6;
+      grid-row: 1;
+      justify-self: center;
+    }
+  }
+
+  /* the ratings, in fields before the start, as text */
+  #entrant-list .rating {
+    border-color: transparent;
+    outline: none;
   }
 }

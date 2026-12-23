@@ -1525,7 +1525,6 @@ fn place(fields: &mut [FormField], path: &Path, text: &Text) -> bool {
     true
 }
 
-/// What `issue` of the enumerated fields says.
 /// What `issue` of `draft` says; an issue of a plugin's needing what nothing provides names
 /// `needer`, if given, as what needs that plugin, see [`PhaseForm::root_needer`].
 fn issue_text<T: Configurable>(

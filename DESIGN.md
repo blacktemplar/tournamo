@@ -3518,6 +3518,14 @@ the same overview as a large one.
   without fading. Nothing that may hold a dialog moves by `transform`, not even
   for a moment: it would become the frame of the dialog's fixed position, which
   would then sit on it rather than in the middle of the window.
+- **The toast takes a tap, which dismisses it.** It lies over the page for four
+  seconds, where a button reporting a result may be below it: a tap aimed at it
+  must not report one. The price is that a tap meant for what it covers has to
+  be repeated. It is hidden from screen readers, which the live region tells
+  the same, and goes by itself, so the keyboard needs no way to dismiss it.
+  Rejected: letting taps through (reported the match below); an *Undo* in it
+  (the bar has one, and a control that goes after four seconds is hard to
+  reach); a strip of its own (takes room from the page all the time).
 - **Tokens come in two tiers**: the brand (`--brand-*`: the accent and its
   shades, the font, the roundness), which a host's theme would set in a
   stylesheet of its own, and the semantic tokens the rules use, named by role

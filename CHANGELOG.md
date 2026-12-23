@@ -208,6 +208,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   they could get a medal, even win. Now they are placed by the group phase,
   first of those who did not go on, and whoever did go on by the knockout. The
   groups' standings mark those who went on, whatever their place is now.
+- **A tap on the message of what was just done only dismisses it.** It went
+  through to what the message covered, e.g. a name in the bracket, and so
+  reported a result.
 
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of

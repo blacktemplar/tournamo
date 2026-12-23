@@ -740,7 +740,18 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
             }
             // made anew for each announcement, so that it shows again
             for text in ctx.announcement.read().iter().map(|announcement| announcement.text(&tr)) {
-                div { key: "{text}", class: "toast", aria_hidden: "true", "{text}" }
+                div {
+                    key: "{text}",
+                    class: "toast",
+                    aria_hidden: "true",
+                    // the second click of a double click is not meant for it
+                    onclick: move |click| {
+                        if !ctx.ignores(&click) {
+                            ctx.forget_announcement();
+                        }
+                    },
+                    "{text}"
+                }
             }
             match place {
                 Place::Overview => rsx! {

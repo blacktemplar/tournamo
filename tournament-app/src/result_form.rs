@@ -450,12 +450,12 @@ impl ResultForm {
         self
     }
 
-    /// The match whose result this is.
     /// The phase of the match.
     pub fn phase(&self) -> PhaseId {
         self.phase
     }
 
+    /// The match whose result this is.
     pub fn match_id(&self) -> MatchId {
         self.match_id
     }

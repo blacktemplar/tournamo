@@ -2,7 +2,8 @@
 //! stored, which headless Chrome refuses to.
 
 use tournament_gui_e2e::{
-    COMPETITION, run_in_competition_to_set_up, run_in_new_competition, thirtyfour::By,
+    COMPETITION, Gui, OWN_PHASES, run, run_in_competition_to_set_up, run_in_new_competition,
+    thirtyfour::{By, error::WebDriverResult},
 };
 
 /// The warning, in English, while the browser offers to install the page, as headless Chrome does.
@@ -29,6 +30,37 @@ async fn a_page_opened_before_opens_offline() {
         gui.expect_entrants(&["Alice", "Bob"]).await
     })
     .await;
+}
+
+/// The page asks for all its stylesheets as it starts: a part of it that asked for its own once
+/// shown would show without it first, then move from under the pointer, and would stay without it
+/// on a page kept for offline use before.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_list_of_choices_needs_no_stylesheet_the_page_did_not_start_with() {
+    run(async |gui| {
+        let at_the_start = stylesheets(&gui).await?;
+
+        gui.new_competition(COMPETITION).await?;
+        gui.choose_how_played(OWN_PHASES).await?;
+        gui.open_choice("ranking").await?;
+
+        assert_eq!(stylesheets(&gui).await?, at_the_start);
+        Ok(())
+    })
+    .await;
+}
+
+/// The URLs of the stylesheets the page has asked for so far.
+async fn stylesheets(gui: &Gui) -> WebDriverResult<Vec<String>> {
+    gui.driver
+        .execute(
+            "const links = document.querySelectorAll('link[rel=stylesheet]');
+            return [...links].map((link) => link.href);",
+            Vec::new(),
+        )
+        .await?
+        .convert()
 }
 
 /// The tab names the place and the competition shown, in plain text without the marks isolating

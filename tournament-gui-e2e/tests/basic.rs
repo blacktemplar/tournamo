@@ -46,6 +46,29 @@ async fn the_phases_of_a_template_are_refined_in_the_basic_view() {
     .await;
 }
 
+/// A place that is no number is marked as invalid and described by why, in the setup of a template,
+/// where adding the phases leads to it, and once they are added.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_place_not_taken_is_described_by_why() {
+    const WHY: &str = "Enter a place: a whole number from 1.";
+    run_in_competition_to_set_up(async |gui| {
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.enter_last_place_in_phase("Knockout", "six").await?;
+        gui.expect_invalid_place(WHY).await?;
+        gui.page.check_accessibility().await?;
+        gui.click("Add phases").await?;
+        gui.expect_focus_on_invalid_place().await?;
+
+        gui.enter_last_place_in_phase("Knockout", "4").await?;
+        gui.click("Add phases").await?;
+        gui.expect_announcement("2 phases are added.").await?;
+        gui.enter_last_place_in_phase("Knockout", "six").await?;
+        gui.expect_invalid_place(WHY).await
+    })
+    .await;
+}
+
 /// The match format is set on every phase at once, which one undo takes back.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

@@ -307,3 +307,74 @@ fn the_calculator_of_a_metric_both_added_and_needed_can_be_chosen() {
         [PointsCalculator::ID, WinsDrawsLossesCalculator::ID]
     );
 }
+
+/// The settings of a metric keep text they did not take while other metrics are added and removed
+/// after it.
+#[test]
+fn text_not_taken_stays_while_other_metrics_come_and_go() {
+    let mut form = new_form();
+    let points = "metrics[1].points_for_win";
+    form.enter(&path(points), "x").unwrap();
+
+    form.add_metric(Buchholz::ID).unwrap();
+    assert_eq!(refused(&form, points).as_deref(), Some("x"));
+    form.remove_metric(Buchholz::ID).unwrap();
+
+    assert_eq!(refused(&form, points).as_deref(), Some("x"));
+}
+
+/// Adding a metric that is only needed so far changes none of its settings.
+#[test]
+fn text_not_taken_stays_while_its_needed_metric_is_added() {
+    let mut form = new_form();
+    let points = "metrics[1].points_for_win";
+    form.enter(&path(points), "x").unwrap();
+
+    form.add_metric(Points::ID).unwrap();
+
+    assert_eq!(refused(&form, points).as_deref(), Some("x"));
+}
+
+/// A metric gone with the criterion that needed it moves those after it up; the text a setting of
+/// theirs did not take goes, rather than showing at another metric.
+#[test]
+fn text_not_taken_goes_once_its_metric_moves() {
+    let mut form = bare_form();
+    form.add(&path("ranking"), MoreBuchholz::ID).unwrap();
+    form.add_metric(Points::ID).unwrap();
+    let points = |form: &PhaseForm| {
+        let at = items(&form.view(), "metrics")
+            .iter()
+            .position(|id| *id == PointsCalculator::ID)
+            .unwrap();
+        format!("metrics[{at}].points_for_win")
+    };
+    let before = points(&form);
+    form.enter(&path(&before), "x").unwrap();
+
+    form.remove(&path("ranking[0]")).unwrap();
+
+    assert_ne!(points(&form), before);
+    assert_eq!(refused(&form, &points(&form)), None);
+    assert!(form.view().complete, "{:?}", form.view().issues);
+}
+
+/// Removing a calculator from the list takes those only it needed along; what a field after them
+/// did not take never shows at another metric.
+#[test]
+fn text_not_taken_never_moves_to_another_metric() {
+    let mut form = bare_form();
+    form.add_metric(GamesDifference::ID).unwrap();
+    form.add_metric(Points::ID).unwrap();
+    form.add_metric(Buchholz::ID).unwrap();
+    let ids = items(&form.view(), "metrics");
+    assert_eq!(ids[0], GamesDifferenceCalculator::ID);
+    let points = ids.iter().position(|id| *id == PointsCalculator::ID);
+    let points = format!("metrics[{}].points_for_win", points.unwrap());
+    form.enter(&path(&points), "x").unwrap();
+
+    form.remove(&path("metrics[0]")).unwrap();
+
+    assert!(items(&form.view(), "metrics").len() < ids.len() - 1);
+    assert!(form.all_taken());
+}

@@ -67,7 +67,8 @@ pub struct PhaseForm {
     draft: Draft<PhasePlugins>,
     following_suggestions: bool,
     /// What was entered into a number field and not taken, with why, by the path of the field.
-    /// Dropped when its section is replaced or edited structurally, which may move the fields.
+    /// Dropped by an edit that reached the field, see [`untouched`]; it moves along with its plugin
+    /// as a list is rearranged by hand.
     rejected: Rejections<Path>,
     entry: entry::Entry,
     context: entry::Context,
@@ -508,9 +509,9 @@ pub trait Editable {
     /// Answers the field at `path`, which takes a number, with the number `entered`, as an operator
     /// typed it: with a point or a comma before its decimals, possibly with an exponent (`1e3`).
     /// Something else, nothing, or a number the field does not take, leaves the answer as it was,
-    /// and the field shows what was entered with why it was not taken until the next change other
-    /// than entering a number; meanwhile the form is not complete (e.g.
-    /// [`FormView::complete`]).
+    /// and the field shows what was entered with why it was not taken until it is entered again or
+    /// another edit replaces or removes it; meanwhile the form is not complete (e.g.
+    /// [`FormView::complete`]). It moves along with a plugin moved in its list.
     ///
     /// # Errors
     /// Returns an error if there is no such field, or it takes no number.
@@ -683,15 +684,8 @@ impl Answering for PhaseForm {
         // a metric that leaves the list takes what was said about its columns with it
         let calculated = metrics_of(&answered(&self.draft, PhasePlugins::METRICS));
         self.columns.retain(|id| calculated.contains(&id));
-        let number = self.draft.answers().get_at(path);
-        if number.is_some_and(Value::is_number) {
-            // a number moves no field, so what other number fields did not take stays
-        } else if is_suggested(path) || following {
-            self.rejected.clear();
-        } else {
-            // Basic settings do not move customized ranking or metric fields.
-            self.rejected.retain(is_suggested);
-        }
+        self.rejected
+            .retain(|rejected| untouched(rejected, path, &before, &self.draft));
         self.following_suggestions = self.follows_suggestions();
         Ok(())
     }
@@ -1370,6 +1364,29 @@ fn irrelevant(draft: &Draft<PhasePlugins>) -> Vec<Path> {
         irrelevant.push(Path::ROOT.field(PhasePlugins::SEEDING));
     }
     irrelevant
+}
+
+/// Whether an edit at `edited`, which made `before` into `after`, left the field at `path` alone:
+/// it is not within what was edited, and the same field of the same plugins with the same answer.
+/// An edit at the root is one of no field in particular.
+fn untouched(
+    path: &Path,
+    edited: &Path,
+    before: &Draft<PhasePlugins>,
+    after: &Draft<PhasePlugins>,
+) -> bool {
+    let segments = path.segments();
+    let reached = *edited != Path::ROOT && segments.starts_with(edited.segments());
+    // compared too, since a position in a list may hold another plugin now
+    let plugin = |draft: &Draft<PhasePlugins>, at: &Path| {
+        draft.plugin_at(at).map(|plugin| plugin.entry.id())
+    };
+    !reached
+        && before.answers().get_at(path) == after.answers().get_at(path)
+        && (1..segments.len()).all(|end| {
+            let holder = of(&segments[..end]);
+            plugin(before, &holder) == plugin(after, &holder)
+        })
 }
 
 fn is_suggested(path: &Path) -> bool {

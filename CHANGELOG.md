@@ -311,6 +311,13 @@ later one: a file whose `"format"` changes is migrated, not refused.
   then gave it. After undoing a change, the field shows the earlier last round
   again.
 
+- **A number not taken stays while other settings are changed.** Where the
+  settings of a phase did not take what was typed, e.g. *1O* groups, changing
+  another setting put the number from before back without a word, and the phase
+  could be added with it. Now the text stays, with why, until that field is
+  corrected or a change replaces or removes it, and it moves along with its
+  entry as a list, e.g. the order of the standings, is rearranged.
+
 ## [0.6.0] - 2026-12-10
 
 Competitions saved with 0.5.0 and earlier open unchanged, and play on as they

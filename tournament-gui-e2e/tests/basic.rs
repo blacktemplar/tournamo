@@ -69,6 +69,27 @@ async fn a_place_not_taken_is_described_by_why() {
     .await;
 }
 
+/// Some places chosen for the first phase of a template at the advanced settings show in the basic
+/// view on coming back to it, with what is wrong with them.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn places_chosen_at_advanced_show_on_coming_back_to_basic() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.choose_level("Advanced").await?;
+        gui.click("Only some places").await?;
+        gui.enter_place_in_phase("Group phase", "to", "six").await?;
+
+        gui.choose_level("Basic").await?;
+        gui.expect_invalid_place("Enter a place: a whole number from 1.")
+            .await?;
+        gui.enter_last_place_in_phase("Group phase", "6").await?;
+        gui.click("Add phases").await?;
+        gui.expect_announcement("2 phases are added.").await
+    })
+    .await;
+}
+
 /// The match format is set on every phase at once, which one undo takes back.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

@@ -4,7 +4,7 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    form::{BasicFields, End, Mark, PhaseForm, TemplateForm},
+    form::{End, Mark, PhaseForm, TemplateForm},
     i18n::{Message as _, Text},
     session::{Dyp, MatchFormats},
     view::PhaseName,
@@ -247,8 +247,7 @@ fn MatchFormat(
 }
 
 /// The phase `phase` in the basic view: its name, where its entrants come from, its format and
-/// the basic fields of its plugins, each change made at once. What it shows is decided as it
-/// opens, see [`PhaseForm::basic_fields`].
+/// the basic fields of its plugins, each change made at once.
 #[component]
 fn BasicPhase(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
@@ -260,7 +259,6 @@ fn BasicPhase(phase: PhaseId) -> Element {
             .phase_form_to_edit(phase)
             .expect("the basic view shows the phases of the competition")
     });
-    let basic: BasicFields = use_hook(|| form.peek().basic_fields());
     // made once complete and changed
     use_effect(move || {
         let edited = form.read().clone();
@@ -292,7 +290,6 @@ fn BasicPhase(phase: PhaseId) -> Element {
         }
         BasicFieldsOf {
             form,
-            basic,
             of: phase,
             disabled: !actions.edit_phase,
         }
@@ -300,17 +297,13 @@ fn BasicPhase(phase: PhaseId) -> Element {
     }
 }
 
-/// The phase `form` configures as the basic view shows it, laid out by `basic`: where its
-/// entrants come from, its fields, what is wrong with it, and the settings it hides that differ.
-/// The ids of its elements name the phase `of`.
+/// The phase `form` configures as the basic view shows it: where its entrants come from, its
+/// fields, what is wrong with it, and the settings it hides that differ. What it shows is decided
+/// as it opens, see [`PhaseForm::basic_fields`]. The ids of its elements name the phase `of`.
 #[component]
-pub(super) fn BasicFieldsOf(
-    form: Signal<PhaseForm>,
-    basic: BasicFields,
-    of: PhaseId,
-    disabled: bool,
-) -> Element {
+pub(super) fn BasicFieldsOf(form: Signal<PhaseForm>, of: PhaseId, disabled: bool) -> Element {
     let ctx = use_context::<Ctx>();
+    let basic = use_hook(|| form.peek().basic_fields());
     use_context_provider(|| OfTemplate(form.peek().of_template()));
     let tr = ctx.translator.read();
     let phase = of;

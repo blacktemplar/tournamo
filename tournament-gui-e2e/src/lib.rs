@@ -1903,19 +1903,37 @@ impl Gui {
 
     /// Names the phase named `phase`, one of several forms shown at once, `name` instead.
     pub async fn rename_in_phase(&self, phase: &str, name: &str) -> WebDriverResult<()> {
+        self.enter_in_form(phase, "field-name", name).await
+    }
+
+    /// Enters `text` as the place `end`, `"from"` or `"to"`, of the first source of the phase named
+    /// `phase`, one of several forms shown at once, as [`Self::enter_place`] does in a single one.
+    pub async fn enter_place_in_phase(
+        &self,
+        phase: &str,
+        end: &str,
+        text: &str,
+    ) -> WebDriverResult<()> {
+        self.enter_in_form(phase, &format!("source-0-{end}"), text)
+            .await
+    }
+
+    /// Enters `text` into the input whose id ends in `id` after a dash, of the form of the phase
+    /// named `phase`, one of several shown at once.
+    async fn enter_in_form(&self, phase: &str, id: &str, text: &str) -> WebDriverResult<()> {
         let input = self
             .page
             .query(By::XPath(format!(
                 "//ol/li[*[self::h3 or self::h4][{}='{phase}']]\
-                 //input[substring(@id, string-length(@id) - string-length('-field-name') + 1) \
-                 = '-field-name']",
+                 //input[substring(@id, string-length(@id) - string-length('-{id}') + 1) \
+                 = '-{id}']",
                 without_isolation_marks("normalize-space()")
             )))
             .first()
             .await?;
         self.bring_in_sight(&input).await?;
         input.send_keys(Key::Control + "a").await?;
-        input.send_keys(name).await?;
+        input.send_keys(text).await?;
         Page::pause().await;
         input.send_keys(Key::Tab).await?;
         Page::pause().await;

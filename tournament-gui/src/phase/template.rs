@@ -324,8 +324,6 @@ fn TemplatePhase(
     let ctx = use_context::<Ctx>();
     let mut form = use_signal(|| template.peek().forms()[index].clone());
     let mut seen = use_signal(|| template.peek().revision(index));
-    // decided as it opens, as in the basic view
-    let fields = use_hook(|| form.peek().basic_fields());
     use_effect(move || {
         let edited = form.read().clone();
         template.write().replace(index, edited);
@@ -344,12 +342,7 @@ fn TemplatePhase(
     rsx! {
         h4 { {tr.phase_name(&name)} }
         if basic {
-            BasicFieldsOf {
-                form,
-                basic: fields,
-                of: id,
-                disabled,
-            }
+            BasicFieldsOf { form, of: id, disabled }
         } else {
             Form {
                 form,

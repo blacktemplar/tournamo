@@ -323,6 +323,34 @@ async fn a_competition_open_in_another_tab_is_only_shown_and_followed() {
     .await;
 }
 
+/// A tab that cannot read what the tab changing the competition saved last, e.g. one of a newer
+/// version, would save its older state over it, so it does not take over.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_tab_that_cannot_catch_up_does_not_take_over() {
+    run_in_new_competition(async |gui| {
+        let changing = gui.page.tab().await?;
+        let following = gui.page.open_tab().await?;
+        gui.expect_read_only(true).await?;
+        gui.page.switch_to(&changing).await?;
+        let newer = change_stored(&gui, "file.format = 9999;").await?;
+
+        gui.page.close_tab(&following).await?;
+
+        gui.expect_out_of_date().await?;
+        gui.expect_error(
+            "The competition was saved by a newer version of Tournamo, which this one cannot \
+             open; reload the page for the newest.",
+        )
+        .await?;
+        gui.go_to_entrants().await?;
+        gui.expect_disabled("Add entrant").await?;
+        assert_eq!(change_stored(&gui, "").await?, newer);
+        Ok(())
+    })
+    .await;
+}
+
 /// What is saved while another tab still loads the competition, not listening yet, is shown there
 /// without the next save.
 #[tokio::test]
@@ -592,11 +620,13 @@ async fn a_competition_replaying_otherwise_than_it_was_played_says_so() {
 
 /// Appends an entry no page knows to the log of the only competition stored.
 async fn append_unknown_entry(gui: &Gui) -> WebDriverResult<()> {
-    change_stored(gui, "file.log.push({ unknown: true });").await
+    change_stored(gui, "file.log.push({ unknown: true });").await?;
+    Ok(())
 }
 
-/// Changes the file of the only competition stored by `script`, JavaScript changing `file`.
-async fn change_stored(gui: &Gui, script: &str) -> WebDriverResult<()> {
+/// Changes the file of the only competition stored by `script`, JavaScript changing `file`, and
+/// returns what is stored then.
+async fn change_stored(gui: &Gui, script: &str) -> WebDriverResult<String> {
     gui.driver
         .execute_async(
             r#"
@@ -607,22 +637,24 @@ async fn change_stored(gui: &Gui, script: &str) -> WebDriverResult<()> {
                 const database = request.result;
                 const transaction = database.transaction("saves", "readwrite");
                 const saves = transaction.objectStore("saves");
+                let stored;
                 saves.openCursor().onsuccess = (event) => {
                     const cursor = event.target.result;
                     const file = JSON.parse(cursor.value);
                     change(file);
-                    cursor.update(JSON.stringify(file));
+                    stored = JSON.stringify(file);
+                    cursor.update(stored);
                 };
                 transaction.oncomplete = () => {
                     database.close();
-                    done();
+                    done(stored);
                 };
             };
             "#,
             vec![serde_json::Value::from(script)],
         )
-        .await?;
-    Ok(())
+        .await?
+        .convert()
 }
 
 /// Opens [`COMPETITION`] from the list, and waits until it was read from the storage, but keeps

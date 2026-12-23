@@ -20,7 +20,7 @@ use crate::{
     places::{Place, go_to_place},
     play::{
         Focus, MatchLine, PairRound, RESULT_ENTRY_OPEN, ResultEntry, ResultEntryToggle,
-        divisions_of, remembered,
+        headed_divisions, remembered,
     },
     team_name,
 };
@@ -46,7 +46,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     let names: Names = phases
         .iter()
         .map(|overview| {
-            let headings = divisions_of(&session, &tr, overview.id)
+            let headings = headed_divisions(&tr, overview)
                 .into_iter()
                 .map(|(_, heading)| heading)
                 .collect();

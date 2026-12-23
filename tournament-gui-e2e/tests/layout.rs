@@ -1234,37 +1234,75 @@ async fn on_a_low_screen_only_the_bar_stays_on_top() {
     .await;
 }
 
-/// Once started, an entrant's controls wrap below its name on the narrowest phone, staying within
-/// the list with every name, in German too.
+/// Once started, an entrant's controls are below its name on a phone, staying within the list with
+/// every name, on few lines, in German too: marking absent breaks between its words beside the
+/// button renaming, both big enough to be tapped under a finger.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_entrants_controls_fit_the_narrowest_phone_once_started() {
+async fn the_entrants_controls_fit_a_phone_once_started() {
+    /// Checks the controls of the three entrants in a window of `width`, on at most
+    /// `most_lines`.
+    async fn expect_controls_fit(gui: &Gui, width: u32, most_lines: usize) -> WebDriverResult<()> {
+        gui.page.resize(width, 740).await?;
+        gui.page.expect_no_sideways_scroll().await?;
+        gui.page
+            .expect_room_for_words("#entrant-list .controls > button")
+            .await?;
+        let [list] = gui.page.rects_of("#entrant-list").await?[..] else {
+            panic!("one list of entrants");
+        };
+        let names = gui.page.rects_of("#entrant-list .name").await?;
+        let controls = gui.page.rects_of("#entrant-list .controls > *").await?;
+        for rect in names.iter().chain(&controls) {
+            assert!(
+                list.left <= rect.left && rect.right <= list.right + 0.5,
+                "{rect:?} lies within the list {list:?} at {width} px"
+            );
+        }
+        assert_eq!(controls.len(), 3 * 3);
+        for controls in controls.chunks(3) {
+            let [rename, mark_absent, _withdraw] = controls else {
+                panic!("three controls");
+            };
+            assert!(
+                mark_absent.top < rename.bottom && rename.top < mark_absent.bottom,
+                "{rename:?} and {mark_absent:?} share a line at {width} px"
+            );
+            let lines = 1 + controls
+                .windows(2)
+                .filter(|pair| pair[0].bottom <= pair[1].top)
+                .count();
+            assert!(
+                lines <= most_lines,
+                "{lines} lines of controls at {width} px: {controls:?}"
+            );
+        }
+        Ok(())
+    }
+
     run_in_new_competition(async |gui| {
         for name in [LONG_NAME, "Wolfeschlegelsteinhausenbergerdorff", "Bo"] {
             gui.add_entrant(name).await?;
         }
         gui.add_phase().await?;
         gui.start().await?;
-        gui.page.resize(320, 740).await?;
         gui.go_to_entrants().await?;
 
-        for language in ["English", "Deutsch"] {
-            gui.choose_language(language).await?;
-            gui.page.expect_no_sideways_scroll().await?;
-            let [list] = gui.page.rects_of("#entrant-list").await?[..] else {
-                panic!("one list of entrants");
-            };
-            let shown = gui
-                .page
-                .rects_of("#entrant-list .name, #entrant-list .controls > *")
-                .await?;
-            // a name and three controls per entrant: renaming, marking absent, withdrawing
-            assert_eq!(shown.len(), 3 * 4);
-            for rect in shown {
-                assert!(
-                    list.left <= rect.left && rect.right <= list.right + 0.5,
-                    "{rect:?} lies within the list {list:?} in {language}"
-                );
+        expect_controls_fit(&gui, 320, 1).await?;
+        expect_controls_fit(&gui, 390, 1).await?;
+        gui.choose_language("Deutsch").await?;
+        expect_controls_fit(&gui, 320, 2).await?;
+        expect_controls_fit(&gui, 390, 1).await?;
+
+        // last, since a click never returns under it
+        gui.page.emulate_touch_screen().await?;
+        for (width, most_lines) in [(320, 2), (390, 1)] {
+            expect_controls_fit(&gui, width, most_lines).await?;
+            for rect in gui.page.rects_of("#entrant-list .controls > *").await? {
+                assert!(rect.bottom - rect.top >= 44.0, "{rect:?} at {width} px");
+            }
+            for rect in gui.page.rects_of("#entrant-list .rename").await? {
+                assert!(rect.right - rect.left >= 44.0, "{rect:?} at {width} px");
             }
         }
         Ok(())

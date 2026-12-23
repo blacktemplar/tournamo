@@ -342,6 +342,36 @@ fn a_result_in_a_knockout_says_where_its_teams_go() {
     assert_eq!(won, Some(vec![winner]));
 }
 
+/// A group pairing when asked is finished only once its last round is played; until then a result
+/// finishes a round and says which to pair next.
+#[test]
+fn a_result_finishing_a_round_of_a_swiss_group_says_what_to_pair_next() {
+    let mut session = Given::new()
+        .entrants(&[
+            "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi",
+        ])
+        .configured_format::<Dutch>(|format| format.with("rounds", 2_u32))
+        .divisions(2)
+        .started();
+    let (phase, group) = (session.first(), session.only());
+    let mut play_round = || {
+        session.pair_round(group).unwrap();
+        let open = session.playable(session.all());
+        let [first, last] = &open[..] else {
+            panic!("a round of a group of four has two matches, not {open:?}");
+        };
+        session.report(phase, first.id, MatchResult::AWins).unwrap();
+        let reported = session.report(phase, last.id, MatchResult::AWins).unwrap();
+        (reported.finished, reported.to_pair)
+    };
+
+    assert_eq!(
+        play_round(),
+        (Some(Finished::Round(round(1))), Some(round(2)))
+    );
+    assert_eq!(play_round(), (Some(Finished::Division), None));
+}
+
 /// In a double elimination, the loser of the winner bracket drops into the loser bracket, past
 /// a bye there, and the loser of the loser bracket is out.
 #[test]

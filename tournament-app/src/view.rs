@@ -1135,7 +1135,7 @@ pub enum Finished {
     /// Every match of its round in its division has a result, in a phase without a bracket, where
     /// rounds are what the operator follows.
     Round(NonZeroU32),
-    /// Every match of its division has a result, in a phase of several divisions.
+    /// Its division is finished (see [`Division::is_finished`]), in a phase of several divisions.
     Division,
 }
 

@@ -45,7 +45,9 @@ der Turniere.
 
 Ein Turnier, das in mehreren Tabs offen ist, lässt sich jeweils in einem davon
 ändern. Die anderen Tabs zeigen es schreibgeschützt und folgen jeder Änderung;
-wird der Tab geschlossen, der es ändert, übernimmt ein anderer.
+wird der Tab geschlossen, der es ändert, übernimmt ein anderer. Ein Tab, der das
+zuletzt Gespeicherte nicht lesen kann, etwa weil es von einer neueren Version von
+Tournamo stammt, übernimmt nicht, sondern bittet darum, die Seite neu zu laden.
 
 ## Offline
 

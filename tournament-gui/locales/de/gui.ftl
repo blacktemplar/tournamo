@@ -140,6 +140,7 @@ views-of-phase = Ansichten der Phase
 settings = Einstellungen
 competition-actions = Turnieraktionen
 read-only = Dieses Turnier ist in einem anderen Tab geöffnet und wird hier nur angezeigt. Es folgt dem, was dort getan wird, und kann hier geändert werden, sobald jener Tab es verlässt.
+out-of-date = Dieses Turnier konnte nicht auf den Stand eines anderen Tabs gebracht werden und wird hier nur angezeigt. Lade die Seite neu, um es zu ändern.
 
 ## The overview
 

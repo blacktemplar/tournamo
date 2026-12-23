@@ -42,7 +42,9 @@ stored of it can still be exported, there or from the list of competitions.
 
 A competition open in several tabs can be changed in one of them at a time. The
 other tabs show it read-only and follow every change; when the tab changing it
-is closed, another one takes over.
+is closed, another one takes over. A tab that cannot read what was saved last,
+e.g. by a newer version of Tournamo, does not take over but asks you to reload
+the page.
 
 ## Offline
 

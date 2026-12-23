@@ -315,6 +315,17 @@ impl Gui {
         self.page.expect_texts(By::Css(".notice"), notices).await
     }
 
+    /// Waits until the competition open is shown only, since it could not be brought up to date
+    /// with what another tab saved.
+    ///
+    /// # Panics
+    /// Panics if it is not in time.
+    pub async fn expect_out_of_date(&self) -> WebDriverResult<()> {
+        let notice = "This competition could not be brought up to date with another tab, so it is \
+                      only shown here. Reload the page to change it.";
+        self.page.expect_texts(By::Css(".notice"), &[notice]).await
+    }
+
     /// Pastes `text` into the field of a new entrant's name, as from the clipboard.
     pub async fn paste_entrant_names(&self, text: &str) -> WebDriverResult<()> {
         self.go_to_entrants().await?;

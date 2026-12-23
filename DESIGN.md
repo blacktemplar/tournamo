@@ -2859,6 +2859,13 @@ through a `BroadcastChannel`.
   under way, so a change made just before leaving is written before another tab
   takes over; the save outlives the screen. Web Locks are bound by hand, since
   web-sys has them only behind `web_sys_unstable_apis`.
+- **A tab takes over only once it has caught up.** A save rewrites the whole
+  record, so a tab behind it (one of an older version that cannot read what a
+  newer one saved, or after a failed read) would overwrite results. It gives
+  the lock back, for a tab that can read the competition, and stays read-only
+  until reloaded. Rejected: refusing a write whose log is shorter than the
+  stored one as well; every save would have to read the stored record, for a
+  case the lock already rules out.
 - **Catching up appends rather than reloads**: a session with N entries reads
   the record, reads its log entries without replaying them, and applies those
   from N on, replaying only for undo or replace entries, as the writer did. It

@@ -218,6 +218,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   finished, they no longer show a next round nor offer *Mark absent*. The round
   shown, which an absence starts with by default, is no longer one too late where
   a group has yet to pair a round that another has played.
+- **A tab that is behind no longer overwrites what another tab saved.** With a
+  competition open in two tabs, one that could not read what the other had
+  saved, e.g. since that one ran a newer version, could still be used once the
+  other was closed, and its next change replaced the results saved there. Now
+  it stays read-only and asks to reload the page.
 
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of

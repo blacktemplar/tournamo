@@ -4,7 +4,8 @@
 //! One tab at a time changes a competition, the one holding its lock, see
 //! [`tournament_browser::lock`]. It saves after each change and then tells the other tabs on the
 //! channel [`SAVED`]. Another tab shows it read-only, catches up whenever told, and takes over
-//! once the lock is released, e.g. when the tab changing it is closed.
+//! once the lock is released, e.g. when the tab changing it is closed, unless it cannot catch up
+//! then: it would save its older state over what the other tab saved.
 
 use std::{cell::RefCell, collections::HashMap, convert::Infallible, num::NonZeroUsize, rc::Rc};
 
@@ -65,6 +66,10 @@ pub fn tell_saved(key: CompetitionKey) {
 /// The message telling that the competition is changed in another tab.
 const READ_ONLY: &str = "read-only";
 
+/// The message telling that this tab could not catch up with the competition, so that only a
+/// reload lets it change it.
+const OUT_OF_DATE: &str = "out-of-date";
+
 /// The name of the lock of the competition `key`, held by the tab that changes it.
 pub fn lock_name(key: CompetitionKey) -> String {
     format!("tournamo.competition.{key}")
@@ -97,9 +102,12 @@ async fn sleep(ms: f64) {
 #[derive(Clone, Copy)]
 pub struct Ctx {
     pub session: Signal<Session>,
-    /// The lock that lets this tab change the competition, `None` while another tab holds it. Each
-    /// save under way holds it too, so that it is released only once they are written.
+    /// The lock that lets this tab change the competition, `None` while another tab holds it and
+    /// once this one is [out of date](Self::out_of_date). Each save under way holds it too, so that
+    /// it is released only once they are written.
     lock: Signal<Option<Rc<Lock>>>,
+    /// Whether this tab could not catch up when it was to take over, and so no longer follows.
+    out_of_date: Signal<bool>,
     storage: Signal<Option<IndexedDb>>,
     pub translator: Signal<Translator>,
     error: Signal<Option<Text>>,
@@ -258,6 +266,15 @@ impl Ctx {
         self.lock.read().is_some()
     }
 
+    /// The message telling why this tab does not [change](Self::changes) the competition.
+    fn why_read_only(&self) -> &'static str {
+        if *self.out_of_date.read() {
+            OUT_OF_DATE
+        } else {
+            READ_ONLY
+        }
+    }
+
     /// What the operator can do now in this tab: nothing while another tab changes the competition.
     pub fn actions(&self) -> Actions {
         if self.changes() {
@@ -292,14 +309,14 @@ impl Ctx {
     /// the announcement of the action before is gone, and so is why one before was refused.
     ///
     /// # Errors
-    /// Returns what the error of `action` says, and [`READ_ONLY`] while another tab changes the
-    /// competition.
+    /// Returns what the error of `action` says, and [`Self::why_read_only`] while this tab does not
+    /// change the competition.
     pub fn try_act<T, E: Message>(
         mut self,
         action: impl FnOnce(&mut Session) -> Result<T, E>,
     ) -> Result<T, Text> {
         if self.lock.peek().is_none() {
-            return Err(Text::new(READ_ONLY));
+            return Err(Text::new(self.why_read_only()));
         }
         let mut session = self.session;
         let done = action(&mut session.write()).map_err(|error| error.text())?;
@@ -541,6 +558,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
             level,
             session,
             lock: Signal::new(lock.map(Rc::new)),
+            out_of_date: Signal::new(false),
             storage: page.storage,
             translator: page.translator,
             error: page.error,
@@ -725,7 +743,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
                 }
             }
             if !changes {
-                p { class: "notice", role: "status", {tr.get(READ_ONLY)} }
+                p { class: "notice", role: "status", {tr.get(ctx.why_read_only())} }
             }
             if unnamed > 0 {
                 p { class: "notice", role: "status", {t!(tr, "entrants-unnamed", count = unnamed)} }
@@ -973,7 +991,7 @@ pub fn Finished(winners: Vec<Vec<EntrantRow>>) -> Element {
 }
 
 /// While another tab changes the competition `key`, catches up whenever that tab saved it, and
-/// takes over once the lock is released.
+/// takes over once the lock is released, or gives the lock back if it cannot catch up then.
 async fn follow(mut ctx: Ctx, key: CompetitionKey) {
     if ctx.lock.peek().is_some() {
         return;
@@ -995,8 +1013,11 @@ async fn follow(mut ctx: Ctx, key: CompetitionKey) {
             Either::Right((lock, _)) => break lock,
         }
     };
-    // what the other tab saved last
-    catch_up(ctx, key).await;
+    // what the other tab saved last, which the next save would otherwise overwrite
+    if !catch_up(ctx, key).await {
+        ctx.out_of_date.set(true);
+        return;
+    }
     ctx.lock.set(Some(Rc::new(lock)));
     // e.g. what the other tab, of an older version, left out
     ctx.save();
@@ -1035,8 +1056,8 @@ async fn take_name(mut ctx: Ctx, key: CompetitionKey) {
 }
 
 /// Appends what was stored of the competition `key` since the session loaded or caught up last,
-/// without holding the session across the read.
-async fn catch_up(mut ctx: Ctx, key: CompetitionKey) {
+/// without holding the session across the read. Returns whether it could, and shows why if not.
+async fn catch_up(mut ctx: Ctx, key: CompetitionKey) -> bool {
     let storage = ctx
         .storage
         .peek()
@@ -1047,7 +1068,11 @@ async fn catch_up(mut ctx: Ctx, key: CompetitionKey) {
         Ok(None) => Err(LoadError::NotFound),
         Err(error) => Err(LoadError::Storage(error)),
     };
-    if let Err(error) = caught_up {
-        ctx.error.set(Some(error.text()));
+    match caught_up {
+        Ok(_) => true,
+        Err(error) => {
+            ctx.error.set(Some(error.text()));
+            false
+        }
     }
 }

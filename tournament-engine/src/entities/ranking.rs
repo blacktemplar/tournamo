@@ -68,6 +68,8 @@ impl Ranking {
     }
 
     /// The matches of this ranking that have a result, in the order the results were reported in.
+    /// Calculating the metrics of the division anew (e.g. after a result was corrected in place)
+    /// orders the matches played so far by round; later ones follow as they are reported.
     ///
     /// A match is in here already while the metrics calculators update after its result.
     pub fn played_matches(&self) -> &[MatchId] {

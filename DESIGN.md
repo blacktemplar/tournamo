@@ -1270,8 +1270,15 @@ order of the new list: `PhasePlugins::teams`).
   cut goes through rows sharing a rank, each side of the cut shares the slot
   of its first row, so that the rows the lot left behind are placed after
   those it took on (the plain sum would place them with the rows that went
-  on). A row going on to a phase not started yet counts as the rows that
-  phase will form of it, but at least as one: a pair to be split up counts as
+  on). Which rows a phase takes on is one rule (`Competition::takers_of`): a
+  started phase took those whose entrants it holds, one not started yet takes
+  them by place. The two differ only after a correction in place across the
+  cut (*Correcting a result*): the rows taken on then keep the places the
+  phase took, and the others follow on the places left, so that a row
+  corrected into a qualifying place is the first of those left behind. By
+  place alone it took the slot of a phase it never played, and its medal. A
+  row going on to a phase not started yet counts as the rows that phase will
+  form of it, but at least as one: a pair to be split up counts as
   two, so the places after it are already those they will be (no provisional
   medal for a pair left behind), while entrants to be paired keep a row each
   until the pairs are drawn (counted as half a row, two of them would share a

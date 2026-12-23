@@ -94,7 +94,7 @@ fn JoinedLate(phase: PhaseId, late: Vec<PlayerRow>) -> Element {
                     }
                 }
             }
-            p { class: "hint",
+            p { class: "hint how-to",
                 {tr.get("late-entrants-under-entrants")}
                 " "
                 a { href: "#{ctx.fragment(Place::Entrants)}", {tr.get("entrants")} }
@@ -142,7 +142,7 @@ fn WhoPlays(round: u32, rows: Vec<PlayerRow>, all: bool) -> Element {
                     }
                 }
             }
-            p { class: "hint",
+            p { class: "hint how-to",
                 {tr.get("players-under-entrants")}
                 " "
                 a { href: "#{ctx.fragment(Place::Entrants)}", {tr.get("entrants")} }

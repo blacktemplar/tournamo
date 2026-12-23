@@ -309,8 +309,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   on, without "as things stand".
 - **A printed page says what it is.** It is headed with the competition, the
   phase and its view (or the place, e.g. *Ranking*), and the date and time of
-  printing. The bracket's hint how to report a result is no longer printed,
-  nor an empty margin on the left of wide paper.
+  printing. Buttons, fields to fill in and notes on how to operate the page are
+  no longer printed, e.g. among the entrants, the players and the matches of a
+  round, nor an empty margin on the left of wide paper.
 - **Copied standings name their group and who goes on.** The text *Copy* takes
   of a group's standings starts with the group's name, and where teams go on to
   another phase, its last column names that phase in their rows.

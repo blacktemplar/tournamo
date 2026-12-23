@@ -35,10 +35,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ". -> target/cargo"
+          # what prek installs for the hooks, above all cargo-sort, which it compiles
+          cache-directories: ~/.cache/prek
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16 # v2.0.6
         with:
           extra-args: --all-files --skip cargo-fmt
+          # all jobs share the action's cache, and the first one done saves it, without these hooks
+          cache: false
 
   # the tests compiled to wasm, which are too slow for a hook on every commit (Node, Chrome and
   # chromedriver come with the runner image)

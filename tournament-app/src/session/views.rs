@@ -99,10 +99,9 @@ impl Session {
     /// [`Self::ranking`]), more than one if they are tied, by the names of their entrants;
     /// `None` before.
     pub fn competition_winners(&self) -> Option<Vec<Vec<EntrantRow>>> {
-        let ranking = self.ranking();
-        ranking.is_final.then(|| {
+        self.is_final().then(|| {
             by_names(
-                ranking
+                self.ranking()
                     .rows
                     .into_iter()
                     .filter(|row| row.place == NonZeroU32::MIN)

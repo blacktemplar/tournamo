@@ -3164,12 +3164,18 @@ rather than snapshotting fields before they have been chosen.
   whose way back led to all competitions also when it was opened from a
   competition, and whose links from a competition opened a tab of their own to
   keep the session.
-- **How long a phase takes shows before the start** (`Session::scale`), found
-  by playing it out apart from the competition with as many entrants, once
-  with every match won by side A and once by side B, so that a number
-  depending on the results (a grand final played again) is a range. It knows
-  no format, and a few milliseconds suffice; the GUI plays it out again only
-  when the phase or the entrants change.
+- **How long a phase takes shows before the start** (`Session::scale`), as its
+  format says for the teams of each division (`PhaseFormat::length`), and
+  nothing where it does not say. What depends on the results is a range (a
+  grand final played again), but "up to" the most where the phase may end early
+  (see *How many rounds the Dutch system plays*): the fewest is not guaranteed
+  there. Only the start asks about it, before it starts
+  (`Session::early_ends_at_start`), since the phases are often set up before
+  most entrants are entered; it is not refused, as ending early may be fine, and
+  fewer rounds can be set later. While the phase runs, its settings warn of it
+  (`Session::may_end_early`) as long as a round is left to pair, going by the
+  entrants not withdrawn. Rejected: warning in the form, where it says nothing
+  while the entrants are missing.
 - **Widgets from the Dioxus team's components** (`select`, `dialog`), copied
   into `src/components/` and changed there: a plugin's option shows its
   description, which a native `option` cannot.

@@ -295,9 +295,9 @@ scale-matches = { $count ->
        *[other] { $count } matches
     }
 scale-matches-range = { $least } to { $most } matches
-# too many to play the phase out beforehand
-scale-rounds-at-least = at least { $count } rounds
-scale-matches-at-least = at least { $count } matches
+# of a phase that may end early, before a round no pairing is left for
+scale-rounds-up-to = up to { $count } rounds
+scale-matches-up-to = up to { $count } matches
 start = Start
 # why the start waits while the form of a further phase is open
 start-new-phase-open = Add the new phase, or discard it, first.
@@ -473,6 +473,13 @@ phase-finished = { $phase } is finished
 tie-at-cut-title = Start with a tie decided by lot?
 tie-at-cut-description = To decide it otherwise, cancel and add a criterion to the ranking of the phase first.
 start-anyway = Start anyway
+# asked before the start, and said in the settings of a running phase: a Swiss of many rounds and few entrants
+may-end-early = So many rounds for so few entrants: there may be no pairing left before the last round, and the phase then ends early.
+may-end-early-title = Start with so few entrants?
+# before "may-end-early", where the competition has several phases
+may-end-early-phases = { $phases }:
+may-end-early-later = The number of rounds can still be changed while the phase runs.
+change-rounds-or-format = Change rounds or format
 # the ranking of the competition: every entrant's place
 ranking = Ranking
 ranking-provisional = As things stand: not every phase is finished.

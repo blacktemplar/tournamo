@@ -60,6 +60,7 @@ fn Checklist() -> Element {
     let based_on = session.based_on(&tr);
     drop(session);
     let actions = ctx.actions();
+    let asking = use_signal(|| false);
     // the phase starting with the competition, of which the start says how long it takes
     let starting = phases
         .iter()
@@ -165,9 +166,10 @@ fn Checklist() -> Element {
                         class: "primary",
                         disabled: !actions.start,
                         aria_describedby: described,
-                        onclick: move |_| setup::start(ctx),
+                        onclick: move |_| setup::ask_or_start(ctx, asking),
                         {tr.get("start")}
                     }
+                    setup::AskToStart { open: asking }
                 }
             }
         }

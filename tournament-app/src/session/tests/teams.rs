@@ -1,5 +1,5 @@
 use tournament_engine::plugins::{
-    phase_format::SingleElimination,
+    phase_format::{Length, SingleElimination},
     teams::{BestWithWorst, Keep, RandomPairs, Split},
 };
 #[cfg(target_arch = "wasm32")]
@@ -10,7 +10,6 @@ use crate::{
     error::{EditPhaseError, SourcesError, StartPhaseError},
     form::{Editable as _, End},
     i18n::{Message as _, Translator},
-    view::Count,
 };
 
 const SIX: [&str; 6] = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"];
@@ -114,20 +113,7 @@ fn the_scale_of_a_phase_of_pairs_counts_the_pairs() {
     let scale = session.scale(&form).unwrap();
 
     assert_eq!((scale.entrants, scale.teams), (8, 4));
-    assert_eq!(
-        scale.rounds,
-        Count {
-            least: 3,
-            most: Some(3)
-        }
-    );
-    assert_eq!(
-        scale.matches,
-        Count {
-            least: 6,
-            most: Some(6)
-        }
-    );
+    assert_eq!(scale.length, Length::exactly(3, 6));
     assert_eq!(session.unfit(&form), None);
 }
 

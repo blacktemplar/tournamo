@@ -11,7 +11,7 @@ use tournament_engine::{
         draw::DivisionOrder,
         match_format::{Level, Parts},
         metrics_calculator::Cell,
-        phase_format::Stage,
+        phase_format::{Length, Stage},
     },
     vec1::Vec1,
 };
@@ -58,8 +58,8 @@ pub struct Scale {
     pub entrants: usize,
     /// The teams it forms of them, as many as entrants where everyone plays on their own.
     pub teams: usize,
-    pub rounds: Count,
-    pub matches: Count,
+    /// The rounds and matches of all its divisions together.
+    pub length: Length,
 }
 
 impl Scale {
@@ -69,19 +69,9 @@ impl Scale {
     /// That the phase may take more than [`Self::MOST_ROUNDS`] rounds, e.g. a round robin of
     /// hundreds of entrants, which may not be meant; a competition that big is slow to save.
     pub fn warning(&self) -> Option<Text> {
-        let rounds = self.rounds.most.unwrap_or(self.rounds.least);
+        let rounds = self.length.rounds.max;
         (rounds > Self::MOST_ROUNDS).then(|| Text::new("warning-many-rounds").with("count", rounds))
     }
-}
-
-/// A number that may depend on the results, e.g. the matches of a double elimination, whose grand
-/// final is played again if its first is lost by the champion of the winner bracket.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Count {
-    pub least: usize,
-    /// `None` where it is not known, since there are too many to count (see
-    /// [`Session::scale`](crate::session::Session::scale)): at least `least`.
-    pub most: Option<usize>,
 }
 
 /// Every plugin a phase can be configured with, by what it is, e.g. for a help explaining them,

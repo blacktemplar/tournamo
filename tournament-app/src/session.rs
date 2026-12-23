@@ -50,9 +50,6 @@ pub(crate) fn cut(name: &str) -> String {
     tidied.trim_end().to_owned()
 }
 
-/// The most matches [`Session::scale`] plays out, far more than a day's play.
-pub const MOST_MATCHES: usize = 10_000;
-
 /// The result of a match whose report was undone, and the template of the match it was reported
 /// with.
 #[derive(Debug, Clone)]

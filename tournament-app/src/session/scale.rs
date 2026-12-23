@@ -1,19 +1,17 @@
-//! How many rounds and matches a phase takes, found by playing it out.
+//! How many rounds and matches a phase takes, as its format says.
 
+#[cfg(doc)]
+use tournament_engine::plugins::phase_format::PhaseFormat;
 use tournament_engine::{
-    AddEntrant, AddPhase, CompetitionStateMachine, Entrant, EntrantId, EntryMeta, Match,
-    MatchResult, PhaseId, PhasePlugins, ReportMatchResult, Seed, SetCompetitionSeed,
-    StartCompetition, Timestamp,
-    plugin_factory::config::{Path, PluginConfig},
-    plugins::teams::Keep,
-    uuid::Uuid,
+    Division, PhaseId, SourceOf,
+    plugins::phase_format::{Extent, Length},
 };
 
-use super::{MOST_MATCHES, Session, phase::completed, teams_formed, teams_plugin};
+use super::{Session, phase::completed, teams_formed, teams_plugin, views};
 use crate::{
     form::PhaseForm,
     i18n::Text,
-    view::{Count, Scale},
+    view::{PhaseName, Scale},
 };
 
 impl Session {
@@ -56,109 +54,107 @@ impl Session {
     }
 
     /// How many rounds and matches the phase `form` configures takes with the entrants its sources
-    /// take, as many as there are now, formed into its teams, found by playing it out apart from
-    /// this competition, once with every match won by side A and once by side B, which sets how
-    /// far the numbers depend on the results; `None` if it does not start with them, or the form
-    /// holds what a field did not take, since its draft is then not what it shows. Beyond
-    /// [`MOST_MATCHES`] it is not played out further: the counts are then those scheduled until
-    /// then, with no most.
+    /// take, as many as there are now, formed into its teams and dealt evenly to its divisions, as
+    /// its format says (see [`PhaseFormat::length`]); `None` if the format does not say, if the
+    /// phase does not start with them, or if the form holds what a field did not take, since its
+    /// draft is then not what it shows.
     pub fn scale(&self, form: &PhaseForm) -> Option<Scale> {
         if !form.all_taken() {
             return None;
         }
         let taken = self.field_taken(form.sources());
         let configured = completed(form.draft()).ok()?;
-        let teams = configured.teams();
-        if !teams.fits(taken.qualifiers) {
+        let (teams, format) = (configured.teams(), configured.format());
+        let formed = teams_formed(teams, taken, form.entrants_per_qualifier());
+        let divisions = configured.divisions().get() as usize;
+        let needed = format.min_entrants().max(1).saturating_mul(divisions);
+        if !teams.fits(taken.qualifiers) || formed < needed {
             return None;
         }
-        let formed = teams_formed(teams, taken, form.entrants_per_qualifier());
-        // played by as many single entrants as there are teams, which take as long
-        let mut draft = form.draft().clone();
-        draft
-            .set(
-                &Path::ROOT.field(PhasePlugins::TEAMS),
-                PluginConfig::of::<Keep>(),
-            )
-            .ok()?;
-        let plugins = completed(&draft).ok()?;
-        let [a, b] = [MatchResult::AWins, MatchResult::BWins]
-            .map(|result| play_out(formed, plugins.clone(), result));
-        let (a, b) = (a?, b?);
-        let finished = a.finished && b.finished;
-        let count = |a: usize, b: usize| Count {
-            least: a.min(b),
-            most: finished.then(|| a.max(b)),
+        let (size, larger) = (formed / divisions, formed % divisions);
+        let lengths = [(divisions - larger, size), (larger, size + 1)]
+            .into_iter()
+            .filter(|(count, _)| *count > 0)
+            .map(|(count, size)| Some((count, format.length(size)?)))
+            .collect::<Option<Vec<_>>>()?;
+        // the divisions play their rounds side by side
+        let rounds = |of: fn(Extent) -> usize| {
+            let rounds = lengths.iter().map(|(_, length)| of(length.rounds));
+            rounds.max().unwrap_or(0)
+        };
+        let matches = |of: fn(Extent) -> usize| {
+            let matches = lengths
+                .iter()
+                .map(|(count, length)| count * of(length.matches));
+            matches.sum()
         };
         Some(Scale {
             entrants: taken.entrants,
             teams: formed,
-            rounds: count(a.rounds, b.rounds),
-            matches: count(a.matches, b.matches),
+            length: Length {
+                rounds: Extent {
+                    min: rounds(|rounds| rounds.min),
+                    max: rounds(|rounds| rounds.max),
+                },
+                matches: Extent {
+                    min: matches(|matches| matches.min),
+                    max: matches(|matches| matches.max),
+                },
+                may_end_early: lengths.iter().any(|(_, length)| length.may_end_early),
+            },
         })
     }
-}
 
-/// How far a phase was played out.
-struct Played {
-    rounds: usize,
-    matches: usize,
-    /// Whether it was played to its end, rather than stopped after [`MOST_MATCHES`].
-    finished: bool,
-}
-
-/// The rounds and matches of a phase of `plugins` with `entrants` entrants, every match ending in
-/// `result`, see [`Session::scale`].
-fn play_out(entrants: usize, plugins: PhasePlugins, result: MatchResult) -> Option<Played> {
-    let mut machine = CompetitionStateMachine::default();
-    // any time, since the competition is never saved
-    let meta = EntryMeta::recorded_at(Timestamp::from_unix_millis(0));
-    // any seed, since what a format draws does not change how long it takes
-    let seed = SetCompetitionSeed::new(Seed::new([0; 12]));
-    machine.apply_new(seed.into(), meta).ok()?;
-    for index in 0..entrants {
-        let id = EntrantId::new(Uuid::from_u128(index as u128 + 1));
-        machine
-            .apply_new(AddEntrant::new(Entrant::new(id)).into(), meta)
-            .ok()?;
+    /// The phases starting with the competition that [may end early](Self::may_end_early), in
+    /// order: what to ask about before [`Self::start`]. Empty once the competition has started.
+    pub fn early_ends_at_start(&self) -> Vec<PhaseName> {
+        if self.competition().is_started() {
+            return Vec::new();
+        }
+        self.competition()
+            .phases()
+            .values()
+            .filter(|phase| {
+                let mut sources = phase.sources().iter();
+                sources.all(|source| source.of() == SourceOf::Registration)
+            })
+            .filter(|phase| self.may_end_early(phase.id()))
+            .map(|phase| self.phase_name(phase))
+            .collect()
     }
-    let phase = PhaseId::new(Uuid::nil());
-    machine
-        .apply_new(AddPhase::new(phase, plugins).into(), meta)
-        .ok()?;
-    machine
-        .apply_new(StartCompetition::default().into(), meta)
-        .ok()?;
-    for _ in 0..MOST_MATCHES {
-        let open = matches_of(&machine, phase).find(|r#match| r#match.result().is_none());
-        let Some(open) = open else {
-            return Some(played(&machine, phase, true));
+
+    /// Whether the phase `phase` is set to play so many rounds for so few teams that it may find
+    /// no pairing left before its last round, and then end early, as its format says (see
+    /// [`Length::may_end_early`]): before its start with the entrants its sources take now, then,
+    /// while a division has a round left to pair, with those not withdrawn.
+    pub fn may_end_early(&self, phase: PhaseId) -> bool {
+        let Some(found) = self.phase(phase) else {
+            return false;
         };
-        let report = ReportMatchResult::new(phase, open.id(), result);
-        machine.apply_new(report.into(), meta).ok()?;
+        if found.is_started() {
+            return found.divisions().iter().any(division_may_end_early);
+        }
+        self.phase_form_to_edit(phase)
+            .ok()
+            .and_then(|form| self.scale(&form))
+            .is_some_and(|scale| scale.length.may_end_early)
     }
-    let finished = matches_of(&machine, phase).all(|r#match| r#match.result().is_some());
-    Some(played(&machine, phase, finished))
 }
 
-/// The matches of the phase `phase` of `machine`, of all its divisions.
-fn matches_of(machine: &CompetitionStateMachine, phase: PhaseId) -> impl Iterator<Item = &Match> {
-    machine
-        .current()
-        .phases()
-        .get(&phase)
-        .into_iter()
-        .flat_map(|phase| phase.divisions())
-        .flat_map(|division| division.data().matches().values())
-}
-
-/// How far the phase `phase` of `machine` was played out.
-fn played(machine: &CompetitionStateMachine, phase: PhaseId, finished: bool) -> Played {
-    // the divisions play their rounds side by side
-    let rounds = matches_of(machine, phase).map(Match::round).max();
-    Played {
-        rounds: rounds.map_or(0, |round| round.get() as usize),
-        matches: matches_of(machine, phase).count(),
-        finished,
-    }
+/// Whether `division` has a round left to pair and may end before its last, see
+/// [`Session::may_end_early`].
+fn division_may_end_early(division: &Division) -> bool {
+    let (data, format) = (division.data(), division.format());
+    let Some(round) = format.next_round(data) else {
+        return false;
+    };
+    let playing = data
+        .rankings()
+        .keys()
+        .filter(|ranking| !views::withdrawn_from(data, **ranking, round))
+        .count();
+    playing >= format.min_entrants()
+        && format
+            .length(playing)
+            .is_some_and(|length| length.may_end_early)
 }

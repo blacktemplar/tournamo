@@ -1138,6 +1138,7 @@ async fn a_swiss_round_is_paired_when_asked() {
         gui.choose_format("Dutch system").await?;
         gui.add_phase().await?;
         gui.start().await?;
+        gui.click_in_dialog("Start anyway").await?;
         gui.show_view("Rounds").await?;
         gui.expect_matches(&[]).await?;
 
@@ -1179,6 +1180,7 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
         gui.choose_format("Dutch system").await?;
         gui.add_phase().await?;
         gui.start().await?;
+        gui.click_in_dialog("Start anyway").await?;
         gui.show_view("Rounds").await?;
         gui.click("Pair round 1").await?;
         gui.expect_matches(&["1", "2"]).await?;

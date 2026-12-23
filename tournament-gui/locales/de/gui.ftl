@@ -241,8 +241,8 @@ scale-matches = { $count ->
        *[other] { $count } Spielen
     }
 scale-matches-range = { $least } bis { $most } Spielen
-scale-rounds-at-least = mindestens { $count } Runden
-scale-matches-at-least = mindestens { $count } Spielen
+scale-rounds-up-to = bis zu { $count } Runden
+scale-matches-up-to = bis zu { $count } Spielen
 start = Starten
 start-new-phase-open = Erst die neue Phase hinzufügen oder verwerfen.
 start-template-unadded = Erst die Phasen oben hinzufügen.
@@ -373,6 +373,11 @@ phase-finished = { $phase } ist beendet
 tie-at-cut-title = Mit einem Gleichstand starten, den das Los entscheidet?
 tie-at-cut-description = Um ihn anders zu entscheiden, brich ab und füge der Wertung der Phase zuerst ein Kriterium hinzu.
 start-anyway = Trotzdem starten
+may-end-early = So viele Runden für so wenige Teilnehmer: Vor der letzten Runde ist vielleicht keine Auslosung mehr möglich, und die Phase endet dann vorzeitig.
+may-end-early-title = Mit so wenigen Teilnehmern starten?
+may-end-early-phases = { $phases }:
+may-end-early-later = Die Zahl der Runden lässt sich noch ändern, während die Phase läuft.
+change-rounds-or-format = Runden oder Format ändern
 ranking = Rangliste
 ranking-provisional = Vorläufig: nicht jede Phase ist beendet.
 ranking-phase-waits = { $phase }: { $why }

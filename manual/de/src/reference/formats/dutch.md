@@ -46,6 +46,29 @@ Die Phase endet nach ihren *Runden*. Lässt sich keine Paarung mehr nach den
 Regeln finden (etwa bei mehr Runden, als ein kleines Feld ohne Wiederholungen
 spielen kann), wird keine weitere Runde gepaart und die Phase endet früher.
 
+## Wie viele Runden
+
+Bei wenigen Spielern und vielen Runden hängt es von den Ergebnissen ab, ob sich
+für jede Runde eine Paarung findet. So viele Runden werden so gut wie immer zu
+Ende gespielt:
+
+| Spieler | Runden |
+| --- | --- |
+| 2 | 1 |
+| 3 bis 6 | 3 |
+| 7 oder 8 | 5 |
+| 9 oder 10 | 7 |
+| 11 oder 12 | 9 |
+| mehr | 3 weniger als Spieler, eine ungerade Zahl um eins aufgerundet |
+
+Sind mehr Runden eingestellt, fragt *Starten* erst nach, ob trotzdem gestartet
+werden soll, weil die Phase vorzeitig enden kann, und ihre *Einstellungen* warnen
+davor, solange noch eine Runde auszulosen ist; auch dann lassen sich dort weniger
+Runden einstellen. Die Zahlen stammen aus simulierten Turnieren, von denen
+weniger als eines von hundert früher endete. Die eine Ausnahme: 10 Spieler über
+7 Runden, wenn die meisten Spiele unentschieden ausgehen; bei 70 %
+Unentschieden endete etwa eines von zwanzig früher.
+
 ## Die Tabelle
 
 Vorgeschlagen: **mehr Punkte**, dann **mehr Buchholz** ohne die niedrigste

@@ -204,6 +204,17 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Fixed
 
+- **A Swiss says how long it takes.** The setup said that a phase of the Dutch
+  system, or of a Monster DYP drawn by points, takes 0 rounds and 0 matches. It
+  now gives its rounds and matches. Where more rounds are set than the entrants
+  are sure to have pairings for, it says "up to", and *Start* asks whether to
+  start although the phase may end early, or to add entrants or change the
+  rounds or the format first. While the phase runs, its settings warn of it as
+  long as it may still happen.
+- **The setup stays fast with many entrants.** How long a phase takes was found
+  by playing it out after every change of its form, which held the page up with
+  a hundred entrants. It is now calculated. A phase set up with an earlier
+  version of its format says it again once its format is updated.
 - **The first list of choices opens in its final look.** On a slow connection
   the first one opened, e.g. the criteria of a ranking, showed without its style
   and then moved from under the pointer; a page used offline before any was

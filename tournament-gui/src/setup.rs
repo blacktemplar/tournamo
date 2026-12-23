@@ -23,7 +23,7 @@ use crate::{
     late_entrants::LateEntrantDialog,
     notices::use_cleared_on_language_change,
     phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary, Played},
-    phases::sources_text,
+    phases::{EarlyEndDialog, sources_text},
     places::{Place, View, go_to_opening},
     team_name,
 };
@@ -645,6 +645,7 @@ fn scroll_to_field() {
 pub fn Phases() -> Element {
     let ctx = use_context::<Ctx>();
     let actions = ctx.actions();
+    let asking = use_signal(|| false);
     let phases = ctx.session.read().phases();
     // the form of a further phase, while it is open
     let further = ctx.unadded.further();
@@ -759,11 +760,12 @@ pub fn Phases() -> Element {
                         if let Some((_, add)) = unadded {
                             focus_later(&[add]);
                         } else if !waiting {
-                            start(ctx);
+                            ask_or_start(ctx, asking);
                         }
                     },
                     {tr.get("start")}
                 }
+                AskToStart { open: asking }
                 if let Some(hint) = &hint {
                     " "
                     span { id: "start-refusal", class: "hint", {hint.clone()} }
@@ -773,9 +775,33 @@ pub fn Phases() -> Element {
     }
 }
 
+/// Starts the competition, or opens the question `asking` first, [`AskToStart`], where a phase
+/// starting may end early.
+pub fn ask_or_start(ctx: Ctx, mut asking: Signal<bool>) {
+    if ctx.session.peek().early_ends_at_start().is_empty() {
+        start(ctx);
+    } else {
+        asking.set(true);
+    }
+}
+
+/// The question, while `open`, whether to start the competition although a phase may end early.
+#[component]
+pub fn AskToStart(open: Signal<bool>) -> Element {
+    let ctx = use_context::<Ctx>();
+    rsx! {
+        EarlyEndDialog {
+            open,
+            phases: ctx.session.read().early_ends_at_start(),
+            settings: Place::Phases,
+            on_start: move |()| start(ctx),
+        }
+    }
+}
+
 /// Starts the competition and goes to what shows its draw, see [`go_to_opening`], which the setup
 /// gives way to.
-pub fn start(ctx: Ctx) {
+fn start(ctx: Ctx) {
     if ctx.act(Session::start).is_some() {
         let matches = ctx
             .session

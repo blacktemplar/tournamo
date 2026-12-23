@@ -2009,7 +2009,7 @@ impl Gui {
     }
 
     /// Starts the competition from its overview, going there unless its start is shown, e.g. below
-    /// how it is played.
+    /// how it is played, and waits until what it opens is shown.
     pub async fn start(&self) -> WebDriverResult<()> {
         if !self.shown(By::Id("start")).await? {
             // the first link of the sidebar and of the bar at the bottom, in any language
@@ -2025,8 +2025,7 @@ impl Gui {
             .first()
             .await?;
         self.click_in_sight(&start).await?;
-        Page::pause().await;
-        Ok(())
+        self.expect_place_of_url().await
     }
 
     /// Adds the phase of the form shown: in place before the start, going to how the competition
@@ -2039,13 +2038,7 @@ impl Gui {
     /// Goes to how the competition is played, before its start: through the sidebar where the
     /// screen has room for it, else through the tab of the phases in the bar at the bottom.
     pub async fn go_to_how_played(&self) -> WebDriverResult<()> {
-        self.follow_place("phases").await?;
-        self.page
-            .query(By::Id("phase"))
-            .and_displayed()
-            .first()
-            .await?;
-        Ok(())
+        self.follow_place("phases").await
     }
 
     /// Follows the link of the sidebar, or else of the bar at the bottom, to the place whose
@@ -2061,11 +2054,6 @@ impl Gui {
     pub async fn go_to_entrants(&self) -> WebDriverResult<()> {
         if !self.shown(By::Css("#entrant-name, #entrant-list")).await? {
             self.follow_place("entrants").await?;
-            self.page
-                .query(By::Css("#entrant-name, #entrant-list"))
-                .and_displayed()
-                .first()
-                .await?;
         }
         Ok(())
     }
@@ -2186,13 +2174,7 @@ impl Gui {
         )))
         .await?;
         // the tab leads to the only phase where there is one, else to the list of phases
-        let list = self
-            .page
-            .query(By::Css("ul.phase-list, nav.view-switch"))
-            .and_displayed()
-            .first()
-            .await?;
-        if list.tag_name().await? != "ul" {
+        if !self.shown(By::Css("ul.phase-list")).await? {
             return Ok(());
         }
         self.click_link(By::XPath(format!(
@@ -2201,7 +2183,8 @@ impl Gui {
         .await
     }
 
-    /// Clicks the link `by` finds, once it is displayed.
+    /// Clicks the link `by` finds to a place of the competition, once it is displayed, and waits
+    /// until that place is shown.
     async fn click_link(&self, by: By) -> WebDriverResult<()> {
         // the links are drawn anew as the phases change, e.g. right after a start, which may leave
         // the link found stale before the click
@@ -2210,9 +2193,32 @@ impl Gui {
             let link = self.page.query(by.clone()).and_displayed().first().await?;
             match self.click_in_sight(&link).await {
                 Err(error) if attempts > 1 && error.to_string().contains("stale") => attempts -= 1,
-                clicked => return clicked,
+                Err(error) => return Err(error),
+                Ok(()) => return self.expect_place_of_url().await,
             }
         }
+    }
+
+    /// Waits until the page shows the place of the competition its URL names: a link, or a start,
+    /// changes only the URL, which the page follows a moment later. The sidebar, there if hidden on
+    /// a phone too, marks the place shown, a phase whatever its view, and nothing on the list of
+    /// phases, to which it has no link once started.
+    async fn expect_place_of_url(&self) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                "const placeOf = (url) => url.hash.split('/')[1] ?? 'overview';
+                const links = [...document.querySelectorAll('.sidebar .nav-list a')];
+                const named = placeOf(location);
+                const current = links.find((link) => link.ariaCurrent === 'page');
+                const shown = current ? placeOf(current) : links.length > 0 ? 'phases' : 'none';
+                // a view named without its phase is of the one shown
+                const view = named !== 'phases' && !links.some((link) => placeOf(link) === named);
+                return shown === named || (view && shown.match(/^[0-9]+$/))
+                    ? null : `the place shown is ${shown}, not ${named}`;",
+                Vec::new(),
+                "at the place its URL names",
+            )
+            .await
     }
 
     /// Goes to the phase or the ranking whose link says `text`, see [`Self::go_to`].
@@ -2223,7 +2229,7 @@ impl Gui {
     /// Shows the view `label` of the phase shown, e.g. `"Standings"` or `"Bracket"`, by its tab,
     /// unless it is shown already.
     pub async fn show_view(&self, label: &str) -> WebDriverResult<()> {
-        self.show_phase_views().await?;
+        self.leave_floor().await?;
         let tab = self
             .page
             .query(By::XPath(format!(
@@ -2295,7 +2301,7 @@ impl Gui {
     /// Shows the rounds of the phase shown by their tab, where they are not shown, to act on its
     /// matches; on the floor, those of the phase under way.
     async fn show_rounds(&self) -> WebDriverResult<()> {
-        self.show_phase_views().await?;
+        self.leave_floor().await?;
         let current = By::Css(".view-switch a[aria-current=page]");
         if let Some(tab) = self.driver.find_all(current).await?.first()
             && !tab
@@ -2309,24 +2315,15 @@ impl Gui {
         Ok(())
     }
 
-    /// Whether the floor, the competition's matches, is shown.
+    /// Whether the floor, the competition's matches, is shown, once the page shows the place its
+    /// URL names.
     async fn floor_shown(&self) -> WebDriverResult<bool> {
-        // by the URL too, which a click on a link changes at once, while the floor may still be
-        // drawn for a moment
-        let url = self
+        self.expect_place_of_url().await?;
+        Ok(!self
             .driver
-            .execute(
-                "return location.hash.split('/')[1] === 'matches';",
-                Vec::new(),
-            )
+            .find_all(By::Css("section.floor"))
             .await?
-            .convert::<bool>()?;
-        Ok(url
-            && !self
-                .driver
-                .find_all(By::Css("section.floor"))
-                .await?
-                .is_empty())
+            .is_empty())
     }
 
     /// Shows the floor, the competition's matches, where it is not shown, by its link in the
@@ -2337,11 +2334,6 @@ impl Gui {
                 ".sidebar a[href$='/matches'], .tab-bar a[href$='/matches']",
             ))
             .await?;
-            self.page
-                .query(By::Css("section.floor"))
-                .and_displayed()
-                .first()
-                .await?;
         }
         Ok(())
     }
@@ -2427,18 +2419,6 @@ impl Gui {
             .first()
             .await?;
         self.click_in_sight(&button).await
-    }
-
-    /// Waits until the floor or a phase's views show, then goes from the floor to the phase's
-    /// views as [`leave_floor`](Self::leave_floor) does.
-    async fn show_phase_views(&self) -> WebDriverResult<()> {
-        // the floor or a phase's views, whichever a change just made shows
-        self.page
-            .query(By::Css("section.floor, nav.view-switch"))
-            .and_displayed()
-            .first()
-            .await?;
-        self.leave_floor().await
     }
 
     /// Goes from the floor to the phase under way, the first where several are, else the last

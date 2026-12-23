@@ -235,6 +235,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   1, turned back into the number before without a word. Now it stays, with
   *This is chosen twice*, and counts once the two differ, so that two criteria
   can swap their numbers.
+- **Removing a criterion the ranking holds twice no longer stops the page.**
+  With e.g. two Buchholz in the ranking, removing one of them froze the page
+  until it was loaded again.
 - **What is wrong with a ranking criterion is not numbered as one.** Why a
   number was not taken got a number of its own in the list, and the criteria
   after it moved on by one.

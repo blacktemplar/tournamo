@@ -1,7 +1,10 @@
 //! Ratings, which the start orders the registration by: a knockout seeded by them, groups dealt
 //! by them, and the best rated going straight to a main phase.
 
-use tournament_gui_e2e::{Gui, run_in_new_competition, thirtyfour::error::WebDriverResult};
+use tournament_gui_e2e::{
+    Gui, run_in_new_competition,
+    thirtyfour::{Key, error::WebDriverResult},
+};
 
 const EIGHT: [&str; 8] = [
     "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi",
@@ -76,6 +79,37 @@ async fn pasted_ratings_are_kept_and_a_wrong_one_is_pointed_out() {
         gui.expect_open("Cup").await?;
         gui.expect_ratings(&["1500", "1700", "1600"]).await?;
         gui.expect_seeds(&["#3", "#1", "#2"]).await
+    })
+    .await;
+}
+
+/// Clearing the last rating keeps the fields of the ratings and the focus, also where the ratings
+/// show by themselves, as pasted ones do; the switch then hides them.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn clearing_the_last_rating_keeps_the_ratings_shown() {
+    run_in_new_competition(async |gui| {
+        gui.paste_entrant_names("Alice;1500\nBob\n").await?;
+        gui.expect_ratings(&["1500", ""]).await?;
+
+        gui.rate_entrant("Alice", "7").await?;
+        gui.expect_seeds(&["#1", ""]).await?;
+        gui.press(Key::Backspace).await?;
+        gui.press(Key::Enter).await?;
+        gui.expect_seeds(&["", ""]).await?;
+        gui.expect_ratings(&["", ""]).await?;
+        gui.expect_focus_on("#entrant-rating-0").await?;
+
+        gui.rate_entrant("Alice", "7").await?;
+        gui.expect_seeds(&["#1", ""]).await?;
+        gui.press(Key::Backspace).await?;
+        gui.press(Key::Tab).await?;
+        gui.expect_seeds(&["", ""]).await?;
+        gui.expect_ratings(&["", ""]).await?;
+        gui.expect_focus_labelled("Rename Alice").await?;
+
+        gui.toggle("Ratings").await?;
+        gui.expect_ratings(&[]).await
     })
     .await;
 }

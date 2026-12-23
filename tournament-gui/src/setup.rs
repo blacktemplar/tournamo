@@ -53,9 +53,15 @@ pub fn Entrants() -> Element {
     let count = entrants.len();
     // a competition without entrants, e.g. one just created, opens at the field of the first
     let opened_empty = use_hook(|| count == 0);
-    // the ratings are shown once asked for, and always while an entrant has one
+    // the ratings are shown once asked for, and always while an entrant has one, which counts as
+    // asking for them: clearing the last one must not remove the fields being edited
     let mut ratings_asked = use_signal(|| false);
     let rated = entrants.iter().any(|(entrant, _)| entrant.rating.is_some());
+    use_effect(use_reactive!(|rated| {
+        if rated {
+            ratings_asked.set(true);
+        }
+    }));
     let ratings = ratings_asked() || rated;
     rsx! {
         section { class: "card", aria_labelledby: "entrants",

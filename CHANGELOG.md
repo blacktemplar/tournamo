@@ -230,6 +230,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The basic view's places say what is wrong with them.** Where a phase does
   not take the number of places typed, e.g. *best six*, a screen reader now
   reads why with the field, and *Add phases* leads to it.
+- **A number that repeats a ranking criterion says so.** Typing a number that
+  makes two criteria the same, e.g. a second Buchholz leaving out the lowest
+  1, turned back into the number before without a word. Now it stays, with
+  *This is chosen twice*, and counts once the two differ, so that two criteria
+  can swap their numbers.
 
 - **A double click reports one match.** Where a reported match leaves the list
   or shrinks to one line, the next one takes its place; the second click of a

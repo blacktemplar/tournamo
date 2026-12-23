@@ -257,7 +257,20 @@ impl<T: Configurable> Draft<T> {
     /// into a list is in that list already, with paths seen from the root. Nothing is changed
     /// then.
     pub fn set(&mut self, path: &Path, answer: impl Into<Value>) -> Result<(), ConfigError> {
-        set_in(&self.schema, &mut self.answers, path, &answer.into())
+        self.set_all([(path.clone(), answer.into())])
+    }
+
+    /// Answers several positions at once, each as [`Self::set`] does, one after the other, but
+    /// checks whether a list has a plugin twice only with all of them answered, so that two
+    /// plugins of a list can swap their answers.
+    ///
+    /// # Errors
+    /// Returns what [`Self::set`] returns. Nothing is changed then.
+    pub fn set_all(
+        &mut self,
+        answers: impl IntoIterator<Item = (Path, Value)>,
+    ) -> Result<(), ConfigError> {
+        set_in(&self.schema, &mut self.answers, answers)
     }
 
     /// Takes back the answer at `path`: a field is unanswered again, and a position in a list is
@@ -391,8 +404,7 @@ impl<T: Configurable> Draft<T> {
                 set_in(
                     &self.schema,
                     &mut answers,
-                    path,
-                    &PluginConfig::new(id).into(),
+                    [(path.clone(), PluginConfig::new(id).into())],
                 )
                 .is_ok()
                     && issues_in(&self.context, &Tree::of(&self.schema, &answers), false)
@@ -934,18 +946,19 @@ impl Display for Problem {
     }
 }
 
-/// [`Draft::set`] on `answers`, the answers to `schema`.
+/// [`Draft::set_all`] on `answers`, the answers to `schema`, with `new` ones.
 fn set_in(
     schema: &Schema,
     answers: &mut Config,
-    path: &Path,
-    answer: &Value,
+    new: impl IntoIterator<Item = (Path, Value)>,
 ) -> Result<(), ConfigError> {
-    let answer = locate(schema, answers, path)?
-        .kind()
-        .walk(answer, path, false)?;
     let mut edited = answers.clone();
-    edit(&mut edited, path, Some(answer));
+    for (path, answer) in new {
+        let answer = locate(schema, &edited, &path)?
+            .kind()
+            .walk(&answer, &path, false)?;
+        edit(&mut edited, &path, Some(answer));
+    }
     // a plugin put into a list repeats one of the list only next to the rest of it; the other
     // answers were checked when they were set, so this finds nothing else
     schema.walk(&edited, &Path::ROOT, false)?;

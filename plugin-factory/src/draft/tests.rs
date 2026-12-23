@@ -630,6 +630,30 @@ fn a_plugin_already_in_a_list_is_not_set_into_it_again_with_the_same_answer() {
 }
 
 #[test]
+fn plugins_of_a_list_swap_their_answers_set_at_once() {
+    let wins = |points: i32| plugin::<Wins>().with("for_win", points);
+    let mut draft = answered(&[("metrics", json!([wins(1), wins(2)]))]);
+    let set = |first: i32, second: i32| {
+        [
+            (path("metrics[0].for_win"), Value::from(first)),
+            (path("metrics[1].for_win"), Value::from(second)),
+        ]
+    };
+
+    draft.set_all(set(2, 1)).unwrap();
+    let swapped = json!([wins(2), wins(1)]);
+    assert_eq!(draft.answers().get("metrics"), Some(&swapped));
+
+    assert_eq!(
+        draft.set_all(set(3, 3)),
+        Err(ConfigError::Duplicate {
+            path: path("metrics[1]")
+        })
+    );
+    assert_eq!(draft.answers().get("metrics"), Some(&swapped));
+}
+
+#[test]
 fn choices_include_plugins_conflicting_with_the_context() {
     assert_eq!(
         candidates(&draft(), "format"),

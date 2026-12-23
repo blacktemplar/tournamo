@@ -1,6 +1,6 @@
 use tournament_engine::{
-    AbsenceKind,
-    plugins::phase_format::{Dutch, SingleElimination},
+    AbsenceKind, Team,
+    plugins::phase_format::{Dutch, MonsterDyp, SingleElimination},
     uuid::Uuid,
     vec1::vec1,
 };
@@ -11,7 +11,7 @@ use super::*;
 use crate::{
     error::{AbsenceError, ChangeRoundError, PairError, UnpairError, WithdrawError},
     form::Editable as _,
-    result_form::ResultForm,
+    result_form::{Forfeit, ResultForm},
     view::{RoundOf, RoundPairing, RoundToPair, RoundsInTheWay},
 };
 
@@ -514,6 +514,135 @@ fn two_teams_swapped_trade_their_places_in_the_round() {
             vec![c.clone()]
         )
     );
+}
+
+/// The rematches of round `number`, changed to `matches` (names): the names of the two teams, side
+/// A first, and the other rounds they meet in.
+fn rematches(
+    session: &Session,
+    number: u32,
+    matches: &[[&str; 2]],
+) -> Vec<([String; 2], Vec<u32>)> {
+    let of = RoundOf {
+        round: round(number),
+        ..first_round(session)
+    };
+    session
+        .rematches(of, &pairing_of(session, matches, &[]))
+        .into_iter()
+        .map(|rematch| {
+            (
+                [&rematch.a, &rematch.b].map(|team| names(team)[0].to_owned()),
+                rematch.rounds.into_iter().map(NonZeroU32::get).collect(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn teams_that_met_in_an_earlier_round_meet_again_whichever_side_they_are_on() {
+    let mut session = swiss();
+    pair(&mut session);
+    let (first, _) = paired(&session);
+    play_round(&mut session);
+    pair(&mut session);
+    let [[a, b], [c, d]] = [&first[0], &first[1]];
+
+    assert_eq!(
+        rematches(&session, 2, &[[a, b], [d, c]]),
+        [
+            ([a.clone(), b.clone()], vec![1]),
+            ([d.clone(), c.clone()], vec![1])
+        ]
+    );
+}
+
+#[test]
+fn teams_whose_match_was_forfeited_do_not_meet_again() {
+    let mut session = swiss();
+    pair(&mut session);
+    let (first, _) = paired(&session);
+    let phase = session.first();
+    let mut form = session.result_form(phase, matches(&session)[0].id).unwrap();
+    form.set_forfeit(Some(Forfeit::By(Team::B)));
+    session.report_form(&form).unwrap();
+    play_round(&mut session);
+    pair(&mut session);
+
+    assert_eq!(
+        rematches(&session, 2, &as_strs(&first)),
+        [(first[1].clone(), vec![1])]
+    );
+}
+
+#[test]
+fn teams_that_meet_in_a_later_round_meet_again() {
+    let session = Given::new().started();
+    let (first, _) = paired(&session);
+    let [[a, b], [c, d]] = [&first[0], &first[1]];
+    let later = matches(&session)
+        .into_iter()
+        .find(|row| {
+            let teams = [names(&row.a)[0], names(&row.b)[0]];
+            teams.contains(&a.as_str()) && teams.contains(&d.as_str())
+        })
+        .unwrap()
+        .round
+        .get();
+    assert!(later > 1);
+
+    // where A plays D, C plays B
+    assert_eq!(
+        rematches(&session, 1, &[[a, d], [c, b]]),
+        [
+            ([a.clone(), d.clone()], vec![later]),
+            ([c.clone(), b.clone()], vec![later])
+        ]
+    );
+}
+
+#[test]
+fn teams_drawn_anew_meet_again_only_as_the_same_two_teams() {
+    let session = Given::new().format(MonsterDyp::ID).started();
+    let first = first_round(&session);
+    let met = session.round_pairing(first).unwrap().matches.remove(0);
+    let ([a, b], [c, d]) = ([met.a[0], met.a[1]], [met.b[0], met.b[1]]);
+    let rounds = |a, b| {
+        let pairing = RoundPairing {
+            matches: vec![Sides::new(a, b)],
+            ..RoundPairing::default()
+        };
+        // a round after every one scheduled
+        let of = RoundOf {
+            round: round(100),
+            ..first
+        };
+        session
+            .rematches(of, &pairing)
+            .into_iter()
+            .flat_map(|rematch| rematch.rounds)
+            .collect::<Vec<_>>()
+    };
+
+    assert!(rounds(vec1![d, c], vec1![b, a]).contains(&round(1)));
+    // each plays one they played in round 1, but in other teams
+    assert!(!rounds(vec1![a, c], vec1![b, d]).contains(&round(1)));
+}
+
+#[test]
+fn a_match_the_round_has_already_is_no_rematch() {
+    let mut session = Given::new().started();
+    let of = first_round(&session);
+    let (first, _) = paired(&session);
+    let [[a, b], [c, d]] = [&first[0], &first[1]];
+    assert_eq!(rematches(&session, 1, &[[a, b], [d, c]]), []);
+
+    session
+        .change_round(of, &pairing_of(&session, &[[a, d], [c, b]], &[]))
+        .unwrap();
+
+    let changed = session.round_pairing(of).unwrap();
+    assert_eq!(session.rematches(of, &changed), [], "warned of before");
 }
 
 /// A round robin of six that Zoe joined after seven results, with catch-ups, and a round with an

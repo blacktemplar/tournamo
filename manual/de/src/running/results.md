@@ -81,7 +81,10 @@ nicht mehr ausgelost ist, da sie auf ihm beruht.
 Hand, z. B. damit zwei Mitglieder eines Vereins nicht aufeinandertreffen, oder
 um einen Fehler der Auslosung zu beheben: zwei Teams wählen und *Tauschen*,
 jedes nimmt den Platz des anderen ein, in einem Spiel, auf einer Seite oder mit
-einem Freilos; so oft wie nötig tauschen, dann *Spiele ändern*. Spiele mit
+einem Freilos; so oft wie nötig tauschen, dann *Spiele ändern*. Eine Warnung
+nennt zwei Teams, die auch in einer anderen Runde, davor oder danach,
+aufeinandertreffen, z. B. *Eva und Ann treffen auch in Runde 1 aufeinander*;
+ändern lassen sich die Spiele trotzdem. Spiele mit
 Ergebnis bleiben, wie sie sind, und spätere Runden werden auf den geänderten
 Spielen ausgelost. *Rückgängig* ändert sie zurück. Das geht in Formaten, die
 Runde für Runde auslosen oder jede Runde beim Start ansetzen (Schweizer

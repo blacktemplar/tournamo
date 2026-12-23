@@ -1230,6 +1230,33 @@ async fn the_matches_of_a_round_are_changed_by_swapping_teams() {
     .await;
 }
 
+/// Swapping two teams of a round warns of those that also meet in another round, until they are
+/// swapped back; the matches can be changed all the same.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn changing_matches_warns_of_teams_that_meet_in_another_round() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
+        gui.choose_in_round_menu(None, "Change matches").await?;
+        let matches = gui.matches_in_dialog().await?;
+        let [[a, b], [c, d]] = [&matches[0], &matches[1]];
+
+        gui.swap_in_dialog(a, c).await?;
+        // both pairs meet in the same later round, drawn by lot
+        gui.expect_rematches(&[[c, b], [a, d]], &[2, 3]).await?;
+        gui.page.check_accessibility().await?;
+
+        gui.swap_in_dialog(a, c).await?;
+        gui.expect_rematches(&[], &[1]).await?;
+
+        gui.swap_in_dialog(a, c).await?;
+        gui.click_in_dialog("Change matches").await?;
+        gui.expect_announcement("The matches of round 1 are changed.")
+            .await
+    })
+    .await;
+}
+
 /// An entrant who leaves is withdrawn under the entrants: they lose their matches left by
 /// forfeit, and the standings say so, until the withdrawal is taken back.
 #[tokio::test]

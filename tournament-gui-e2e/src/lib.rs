@@ -4760,13 +4760,69 @@ impl Gui {
         };
         self.choose_in_round_menu(division, &item).await?;
         for (a, b) in swaps {
-            self.choose_in_dialog("swap-first", a).await?;
-            self.choose_in_dialog("swap-second", b).await?;
-            Page::pause().await;
-            self.click_in_dialog("Swap").await?;
+            self.swap_in_dialog(a, b).await?;
         }
         self.click_in_dialog("Change matches").await?;
         self.expect_no_dialog().await
+    }
+
+    /// Swaps the teams named `a` and `b` in the dialog changing the matches of a round.
+    pub async fn swap_in_dialog(&self, a: &str, b: &str) -> WebDriverResult<()> {
+        self.choose_in_dialog("swap-first", a).await?;
+        self.choose_in_dialog("swap-second", b).await?;
+        Page::pause().await;
+        self.click_in_dialog("Swap").await
+    }
+
+    /// The matches the dialog changing the matches of a round lists, each by the names of its
+    /// teams, side A first.
+    pub async fn matches_in_dialog(&self) -> WebDriverResult<Vec<[String; 2]>> {
+        let mut matches = Vec::new();
+        for item in self
+            .page
+            .query(By::Css("#changed-matches > li"))
+            .all_from_selector_required()
+            .await?
+        {
+            // not its `text`, which is empty until the dialog has begun to fade in
+            let text = item.prop("textContent").await?.expect("an element");
+            let text = text.replace(ISOLATION_MARKS, "");
+            let (a, b) = text.split_once(" – ").expect("two teams");
+            matches.push([a.to_owned(), b.to_owned()]);
+        }
+        Ok(matches)
+    }
+
+    /// Waits until the dialog changing the matches of a round warns that each of `pairs` also
+    /// meets in one of the rounds `rounds`, the same for all, in order, and of nothing else.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it warns instead.
+    pub async fn expect_rematches(
+        &self,
+        pairs: &[[&str; 2]],
+        rounds: &[u32],
+    ) -> WebDriverResult<()> {
+        let alternatives: Vec<Vec<String>> = rounds
+            .iter()
+            .map(|round| {
+                pairs
+                    .iter()
+                    .map(|[a, b]| format!("{a} and {b} also meet in round {round}."))
+                    .collect()
+            })
+            .collect();
+        let alternatives: Vec<Vec<&str>> = alternatives
+            .iter()
+            .map(|texts| texts.iter().map(String::as_str).collect())
+            .collect();
+        let alternatives: Vec<&[&str]> = alternatives.iter().map(Vec::as_slice).collect();
+        self.page
+            .expect_texts_of(
+                By::Css(".change-matches [role='status'] .warnings"),
+                &alternatives,
+            )
+            .await
     }
 
     /// Waits until the dialog changing the matches of a round lists `matches`, e.g.

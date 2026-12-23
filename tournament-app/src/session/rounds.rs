@@ -4,8 +4,8 @@
 use std::num::NonZeroU32;
 
 use tournament_engine::{
-    ByeKind, ChangeMatches, CompetitionStateMachineExt as _, DivisionData, EntrantId, PairRound,
-    PhaseId, RankingId, Sides,
+    ByeKind, ChangeMatches, CompetitionStateMachineExt as _, DivisionData, EntrantId, Match,
+    PairRound, PhaseId, RankingId, Sides,
     transitions::{AddedMatch, Change, UnpairRoundError},
     vec1::Vec1,
 };
@@ -17,7 +17,10 @@ use super::{
 };
 use crate::{
     error::{ChangeRefusal, ChangeRoundError, PairError, Refusal, UnpairError},
-    view::{DivisionRef, EntrantRow, MatchesOf, PairedRound, RoundOf, RoundPairing, RoundToPair},
+    view::{
+        DivisionRef, EntrantRow, MatchesOf, PairedRound, Rematch, RoundOf, RoundPairing,
+        RoundToPair,
+    },
 };
 
 impl Session {
@@ -183,15 +186,6 @@ impl Session {
     /// has not started or has no such division.
     pub fn round_pairing(&self, of: RoundOf) -> Option<RoundPairing> {
         let data = self.division(of.division)?.data();
-        let entrants = |rankings: &Vec1<RankingId>| {
-            Vec1::try_from_vec(
-                rankings
-                    .iter()
-                    .flat_map(|ranking| data.rankings()[ranking].entrants().iter().copied())
-                    .collect(),
-            )
-            .expect("a ranking has an entrant")
-        };
         let open = |catch_up: bool| {
             data.matches()
                 .values()
@@ -200,7 +194,7 @@ impl Session {
                         && !r#match.is_finished()
                         && r#match.is_catch_up() == catch_up
                 })
-                .map(|r#match| Sides::new(entrants(r#match.team_a()), entrants(r#match.team_b())))
+                .map(|r#match| sides_of(data, r#match))
                 .collect()
         };
         Some(RoundPairing {
@@ -213,6 +207,44 @@ impl Session {
                 .map(|bye| data.rankings()[&bye.ranking()].entrants()[0])
                 .collect(),
         })
+    }
+
+    /// The matches and catch-ups of `pairing`, changed from [`Self::round_pairing`] of the round
+    /// `of`, whose teams have a match in another round of the division too, before it or after it:
+    /// in the order of `pairing`. A match decided by a forfeit does not count, nor does `pairing`
+    /// keeping a match the round has, whichever side is A. They warn the operator;
+    /// [`Self::change_round`] takes them. Empty if the phase has not started or has no such
+    /// division.
+    pub fn rematches(&self, of: RoundOf, pairing: &RoundPairing) -> Vec<Rematch> {
+        let Some(division) = self.division(of.division) else {
+            return Vec::new();
+        };
+        let data = division.data();
+        let meetings: Vec<_> = data
+            .matches()
+            .values()
+            .filter(|r#match| !r#match.is_finished() || r#match.was_played())
+            .map(|r#match| (r#match.round(), sides_of(data, r#match)))
+            .collect();
+        let rows = |side: &Vec1<EntrantId>| side.iter().map(|id| self.entrant_row(id)).collect();
+        pairing
+            .matches
+            .iter()
+            .chain(&pairing.catch_ups)
+            .filter_map(|sides| {
+                let mut rounds: Vec<_> = meetings
+                    .iter()
+                    .filter(|(_, met)| same_teams(sides, met))
+                    .map(|(round, _)| *round)
+                    .collect();
+                rounds.sort_unstable();
+                (!rounds.is_empty() && !rounds.contains(&of.round)).then(|| Rematch {
+                    a: rows(&sides.a),
+                    b: rows(&sides.b),
+                    rounds,
+                })
+            })
+            .collect()
     }
 
     /// Changes the matches of the round `of` by hand to `pairing` (see [`Self::round_pairing`]):
@@ -271,6 +303,29 @@ impl Session {
     }
 }
 
+/// The sides of `r#match`, a match of `data`, each by its entrants.
+fn sides_of(data: &DivisionData, r#match: &Match) -> Sides<Vec1<EntrantId>> {
+    let entrants = |rankings: &Vec1<RankingId>| {
+        Vec1::try_from_vec(
+            rankings
+                .iter()
+                .flat_map(|ranking| data.rankings()[ranking].entrants().iter().copied())
+                .collect(),
+        )
+        .expect("a ranking has an entrant")
+    };
+    Sides::new(entrants(r#match.team_a()), entrants(r#match.team_b()))
+}
+
+/// Whether the same two teams play in `one` and `other`, whichever side is A.
+fn same_teams(one: &Sides<Vec1<EntrantId>>, other: &Sides<Vec1<EntrantId>>) -> bool {
+    let same = |one: &Vec1<EntrantId>, other: &Vec1<EntrantId>| {
+        one.len() == other.len() && one.iter().all(|entrant| other.contains(entrant))
+    };
+    (same(&one.a, &other.a) && same(&one.b, &other.b))
+        || (same(&one.a, &other.b) && same(&one.b, &other.a))
+}
+
 /// The change of the matches of `data`, the division of `of`, that makes the open matches, the
 /// open catch-ups and the byes its format left of the round `of` those of `pairing`, a bye added
 /// for each team whose only match there was a catch-up dropped that `pairing` leaves out; refused
@@ -299,14 +354,14 @@ fn round_change(
         }
         Ok(Vec1::try_from_vec(rankings).expect("a side has an entrant"))
     };
-    let sides_of = |matches: &[Sides<Vec1<EntrantId>>]| {
+    let ranked = |matches: &[Sides<Vec1<EntrantId>>]| {
         matches
             .iter()
             .map(|sides| Ok(Sides::new(side(&sides.a)?, side(&sides.b)?)))
             .collect::<Result<Vec<_>, ChangeRoundError>>()
     };
-    let matches = sides_of(&pairing.matches)?;
-    let catch_ups = sides_of(&pairing.catch_ups)?;
+    let matches = ranked(&pairing.matches)?;
+    let catch_ups = ranked(&pairing.catch_ups)?;
     let byes = pairing
         .byes
         .iter()

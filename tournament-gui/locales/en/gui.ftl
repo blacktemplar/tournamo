@@ -568,6 +568,12 @@ swap-same = choose two different teams
 swap-not-taken = these two teams cannot take each other's places
 # $a, $b: the names of the teams swapped
 swapped = { $a } and { $b } swapped.
+# a warning under the matches as swapped; $a, $b: the names of two teams; $rounds: the numbers of
+# the $count other rounds, before or after this one, with a match of theirs, e.g. “1, 4”
+rematch = { $a } and { $b } also meet in { $count ->
+    [one] round
+   *[other] rounds
+ } { $rounds }.
 # $match: the sides of a catch-up, e.g. “Alice – Bob”
 catch-up-of = Catch-up: { $match }
 announce-changed-round = The matches of round { $round } are changed.

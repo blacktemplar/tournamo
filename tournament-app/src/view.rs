@@ -1296,6 +1296,18 @@ pub struct RoundOf {
     pub round: NonZeroU32,
 }
 
+/// A match of a changed round whose teams have a match in other rounds too, see
+/// [`Session::rematches`](crate::session::Session::rematches).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Rematch {
+    /// The entrants of side A.
+    pub a: Vec<EntrantRow>,
+    /// The entrants of side B.
+    pub b: Vec<EntrantRow>,
+    /// The other rounds the two meet in, in order; at least one.
+    pub rounds: Vec<NonZeroU32>,
+}
+
 /// The matches and byes of a round as the operator has them, see
 /// [`Session::change_round`](crate::session::Session::change_round): its open matches and its
 /// open catch-ups (see [`MatchRow::catch_up`]), each side by its entrants, side A first, and the

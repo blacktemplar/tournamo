@@ -210,7 +210,7 @@ pub fn HelpButton(section: &'static str, text: String) -> Element {
     rsx! {
         button {
             r#type: "button",
-            class: "help-link",
+            class: "text-link",
             onclick: move |_| page.open_help(section),
             {text}
         }

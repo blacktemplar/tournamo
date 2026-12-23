@@ -12,7 +12,7 @@ use tournament_app::{
 use tournament_engine::{PhaseId, PhasePlugins, plugin_factory::schema::Level};
 
 use super::{
-    HiddenSettings, PhaseScale, ScaleOf,
+    HiddenIssues, HiddenSettings, PhaseScale, ScaleOf,
     fields::{EditedForm, Fields, Issues, MarkDot, OfTemplate},
 };
 use crate::{competition::Ctx, i18n::t, phases::phase_id_text};
@@ -292,6 +292,8 @@ fn BasicPhase(phase: PhaseId) -> Element {
             form,
             of: phase,
             disabled: !actions.edit_phase,
+            // what is wrong was not made, so it shows only where it is edited
+            on_show_issues: move |()| ctx.unadded.keep_edited(phase, form.peek().clone()),
         }
         PhaseScale { of: ScaleOf::Form(form) }
     }
@@ -299,9 +301,16 @@ fn BasicPhase(phase: PhaseId) -> Element {
 
 /// The phase `form` configures as the basic view shows it: where its entrants come from, its
 /// fields, what is wrong with it, and the settings it hides that differ. What it shows is decided
-/// as it opens, see [`PhaseForm::basic_fields`]. The ids of its elements name the phase `of`.
+/// as it opens, see [`PhaseForm::basic_fields`]. The ids of its elements name the phase `of`. With
+/// `on_show_issues` it says that there are errors in the settings it hides, and links to them,
+/// which then runs.
 #[component]
-pub(super) fn BasicFieldsOf(form: Signal<PhaseForm>, of: PhaseId, disabled: bool) -> Element {
+pub(super) fn BasicFieldsOf(
+    form: Signal<PhaseForm>,
+    of: PhaseId,
+    disabled: bool,
+    on_show_issues: Option<EventHandler<()>>,
+) -> Element {
     let ctx = use_context::<Ctx>();
     let basic = use_hook(|| form.peek().basic_fields());
     use_context_provider(|| OfTemplate(form.peek().of_template()));
@@ -392,6 +401,9 @@ pub(super) fn BasicFieldsOf(form: Signal<PhaseForm>, of: PhaseId, disabled: bool
         HiddenSettings {
             id: format!("hidden-settings-{}", phase_id_text(phase)),
             hidden: view.hidden,
+        }
+        if let Some(on_show) = on_show_issues {
+            HiddenIssues { level: view.hidden_issues, on_show }
         }
     }
 }

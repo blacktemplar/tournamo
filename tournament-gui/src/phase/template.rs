@@ -8,10 +8,10 @@ use tournament_app::{
     i18n::{Message as _, PluginText, capitalized, sentence},
     session::Session,
 };
-use tournament_engine::plugin_factory::schema::Level;
+use tournament_engine::{PhaseId, plugin_factory::schema::Level};
 
 use super::{
-    Form, NewPhase, PhaseScale, ScaleOf,
+    Form, HiddenIssues, NewPhase, PhaseScale, ScaleOf,
     basic::{BasicFieldsOf, CompetitionSettings, Phases},
     focus_first_issue,
 };
@@ -39,6 +39,9 @@ pub struct Unadded {
     phase: Signal<Option<Signal<PhaseForm>>>,
     template: Signal<Option<(&'static str, Signal<TemplateForm>)>>,
     further: Signal<Option<Signal<PhaseForm>>>,
+    /// A phase already added with a change of it the basic view could not make, until its dialog
+    /// opens with that.
+    edited: Signal<Option<(PhaseId, PhaseForm)>>,
     /// The scope owning the forms, that of the screen of the competition.
     owner: ScopeId,
 }
@@ -52,6 +55,7 @@ impl Unadded {
             phase: Signal::new(None),
             template: Signal::new(None),
             further: Signal::new(None),
+            edited: Signal::new(None),
             owner: dioxus::core::current_scope_id(),
         }
     }
@@ -76,6 +80,19 @@ impl Unadded {
     pub fn close_further(&self) {
         let mut further = self.further;
         further.set(None);
+    }
+
+    /// Has the dialog editing the phase `phase`, once it is shown, open with `form`.
+    pub(super) fn keep_edited(&self, phase: PhaseId, form: PhaseForm) {
+        let mut edited = self.edited;
+        edited.set(Some((phase, form)));
+    }
+
+    /// The form the dialog editing the phase `phase` is to open with, if any, only once.
+    pub(super) fn take_edited(&self, phase: PhaseId) -> Option<PhaseForm> {
+        let mut edited = self.edited;
+        let kept = matches!(&*edited.peek(), Some((of, _)) if *of == phase);
+        kept.then(|| edited.take()).flatten().map(|(_, form)| form)
     }
 
     /// How the competition is played as [`HowPlayed`] shows it: as chosen there, else by own
@@ -276,6 +293,7 @@ fn TemplateSetup(id: &'static str) -> Element {
                     }
                 }
             }
+            HiddenIssues { level: template.read().hidden_issues(*ctx.level.read()) }
             div { class: "form-actions",
                 button {
                     id: "add-template-phases",

@@ -434,8 +434,13 @@ pub fn PendingPhase(phase: PhaseId) -> Element {
 #[component]
 fn EditPhase(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
-    // the form while the dialog is open, and the form as it opened
-    let mut editing = use_signal(|| None::<(Signal<PhaseForm>, PhaseForm)>);
+    // the form while the dialog is open, and the form as it opened: at once with a change the
+    // basic view could not make
+    let mut editing = use_signal(|| {
+        let form = ctx.unadded.take_edited(phase)?;
+        let opened = ctx.session.peek().phase_form_to_edit(phase).ok()?;
+        Some((Signal::new(form), opened))
+    });
     let mut error = use_signal(|| None::<Text>);
     let discarding = use_discarding();
     let mut close = move || {
@@ -675,6 +680,7 @@ pub(super) fn Form(
     let FormView {
         fields,
         issues,
+        hidden_issues,
         entry,
         outdated,
         hidden,
@@ -753,6 +759,10 @@ pub(super) fn Form(
             }
             HiddenSettings { id: edited.element("hidden-settings"), hidden }
             Issues { id: edited.element("phase-issues"), issues }
+            // several forms shown at once say it once, below them all
+            if of.is_none() {
+                HiddenIssues { level: hidden_issues }
+            }
         }
     }
 }
@@ -799,13 +809,20 @@ fn update(mut form: Signal<PhaseForm>) -> Option<Text> {
     Some(PhaseDraftError::Configuration(error).text())
 }
 
-/// Moves the focus to the first field marked as invalid or list of issues in the form whose element
-/// has the id `form`, whichever comes first, scrolled into the middle of the screen, so that the
-/// operator sees and hears what keeps the phase from being played.
+/// The selector of what says what is wrong in the form whose element has the id `form`: a field
+/// marked as invalid, a list of issues, or the link to those the level hides.
+fn issues_of(form: &str) -> String {
+    format!("#{form} :is([aria-invalid=true], .issues, .hidden-issues button)")
+}
+
+/// Moves the focus to the first thing that says what is wrong in the form whose element has the id
+/// `form`, scrolled into the middle of the screen, so that the operator sees and hears what keeps
+/// the phase from being played.
 pub(super) fn focus_first_issue(form: &str) {
+    let issues = issues_of(form);
     _ = document::eval(&format!(
         r##"
-        const issue = document.querySelector("#{form} [aria-invalid=true], #{form} .issues");
+        const issue = document.querySelector("{issues}");
         issue?.scrollIntoView({{ block: "center" }});
         issue?.focus({{ preventScroll: true }});
         "##
@@ -818,10 +835,7 @@ pub(super) fn focus_first_issue(form: &str) {
 pub(crate) fn HiddenSettings(id: String, hidden: Hidden) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
-    let level = match hidden.shown_at {
-        Level::Expert => "expert",
-        _ => "advanced",
-    };
+    let level = level_name(hidden.shown_at);
     let baseline = if hidden.of_template {
         "template"
     } else {
@@ -838,5 +852,43 @@ pub(crate) fn HiddenSettings(id: String, hidden: Hidden) -> Element {
         if hidden.count > 0 {
             p { class: "hint hidden-settings", id, {text} }
         }
+    }
+}
+
+/// That there are errors in settings the level shown hides, which `level` shows, if there are any,
+/// without naming them: a link showing that level, which moves the focus to the first of them;
+/// `on_show` runs before.
+#[component]
+pub(super) fn HiddenIssues(level: Option<Level>, on_show: Option<EventHandler<()>>) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    let Some(level) = level else {
+        return rsx! {};
+    };
+    rsx! {
+        p { class: "error hidden-issues",
+            button {
+                class: "text-link",
+                r#type: "button",
+                onclick: move |_| {
+                    if let Some(on_show) = on_show {
+                        on_show.call(());
+                    }
+                    ctx.choose_level(level);
+                    // a dialog lies above the forms of the page
+                    let forms = ["edit-phase", "new-template", "new-phase"].map(issues_of);
+                    focus_later(&forms.each_ref().map(String::as_str));
+                },
+                {t!(tr, "hidden-issues", level = level_name(level))}
+            }
+        }
+    }
+}
+
+/// How the messages name `level`, one hiding settings from a lower one.
+fn level_name(level: Level) -> &'static str {
+    match level {
+        Level::Expert => "expert",
+        _ => "advanced",
     }
 }

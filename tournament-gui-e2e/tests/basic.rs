@@ -90,6 +90,61 @@ async fn places_chosen_at_advanced_show_on_coming_back_to_basic() {
     .await;
 }
 
+/// What is wrong with a setting the basic view hides is told once, below the phases, without
+/// naming it; adding the phases leads to that, and its link to the setting.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn errors_in_hidden_settings_are_linked_to() {
+    run_in_competition_to_set_up(async |gui| {
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.expect_hidden_issues(&[]).await?;
+        gui.choose_level("Advanced").await?;
+        gui.enter_place_in_phase("Knockout", "from", "x").await?;
+        gui.expect_hidden_issues(&[]).await?;
+
+        gui.choose_level("Basic").await?;
+        gui.expect_hidden_issues(&["There are errors in the advanced settings."])
+            .await?;
+        gui.click("Add phases").await?;
+        gui.expect_focus("There are errors in the advanced settings.")
+            .await?;
+        gui.page.check_accessibility().await?;
+
+        gui.click("There are errors in the advanced settings.")
+            .await?;
+        gui.expect_focus_value("x").await?;
+        gui.enter_place_in_phase("Knockout", "from", "1").await?;
+        gui.click("Add phases").await?;
+        gui.expect_announcement("2 phases are added.").await
+    })
+    .await;
+}
+
+/// A change of an added phase that does not fit is not made, so the link to what is wrong opens
+/// the dialog of the phase with it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_change_that_does_not_fit_is_corrected_in_the_dialog_the_link_opens() {
+    run_in_competition_to_set_up(async |gui| {
+        set_up(&gui, "Groups and knockout").await?;
+        gui.toggle("Draw your partner (DYP): the entrants play in pairs drawn by lot")
+            .await?;
+        gui.choose_in_phase("Group phase", "format", "Monster DYP")
+            .await?;
+        gui.expect_hidden_issues(&["There are errors in the advanced settings."])
+            .await?;
+
+        gui.click("There are errors in the advanced settings.")
+            .await?;
+        gui.expect_chosen("format", "Monster DYP").await?;
+        gui.expect_chosen("teams", "Drawn pairs").await?;
+        gui.expect_focus_on("#edit-phase .issues").await?;
+        gui.choose_plugin("teams", "Unchanged").await?;
+        gui.expect_issues(&[]).await
+    })
+    .await;
+}
+
 /// The match format is set on every phase at once, which one undo takes back.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

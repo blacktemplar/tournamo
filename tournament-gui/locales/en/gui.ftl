@@ -373,6 +373,12 @@ hidden-settings = { $count ->
        *[advanced] advanced
     } settings.
 }
+# a link to them, which does not name the settings
+# $level: the level showing every setting with an error, advanced or expert
+hidden-issues = { $level ->
+    [expert] There are errors in the expert settings.
+   *[advanced] There are errors in the advanced settings.
+}
 # under the format and the match format of a phase
 followed-hint = Settings you have not changed follow it.
 # $level: advanced or expert

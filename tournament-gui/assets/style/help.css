@@ -79,20 +79,6 @@
   color: var(--text-muted);
 }
 
-/* a button opening the help at a section, within a line of text: it reads as a link rather than
- * as high as a control */
-button.help-link,
-button.help-link:hover:not(:disabled, [aria-disabled="true"]) {
-  display: inline;
-  min-height: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  text-align: inherit;
-  text-decoration: underline;
-}
-
 /* the pages of the manual on a section, below it */
 .in-manual {
   display: flex;

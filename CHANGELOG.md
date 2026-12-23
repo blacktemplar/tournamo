@@ -344,6 +344,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The basic view's places say what is wrong with them.** Where a phase does
   not take the number of places typed, e.g. *best six*, a screen reader now
   reads why with the field, and *Add phases* leads to it.
+- **Errors in settings not shown are pointed out.** With e.g. *x* typed as the
+  first place a knockout takes, and then the basic settings chosen, *Add phases*
+  did nothing, without a word. Now it leads to *There are errors in the advanced
+  settings*, with a link to them. An error naming a setting not shown is
+  no longer spelled out, e.g. that a format does not take drawn pairs.
 - **The basic view of a template's setup follows the other settings.** What it
   shows of a phase was decided once: places or groups chosen at the advanced
   settings, before the phases were added, did not show on coming back to the

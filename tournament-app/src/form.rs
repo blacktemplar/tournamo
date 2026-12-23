@@ -27,7 +27,7 @@ use plugin_factory::{
     PluginType,
     catalog::{AnyAxis, PluginEntry},
     config::{Config, ConfigError, PluginConfig, Segment, Value},
-    draft::{Draft, FieldNode, Issue, Problem},
+    draft::{Draft, FieldNode, Issue, PluginNode, Problem},
     schema::{Configurable, DecimalRange, IntegerRange, Level, NumberRange},
 };
 use tournament_engine::{
@@ -121,6 +121,9 @@ pub struct FormView {
     pub following_suggestions: bool,
     /// What is wrong with the answers that no field in particular fixes.
     pub issues: Vec<Text>,
+    /// The lowest level showing everything that is wrong with settings the view hides, if anything
+    /// is: a view says no more of it, since it names nothing of a higher level.
+    pub hidden_issues: Option<Level>,
     /// Whether nothing is wrong with the answers, so that a phase can be played with them, and
     /// every number entered was taken, its sources included.
     pub complete: bool,
@@ -950,7 +953,7 @@ impl PhaseForm {
     /// The plugin a plugin of the issue at `required_by` is there for, if it is the calculator of
     /// a metric only needed: what needs that metric, however far back, up to a plugin that is no
     /// such calculator.
-    fn root_needer(&self, required_by: &Path) -> Option<&'static PluginEntry> {
+    fn root_needer(&self, required_by: &Path) -> Option<PluginNode<'_>> {
         let calculator = self.draft.plugin_at(required_by)?.entry;
         let mut metric = MetricEntry::of_calculator(calculator)?;
         let mut needer = None;
@@ -964,10 +967,10 @@ impl PhaseForm {
                 .flat_map(|node| node.plugins())
                 .find(|plugin| {
                     plugin.entry.id() != calculator.id() && metric.is_required_by_configured(plugin)
-                })?
-                .entry;
+                })?;
+            let calculated = MetricEntry::of_calculator(next.entry);
             needer = Some(next);
-            match MetricEntry::of_calculator(next) {
+            match calculated {
                 Some(next) => metric = next,
                 None => break,
             }
@@ -1020,10 +1023,22 @@ impl PhaseForm {
 
     /// What the form shows in the basic view laid out by `basic`: the fields of the basic level,
     /// and the groups if `basic` shows them. Where the entrants come from is
-    /// [`FormView::entry`], which a screen shows if `basic` says so. The match format, and the
-    /// teams of a phase taking places of the registration, are neither shown nor counted as
-    /// hidden: the basic view shows them for every phase at once.
+    /// [`FormView::entry`], which a screen shows if `basic` says so, with an input only for the
+    /// last place of each source: what is wrong with the others is among
+    /// [`FormView::hidden_issues`]. The match format, and the teams of a phase taking places of
+    /// the registration, are neither shown nor counted as hidden: the basic view shows them for
+    /// every phase at once.
     pub fn view_basic(&self, basic: BasicFields) -> FormView {
+        let mut view = self.view_at_basic(basic);
+        let entry = &view.entry;
+        if !entry.issues.is_empty() || entry.rows.iter().any(|row| row.from_rejected.is_some()) {
+            view.hidden_issues = view.hidden_issues.max(Some(Level::Advanced));
+        }
+        view
+    }
+
+    /// [`Self::view_basic`] for a screen showing the whole of [`FormView::entry`].
+    fn view_at_basic(&self, basic: BasicFields) -> FormView {
         let divisions = [Path::ROOT.field(PhasePlugins::DIVISIONS)];
         let anyway: &[Path] = if basic.divisions { &divisions } else { &[] };
         let mut elsewhere = vec![Path::ROOT.field(PhasePlugins::MATCH_FORMAT)];
@@ -1080,12 +1095,13 @@ impl PhaseForm {
 
     /// What the form shows now to an operator of `level`: the fields up to it, of the plugins
     /// chosen too. A field of a higher level is hidden, with every field of the plugins answering
-    /// it, and stays as it is answered; what is wrong with it is said with the form as a whole.
+    /// it, and stays as it is answered; of what is wrong with it only [`FormView::hidden_issues`]
+    /// tells.
     /// Only what is shown depends on the level, not what the form does, e.g. whether it follows
     /// suggestions.
     pub fn view_at(&self, level: Level) -> FormView {
         if level == Level::Basic {
-            return self.view_basic(self.basic_fields());
+            return self.view_at_basic(self.basic_fields());
         }
         self.view_showing(level, &[], &[], false)
     }
@@ -1133,18 +1149,32 @@ impl PhaseForm {
             .as_ref()
             .map(|moved| self.followed(moved, &generator, &nodes));
         let mut unplaced = Vec::new();
+        let mut hidden_issues = None;
         for issue in &issues {
             let needer = match issue.problem() {
                 Problem::Unprovided { required_by, .. } => self.root_needer(required_by),
                 _ => None,
             };
-            let text = issue_text(issue, &completed, needer);
+            // said only where the level shows everything the text names
+            let hidden = named(issue, &issues)
+                .into_iter()
+                .chain(needer.as_ref().map(|needer| &needer.path))
+                .filter_map(|path| generator.hidden_at(&completed, path))
+                .max();
+            if hidden.is_some() {
+                hidden_issues = hidden_issues.max(hidden);
+                continue;
+            }
+            let text = issue_text(issue, &completed, needer.map(|needer| needer.entry));
             if !place(&mut fields, issue.path(), &text) {
                 unplaced.push(text);
             }
         }
         for (path, rejected) in self.rejected.iter() {
-            place(&mut fields, path, &rejected.problem);
+            match generator.hidden_at(&completed, path) {
+                Some(level) => hidden_issues = hidden_issues.max(Some(level)),
+                None => _ = place(&mut fields, path, &rejected.problem),
+            }
         }
         // after the issues, which the rows of the metrics take along with the fields of their
         // calculators
@@ -1200,6 +1230,7 @@ impl PhaseForm {
                 && self.rejected.is_empty()
                 && self.sources_issue().is_none(),
             issues: unplaced,
+            hidden_issues,
             entry,
             outdated: self.outdated(),
             level,
@@ -1569,6 +1600,30 @@ fn place(fields: &mut [FormField], path: &Path, text: &Text) -> bool {
         field.issues.push(text.clone());
     }
     true
+}
+
+/// Where the fields and plugins are that [`issue_text`] names of `issue`, one of `issues`, the
+/// needer aside.
+fn named<'a>(issue: &'a Issue, issues: &'a [Issue]) -> Vec<&'a Path> {
+    let mut named = vec![issue.path()];
+    match issue.problem() {
+        Problem::Unmet {
+            provider,
+            choices_at,
+            ..
+        } => named.extend(provider.iter().chain([choices_at])),
+        Problem::Unprovided { required_by, .. } => named.push(required_by),
+        // it does not say where the plugins are that it does not fit next to, but each of them
+        // has an issue of its own
+        Problem::Incompatible(_) => named.extend(
+            issues
+                .iter()
+                .filter(|other| matches!(other.problem(), Problem::Incompatible(_)))
+                .map(Issue::path),
+        ),
+        Problem::Invalid(_) => {}
+    }
+    named
 }
 
 /// What `issue` of `draft` says; an issue of a plugin's needing what nothing provides names

@@ -3173,7 +3173,21 @@ rather than snapshotting fields before they have been chosen.
 - **Implied plugins are shown, not chosen**: added to a copy for the view, never
   to the draft, so they go when nothing needs them.
 - **Issues where they are fixed**, at the deepest field or item their path is in;
-  **warnings** (a ranking of nothing) do not block.
+  **warnings** (a ranking of nothing) do not block. A view names nothing of a
+  higher level, in its errors too: where the level hides the field of an error,
+  or what its text would name, the form says at its end only that there are
+  errors in the advanced (or expert) settings, with a link showing them
+  (`FormView::hidden_issues`, the level that shows all of them), so that
+  nothing keeps a phase from being added without a word. An error at a field
+  shown is said there only if everything it names is shown, e.g. not that a
+  format does not take the teams chosen. The basic view counts what is wrong
+  with a source beyond its last place, which has no input there, and the setup
+  of a template says it once, below all phases. A change of a phase already
+  added that does not fit is not made, so its link opens the phase's dialog with
+  the change as it stands. Rejected: naming the hidden field and what is wrong
+  with it in the lower view; saying at a field shown only what it needs, as that
+  is a text of the plugin, which may name anything; forgetting what was typed
+  when the level changes.
 - **A set keeps one order**, by label, so a checkbox stays under the pointer,
   also when another format recommends other metrics.
 - **All registered options, recommended first**. Compatibility does not hide a

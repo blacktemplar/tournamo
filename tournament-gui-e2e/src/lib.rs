@@ -637,6 +637,17 @@ impl Gui {
             .await
     }
 
+    /// Waits until the page links to errors in settings it hides with `texts`, a sentence
+    /// for each form that says so.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it says instead.
+    pub async fn expect_hidden_issues(&self, texts: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css(".hidden-issues"), texts)
+            .await
+    }
+
     /// Waits until what the answers of the form of the phase lead to that the operator may not
     /// want is `warnings`, in the order of the fields.
     ///

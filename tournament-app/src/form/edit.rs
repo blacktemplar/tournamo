@@ -545,6 +545,17 @@ impl<T: Configurable> Generator<'_, T> {
             || (self.differing && self.differs(node))
     }
 
+    /// The level showing the field at `path` of `draft`, which has the fields enumerated, or what
+    /// `path` is within, if the level hides it.
+    pub(super) fn hidden_at(&self, draft: &Draft<T>, path: &Path) -> Option<Level> {
+        let segments = path.segments();
+        (1..=segments.len())
+            .filter_map(|end| draft.field_at(&of(&segments[..end])))
+            .filter(|node| !self.shows(node))
+            .map(|node| node.field.level())
+            .max()
+    }
+
     /// Whether the enumerated field is answered otherwise than the baseline or else than it
     /// offers, the plugins of either configured as they offer where they are not.
     fn differs(&self, node: &FieldNode) -> bool {

@@ -403,6 +403,42 @@ async fn a_metric_implied_names_what_needs_it() {
     .await;
 }
 
+/// In a phase of several groups, a metric says apart what the comparison across the groups needs it
+/// for, and one the operator added cannot be removed while the comparison needs it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_metric_names_the_comparison_across_the_groups_needing_it() {
+    run_in_new_competition(async |gui| {
+        gui.choose_format("Round robin").await?;
+        gui.enter("divisions", "2").await?;
+        gui.choose_level("Expert").await?;
+        gui.click_labelled("Remove more points per match").await?;
+        gui.choose_plugin("metrics", "Points per match").await?;
+        gui.expect_metric_removable("points per match", true)
+            .await?;
+
+        gui.choose_plugin("across", "More points per match").await?;
+
+        gui.expect_metric_needed(
+            "Points per match",
+            "needed by the comparison across the groups: more points per match",
+        )
+        .await?;
+        gui.expect_metric_removable("points per match", false)
+            .await?;
+
+        gui.choose_plugin("across", "More wins").await?;
+
+        gui.expect_metric_needed(
+            "Win-draw-loss record",
+            "needed by points, points per match; \
+             by the comparison across the groups: more wins",
+        )
+        .await
+    })
+    .await;
+}
+
 /// The focus stays with what the operator works on: the list a plugin was added from, the
 /// plugin moved, even to the top, and the plugin after the one removed.
 #[tokio::test]

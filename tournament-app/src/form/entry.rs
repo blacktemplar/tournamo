@@ -491,9 +491,11 @@ impl PhaseForm {
                 .collect()
         };
         let issues = match self.sources_issue() {
-            Some(error @ (SourcesError::NoSources | SourcesError::RegistrationClosed)) => {
-                vec![crate::i18n::Message::text(&error)]
-            }
+            Some(
+                error @ (SourcesError::NoSources
+                | SourcesError::MixedTeamSizes
+                | SourcesError::RegistrationClosed),
+            ) => vec![crate::i18n::Message::text(&error)],
             _ => Vec::new(),
         };
         EntryView {

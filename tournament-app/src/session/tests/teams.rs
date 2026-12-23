@@ -1,3 +1,4 @@
+use plugin_factory::schema::Level;
 use tournament_engine::plugins::{
     phase_format::{Length, SingleElimination},
     teams::{BestWithWorst, Keep, RandomPairs, Split},
@@ -169,6 +170,16 @@ fn the_form_of_a_later_phase_follows_the_teams_its_sources_send() {
     assert!(
         !form.view().complete,
         "single entrants and pairs as they are"
+    );
+    // said where the teams are shown, a choice of which it names
+    let told = |level| {
+        let view = form.view_at(level);
+        (view.entry.issues, view.hidden_issues)
+    };
+    assert_eq!(told(Level::Basic), (Vec::new(), Some(Level::Advanced)));
+    assert_eq!(
+        told(Level::Advanced),
+        (vec![SourcesError::MixedTeamSizes.text()], None)
     );
     assert!(matches!(
         session.add_phase(&form),

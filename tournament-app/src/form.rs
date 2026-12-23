@@ -42,6 +42,7 @@ use tournament_engine::{
 };
 
 use crate::{
+    error::SourcesError,
     i18n::{Arg, Language, Text},
     rejected::Rejections,
 };
@@ -1218,7 +1219,16 @@ impl PhaseForm {
         {
             ranking.warnings.push(Text::new("warning-unranked"));
         }
-        let entry = self.entry_view();
+        let mut entry = self.entry_view();
+        let sources_issue = self.sources_issue();
+        // names a choice of the teams
+        if matches!(sources_issue, Some(SourcesError::MixedTeamSizes))
+            && let Some(level) =
+                generator.hidden_at(&completed, &Path::ROOT.field(PhasePlugins::TEAMS))
+        {
+            entry.issues.clear();
+            hidden_issues = hidden_issues.max(Some(level));
+        }
         let marked = marks::any(&fields)
             || entry.name_mark.is_some()
             || entry.sources_mark.is_some()
@@ -1226,9 +1236,7 @@ impl PhaseForm {
         FormView {
             fields,
             following_suggestions: self.following_suggestions,
-            complete: issues.is_empty()
-                && self.rejected.is_empty()
-                && self.sources_issue().is_none(),
+            complete: issues.is_empty() && self.rejected.is_empty() && sources_issue.is_none(),
             issues: unplaced,
             hidden_issues,
             entry,

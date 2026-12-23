@@ -349,6 +349,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   did nothing, without a word. Now it leads to *There are errors in the advanced
   settings*, with a link to them. An error naming a setting not shown is
   no longer spelled out, e.g. that a format does not take drawn pairs.
+- **A phase whose sources send both single entrants and pairs says so.** Adding
+  it did nothing, without a word.
 - **The basic view of a template's setup follows the other settings.** What it
   shows of a phase was decided once: places or groups chosen at the advanced
   settings, before the phases were added, did not show on coming back to the

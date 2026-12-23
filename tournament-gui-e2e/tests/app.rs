@@ -73,6 +73,38 @@ async fn the_warning_that_the_browser_may_not_keep_competitions_offers_to_export
     .await;
 }
 
+/// The offer to install the page is shown once, so its button goes, and the focus moves on.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn installing_the_page_from_the_warning_moves_the_focus_on() {
+    run_in_new_competition(async |gui| {
+        gui.unfold_storage_warning().await?;
+        gui.expect_storage_warning(&NOT_PERSISTED).await?;
+        // in place of the browser's own dialog, which no test can answer
+        gui.page
+            .expect_script(
+                "window.tournamoInstallPrompt = { prompt() { window.prompted = true; } };
+                return null;",
+                Vec::new(),
+                "the offer to install replaced",
+            )
+            .await?;
+
+        gui.click("Install the app").await?;
+
+        gui.expect_storage_warning(&NOT_PERSISTED[..2]).await?;
+        gui.expect_focus_on_content().await?;
+        gui.page
+            .expect_script(
+                "return window.prompted ? null : 'not asked';",
+                Vec::new(),
+                "the browser must be asked to install the page",
+            )
+            .await
+    })
+    .await;
+}
+
 /// The warning takes one line, which unfolds it, so that it leaves a phone's screen to the
 /// competition; unfolded, it stays so on the next visit, until folded again.
 #[tokio::test]
@@ -110,6 +142,7 @@ async fn the_warning_that_the_browser_may_not_keep_competitions_can_be_dismissed
         gui.click("Don’t show again").await?;
 
         gui.expect_storage_warning(&[]).await?;
+        gui.expect_focus_on_content().await?;
         gui.page.reload().await?;
         gui.expect_open(COMPETITION).await?;
         gui.expect_storage_warning(&[]).await

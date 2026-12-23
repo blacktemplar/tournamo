@@ -6,15 +6,26 @@ This file provides guidance to AI agents when working with code in this reposito
 >
 > **Never commit to `main`: changes reach it only through pull requests.** If the checkout is on `main` or on a branch of unrelated work, branch off the latest `main` before your first change and commit there. The user pushes the branch and opens the pull request, unless they ask you to (the dev container cannot push).
 
-## Simplicity
+## Priorities
 
-**Keeping the code as simple as possible is one of the main goals of every change**, next to its being correct:
+Correct results, saved data (which must keep loading and replaying) and accessibility are never traded away. Weigh everything else about a change by these, the most important first. This is no strict ranking: a small gain in one does not justify a large cost in a later one.
 
-- **Short and easy to understand.** Prefer the solution with the fewest concepts, not merely the fewest lines. Add no abstraction, option or special case before something needs it, and remove what a change makes superfluous.
-- **Disentangled.** A module does one job, can be understood without reading the others, and depends on as few of them as possible. Put logic where what it needs already is, rather than passing state through or reaching into another module; a new dependency between modules needs a good reason.
-- **Slightly worse behaviour can be worth much simpler code.** Where a rare case or a last bit of polish costs disproportionate complexity, consider leaving it out. Weigh this carefully: the loss must be very small and the gain in simplicity large. Never trade away correct results, saved data or accessibility for it, and name what was given up in the final summary, so that the user can decide otherwise.
+1. **User experience.** What do users see and do differently, how many of them, and how often?
+   - **Simple to use** comes first: a common task takes few steps, and nobody needs the manual for it.
+   - **Screens are not overloaded.** A screen shows what its user needs at that moment; details and rarer actions are one step away, behind a button, a menu or a fold that says what it holds. What is needed all the time while a competition runs, or needs the operator to act, is never hidden.
+   - **Few options where everyone sees them**, with defaults that suit most. An option few need is welcome at the level *expert* (or *advanced*), where it costs the others nothing; what it costs in the code counts under 3.
+2. **Performance, where a user could notice it.** What is the complexity, and what does it take in practice, with 500 entrants on a mid-range phone (`requirements.md`, section 6)? Reporting a result is the hot path, which every replay runs once per result. Where nobody could notice, the simpler code wins.
+3. **Simple code**, a main goal of every change:
+   - **Short and easy to understand.** Prefer the solution with the fewest concepts, not merely the fewest lines, and the pattern the code already has to a second one. Add no abstraction or special case before something needs it, and remove what a change makes superfluous.
+   - **Disentangled.** A module does one job, can be understood without reading the others, and depends on as few of them as possible. Put logic where what it needs already is, rather than passing state through or reaching into another module; a new dependency between modules needs a good reason.
+   - **No invariants or preconditions for other code to uphold.** Encode them in a type that ensures them, or design them away, rather than checking at runtime or trusting what a plugin says of itself.
+   - **A small surface.** The more code can use something, the more it costs to change: a private function of a leaf module little, one near the root of a crate more (all modules below can use it), a public one a lot, and what is saved (fields, tags) can hardly be changed at all.
+   - **Third-party crates** where they save much more than they cost. Weigh what we would write ourselves against how well known and maintained the crate is, its license, whether it runs in wasm, its size, and whether an update could change how saves replay.
+4. **Bundle size.** The page stays quick to download: within the budget of the hook `wasm-size`, and a change that adds noticeably to it is worth that.
 
-Before committing, read the diff once more and ask what could be left out or untangled.
+**Slightly worse behaviour can be worth much simpler code.** Where a rare case or a last bit of polish costs disproportionate complexity, consider leaving it out. Weigh this carefully: the loss must be very small and the gain in simplicity large.
+
+Before committing, read the diff once more and ask what could be left out or untangled. Where priorities pulled in different directions, name in the final summary what was given up for what, so that the user can decide otherwise.
 
 ## Commands
 
@@ -127,6 +138,5 @@ Crates: `plugin-factory` (+ `plugin-factory-derive`: generic plugin axes, catalo
 
 ## Conventions
 
-- The user prefers invariants enforced by types/the compiler over runtime checks or self-reported plugin facts, and is cautious about costs on the result-reporting hot path.
 - Plugin labels and descriptions follow "Labelling a plugin" in the docs of `tournament_engine::plugins` (partly checked by a test). The answer a field offers is `#[plugin(default ..)]`; `#[serde(default)]` only governs loading.
 - Doc comments follow KISS: what a public item does and everything a caller needs (contract, panics, errors, ordering), nothing more. No history or rejected alternatives (those go in `DESIGN.md`); reasoning a *maintainer* needs goes in a plain `//` comment.

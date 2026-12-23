@@ -1,12 +1,15 @@
 //! The phases of the competition: what each is, where it is, starting and removing one, who
 //! advances, and the ranking of the competition.
 
-use std::{collections::HashMap, num::NonZeroU32};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
+    num::NonZeroU32,
+};
 
 use plugin_factory::catalog::AnyAxis;
 use tournament_engine::{
     AddPhase, Annotated as _, CompetitionStateMachineExt as _, CompetitionTransition, Division,
-    Match, Phase, PhaseId, PhaseStanding, RankingId, SourceOf, StartPhase,
+    Match, Phase, PhaseId, PhaseStanding, RankingId, Source, SourceOf, StartPhase,
     plugins::{draw::DivisionOrder, phase_format::PhaseFormat},
     transitions::{
         RemovePhaseError as EngineRemovePhaseError, StartPhaseError as Engine,
@@ -464,65 +467,61 @@ impl Session {
                 .all(|phase| phase.is_finished())
     }
 
-    /// Where each row of the standings of the phase `phase` goes on to, as they are now: a
-    /// function of the ranking of a row, worked out on the overall standings, by unique rank.
-    ///
-    /// A row advances [`ByPlace`](Advancing::ByPlace) unless the phase has parallel divisions and
-    /// rows of its place (unique rank) in other divisions go elsewhere: then it advances
-    /// [`Compared`](Advancing::Compared).
-    pub(super) fn advancing(&self, phase: PhaseId) -> impl Fn(RankingId) -> Option<Advance> {
+    /// The places (unique ranks) in the parallel divisions of the phase `phase` that a cut of a
+    /// source of another phase goes through, so that the comparison across the divisions decides
+    /// who of them goes on. Empty for a phase of one division or of levels.
+    pub(super) fn compared_places(&self, phase: PhaseId) -> BTreeSet<NonZeroU32> {
         let competition = self.competition();
-        // the sources of other phases taking places of this one, with the phase taking them
-        let takers: Vec<_> = competition
-            .phases()
-            .values()
-            .flat_map(|taker| {
-                taker
-                    .sources()
-                    .iter()
-                    .filter(|source| source.of() == SourceOf::Phase(phase))
-                    .map(move |source| (taker.id(), *source))
-            })
-            .collect();
-        // by place, which a withdrawn row has none of that a source takes
-        let taker_of = move |place: Option<NonZeroU32>| {
-            let place = place?;
-            takers
-                .iter()
-                .find(|(_, source)| source.takes(place))
-                .map(|(taker, _)| *taker)
+        let Some(of) = competition.phase(&phase).filter(|of| side_by_side(of)) else {
+            return BTreeSet::new();
         };
-        // for every ranking, its place in its division where it is compared across parallel
-        // divisions, and its overall unique rank
-        let mut compared_by: HashMap<RankingId, (Option<NonZeroU32>, Option<NonZeroU32>)> =
-            HashMap::new();
-        // for every place compared by, the phases its rows go to
-        let mut goes_to: HashMap<NonZeroU32, Vec<Option<PhaseId>>> = HashMap::new();
-        if let Some(phase) = competition.phase(&phase) {
-            let across = side_by_side(phase);
-            for row in phase.standings().iter() {
-                let by = across.then(|| row.in_division().unique_rank());
-                let place = (!row.is_withdrawn()).then(|| row.place());
-                compared_by.insert(row.ranking().id(), (by, place));
-                if let Some(by) = by {
-                    let to = taker_of(place);
-                    let phases = goes_to.entry(by).or_default();
-                    if !phases.contains(&to) {
-                        phases.push(to);
-                    }
-                }
+        // the phase taking a row by its place, not who a started one took: a correction since
+        // moves entrants across the cut, not the cut
+        let taker_of = |row: &PhaseStanding| {
+            let takes = |source: &Source| {
+                source.of() == SourceOf::Phase(phase) && source.takes(row.place())
+            };
+            competition
+                .phases()
+                .values()
+                .find(|taker| !row.is_withdrawn() && taker.sources().iter().any(takes))
+                .map(Phase::id)
+        };
+        let mut goes_to: BTreeMap<NonZeroU32, Option<PhaseId>> = BTreeMap::new();
+        let mut compared = BTreeSet::new();
+        for row in of.standings().iter() {
+            let (place, to) = (row.in_division().unique_rank(), taker_of(row));
+            if *goes_to.entry(place).or_insert(to) != to {
+                compared.insert(place);
             }
         }
-        move |ranking: RankingId| {
-            let &(by, place) = compared_by.get(&ranking)?;
-            let to = taker_of(place)?;
-            let how = if by.is_some_and(|by| goes_to[&by].len() > 1) {
-                Advancing::Compared
-            } else {
-                Advancing::ByPlace
-            };
-            Some(Advance { to, how })
+        compared
+    }
+
+    /// Where each row of the standings of the phase `phase` goes on to, or went on to once that
+    /// phase started, see [`Competition::takers_of`](tournament_engine::Competition::takers_of):
+    /// a function of the ranking of a row. It advances [`Compared`](Advancing::Compared) at one
+    /// of the [`compared_places`](Self::compared_places), else [`ByPlace`](Advancing::ByPlace).
+    pub(super) fn advancing(&self, phase: PhaseId) -> impl Fn(RankingId) -> Option<Advance> {
+        let competition = self.competition();
+        let compared = self.compared_places(phase);
+        let mut advances: HashMap<RankingId, Advance> = HashMap::new();
+        if let Some(of) = competition.phase(&phase) {
+            let takers = competition.takers_of(&phase);
+            for row in of.standings().iter() {
+                let ranking = row.ranking().id();
+                let Some(&to) = takers.get(&ranking) else {
+                    continue;
+                };
+                let how = if compared.contains(&row.in_division().unique_rank()) {
+                    Advancing::Compared
+                } else {
+                    Advancing::ByPlace
+                };
+                advances.insert(ranking, Advance { to, how });
+            }
         }
+        move |ranking| advances.get(&ranking).copied()
     }
 }
 

@@ -202,6 +202,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the first one opened, e.g. the criteria of a ranking, showed without its style
   and then moved from under the pointer; a page used offline before any was
   shown lacked the style altogether.
+- **After *Correct anyway*, places and medals go by who played on.** A
+  corrected group result that moved an entrant into a qualifying place, after
+  the knockout had started without them, ranked them among those who played it:
+  they could get a medal, even win. Now they are placed by the group phase,
+  first of those who did not go on, and whoever did go on by the knockout. The
+  groups' standings mark those who went on, whatever their place is now.
 
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of

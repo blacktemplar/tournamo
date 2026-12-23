@@ -469,7 +469,7 @@ impl Session {
         if !side_by_side(of) {
             return Vec::new();
         }
-        let advancing = self.advancing(phase);
+        let compared = self.compared_places(phase);
         let standings = of.standings();
         let mut by_rank: BTreeMap<NonZeroU32, Vec<_>> = BTreeMap::new();
         for row in standings.iter() {
@@ -480,11 +480,7 @@ impl Session {
         }
         by_rank
             .into_iter()
-            .filter(|(_, rows)| {
-                let first = advancing(rows[0].1.ranking().id()).map(|advance| advance.to);
-                rows.iter()
-                    .any(|row| advancing(row.1.ranking().id()).map(|advance| advance.to) != first)
-            })
+            .filter(|(rank, _)| compared.contains(rank))
             .filter_map(|(rank, rows)| {
                 let standings = self.standings_of(phase, rows, Table::Across, false)?;
                 Some(view::Compared {

@@ -165,6 +165,54 @@ fn a_result_is_corrected_in_place_keeping_the_next_phase_as_it_started() {
     assert_eq!(standing(&session, qualification)[..2], ["Alice", "Bob"]);
 }
 
+/// After a result corrected in place across the cut of the final, who goes on, the medals and the
+/// places are those of who played the final: Bob did, Carol did not.
+#[test]
+fn after_a_correction_the_medals_go_to_who_played_the_final() {
+    let (mut session, form) = bob_beaten_after_the_final();
+    let (qualification, r#final) = (session.first(), phase(&session, 2));
+    let finalists = standing(&session, r#final);
+
+    session.correct_report(&form).unwrap();
+
+    let standings = session
+        .standings(DivisionRef::first(qualification))
+        .unwrap();
+    let rows: Vec<_> = standings
+        .rows
+        .iter()
+        .map(|row| {
+            (
+                names(&row.entrants)[0],
+                row.advances.map(|advance| advance.to),
+                row.medal,
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("Alice", Some(r#final), None),
+            ("Carol", None, Some(Medal::Bronze)),
+            ("Bob", Some(r#final), None),
+            ("Dave", None, None),
+        ]
+    );
+    let podium = session.podium().unwrap();
+    let podium: Vec<_> = podium
+        .iter()
+        .map(|row| (names(&row.entrants)[0], row.place.get(), row.phase))
+        .collect();
+    assert_eq!(
+        podium,
+        [
+            (&*finalists[0], 1, r#final),
+            (&*finalists[1], 2, r#final),
+            ("Carol", 3, qualification),
+        ]
+    );
+}
+
 /// Once corrected in place, a result is corrected in place on every edit, without being refused
 /// again; it is reopened only as any result of the phase would be.
 #[test]

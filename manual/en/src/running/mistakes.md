@@ -13,7 +13,9 @@ names the matches in the way. Then:
 - **Correct anyway** changes this match alone: everything after it stays as it
   is, even where it would have come out otherwise, and the standings count the
   corrected result. A knockout takes this only with the same winner, e.g. to
-  correct a score.
+  correct a score. If the next phase has started, it keeps its entrants, and
+  the ranking and the medals go by who plays there: an entrant only now in a
+  qualifying place is ranked first of those who did not go on.
 - Or take back the results in the way first, then correct this one.
 
 The arrow back by it (**Reopen match**) takes the result back, to be entered anew; the match is open again.

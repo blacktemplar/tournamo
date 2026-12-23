@@ -13,7 +13,10 @@ begonnen), lehnt Tournamo ab und nennt die Spiele, die im Weg sind. Dann:
 - **Trotzdem korrigieren** ändert nur dieses Spiel: Alles danach bleibt, wie es
   ist, auch wo es anders gekommen wäre, und die Tabelle zählt das korrigierte
   Ergebnis. Ein K.-o.-System nimmt das nur bei gleichem Sieger an, z. B. um einen
-  Spielstand zu berichtigen.
+  Spielstand zu berichtigen. Hat die nächste Phase begonnen, behält sie ihre
+  Teilnehmer, und Rangliste und Medaillen richten sich danach, wer dort spielt:
+  Wer erst jetzt auf einem Qualifikationsplatz steht, ist der Erste von denen,
+  die nicht weitergekommen sind.
 - Oder zuerst die Ergebnisse zurücknehmen, die im Weg sind, und dann dieses
   korrigieren.
 

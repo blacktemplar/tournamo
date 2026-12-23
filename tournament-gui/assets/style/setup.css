@@ -94,9 +94,10 @@
 }
 
 /* where the list is too narrow for a name's words beside the controls, the ratings' or those of a
- * started competition: the controls below it, to the right, beside whether it withdrew, wrapping
- * where they do not fit (`Als abwesend eintragen` and `Zurückziehen` on a phone); a name
- * without room for its longest word breaks within it rather than running past the card */
+ * started competition: the controls below it, to the right, beside whether it withdrew, the text
+ * of `Mark absent` breaking between its words, then the controls wrapping where they still do not
+ * fit (`Als abwesend eintragen` and `Zurückziehen` on a phone); a name without room for its
+ * longest word breaks within it rather than running past the card */
 @container entrants (width < 22rem) {
   #entrant-list:is(.rated, .started) li {
     grid-template-columns: 2em auto minmax(0, 1fr);
@@ -130,7 +131,10 @@
     grid-column: 3;
   }
 
+  /* as narrow as its longest word where the line needs it, else as wide as its text */
   #entrant-list:is(.rated, .started) .mark-absent {
+    max-width: max-content;
+    flex: 1 1 min-content;
     white-space: normal;
   }
 

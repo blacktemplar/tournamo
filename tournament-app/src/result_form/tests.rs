@@ -102,6 +102,41 @@ fn a_result_chosen_against_the_score_is_taken_with_a_warning() {
     );
 }
 
+#[test]
+fn a_draw_chosen_in_a_best_of_an_odd_number_of_games_is_taken_with_a_warning() {
+    let (mut session, id) = started(PluginConfig::of::<BestOf>().with("games", 3));
+    let mut form = session.result_form(session.first(), id).unwrap();
+    score(&mut form, &[0], 11, 5);
+    score(&mut form, &[1], 5, 11);
+
+    form.choose(&[], Some(MatchResult::Draw));
+
+    let warnings = [Text::new("warning-draw-of-odd")];
+    assert_eq!(form.view().root.warnings, warnings);
+    session.report_form(&form).unwrap();
+    let reported = session.reported_result(session.first(), id).unwrap();
+    assert_eq!(reported.root.result, Some(MatchResult::Draw));
+    assert_eq!(reported.root.warnings, warnings);
+}
+
+/// A game drawn may leave an odd number of games level.
+#[test]
+fn a_draw_the_games_make_is_not_warned_of() {
+    let (session, id) = started(PluginConfig::of::<BestOf>().with("games", 3));
+    let mut form = session.result_form(session.first(), id).unwrap();
+    score(&mut form, &[0], 1, 0);
+    score(&mut form, &[1], 0, 1);
+    score(&mut form, &[2], 1, 1);
+
+    for chosen in [None, Some(MatchResult::Draw)] {
+        form.choose(&[], chosen);
+
+        let view = form.view();
+        assert_eq!(view.root.result, Some(MatchResult::Draw));
+        assert_eq!(view.warnings(), []);
+    }
+}
+
 /// Values that make a draw suggest no result of a match that takes none: the form asks for its
 /// winner instead, until one is chosen.
 #[test]

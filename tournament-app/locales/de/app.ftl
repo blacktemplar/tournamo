@@ -268,6 +268,7 @@ warning-earlier-round = { $name } hat noch Spiel { $earlier } aus einer frühere
 warning-below-winning-score = keine Seite hat { $winning }, die ein Sieger üblicherweise hat
 warning-winning-lead = ab { $winning } führt ein Sieger üblicherweise um eins oder zwei
 warning-result-disagrees = das ist nicht das Ergebnis, das der Spielstand nahelegt
+warning-draw-of-odd = ein Spiel über eine ungerade Zahl von Sätzen endet selten unentschieden
 warning-needs-winner = das Eingetragene ergibt ein Unentschieden, das Spiel braucht aber einen Sieger
 warning-more-than-decided = es ist mehr eingetragen, als es zur Entscheidung des Spiels brauchte
 warning-more-than-decided-at = das Spiel war bei { $a }–{ $b } schon entschieden, trotzdem ist mehr eingetragen

@@ -24,6 +24,7 @@ a possible typo.
 
 A match of games (or sets), each decided by its score: the side winning most
 games wins, e.g. best of 3: two games won. Each game's score is entered; a game
-not needed stays empty.
+not needed stays empty. A draw entered for a best of an odd number of games is
+pointed out, unless a drawn game makes it one.
 
 {{#include ../generated/settings/tournament_engine-best_of.md}}

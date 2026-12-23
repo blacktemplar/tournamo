@@ -1023,8 +1023,8 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   Whether a game needs a lead of two, and where it is capped, is not
   configured: the warning takes either, which covers sports and tournaments
   varying it game by game (a fifth game won by two where the others end at
-  5–4). A draw needs no check of its own: with a winning score every drawn
-  score is warned of, and without one (football) draws are usual.
+  5–4). A drawn score needs no check of its own: with a winning score every
+  one is warned of, and without one (football) draws are usual.
 - **A score far below the winning score completes the other side**
   (`ResultForm::complete_score`): with at most two below it (19 in a game to
   21), the winner can only have the winning score itself, as more would lead by
@@ -1072,6 +1072,13 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   phase format takes no draws, the app's `ResultForm` leaves the match without a
   suggestion and warns that it needs a winner, as for a tied score; the winner
   chosen (e.g. after penalties) is then no result against the score.
+- **A draw of an odd number of games is questioned** where it was chosen or
+  typed and the games do not suggest it (`1 x` in a best of three): one side
+  usually wins more. It is read from the template (`Parts::Same` with an odd
+  `max`), and a typed result is chosen in a `ResultForm` too, so its preview
+  warns as the dialog does. A draw made by a drawn game is not questioned, nor
+  one of a match decided by its winner alone, where nothing says whether the
+  sport has draws.
 - **A best of takes at most 99 games**: its form shows the fewest games that
   may decide the match from the start, more than half of them, so a mistyped
   number of games would hold the page up. The longest played, a snooker final,

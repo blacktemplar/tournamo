@@ -148,6 +148,45 @@ fn the_scores_of_a_match_are_turned_the_winners_way() {
 }
 
 #[test]
+fn a_draw_typed_for_a_best_of_an_odd_number_of_games_is_questioned_and_reported_anyway() {
+    let best_of = |games: u32| PluginConfig::of::<BestOf>().with("games", games);
+    let warning = Text::new("warning-draw-of-odd");
+    for (match_format, entry, warnings) in [
+        (best_of(3), "1 x", vec![warning.clone()]),
+        (best_of(3), "1 11-5 5-11 x", vec![warning]),
+        (best_of(3), "1 1", vec![]),
+        (best_of(2), "1 x", vec![]),
+        (PluginConfig::of::<WinnerOnly>(), "1 x", vec![]),
+        (PluginConfig::of::<Scored>(), "1 x", vec![]),
+    ] {
+        let mut session = Given::new().match_format(match_format).started();
+
+        let entered = session.read_entered(session.all(), entry);
+
+        assert_eq!(entered.warnings, warnings, "{entry:?}");
+        let result = entered.report.unwrap().result;
+        let reported = session.report_entered(session.all(), entry).unwrap();
+        assert_eq!(reported.row.result, result, "{entry:?}");
+    }
+}
+
+#[test]
+fn a_result_typed_without_scores_is_not_held_against_those_of_a_result_undone() {
+    let mut session = Given::new()
+        .match_format(PluginConfig::of::<BestOf>().with("games", 2))
+        .started();
+    session
+        .report_entered(session.all(), "1 21-9 21-9")
+        .unwrap();
+    session.undo().unwrap();
+
+    let entered = session.read_entered(session.all(), "1 x");
+
+    assert_eq!(entered.warnings, []);
+    assert_eq!(entered.report.unwrap().result, Some(MatchResult::Draw));
+}
+
+#[test]
 fn scores_entered_say_what_looks_wrong_and_are_reported_anyway() {
     let mut session = Given::new()
         .match_format(PluginConfig::of::<BestOf>().with("games", 3))
@@ -302,6 +341,8 @@ fn a_drawn_score_needs_its_winner_where_there_are_no_draws() {
         Err(ReportEnteredError::Report(ReportError::DrawNotAllowed))
     ));
 
+    let entered = session.read_entered(session.all(), "1 2-2 2");
+    assert_eq!(entered.warnings, [], "the winner it needs is entered");
     let won = session.report_entered(session.all(), "1 2-2 2").unwrap();
     assert_eq!(won.row.result, Some(MatchResult::BWins));
     assert_eq!(won.row.scores, scores([(2, 2)]));

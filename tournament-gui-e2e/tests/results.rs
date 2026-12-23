@@ -167,10 +167,10 @@ async fn a_score_entered_in_the_row_of_the_match_reports_it() {
     .await;
 }
 
-/// Starts a round robin of Alice and Bob whose results are scores usually won with 21, and shows
-/// its rounds.
-async fn start_to_21(gui: &Gui) -> WebDriverResult<()> {
-    for name in ["Alice", "Bob"] {
+/// Enters `names`, starts a round robin of them whose results are scores usually won with 21, and
+/// shows its rounds.
+async fn start_to_21(gui: &Gui, names: &[&str]) -> WebDriverResult<()> {
+    for name in names {
         gui.add_entrant(name).await?;
     }
     gui.choose_format("Round robin").await?;
@@ -188,7 +188,7 @@ async fn start_to_21(gui: &Gui) -> WebDriverResult<()> {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_score_far_below_the_winning_score_completes_the_other_in_the_row() {
     run_in_new_competition(async |gui| {
-        start_to_21(&gui).await?;
+        start_to_21(&gui, &["Alice", "Bob"]).await?;
 
         gui.enter_first_in_row(1, "15").await?;
         gui.press(Key::Tab).await?;
@@ -205,7 +205,7 @@ async fn a_score_far_below_the_winning_score_completes_the_other_in_the_row() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn enter_in_a_score_far_below_the_winning_score_reports_it_completed() {
     run_in_new_competition(async |gui| {
-        start_to_21(&gui).await?;
+        start_to_21(&gui, &["Alice", "Bob"]).await?;
 
         gui.enter_first_in_row(1, "7").await?;
         gui.press(Key::Enter).await?;
@@ -215,11 +215,58 @@ async fn enter_in_a_score_far_below_the_winning_score_reports_it_completed() {
     .await;
 }
 
+/// Where a match is reported on the floor, the next one takes its place, so its button takes no tap
+/// at first: a double tap reports one match, not the next one too, whose values are entered.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_double_tap_reporting_the_values_of_a_row_reports_no_other_match() {
+    run_in_new_competition(async |gui| {
+        let names = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"];
+        start_to_21(&gui, &names).await?;
+        gui.show_floor().await?;
+        for number in [2, 1] {
+            gui.enter_first_in_row(number, "15").await?;
+            gui.press(Key::Tab).await?;
+        }
+
+        gui.double_tap_labelled("Report match 1").await?;
+
+        gui.expect_floor_headings(&["Ready (2)", "Waiting (12)"])
+            .await?;
+        gui.expect_no_error().await?;
+        gui.click_labelled("Report match 2").await?;
+        gui.show_view("Rounds").await?;
+        gui.expect_finished(&["1", "2"]).await
+    })
+    .await;
+}
+
+/// Only the pointer waits after a report: Enter in the next match, where the focus moved to,
+/// reports it at once.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn enter_right_after_a_report_reports_the_next_match() {
+    run_in_new_competition(async |gui| {
+        start_to_21(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
+        for number in [2, 1] {
+            gui.enter_first_in_row(number, "15").await?;
+            gui.press(Key::Tab).await?;
+        }
+
+        gui.click_labelled("Report match 1").await?;
+        gui.expect_focus_in_match("2").await?;
+        gui.press(Key::Enter).await?;
+
+        gui.expect_finished(&["1", "2"]).await
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_winning_score_completed_is_replaced_by_what_is_typed() {
     run_in_new_competition(async |gui| {
-        start_to_21(&gui).await?;
+        start_to_21(&gui, &["Alice", "Bob"]).await?;
         gui.enter_first_in_row(1, "19").await?;
         gui.press(Key::Tab).await?;
         gui.expect_focus_value("21").await?;
@@ -238,7 +285,7 @@ async fn the_winning_score_completed_is_replaced_by_what_is_typed() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_score_close_to_the_winning_score_completes_nothing() {
     run_in_new_competition(async |gui| {
-        start_to_21(&gui).await?;
+        start_to_21(&gui, &["Alice", "Bob"]).await?;
 
         gui.enter_first_in_row(1, "20").await?;
         gui.press(Key::Tab).await?;
@@ -280,7 +327,7 @@ async fn tab_out_of_a_score_completed_moves_into_the_game_it_makes_needed() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_score_far_below_the_winning_score_completes_the_other_in_the_dialog() {
     run_in_new_competition(async |gui| {
-        start_to_21(&gui).await?;
+        start_to_21(&gui, &["Alice", "Bob"]).await?;
         gui.click_labelled("Details of the result of match 1")
             .await?;
 
@@ -300,7 +347,7 @@ async fn a_score_far_below_the_winning_score_completes_the_other_in_the_dialog()
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_count_too_large_stays_marked_and_is_not_completed_over_in_the_row() {
     run_in_new_competition(async |gui| {
-        start_to_21(&gui).await?;
+        start_to_21(&gui, &["Alice", "Bob"]).await?;
 
         gui.enter_first_in_row(1, "70000").await?;
         gui.press(Key::Tab).await?;
@@ -320,7 +367,7 @@ async fn a_count_too_large_stays_marked_and_is_not_completed_over_in_the_row() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_count_too_large_stays_marked_in_the_dialog() {
     run_in_new_competition(async |gui| {
-        start_to_21(&gui).await?;
+        start_to_21(&gui, &["Alice", "Bob"]).await?;
         gui.click_labelled("Details of the result of match 1")
             .await?;
 

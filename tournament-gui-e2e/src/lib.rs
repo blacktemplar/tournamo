@@ -1143,8 +1143,20 @@ impl Gui {
     /// `text`, once it is enabled and takes taps: the second tap lands on whatever is there after
     /// the first.
     pub async fn double_tap(&self, text: &str) -> WebDriverResult<()> {
-        let button = self
-            .button(text)
+        self.double_tap_first(self.button(text)).await
+    }
+
+    /// Taps twice as [`Self::double_tap`] does, at the button labelled `label`, e.g.
+    /// `"Report match 1"`.
+    pub async fn double_tap_labelled(&self, label: &str) -> WebDriverResult<()> {
+        self.double_tap_first(self.labelled(label)).await
+    }
+
+    async fn double_tap_first(
+        &self,
+        button: e2e_harness::thirtyfour::extensions::query::ElementQuery,
+    ) -> WebDriverResult<()> {
+        let button = button
             .and_displayed()
             .and_enabled()
             .without_class(JUST_REPORTED)

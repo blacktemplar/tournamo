@@ -57,6 +57,7 @@ use tournament_engine::{MatchResult, uuid::Uuid};
 use crate::{
     competition::Competition,
     competitions::Competitions,
+    components::select::SelectStyle,
     help::HelpDialog,
     i18n::t,
     notices::{Notices, PlayedOtherwise},
@@ -353,6 +354,8 @@ fn App() -> Element {
         for (index, style) in STYLES.into_iter().enumerate() {
             document::Stylesheet { key: "{index}", href: style }
         }
+        // but for the components' own: the select's here, the dialog's with the help below
+        SelectStyle {}
         // the same for every screen, so that its elements stay while the screens change
         Header {}
         if !stored {

@@ -131,6 +131,15 @@ pub fn Select(
     }
 }
 
+/// Loads the style of the [`Select`] as the page starts, so that the first list opened is not
+/// without it until it has come, and then moves from under the pointer.
+#[component]
+pub fn SelectStyle() -> Element {
+    // a CSS module asks for its stylesheet as the first of its classes is read
+    use_hook(|| _ = &*Styles::dx_select);
+    rsx! {}
+}
+
 #[component]
 pub fn SelectOption(props: SelectOptionProps<String>) -> Element {
     let base = attributes!(div {

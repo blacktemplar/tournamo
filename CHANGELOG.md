@@ -198,6 +198,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Fixed
 
+- **The first list of choices opens in its final look.** On a slow connection
+  the first one opened, e.g. the criteria of a ranking, showed without its style
+  and then moved from under the pointer; a page used offline before any was
+  shown lacked the style altogether.
+
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of
   taking back an absence or a withdrawal, the message said to reopen the match

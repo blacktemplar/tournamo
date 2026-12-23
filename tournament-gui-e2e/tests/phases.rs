@@ -289,6 +289,41 @@ async fn a_reload_stays_on_the_phase_shown() {
     .await;
 }
 
+/// A URL naming a view without the number of a phase, as older versions wrote it, is of the phase
+/// shown first when it is opened: the page stays on that phase, and its tabs lead to it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_url_without_a_number_keeps_to_the_phase_shown() {
+    run_in_new_competition(async |gui| {
+        let key = gui.page.fragment().await?;
+        let key = key.split('/').next().unwrap();
+        round_robin_and_final(&gui).await?;
+        gui.start().await?;
+        gui.expect_place("1 · Round robin").await?;
+
+        // at the rounds, so that entering the results follows no tab, whose URL has the number
+        let rounds = format!("{key}/rounds");
+        gui.page.open_at(&rounds).await?;
+        // the final is what a URL without a number shows from then on
+        draw_round_robin(&gui).await?;
+        gui.expect_place("1 · Round robin").await?;
+        assert_eq!(gui.page.fragment().await?, rounds);
+        gui.click("Start Final").await?;
+        gui.click("Start anyway").await?;
+        gui.expect_place("Final").await?;
+
+        gui.page.open_at(&format!("{key}/standings")).await?;
+        gui.expect_place("Final").await?;
+        gui.expect_view("Standings").await?;
+        gui.show_view("Rounds").await?;
+        gui.expect_view("Rounds").await?;
+        gui.expect_place("Final").await?;
+        assert_eq!(gui.page.fragment().await?, format!("{key}/2/rounds"));
+        Ok(())
+    })
+    .await;
+}
+
 /// On a phone the tab of the phases leads straight to the only phase, in the view seen last.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

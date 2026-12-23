@@ -136,10 +136,10 @@ pub struct Ctx {
     reported_at: Signal<Option<f64>>,
     /// The competition's key, which the URLs of its places start with.
     key: CompetitionKey,
-    /// The place shown, as the URL names it.
+    /// The place shown, as the URL names it; a phase always by its number, that of the phase shown
+    /// first as the URL was followed where it names none.
     place: Memo<Place>,
-    /// The phase shown, as the URL names it, or else the one shown first; `None` while there is
-    /// none, or another place is shown.
+    /// The phase shown; `None` while another place is shown, or the competition does not have it.
     phase: Memo<Option<PhaseId>>,
     /// The view of each phase seen last in this tab, and the division shown alone there, if any,
     /// which a link to the phase shows again.
@@ -171,21 +171,14 @@ impl Ctx {
     /// The fragment of the URL showing `place` of the competition.
     pub fn fragment(&self, place: Place) -> String {
         let chart = match place {
-            Place::Phase { number, .. } => self
-                .phase_numbered(number)
-                .and_then(|phase| self.session.read().chart(DivisionRef::first(phase))),
+            Place::Phase { number, .. } => {
+                let session = self.session.read();
+                phase_numbered(&session, number)
+                    .and_then(|phase| session.chart(DivisionRef::first(phase)))
+            }
             _ => None,
         };
         place.fragment(self.key, chart)
-    }
-
-    /// The phase numbered `number` from 1, or the one shown first for `None`.
-    fn phase_numbered(&self, number: Option<NonZeroUsize>) -> Option<PhaseId> {
-        let session = self.session.read();
-        match number {
-            Some(number) => session.phases().get(number.get() - 1).map(|phase| phase.id),
-            None => session.shown_first(),
-        }
     }
 
     /// The fragment of the URL of a link to the phase at `index` from 0: the view of it seen last,
@@ -507,6 +500,35 @@ pub fn Competition(competition: CompetitionKey) -> Element {
     }
 }
 
+/// `place` with the number of the phase of `session` shown first where it is a phase without one,
+/// or the list of the phases while there is none.
+fn numbered(place: Place, session: &Session) -> Place {
+    let Place::Phase {
+        number: None,
+        view,
+        division,
+    } = place
+    else {
+        return place;
+    };
+    let first = session.shown_first();
+    session
+        .phases()
+        .iter()
+        .position(|phase| Some(phase.id) == first)
+        .map_or(Place::Phases, |index| Place::Phase {
+            number: NonZeroUsize::new(index + 1),
+            view,
+            division,
+        })
+}
+
+/// The phase of `session` numbered `number` from 1.
+fn phase_numbered(session: &Session, number: Option<NonZeroUsize>) -> Option<PhaseId> {
+    let index = number?.get() - 1;
+    session.phases().get(index).map(|phase| phase.id)
+}
+
 #[component]
 fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
     let page = use_context::<Page>();
@@ -519,7 +541,8 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
         let level = Signal::new(session.opening_level());
         let session = Signal::new(session);
         let place = Memo::new(move || match *page.screen.read() {
-            crate::Screen::Competition(_, place) => place,
+            // the session is only peeked at, so that the page stays on the phase once shown
+            crate::Screen::Competition(_, place) => numbered(place, &session.peek()),
             _ => Place::Overview,
         });
         Ctx {
@@ -537,11 +560,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded) -> Element {
                 let Place::Phase { number, .. } = place() else {
                     return None;
                 };
-                let session = session.read();
-                match number {
-                    Some(number) => session.phases().get(number.get() - 1).map(|phase| phase.id),
-                    None => session.shown_first(),
-                }
+                phase_numbered(&session.read(), number)
             }),
             seen: Signal::new(HashMap::new()),
             unadded: Unadded::new(),

@@ -186,7 +186,7 @@ fn a_further_phase_starts_out_at_every_place_of_the_phase_before() {
     let form = session.phase_form().unwrap();
 
     let view = form.view().entry;
-    assert_eq!(view.number, 2);
+    assert_eq!(view.unnamed.as_ref().unwrap().number, 2);
     assert!(!view.everyone_registered);
     assert_eq!(view.rows.len(), 1);
     assert_eq!(view.rows[0].of, Some(session.first()));

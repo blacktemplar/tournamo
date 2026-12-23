@@ -454,6 +454,27 @@ fn a_form_is_changed_by_its_name() {
     assert!(form.changed_since(&earlier));
 }
 
+/// Its number and its format, also while it has a name.
+#[test]
+fn a_form_says_what_its_phase_is_called_without_a_name() {
+    let unnamed = |form: &PhaseForm| {
+        form.entry_view()
+            .unnamed
+            .map(|name| Translator::new(Language::English, &[]).phase_name(&name))
+            .map(|name| name.replace(['\u{2068}', '\u{2069}'], ""))
+    };
+    let mut form = new_form();
+    assert_eq!(unnamed(&form).as_deref(), Some("1 · Round robin"));
+
+    form.set_name("Final");
+    form.choose(&path("format"), Some(SingleElimination::ID))
+        .unwrap();
+    assert_eq!(unnamed(&form).as_deref(), Some("1 · Single elimination"));
+
+    form.draft.unset(&path("format")).unwrap();
+    assert_eq!(unnamed(&form), None);
+}
+
 #[test]
 fn a_form_is_changed_by_text_a_field_did_not_take() {
     let earlier = new_form();

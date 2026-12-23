@@ -49,30 +49,20 @@ impl Session {
     }
 
     /// The round an absence marked now starts with unless said otherwise: the first round of the
-    /// phase with a match without a result, or else the round after the last one paired.
-    pub fn first_open_round(&self, phase: PhaseId) -> NonZeroU32 {
-        let divisions = || {
-            self.phase(phase)
-                .into_iter()
-                .flat_map(|phase| phase.divisions())
-        };
-        let open = divisions()
-            .flat_map(|division| division.data().matches().values())
-            .filter(|r#match| !r#match.is_finished())
-            .map(Match::round)
-            .min();
-        open.unwrap_or_else(|| {
-            divisions()
-                .flat_map(|division| {
-                    let data = division.data();
-                    data.matches()
-                        .values()
-                        .map(Match::round)
-                        .chain(data.byes().values().map(|bye| bye.round()))
-                })
-                .max()
-                .map_or(NonZeroU32::MIN, |last| last.saturating_add(1))
-        })
+    /// phase with a match without a result, or that a division pairs next; `None` before it starts
+    /// and once it is finished.
+    pub fn first_open_round(&self, phase: PhaseId) -> Option<NonZeroU32> {
+        self.phase(phase)?
+            .divisions()
+            .iter()
+            .flat_map(|division| {
+                let matches = division.data().matches().values();
+                matches
+                    .filter(|r#match| !r#match.is_finished())
+                    .map(Match::round)
+                    .chain(division.round_to_pair())
+            })
+            .min()
     }
 
     /// What a team of the phase `phase` can be absent as: a bye asked for of each kind where its

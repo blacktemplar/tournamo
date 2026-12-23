@@ -1,8 +1,10 @@
 //! A started phase's players: its absences, marked and changed here, who joined it late, and who
-//! plays in it, with what each is as of the round to come.
+//! plays in it, with what each is in the round to come.
+
+use std::num::NonZeroU32;
 
 use dioxus::prelude::*;
-use tournament_app::view::PlayerRow;
+use tournament_app::view::{PlayerRow, PlayerStatus};
 use tournament_engine::PhaseId;
 
 use crate::{
@@ -44,12 +46,12 @@ pub fn Players(only: Option<usize>) -> Element {
     rsx! {
         div { class: "columns players",
             div { class: "stack",
-                Absences { phase }
+                Absences { phase, finished: players.round.is_none() }
                 if takes_late || !late.is_empty() {
                     JoinedLate { phase, late }
                 }
             }
-            WhoPlays { round: players.round.get(), rows, all: only.is_none() }
+            WhoPlays { round: players.round.map(NonZeroU32::get), rows, all: only.is_none() }
         }
     }
 }
@@ -103,10 +105,10 @@ fn JoinedLate(phase: PhaseId, late: Vec<PlayerRow>) -> Element {
     }
 }
 
-/// The teams of the phase shown, `rows`, each with what it is as of the round `round`;
-/// with the group of each where `all` of a phase of several are shown.
+/// The teams of the phase shown, `rows`, each with what it is in the round `round`, if any is to
+/// come; with the group of each where `all` of a phase of several are shown.
 #[component]
-fn WhoPlays(round: u32, rows: Vec<PlayerRow>, all: bool) -> Element {
+fn WhoPlays(round: Option<u32>, rows: Vec<PlayerRow>, all: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let rated = rows
@@ -132,12 +134,20 @@ fn WhoPlays(round: u32, rows: Vec<PlayerRow>, all: bool) -> Element {
                             if groups {
                                 th { scope: "col", {tr.get("group")} }
                             }
-                            th { scope: "col", {t!(tr, "round", round = round)} }
+                            if let Some(round) = round {
+                                th { scope: "col", {t!(tr, "round", round = round)} }
+                            }
                         }
                     }
                     tbody {
                         for (position , row) in rows.into_iter().enumerate() {
-                            PlayerLine { key: "{position}", row, rated, groups }
+                            PlayerLine {
+                                key: "{position}",
+                                row,
+                                rated,
+                                groups,
+                                status: round.is_some(),
+                            }
                         }
                     }
                 }
@@ -152,9 +162,9 @@ fn WhoPlays(round: u32, rows: Vec<PlayerRow>, all: bool) -> Element {
 }
 
 /// The line of `row` among who plays, with its rating where any is `rated` and its group where
-/// `groups` are shown.
+/// `groups` are shown and what it is in the round to come where the `status` is.
 #[component]
-fn PlayerLine(row: PlayerRow, rated: bool, groups: bool) -> Element {
+fn PlayerLine(row: PlayerRow, rated: bool, groups: bool, status: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let rating = row
@@ -165,12 +175,13 @@ fn PlayerLine(row: PlayerRow, rated: bool, groups: bool) -> Element {
         .collect::<Vec<_>>()
         .join(" / ");
     let group = row.division.map(|division| division.letter());
-    let (status, class) = if row.withdrawn {
-        (tr.get("withdrawn"), "status absent")
-    } else if let Some(kind) = row.absent {
-        (kind_name(&tr, kind), "status absent")
-    } else {
-        (tr.get("plays"), "status")
+    let (text, class) = match row.status {
+        PlayerStatus::Withdrawn => (tr.get("withdrawn"), "status absent"),
+        PlayerStatus::Absent(kind) => (kind_name(&tr, kind), "status absent"),
+        PlayerStatus::NoMoreMatches => (tr.get("no-more-matches"), "status"),
+        PlayerStatus::Bye => (tr.get("has-bye"), "status"),
+        PlayerStatus::Waits => (tr.get("waits"), "status"),
+        PlayerStatus::Plays => (tr.get("plays"), "status"),
     };
     rsx! {
         tr {
@@ -181,7 +192,9 @@ fn PlayerLine(row: PlayerRow, rated: bool, groups: bool) -> Element {
             if groups {
                 td { {group} }
             }
-            td { class, {status} }
+            if status {
+                td { class, {text} }
+            }
         }
     }
 }

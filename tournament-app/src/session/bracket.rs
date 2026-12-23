@@ -1,6 +1,9 @@
 //! The bracket of a phase whose format plays one, e.g. a knockout.
 
-use std::{collections::HashMap, num::NonZeroU32};
+use std::{
+    collections::{HashMap, HashSet},
+    num::NonZeroU32,
+};
 
 use tournament_engine::{
     Division, MatchId, MatchResult, RankingId, Sides, Team, TypeMap,
@@ -352,6 +355,28 @@ impl Session {
 /// Whether the format of `division` plays a bracket, see [`Session::bracket`].
 pub(super) fn plays_bracket(division: &Division) -> bool {
     division.format().bracket().is_some()
+}
+
+/// The rankings of `division` that play on in its bracket, if its format plays one: those in a
+/// pairing not decided yet.
+pub(super) fn still_in(division: &Division) -> Option<HashSet<RankingId>> {
+    let matches = division.data().matches();
+    let pairings = division.format().bracket()?.pairings();
+    let undecided = pairings.iter().filter(|pairing| match pairing.r#match {
+        Some(id) => !matches[&id].is_finished(),
+        // with both sides taken and no match, one side moved on without playing
+        None => pairing.sides.into_iter().any(|side| side.seat.is_none()),
+    });
+    Some(
+        undecided
+            .flat_map(|pairing| pairing.sides)
+            .filter_map(|side| match side.seat {
+                // one that forfeited still moves on from here, as its loser
+                Some(Seat::Ranking(ranking) | Seat::Forfeited(ranking)) => Some(ranking),
+                Some(Seat::Bye) | None => None,
+            })
+            .collect(),
+    )
 }
 
 /// The places a pairing annotated with `annotations` decides for its winner and its loser, where

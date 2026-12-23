@@ -240,7 +240,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 - **The focus moves on to a competition opened from the list.** Once it is
   created, imported or opened, the focus is on what it shows, rather than lost
-  on the page, and a screen reader says that a new one was created.
+  on the page, and a screen reader says that a new one was created. Where it
+  does not open, the focus is on why.
 - **Pairing a round from the overview keeps the focus.** It moves to the
   heading *Needs you now*, rather than being lost with the button.
 - **Deleting a competition keeps the focus in the list.** It moves to the

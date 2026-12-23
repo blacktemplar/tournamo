@@ -16,6 +16,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # debug info more than doubles the time the tests take to compile, and the size of the caches; a
+  # panic names its line without it
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 # each job restores the cache main saved last: pull requests save none, since copies of main's would
 # soon push it out of the 10 GB GitHub keeps

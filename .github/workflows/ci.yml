@@ -123,9 +123,16 @@ jobs:
             target/e2e-failures
             !target/e2e-failures/harness
 
-  # the end-to-end tests of the GUI in headless Chrome, as web-e2e, on the page built by dx
-  gui-e2e:
+  # the end-to-end tests of the GUI in headless Chrome, as web-e2e, on the page built by dx, each
+  # runner a part of them
+  gui-e2e-part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
+    env:
+      E2E_PARTITION: slice:${{ matrix.part }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -137,7 +144,7 @@ jobs:
       # of the version of dioxus in Cargo.lock
       - uses: taiki-e/install-action@v2
         with:
-          tool: dioxus-cli@0.7.10
+          tool: dioxus-cli@0.7.10,cargo-nextest
       # axe-core, which the e2e harness downloads from a CDN otherwise
       - uses: actions/cache@v6
         with:
@@ -151,8 +158,17 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: gui-e2e-failures
+          name: gui-e2e-failures-${{ matrix.part }}
           path: target/e2e-failures
+
+  # whether every part passed, under the name the ruleset of main requires; runs in any case, since
+  # a required check that is skipped counts as passed
+  gui-e2e:
+    if: always()
+    needs: gui-e2e-part
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.gui-e2e-part.result }}" = success
 
   # the size of the GUI's release build, against its budget (tournament-gui/check-size.sh)
   wasm-size:

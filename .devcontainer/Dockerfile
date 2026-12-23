@@ -61,7 +61,7 @@ RUN curl -L --proto '=https' --tlsv1.2 -sSf \
         https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh \
         | CARGO_HOME=/usr/local/cargo bash \
     && CARGO_HOME=/usr/local/cargo cargo binstall -y --locked \
-        prek wasm-pack trunk "dioxus-cli@$DIOXUS_CLI_VERSION" cargo-warloc rustfilt \
+        prek cargo-nextest wasm-pack trunk "dioxus-cli@$DIOXUS_CLI_VERSION" cargo-warloc rustfilt \
         "mdbook@$MDBOOK_VERSION" \
     && rm -rf /usr/local/cargo/registry /usr/local/cargo/git
 

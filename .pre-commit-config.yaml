@@ -89,11 +89,12 @@ repos:
       # the version of dioxus in Cargo.lock), with the profile wasm-e2e, which builds in seconds and
       # does not try to reach the server of `dx serve`, in a target directory of its own, so that it
       # leaves that of `dx serve` alone (absolute, since dx runs cargo in the crate's directory),
-      # and with a made-up media owner for the help to name:
+      # and with a made-up media owner for the help to name; the tests need cargo-nextest, which runs
+      # only a part of them where E2E_PARTITION names one, e.g. `slice:1/4`, as each runner of CI does:
       # `prek run --all-files --stage manual gui-e2e`
       - id: gui-e2e
         name: gui end-to-end test
-        entry: sh -c 'CARGO_TARGET_DIR="$PWD/target/e2e" TOURNAMO_MEDIA_OWNER="Jane Doe, Vienna" dx build -p tournament-gui --profile wasm-e2e --debug-symbols false && cargo test -p tournament-gui-e2e --no-fail-fast -- --ignored'
+        entry: sh -c 'CARGO_TARGET_DIR="$PWD/target/e2e" TOURNAMO_MEDIA_OWNER="Jane Doe, Vienna" dx build -p tournament-gui --profile wasm-e2e --debug-symbols false && cargo nextest run -p tournament-gui-e2e --run-ignored only --no-fail-fast ${E2E_PARTITION:+--partition "$E2E_PARTITION"}'
         language: system
         types_or: [rust, html, css, javascript, json]
         pass_filenames: false

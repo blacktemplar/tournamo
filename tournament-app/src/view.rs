@@ -891,6 +891,31 @@ impl SourceRow {
             to: source.to(),
         }
     }
+
+    /// What it says, e.g. "places 1–4 of Group phase", the phases named by `name_of`; `None` if
+    /// that does not know the phase.
+    pub fn text<'a>(&self, name_of: impl Fn(PhaseId) -> Option<&'a PhaseName>) -> Option<Text> {
+        let (from, to) = (self.from, self.to);
+        let everyone = from.get() == 1 && to.is_none();
+        Some(match self.phase {
+            None => match to {
+                _ if everyone => Text::new("everyone-registered"),
+                Some(to) => Text::new("registration-places")
+                    .with("from", from)
+                    .with("to", to),
+                None => Text::new("registration-places-from").with("from", from),
+            },
+            Some(id) => {
+                let name = name_of(id)?;
+                let text = match to {
+                    _ if everyone => Text::new("every-place-of"),
+                    Some(to) => Text::new("places-of").with("from", from).with("to", to),
+                    None => Text::new("places-from-of").with("from", from),
+                };
+                text.with("phase", name.clone())
+            }
+        })
+    }
 }
 
 /// Where a phase is.
@@ -1496,10 +1521,52 @@ pub fn tab_separated(rows: &[Vec<String>]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use tournament_engine::uuid::Uuid;
     #[cfg(target_arch = "wasm32")]
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
     use super::*;
+    use crate::i18n::{Language, Translator};
+
+    #[test]
+    fn a_source_says_which_places_it_takes() {
+        let known = PhaseId::new(Uuid::from_u128(1));
+        let name = PhaseName {
+            number: 1,
+            name: Some("Groups".to_owned()),
+            format: Plugin {
+                id: "format",
+                label: "format",
+                description: None,
+            },
+        };
+        let said = |phase, from, to: Option<u32>| {
+            SourceRow {
+                phase,
+                from: NonZeroU32::new(from).unwrap(),
+                to: to.and_then(NonZeroU32::new),
+            }
+            .text(|id| (id == known).then_some(&name))
+            .map(|text| {
+                Translator::new(Language::English, &[])
+                    .text(&text)
+                    .replace(['\u{2068}', '\u{2069}'], "")
+            })
+        };
+
+        for (phase, from, to, expected) in [
+            (None, 1, None, "everyone registered"),
+            (None, 1, Some(4), "places 1–4 of the registration"),
+            (None, 5, None, "places from 5 of the registration"),
+            (Some(known), 1, None, "every place of Groups"),
+            (Some(known), 1, Some(4), "places 1–4 of Groups"),
+            (Some(known), 5, None, "places from 5 of Groups"),
+        ] {
+            assert_eq!(said(phase, from, to).as_deref(), Some(expected));
+        }
+        let unknown = PhaseId::new(Uuid::from_u128(2));
+        assert_eq!(said(Some(unknown), 1, None), None);
+    }
 
     #[test]
     fn a_table_is_copied_as_tab_separated_lines() {

@@ -307,8 +307,6 @@ pub enum PluginText<'a> {
     /// The label of a value of this key that a match format enters for each side, e.g. the score,
     /// `.value-<key>`.
     EnteredValue(&'a str),
-    /// A reason of this key a match format gives for a decision, e.g. a walkover, `.reason-<key>`.
-    Reason(&'a str),
     /// A phrase of this key a criterion's column of its own says, its header or its label,
     /// `.column-<key>`, with the phrase's numbers as its variables, see
     /// [`CriterionTexts`](crate::view::CriterionTexts).
@@ -338,7 +336,6 @@ impl PluginText<'_> {
             Self::Stage(key) => format!("stage-{key}"),
             Self::Level(key) => format!("level-{key}"),
             Self::EnteredValue(key) => format!("value-{key}"),
-            Self::Reason(key) => format!("reason-{key}"),
             Self::Column(key) => format!("column-{key}"),
             Self::Phase(key) => format!("phase-{key}"),
         }

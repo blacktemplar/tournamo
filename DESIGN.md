@@ -1049,7 +1049,8 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   (`1e`) reaches the form as nothing, which the browser flags on submit.
 - **Field keys and reasons are strings** (`Cow<'static, str>`), declared by the
   template and checked on report, as a config's field names are: a generic UI
-  needs keys it can list. What the engine reads, the tallies, stays typed.
+  needs keys it can list. What the engine reads, the tallies, stays typed. The
+  app enters no reasons yet, as no match format of the catalog declares any.
 - **Counts, not events**: cards or tries that a ranking reads are fields. A
   timeline of goals, assists or a chess game's moves is no ranking's business
   and stays outside, keyed by match id, or in annotations.
@@ -1061,7 +1062,7 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   The GUI enters it below the pairing, each side's value below its name as the
   buttons of a win are, a row per part; on a phone, where the names are stacked,
   the parts side by side and wrapping rather than dropped there; the dialog is a button away (*Details*,
-  starting from what the row holds) for overriding, reasons and what a row
+  starting from what the row holds) for overriding and what a row
   cannot hold, such as a fixture's rubbers. The row never chooses a result: it
   reports what the values suggest, or says that they decide nothing.
 - **Best-of completion counts decisions, including draws**: a side wins early

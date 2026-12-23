@@ -384,9 +384,6 @@ fn phrases_of_rules(id: &str) -> BTreeSet<String> {
         for field in &part.fields {
             attributes.insert(PluginText::EnteredValue(field.label.key()).attribute());
         }
-        for (_, label) in &part.reasons {
-            attributes.insert(PluginText::Reason(label.key()).attribute());
-        }
         for part in &part.parts {
             collect(part, attributes);
         }

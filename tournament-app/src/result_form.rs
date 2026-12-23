@@ -115,7 +115,6 @@ impl Forfeit {
 struct Entry {
     /// The result chosen by hand, which overrides the one suggested.
     chosen: Option<MatchResult>,
-    reason: Option<ResultReason>,
     values: Values,
     /// What was typed for a side of a field and not taken, by the field and side, which leaves the
     /// side without a value.
@@ -126,8 +125,8 @@ struct Entry {
 }
 
 impl Entry {
-    /// The entry of `part`, reported at `level` and read by `format`: its values, reason and
-    /// parts, and its result chosen where the values and parts do not suggest it.
+    /// The entry of `part`, reported at `level` and read by `format`: its values and parts, and its
+    /// result chosen where the values and parts do not suggest it.
     fn reported(format: &dyn MatchFormat, level: &Level, part: &Part) -> Self {
         let parts = part
             .parts()
@@ -146,7 +145,6 @@ impl Entry {
             ..Self::default()
         };
         if let Some(decision) = part.decision() {
-            entry.reason = decision.reason().cloned();
             let result = decision.result();
             entry.chosen = (format.suggest(level, part) != Some(result)).then_some(result);
         }
@@ -155,7 +153,6 @@ impl Entry {
 
     fn is_empty(&self) -> bool {
         self.chosen.is_none()
-            && self.reason.is_none()
             && self.values.is_empty()
             && self.rejected.is_empty()
             && self.parts.iter().all(Self::is_empty)
@@ -167,14 +164,6 @@ impl Entry {
 
     fn is_chosen(&self) -> bool {
         self.chosen.is_some() || self.parts.iter().any(Self::is_chosen)
-    }
-
-    /// Whether nothing but values was entered for the part and its parts: no result chosen, and no
-    /// reason given.
-    fn has_only_values(&self) -> bool {
-        self.chosen.is_none()
-            && self.reason.is_none()
-            && self.parts.iter().all(Self::has_only_values)
     }
 
     fn follow_suggestions(&mut self) {
@@ -242,9 +231,6 @@ pub struct PartView {
     /// Whether only a result chosen decides the part, as it has neither values nor parts that
     /// could suggest one.
     pub needs_choice: bool,
-    /// Why the part may be decided other than in the usual way.
-    pub reasons: Vec<(ResultReason, Phrase)>,
-    pub reason: Option<ResultReason>,
     /// What looks wrong about the result, though it is taken.
     pub warnings: Vec<Text>,
     /// Its parts as far as they are played: of parts at the same level, the fewest that may
@@ -629,7 +615,7 @@ impl ResultForm {
     /// [`set_value`](Self::set_value) do; a result is never chosen there, so the form is reported
     /// as it suggests.
     pub fn quick_entry(&self) -> Option<QuickEntry> {
-        if !self.root.has_only_values() || self.forfeit.is_some() {
+        if self.root.is_chosen() || self.forfeit.is_some() {
             return None;
         }
         let level = &self.template.root;
@@ -708,14 +694,6 @@ impl ResultForm {
             "a forfeit the form offers"
         );
         self.forfeit = forfeit;
-    }
-
-    /// Says why the part at `path` was decided, if not in the usual way.
-    ///
-    /// # Panics
-    /// Panics if `path` is no path of a part of the [view](Self::view).
-    pub fn set_reason(&mut self, path: &[usize], reason: Option<ResultReason>) {
-        self.root.at(&self.template.root, path).reason = reason;
     }
 
     /// The result of the match: that of its forfeit, or else the one the [view](Self::view) shows,
@@ -853,11 +831,7 @@ impl ResultForm {
             warnings.push(Text::new("warning-result-disagrees"));
         }
         if let Some(result) = result {
-            let decision = Decision::new(result);
-            part = part.with_decision(match &entry.reason {
-                Some(reason) => decision.with_reason(reason.clone()),
-                None => decision,
-            });
+            part = part.with_decision(Decision::new(result));
         }
         let view = PartView {
             path,
@@ -873,12 +847,6 @@ impl ResultForm {
             draws,
             parts_won,
             needs_choice: level.fields.is_empty() && matches!(level.parts, Parts::None),
-            reasons: level
-                .reasons
-                .iter()
-                .map(|spec| (spec.reason.clone(), spec.label.clone()))
-                .collect(),
-            reason: entry.reason.clone(),
             warnings,
             parts: views,
         };

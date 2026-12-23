@@ -55,7 +55,7 @@ repos:
       # commit, so it only runs in CI or on request: `prek run --all-files --stage manual wasm-test`
       - id: wasm-test
         name: wasm test
-        entry: sh -c 'wasm-pack test --node plugin-factory --profile wasm-test && wasm-pack test --node tournament-engine --profile wasm-test && wasm-pack test --node tournament-app --profile wasm-test && wasm-pack test --node tournament-cli --profile wasm-test --no-default-features && wasm-pack test --headless --chrome tournament-web --profile wasm-test && wasm-pack test --headless --chrome tournament-browser --profile wasm-test'
+        entry: .github/wasm-test.sh
         language: system
         types: [rust]
         pass_filenames: false

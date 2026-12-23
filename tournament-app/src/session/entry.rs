@@ -65,8 +65,9 @@ impl Session {
     /// A score is one [`read_score`] reads, e.g. `21-17`, `21–17` or `9.5-10`: that of the match,
     /// or else one of each of its parts in order, e.g. its games, as [`ResultForm::enter_scores`]
     /// enters them. The result entered must be the one they say, if they say one: a result
-    /// against them is entered in a [`ResultForm`]. What the form warns of about them, e.g. a
-    /// game after the match was decided, it says too ([`Entered::warnings`]), but reports anyway.
+    /// against them is entered in a [`ResultForm`]. What the form warns of, e.g. a game after the
+    /// match was decided or a draw in a best of three, it says too ([`Entered::warnings`]), but
+    /// reports anyway.
     ///
     /// The result is an error if no phase of `scope` has started, `entry` is empty, it is the
     /// number of a match alone, there is no match of the number entered, it has a result already,
@@ -170,35 +171,34 @@ impl Session {
             .iter()
             .map(|score| Sides::new(Some(score.a), Some(score.b)))
             .collect();
-        let (result, warnings) = if scores.is_empty() {
-            (result, Vec::new())
-        } else {
-            let mut form = self.result_form(row.phase, row.id)?;
-            form.enter_scores(&scores)
-                .map_err(|why| ReportEnteredError::ScoresNotTaken {
+        let mut form = self.result_form(row.phase, row.id)?;
+        // without scores too: the form may start out at a result undone
+        form.enter_scores(&scores)
+            .map_err(|why| ReportEnteredError::ScoresNotTaken {
+                number: row.number,
+                why,
+                draws,
+            })?;
+        let result = match (result, form.result()) {
+            (Some(entered), Some(suggested)) if entered != suggested => {
+                return Err(ReportEnteredError::AgainstScores(row.number));
+            }
+            (_, Some(suggested)) => suggested,
+            (Some(entered), None) => {
+                form.choose(&[], Some(entered));
+                entered
+            }
+            (None, None) => {
+                return Err(ReportEnteredError::Undecided {
                     number: row.number,
-                    why,
                     draws,
-                })?;
-            let result = match (result, form.result()) {
-                (Some(entered), Some(suggested)) if entered != suggested => {
-                    return Err(ReportEnteredError::AgainstScores(row.number));
-                }
-                (None, None) => {
-                    return Err(ReportEnteredError::Undecided {
-                        number: row.number,
-                        draws,
-                    });
-                }
-                (entered, suggested) => entered.or(suggested),
-            };
-            (result, form.view().warnings())
+                });
+            }
         };
-        let result = result.expect("a result entered or suggested");
         if result == MatchResult::Draw && !draws {
             return Err(ReportError::DrawNotAllowed.into());
         }
-        let mut warnings = warnings;
+        let mut warnings = form.view().warnings();
         warnings.extend(self.earlier_round(&row));
         let row = MatchRow {
             result: Some(result),

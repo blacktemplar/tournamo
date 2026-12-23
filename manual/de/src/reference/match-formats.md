@@ -28,6 +28,7 @@ angemerkt.
 Ein Spiel aus Sätzen, jeder durch seinen Spielstand entschieden: Die Seite mit
 den meisten gewonnenen Sätzen gewinnt, z. B. bei Best of 3 mit zwei gewonnenen
 Sätzen. Der Spielstand jedes Satzes wird eingetragen; ein nicht nötiger Satz
-bleibt leer.
+bleibt leer. Ein Unentschieden, das bei einer ungeraden Zahl von Sätzen
+eingetragen wird, wird angemerkt, außer ein unentschiedener Satz führt dazu.
 
 {{#include ../generated/settings/tournament_engine-best_of.md}}

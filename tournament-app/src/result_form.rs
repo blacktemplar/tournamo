@@ -29,10 +29,11 @@
 //!
 //! Nothing entered is refused for breaking the rules of a sport: the form only warns of a score
 //! unlike those the match format hints a winner usually has, of a result chosen against the one the
-//! values suggest, of parts entered after those before them decided the match, and of values that
-//! make a draw of a match whose phase takes none, which suggest no result: its winner is chosen by
-//! hand, or the match stays undecided. What is typed as
-//! no value its field takes at all, e.g. a count above 65535, stays shown with why, and keeps the
+//! values suggest, of a draw chosen in a match of an odd number of parts, e.g. a best of three,
+//! whose values do not make one, of parts entered after those before them decided the match, and of
+//! values that make a draw of a match whose phase takes none, which suggest no result: its winner
+//! is chosen by hand, or the match stays undecided. What is typed as no value its field takes at
+//! all, e.g. a count above 65535, stays shown with why, and keeps the
 //! match from being reported until it is corrected ([`ResultForm::enter`]).
 
 use plugin_factory::schema::{DecimalRange, IntegerRange, NumberRange};
@@ -829,6 +830,13 @@ impl ResultForm {
             && chosen != suggested
         {
             warnings.push(Text::new("warning-result-disagrees"));
+        }
+        if entry.chosen == Some(MatchResult::Draw)
+            && suggested.is_none()
+            && let Parts::Same { max, .. } = level.parts
+            && max % 2 == 1
+        {
+            warnings.push(Text::new("warning-draw-of-odd"));
         }
         if let Some(result) = result {
             part = part.with_decision(Decision::new(result));

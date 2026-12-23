@@ -15,7 +15,7 @@ use plugin_factory::{
 use tournament_engine::{
     EnteredValue, EntrantId, MatchId, MatchResult, PhasePlugins, Score, Sides,
     plugins::{
-        match_format::{BestOf, Scored},
+        match_format::{BestOf, Scored, WinnerOnly},
         metrics_calculator::{
             Cell as MetricCell, MoreBuchholz, MorePointsPerMatch, MoreWins,
             RoundOfFirstLossCalculator,

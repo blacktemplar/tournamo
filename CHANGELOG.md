@@ -29,6 +29,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Changed
 
+- **A draw in a best of 3 is questioned.** Where a draw is typed (`1 x`) or
+  chosen for a match of an odd number of games, Tournamo points out that such a
+  match seldom ends in one, but takes it. A draw that a drawn game leads to is
+  not questioned. In a knockout, a tied score typed with its winner
+  (`3 2-2 1`) no longer says that the match needs one.
 - **The win-draw-loss record shows the byes.** Where an entrant had byes,
   the *W-D-L* column adds them after the record, e.g. 2-1-0 +1 bye, so that
   the points of a bye show where they come from.

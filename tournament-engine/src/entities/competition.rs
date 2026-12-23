@@ -1,4 +1,4 @@
-use std::num::NonZeroU32;
+use std::{collections::VecDeque, num::NonZeroU32};
 
 use itertools::Itertools;
 use plugin_factory::{compatibility::Declaration, draft::Draft};
@@ -10,8 +10,8 @@ use super::seed::Entropy;
 #[cfg(doc)]
 use crate::plugins::teams::Teams;
 use crate::{
-    Columns, Entrant, EntrantId, MatchId, Origin, Part, Phase, PhaseId, PhaseStanding, Qualifier,
-    Ranking, RankingId, Seed, Source, SourceOf,
+    Columns, Entrant, EntrantId, MatchId, Origin, Part, Phase, PhaseId, PhaseStanding,
+    PhaseStandings, Qualifier, Ranking, RankingId, Seed, Source, SourceOf,
     map::{IdMap, Map},
     plugins::{PhasePlugins, teams::TeamsView, template::TemplateOrigin},
 };
@@ -561,33 +561,114 @@ impl Competition {
         entrants + missing * per_ranking
     }
 
-    /// The ranking, slot, unique slot and taker (the phase taking it on, if any) of each row of
-    /// the overall standings of the phase `phase_id`, best first (withdrawn rows after the others,
-    /// see [`PhaseStanding::is_withdrawn`]). Slots count entrants, so that
-    /// rows of phases of teams of different sizes compare: a row's slot is the slot its phase
-    /// starts at plus the entrants of the rows before it, where a cut goes through rows sharing a
-    /// rank those before the first row of its side of the cut, its unique slot those before it.
+    /// The phase, started or not as `started` says, with a source taking the place `place` of the
+    /// phase `phase_id`.
+    fn taker_at(&self, phase_id: &PhaseId, place: NonZeroU32, started: bool) -> Option<PhaseId> {
+        self.phases
+            .values()
+            .filter(|taker| taker.is_started() == started)
+            .find(|taker| {
+                taker
+                    .sources()
+                    .iter()
+                    .any(|source| source.of() == SourceOf::Phase(*phase_id) && source.takes(place))
+            })
+            .map(Phase::id)
+    }
+
+    /// The phase each row of the overall standings of the phase `phase_id` goes on to, by the
+    /// row's ranking, without the rows that go on to none. A started phase took the rows whose
+    /// entrants it holds, whatever their places are since a correction (see
+    /// [`CorrectMatchResult`](crate::CorrectMatchResult)); one not started yet takes rows by
+    /// their place as things stand.
+    pub fn takers_of(&self, phase_id: &PhaseId) -> Map<RankingId, PhaseId> {
+        let Some(phase) = self.phase(phase_id) else {
+            return Map::default();
+        };
+        let mut held_by: Map<EntrantId, PhaseId> = Map::default();
+        for taker in self.phases.values() {
+            let takes = |source: &Source| source.of() == SourceOf::Phase(*phase_id);
+            if !taker.sources().iter().any(takes) {
+                continue;
+            }
+            for division in taker.divisions() {
+                for ranking in division.data().rankings().values() {
+                    for entrant in ranking.entrants() {
+                        held_by.entry(*entrant).or_insert(taker.id());
+                    }
+                }
+            }
+        }
+        phase
+            .standings()
+            .iter()
+            .filter_map(|standing| {
+                let ranking = standing.ranking();
+                let taker = held_by.get(ranking.entrants().first()).copied();
+                let taker = taker.or_else(|| {
+                    (!standing.is_withdrawn())
+                        .then(|| self.taker_at(phase_id, standing.place(), false))
+                        .flatten()
+                })?;
+                Some((ranking.id(), taker))
+            })
+            .collect()
+    }
+
+    /// The rows of the overall standings of the phase `phase_id` in the order they count in the
+    /// competition: as they stand, except that after a correction the rows a started phase took
+    /// on (see [`Self::takers_of`], given as `takers`) keep the places it took, and the others
+    /// follow on the places left.
+    fn rows_as_taken<'a>(
+        &self,
+        phase_id: &PhaseId,
+        standings: &PhaseStandings<'a>,
+        takers: &Map<RankingId, PhaseId>,
+    ) -> Vec<PhaseStanding<'a>> {
+        // the places each started phase took, and under `None` those left to the other rows, which
+        // the place a withdrawn row holds is not
+        let withdrawn: Vec<_> = standings
+            .iter()
+            .filter(|row| row.is_withdrawn())
+            .map(PhaseStanding::place)
+            .collect();
+        let mut places: Map<Option<PhaseId>, VecDeque<NonZeroU32>> = Map::default();
+        for place in (NonZeroU32::MIN..).take(standings.len()) {
+            let taker = self.taker_at(phase_id, place, true);
+            if taker.is_some() || !withdrawn.contains(&place) {
+                places.entry(taker).or_default().push_back(place);
+            }
+        }
+        let mut rows: Vec<_> = standings
+            .iter()
+            .map(|row| {
+                let taker = takers.get(&row.ranking().id()).copied();
+                let taker = taker.filter(|taker| self.phases[taker].is_started());
+                let place = (!row.is_withdrawn())
+                    .then(|| places.get_mut(&taker)?.pop_front())
+                    .flatten();
+                (place.unwrap_or(NonZeroU32::MAX), *row)
+            })
+            .collect();
+        rows.sort_by_key(|&(place, _)| place);
+        rows.into_iter().map(|(_, row)| row).collect()
+    }
+
+    /// The ranking, slot, unique slot and taker (see [`Self::takers_of`]) of each row of the
+    /// overall standings of the phase `phase_id`, in the order of [`Self::rows_as_taken`]
+    /// (withdrawn rows after the others, see [`PhaseStanding::is_withdrawn`]). Slots count
+    /// entrants, so that rows of phases of teams of different sizes compare: a row's slot is the
+    /// slot its phase starts at plus the entrants of the rows before it, where a cut goes through
+    /// rows sharing a rank those before the first row of its side of the cut, its unique slot
+    /// those before it.
     fn slots(&self, phase_id: &PhaseId) -> Vec<(&Ranking, u32, u32, Option<PhaseId>)> {
         let (Some(phase), Some(start)) = (self.phase(phase_id), self.first_slot(phase_id)) else {
             return Vec::new();
         };
         let start = start.get();
-        // the phase taking each row on, if any
-        let taker = |standing: &PhaseStanding| {
-            if standing.is_withdrawn() {
-                return None;
-            }
-            self.phases.values().find_map(|taker| {
-                taker
-                    .sources()
-                    .iter()
-                    .any(|source| {
-                        source.of() == SourceOf::Phase(*phase_id) && source.takes(standing.place())
-                    })
-                    .then(|| taker.id())
-            })
-        };
-        let standings = phase.standings();
+        let takers = self.takers_of(phase_id);
+        let taker = |standing: &PhaseStanding| takers.get(&standing.ranking().id()).copied();
+        let standings = self.rows_as_taken(phase_id, &phase.standings(), &takers);
         // the entrants in the rows before each row
         let before: Vec<u32> = standings
             .iter()
@@ -636,10 +717,12 @@ impl Competition {
     /// of its first row, so that the rows the lot left behind are placed after those it took on,
     /// while until the phase is finished they all share it. A phase's rows
     /// come where those of its sources it took on were: a phase starts where the first of them
-    /// was, a source of the registration at its first place. A row going on to a phase not
-    /// started yet counts as the rows that phase will form of its entrants, but at least as one:
-    /// a pair to be split up counts as two, so that the places after it are those they will be,
-    /// while entrants to be paired keep a row each until they are.
+    /// was, a source of the registration at its first place. The rows a started phase took on stay
+    /// so after a correction, see [`Self::takers_of`]: a row corrected into the places it took is
+    /// placed after them, first of those left behind. A row going on to a phase not started yet
+    /// counts as the rows that phase will form of its entrants, but at least as one: a pair to be
+    /// split up counts as two, so that the places after it are those they will be, while entrants
+    /// to be paired keep a row each until they are.
     ///
     /// An entrant of the registration that a phase not started yet takes is placed by that
     /// phase, without a ranking, a row of their own, sharing the place where their range of the

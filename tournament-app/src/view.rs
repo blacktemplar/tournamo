@@ -598,7 +598,8 @@ pub struct StandingRow {
     /// group, whose places in the competition are not by its ranks, nor in rows compared across
     /// them.
     pub medal: Option<Medal>,
-    /// Where the row goes on to from here, as the standings are now; `None` if no phase takes it.
+    /// Where the row goes on to from here, as the standings are now, or went on to once that phase
+    /// started, whatever its place is since a correction; `None` if no phase takes it.
     pub advances: Option<Advance>,
     /// Whether the team has withdrawn, see
     /// [`Session::withdraw`](crate::session::Session::withdraw): it ranks after the others and

@@ -9,7 +9,7 @@ use tournament_engine::{
     AddEntrant, AddPhase, Competition, CompetitionStateMachine, CompetitionStateMachineExt,
     CompetitionTransition, Entrant, EntrantId, EntryMeta, MatchId, MatchResult, Origin, PhaseId,
     PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult, Score, Seed,
-    SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase,
+    SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase, WithdrawEntrant,
     plugins::{
         draw::Blocks,
         metrics_calculator::{
@@ -747,6 +747,54 @@ fn a_result_of_a_source_is_not_undone_once_the_next_phase_started() {
     }
 }
 
+/// The report of the match of `entrants` in the phase `phase_id` as won by its loser.
+#[track_caller]
+fn reversed(
+    machine: &CompetitionStateMachine,
+    phase_id: PhaseId,
+    entrants: [EntrantId; 2],
+) -> ReportMatchResult {
+    let phase = &machine.current().phases()[&phase_id];
+    let r#match = phase
+        .divisions()
+        .iter()
+        .map(|division| division.data())
+        .find_map(|data| {
+            data.matches().values().find(|r#match| {
+                let both: HashSet<_> = r#match
+                    .rankings()
+                    .map(|ranking| data.rankings()[ranking].entrants()[0])
+                    .collect();
+                both == HashSet::from(entrants)
+            })
+        })
+        .expect("they met");
+    let result = match r#match.result() {
+        Some(MatchResult::AWins) => MatchResult::BWins,
+        _ => MatchResult::AWins,
+    };
+    ReportMatchResult::new(phase_id, r#match.id(), result)
+}
+
+/// Corrects the match of `entrants` in the phase `phase_id` in place, as won by its loser.
+#[track_caller]
+fn reverse(machine: &mut CompetitionStateMachine, phase_id: PhaseId, entrants: [EntrantId; 2]) {
+    let report = reversed(machine, phase_id, entrants);
+    machine
+        .correct_match_result(&mut SessionHistory::new(), report, EntryMeta::default())
+        .expect("a round robin takes any correction");
+}
+
+/// Every entrant with their place in the competition and the phase placing them, best first.
+fn ranking(machine: &CompetitionStateMachine) -> Vec<(EntrantId, u32, PhaseId)> {
+    machine
+        .current()
+        .ranking()
+        .iter()
+        .map(|placed| (placed.entrant, placed.place.get(), placed.phase))
+        .collect()
+}
+
 /// A result of a finished phase corrected in place changes its standings, but not the field the
 /// next phase started with, nor what was played there, which replacing the result would.
 #[test]
@@ -757,38 +805,111 @@ fn a_result_of_a_source_is_corrected_in_place_once_the_next_phase_started() {
     play_out(&mut machine, phase(UPPER));
     let qualified = standings(&machine, phase(QUALIFICATION));
     let field = seeding(&machine, phase(UPPER));
-    // the match between the eighth and the ninth, the last to qualify and the first not to
-    let division = &machine.current().phases()[&phase(QUALIFICATION)].divisions()[0];
-    let entrant = |ranking: &RankingId| division.data().rankings()[ranking].entrants()[0];
-    let at_the_cut = division
-        .data()
-        .matches()
-        .values()
-        .find(|r#match| {
-            let entrants: HashSet<_> = r#match.rankings().map(entrant).collect();
-            entrants == HashSet::from([qualified[7], qualified[8]])
-        })
-        .unwrap();
-    let reversed = match at_the_cut.result() {
-        Some(MatchResult::AWins) => MatchResult::BWins,
-        _ => MatchResult::AWins,
-    };
-    let at_the_cut = at_the_cut.id();
-    let mut history = SessionHistory::new();
-    let report = || ReportMatchResult::new(phase(QUALIFICATION), at_the_cut, reversed);
+    // the last to qualify and the first not to
+    let at_the_cut = [qualified[7], qualified[8]];
+    let report = reversed(&machine, phase(QUALIFICATION), at_the_cut);
     assert!(matches!(
-        machine.replace_match_result(&mut history, report(), EntryMeta::default()),
+        machine.replace_match_result(&mut SessionHistory::new(), report, EntryMeta::default()),
         Err(ReplaceMatchResultError::Rejected(_))
     ));
 
-    machine
-        .correct_match_result(&mut history, report(), EntryMeta::default())
-        .expect("a round robin takes any correction");
+    reverse(&mut machine, phase(QUALIFICATION), at_the_cut);
 
     let corrected = standings(&machine, phase(QUALIFICATION));
     assert_eq!(corrected[7..9], [qualified[8], qualified[7]]);
     assert_eq!(seeding(&machine, phase(UPPER)), field);
     assert!(machine.current().phases()[&phase(UPPER)].is_finished());
+}
+
+/// Whoever a correction moves into the places a started knockout took is placed by the groups,
+/// first of those left behind, and whoever it moves out of them by the knockout they play, however
+/// far that was played when the result was corrected.
+#[test]
+fn a_correction_across_a_cut_places_everyone_by_the_phase_they_play() {
+    for played in 0..=3 {
+        let mut machine = groups_then_a_knockout_of(4, groups(2), 8);
+        play_out(&mut machine, phase(GROUPS));
+        let before = standings(&machine, phase(GROUPS));
+        start(&mut machine, phase(KNOCKOUT));
+        for _ in 0..played {
+            report_one(&mut machine, phase(KNOCKOUT));
+        }
+        let placed = ranking(&machine);
+        // the third of a group beats its second
+        let second = before[2];
+        let groups = divisions(&machine, phase(GROUPS));
+        let group = groups.iter().find(|group| group.contains(&second)).unwrap();
+        let (own, other): (Vec<_>, Vec<_>) =
+            before[4..6].iter().partition(|third| group.contains(third));
+        let (third, other_third) = (own[0], other[0]);
+
+        reverse(&mut machine, phase(GROUPS), [second, third]);
+
+        let corrected = standings(&machine, phase(GROUPS));
+        assert!(corrected[..4].contains(&third) && !corrected[..4].contains(&second));
+        let by_groups = |entrant, place| (entrant, place, phase(GROUPS));
+        let left_behind = [
+            by_groups(third, 5),
+            by_groups(other_third, 6),
+            by_groups(before[6], 7),
+            by_groups(before[7], 7),
+        ];
+        let corrected = ranking(&machine);
+        assert_eq!(corrected[..4], placed[..4], "{played} played");
+        assert_eq!(corrected[4..], left_behind, "{played} played");
+
+        play_out(&mut machine, phase(KNOCKOUT));
+        let finished = ranking(&machine);
+        let by_knockout = |place| (place, phase(KNOCKOUT));
+        assert_eq!(
+            finished[..4]
+                .iter()
+                .map(|&(_, place, by)| (place, by))
+                .collect_vec(),
+            [1, 2, 3, 3].map(by_knockout),
+        );
+        assert_eq!(finished[4..], left_behind, "{played} played");
+
+        // the last of their group is its third then
+        let (own, other): (Vec<_>, Vec<_>) =
+            before[6..].iter().partition(|last| group.contains(last));
+        machine
+            .apply_new(WithdrawEntrant::new(third).into(), EntryMeta::default())
+            .unwrap();
+        assert_eq!(
+            ranking(&machine)[4..],
+            [
+                by_groups(other_third, 5),
+                by_groups(own[0], 6),
+                by_groups(other[0], 7),
+                by_groups(third, 8),
+            ],
+            "{played} played"
+        );
+    }
+}
+
+/// A correction moving entrants from the places of one started phase to those of another leaves
+/// everyone placed by the one they play.
+#[test]
+fn a_correction_across_the_cut_of_two_started_phases_places_everyone_as_before() {
+    let mut machine = qualification_then_knockouts();
+    play_out(&mut machine, phase(QUALIFICATION));
+    let qualified = standings(&machine, phase(QUALIFICATION));
+    for knockout in [UPPER, LOWER] {
+        start(&mut machine, phase(knockout));
+        play_out(&mut machine, phase(knockout));
+    }
+    let placed = ranking(&machine);
+
+    reverse(
+        &mut machine,
+        phase(QUALIFICATION),
+        [qualified[7], qualified[8]],
+    );
+
+    assert_ne!(standings(&machine, phase(QUALIFICATION)), qualified);
+    assert_eq!(ranking(&machine), placed);
 }
 
 #[test]
@@ -1000,8 +1121,18 @@ fn groups(groups: u32) -> PhasePlugins {
 /// Scenario 2: 11 entrants in 3 groups, then a knockout of the best 8 by the overall standings,
 /// seeded so that entrants of one group meet late.
 fn groups_then_a_knockout() -> CompetitionStateMachine {
-    let mut machine = registered(11);
-    add(&mut machine, AddPhase::new(phase(GROUPS), groups(3)));
+    groups_then_a_knockout_of(8, groups(3), 11)
+}
+
+/// `entrants` entrants in `groups`, then a knockout of the best `best`, see
+/// [`groups_then_a_knockout`].
+fn groups_then_a_knockout_of(
+    best: u32,
+    groups: PhasePlugins,
+    entrants: u128,
+) -> CompetitionStateMachine {
+    let mut machine = registered(entrants);
+    add(&mut machine, AddPhase::new(phase(GROUPS), groups));
     let knockout = PhasePluginsBuilder::new()
         .format(SingleElimination::new())
         .seeding(GroupWinnersApart)
@@ -1013,7 +1144,7 @@ fn groups_then_a_knockout() -> CompetitionStateMachine {
         &mut machine,
         phase_of(
             phase(KNOCKOUT),
-            vec1![places(phase(GROUPS), 1, Some(8))],
+            vec1![places(phase(GROUPS), 1, Some(best))],
             knockout,
         ),
     );

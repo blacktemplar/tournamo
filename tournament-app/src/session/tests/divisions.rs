@@ -347,6 +347,65 @@ fn of_parallel_divisions_each_takes_its_share_of_a_cut_by_place() {
     assert_eq!(compared[0].rows.len(), 3);
 }
 
+/// After a correction in place across the cut, a group shows who went on to the started knockout,
+/// and its places are compared no more than before: the cut takes the first two of each group.
+#[test]
+fn a_correction_across_a_cut_shows_who_went_on_and_compares_no_places() {
+    let mut session = Given::new().entrants(&SIX).divisions(2).added();
+    let mut knockout = session.phase_form().unwrap();
+    knockout
+        .choose(
+            &ConfigPath::ROOT.field("format"),
+            Some(SingleElimination::ID),
+        )
+        .unwrap();
+    knockout.enter_place(0, End::To, "4");
+    session.add_phase(&knockout).unwrap();
+    session.start().unwrap();
+    let (groups, knockout) = (session.first(), session.phases()[1].id);
+    play_out_by_lot(&mut session, groups);
+    session.start_phase(knockout).unwrap();
+    play_out(&mut session, knockout);
+    let group = DivisionRef::first(groups);
+    let ids = |session: &Session| -> Vec<_> {
+        let rows = session.standings(group).unwrap().rows;
+        rows.iter().map(|row| row.entrants[0].id).collect()
+    };
+    let before = ids(&session);
+    let lost_by_the_third = matches(&session)
+        .into_iter()
+        .find(|row| {
+            let both = [row.a[0].id, row.b[0].id];
+            both.contains(&before[1]) && both.contains(&before[2])
+        })
+        .unwrap();
+    let won = if lost_by_the_third.a[0].id == before[2] {
+        MatchResult::AWins
+    } else {
+        MatchResult::BWins
+    };
+    let mut form = session.edit_form(groups, lost_by_the_third.id).unwrap();
+    form.choose(&[], Some(won));
+
+    session.correct_report(&form).unwrap();
+
+    assert_eq!(ids(&session), [before[0], before[2], before[1]]);
+    let cut = |place| {
+        let place = NonZeroU32::new(place).unwrap();
+        Some(Cut {
+            to: knockout,
+            how: Advancing::ByPlace,
+            from: place,
+            through: place,
+            below_by_lot: Vec::new(),
+        })
+    };
+    let rows = session.standings(group).unwrap().rows;
+    let cuts: Vec<_> = rows.into_iter().map(|row| row.cut).collect();
+    assert_eq!(cuts, [cut(1), None, cut(3)]);
+    assert!(session.compared(groups).is_empty());
+}
+
 /// Every match drawn, everyone of a group is tied, yet its places decide as ever, the lot of each
 /// group having set them apart: the start is warned of the ties in the groups.
 #[test]

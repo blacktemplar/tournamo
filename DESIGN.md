@@ -1270,8 +1270,15 @@ order of the new list: `PhasePlugins::teams`).
   cut goes through rows sharing a rank, each side of the cut shares the slot
   of its first row, so that the rows the lot left behind are placed after
   those it took on (the plain sum would place them with the rows that went
-  on). A row going on to a phase not started yet counts as the rows that
-  phase will form of it, but at least as one: a pair to be split up counts as
+  on). Which rows a phase takes on is one rule (`Competition::takers_of`): a
+  started phase took those whose entrants it holds, one not started yet takes
+  them by place. The two differ only after a correction in place across the
+  cut (*Correcting a result*): the rows taken on then keep the places the
+  phase took, and the others follow on the places left, so that a row
+  corrected into a qualifying place is the first of those left behind. By
+  place alone it took the slot of a phase it never played, and its medal. A
+  row going on to a phase not started yet counts as the rows that phase will
+  form of it, but at least as one: a pair to be split up counts as
   two, so the places after it are already those they will be (no provisional
   medal for a pair left behind), while entrants to be paired keep a row each
   until the pairs are drawn (counted as half a row, two of them would share a
@@ -1415,9 +1422,11 @@ order of the new list: `PhasePlugins::teams`).
   line follows such a row in its division, and `Session::compared` lists the
   rows of the place with the columns of the `across` criteria ("the third
   places compared"), a line below those taken, without a rank, since every
-  other rank shown is one in a division. A tie in a division or of the
-  overall rank that the cut goes through shows only in the warning on
-  starting the next phase. There is no table of the overall standings in the
+  other rank shown is one in a division. After a correction across the cut of
+  a started phase the lines follow who went on, so a row above one may stay
+  behind, while the places compared stay those the cut goes through. A tie in
+  a division or of the overall rank that the cut goes through shows only in
+  the warning on starting the next phase. There is no table of the overall standings in the
   GUI; the cards of the groups and of the comparison say it all. Medals are of
   the competition's places, which are not the ranks of a group, so the tables
   of groups side by side and the comparison show none; a source taking places
@@ -2170,7 +2179,9 @@ the transition `CorrectMatchResult`, saved as the `ReportMatchResult` it
 holds): the match gets the corrected decision, values and parts, and nothing
 else changes. Matches scheduled and reported after it stay as they are, even
 where the format would have scheduled otherwise, and so does a phase started
-from its phase, with the field it started with. Offered only once a
+from its phase, with the field it started with; the competition's ranking,
+the medals and the lines of who goes on follow that field
+(`Competition::takers_of`). Offered only once a
 replacement was refused (`Session::correctable`), e.g. for a result of a phase
 whose next phase has started.
 

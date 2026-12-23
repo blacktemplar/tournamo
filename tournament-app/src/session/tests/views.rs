@@ -1,5 +1,6 @@
-use tournament_engine::plugins::metrics_calculator::{
-    Buchholz, MetricId as _, MoreBuchholz, MorePoints,
+use tournament_engine::plugins::{
+    metrics_calculator::{Buchholz, MetricId as _, MoreBuchholz, MorePoints},
+    phase_format::Dutch,
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -582,6 +583,26 @@ fn the_winner_is_the_team_ranked_first_once_every_match_is_played() {
     );
     session.undo().unwrap();
     assert_eq!(session.winners(session.only()), None);
+}
+
+/// A division pairing when asked has no winners while a round is to be paired, though no match is
+/// open.
+#[test]
+fn a_swiss_has_no_winners_until_its_last_round_is_played() {
+    let mut session = Given::new()
+        .configured_format::<Dutch>(|config| config.with("rounds", 2_u32))
+        .started();
+    let (phase, only) = (session.first(), session.only());
+    assert_eq!(session.winners(only), None, "round 1 is to be paired");
+    session.pair_round(only).unwrap();
+    play_out(&mut session, phase);
+    assert_eq!(session.winners(only), None, "round 2 is to be paired");
+    session.pair_round(only).unwrap();
+    assert_eq!(session.winners(only), None, "round 2 is to be played");
+
+    play_out(&mut session, phase);
+
+    assert_eq!(session.winners(only).map(|teams| teams.len()), Some(1));
 }
 
 /// A criterion leaving rounds out shows what it ranks by in a column of its own, named in the

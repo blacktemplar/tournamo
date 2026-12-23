@@ -3262,9 +3262,9 @@ The home of a competition, what an organiser looks at first: what is left to do.
   their list, where a name fits one match. Starting a match is then an action of
   its own, perhaps following a suggestion of what to start next that the keyboard
   can confirm; any order of rounds stays allowed.
-- **A finished competition says who won** (`Session::winners`, all tied for first
-  by name); the list says it too through `Progress::Won` (older listings keep
-  `Progress::Finished` until their next save).
+- **A finished competition says who won** (`Session::competition_winners`, all tied
+  for first by name); the list says it too through `Progress::Won` (older
+  listings keep `Progress::Finished` until their next save).
 
 Rejected: single-key shortcuts (clash with screen readers, differ by language,
 a hidden mode); merging search and result entry (an Enter out of habit would

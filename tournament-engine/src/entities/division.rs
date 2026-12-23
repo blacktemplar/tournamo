@@ -531,6 +531,16 @@ impl Division {
         format.next_round(&self.data)
     }
 
+    /// Whether this division has no match left to play and no [round to
+    /// pair](Self::round_to_pair).
+    pub fn is_finished(&self) -> bool {
+        self.data
+            .matches
+            .values()
+            .all(|r#match| r#match.is_finished())
+            && self.round_to_pair().is_none()
+    }
+
     /// Adds the matches and byes the format schedules next, as [`Self::schedule`] does, and the
     /// byes of the rankings absent from a round it schedules for the first time, and returns the
     /// ids of the new matches. Nothing for a format pairing when asked.

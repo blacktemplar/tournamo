@@ -334,18 +334,10 @@ impl Phase {
         }
         ranked
     }
-    /// Whether this phase is started and none of its divisions has a match left to play or a
-    /// round to pair (see [`Division::round_to_pair`]).
+    /// Whether this phase is started and all its divisions are finished (see
+    /// [`Division::is_finished`]).
     pub fn is_finished(&self) -> bool {
-        self.started
-            && self.divisions.iter().all(|division| {
-                division
-                    .data()
-                    .matches()
-                    .values()
-                    .all(|r#match| r#match.is_finished())
-                    && division.round_to_pair().is_none()
-            })
+        self.started && self.divisions.iter().all(Division::is_finished)
     }
 
     /// Starts this phase with `field`, each qualifier with the best lot of its entrants: its draw

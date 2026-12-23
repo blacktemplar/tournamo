@@ -72,19 +72,14 @@ impl Session {
         }
     }
 
-    /// The teams ranked first in the division `division` once every match it scheduled has a
-    /// result, more than one if they are tied, by the names of their entrants, each team by its
-    /// entrants; `None` before its phase starts or while a match has no result.
+    /// The teams ranked first in the division `division` once it is finished (see
+    /// [`Division::is_finished`]), more than one if they are tied, by the names of their entrants,
+    /// each team by its entrants; `None` before.
     pub fn winners(&self, division: DivisionRef) -> Option<Vec<Vec<EntrantRow>>> {
-        let division = self.division(division)?;
+        let division = self
+            .division(division)
+            .filter(|division| division.is_finished())?;
         let data = division.data();
-        if data
-            .matches()
-            .values()
-            .any(|r#match| r#match.result().is_none())
-        {
-            return None;
-        }
         let standings = division.standings();
         Some(by_names(
             standings

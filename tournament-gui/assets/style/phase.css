@@ -121,7 +121,7 @@ fieldset.field.choice legend {
   list-style: none;
 }
 
-.plugin-list li {
+.plugin-list > li {
   display: grid;
   align-items: center;
   counter-increment: item;
@@ -129,7 +129,7 @@ fieldset.field.choice legend {
   grid-template-columns: 1.5em minmax(0, max-content) auto 1fr auto;
 }
 
-.plugin-list li::before {
+.plugin-list > li::before {
   content: counter(item) ".";
 }
 

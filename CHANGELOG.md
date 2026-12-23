@@ -235,6 +235,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   1, turned back into the number before without a word. Now it stays, with
   *This is chosen twice*, and counts once the two differ, so that two criteria
   can swap their numbers.
+- **What is wrong with a ranking criterion is not numbered as one.** Why a
+  number was not taken got a number of its own in the list, and the criteria
+  after it moved on by one.
 
 - **A double click reports one match.** Where a reported match leaves the list
   or shrinks to one line, the next one takes its place; the second click of a

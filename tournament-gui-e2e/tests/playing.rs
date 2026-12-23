@@ -1141,6 +1141,7 @@ async fn a_swiss_round_is_paired_when_asked() {
         gui.click_in_dialog("Start anyway").await?;
         gui.show_view("Rounds").await?;
         gui.expect_matches(&[]).await?;
+        gui.expect_displayed(&[], &["select#round"]).await?;
 
         gui.mark_absent("Eve", "1", Some("1"), "absent").await?;
         gui.page
@@ -1154,6 +1155,7 @@ async fn a_swiss_round_is_paired_when_asked() {
         gui.expect_announcement("Round 1 is paired: 2 matches to play.")
             .await?;
         gui.expect_matches(&["1", "2"]).await?;
+        gui.expect_displayed(&["select#round"], &[]).await?;
 
         gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
             .await?;

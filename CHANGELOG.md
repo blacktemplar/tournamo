@@ -245,6 +245,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   "0 matches to play". It now says to pair round 1 to get the first matches,
   and the phase no longer counts "0/0" matches before that.
 
+- **No empty choice of rounds.** The choice of the round shown was there, empty,
+  before round 1 of a Swiss was paired. It is now hidden until then, and while a
+  typed result shows the matches it fits, whichever their round.
+
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of
   taking back an absence or a withdrawal, the message said to reopen the match

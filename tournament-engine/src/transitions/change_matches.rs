@@ -1,5 +1,6 @@
 use std::{collections::HashMap, num::NonZeroU32};
 
+use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use undoable_state_machine::{Transition, TransitionError};
@@ -40,8 +41,8 @@ use crate::{
 pub struct ChangeMatches {
     phase_id: PhaseId,
     division: usize,
-    dropped_matches: Vec<MatchId>,
-    dropped_byes: Vec<ByeId>,
+    dropped_matches: IndexSet<MatchId>,
+    dropped_byes: IndexSet<ByeId>,
     added_matches: Vec<AddedMatch>,
     added_byes: Vec<AddedBye>,
 }
@@ -99,24 +100,24 @@ impl ChangeMatches {
         Self {
             phase_id,
             division,
-            dropped_matches: Vec::new(),
-            dropped_byes: Vec::new(),
+            dropped_matches: IndexSet::new(),
+            dropped_byes: IndexSet::new(),
             added_matches: Vec::new(),
             added_byes: Vec::new(),
         }
     }
 
-    /// Drops the open match `match_id` as well.
+    /// Drops the open match `match_id` as well, once however often it is named.
     #[must_use]
     pub fn dropping(mut self, match_id: MatchId) -> Self {
-        self.dropped_matches.push(match_id);
+        self.dropped_matches.insert(match_id);
         self
     }
 
-    /// Drops the bye `bye_id` as well.
+    /// Drops the bye `bye_id` as well, once however often it is named.
     #[must_use]
     pub fn dropping_bye(mut self, bye_id: ByeId) -> Self {
-        self.dropped_byes.push(bye_id);
+        self.dropped_byes.insert(bye_id);
         self
     }
 
@@ -143,11 +144,11 @@ impl ChangeMatches {
         self.division
     }
 
-    pub fn dropped_matches(&self) -> &[MatchId] {
+    pub fn dropped_matches(&self) -> &IndexSet<MatchId> {
         &self.dropped_matches
     }
 
-    pub fn dropped_byes(&self) -> &[ByeId] {
+    pub fn dropped_byes(&self) -> &IndexSet<ByeId> {
         &self.dropped_byes
     }
 
@@ -223,10 +224,15 @@ impl ChangeMatches {
         let mut ids: Vec<MatchId> = data
             .matches()
             .keys()
-            .filter(|id| !self.dropped_matches.contains(id))
             .copied()
+            .filter(|id| !self.dropped_matches.contains(id))
             .collect();
         for added in &self.added_matches {
+            // refused here, since such a match cannot even be made
+            let Sides { a, b } = &added.sides;
+            if let Some(ranking) = a.iter().find(|ranking| b.contains(ranking)) {
+                return Err(E::Twice(*ranking, added.round));
+            }
             let id = added.scheduled().id();
             if ids.contains(&id) {
                 return Err(E::MatchTwice(added.round));
@@ -361,7 +367,7 @@ pub enum ChangeMatchesError {
     #[error("round {0} is not paired")]
     RoundNotPaired(NonZeroU32),
     /// After the change, the ranking would have more than one match or bye in the round, or more
-    /// than one catch-up.
+    /// than one catch-up, or be on both sides of a match.
     #[error("the ranking would play round {1} twice")]
     Twice(RankingId, NonZeroU32),
     /// After the change, the ranking would have no match, catch-up or bye in the round it had one

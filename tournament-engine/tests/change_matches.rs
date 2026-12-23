@@ -490,6 +490,65 @@ fn a_match_is_added_once() {
     ));
 }
 
+/// A ranking does not play itself.
+#[test]
+fn a_ranking_on_both_sides_is_refused() {
+    let machine = swiss(4);
+    let r#match = matches_in(&machine, 1)[0];
+    let a = r#match.team_a()[0];
+
+    let against_itself = ChangeMatches::new(phase_id(), 0)
+        .dropping(r#match.id())
+        .adding(one_against_one(a, a, round(1)));
+    assert!(matches!(
+        refusal(&machine, &against_itself),
+        ChangeMatchesError::Twice(ranking, at) if ranking == a && at == round(1)
+    ));
+}
+
+/// A match and a bye named twice among those dropped are dropped once, also by a log that lists
+/// them twice.
+#[test]
+fn a_match_or_bye_named_twice_is_dropped_once() {
+    let mut machine = swiss(5);
+    let bye = division(&machine).data().byes().values().next().unwrap();
+    let (bye_id, had_bye) = (bye.id(), bye.ranking());
+    let r#match = matches_in(&machine, 1)[0];
+    let (match_id, a, b) = (r#match.id(), r#match.team_a()[0], r#match.team_b()[0]);
+
+    apply(
+        &mut machine,
+        ChangeMatches::new(phase_id(), 0)
+            .dropping(match_id)
+            .dropping(match_id)
+            .dropping_bye(bye_id)
+            .dropping_bye(bye_id)
+            .adding(one_against_one(had_bye, b, round(1)))
+            .adding_bye(a, round(1)),
+    );
+
+    let matches = division(&machine).data().matches();
+    assert!(!matches.contains_key(&match_id));
+    assert_eq!(matches_in(&machine, 1).len(), 2);
+    let byes = division(&machine).data().byes().values();
+    assert_eq!(byes.map(|bye| bye.ranking()).collect::<Vec<_>>(), [a]);
+
+    let mut log = serde_json::to_string(&machine).unwrap();
+    for (field, id) in [
+        ("dropped_matches", serde_json::to_string(&match_id).unwrap()),
+        ("dropped_byes", serde_json::to_string(&bye_id).unwrap()),
+    ] {
+        let once = format!("\"{field}\":[{id}]");
+        assert!(log.contains(&once), "{once} is not in the log");
+        log = log.replace(&once, &format!("\"{field}\":[{id},{id}]"));
+    }
+    let loaded: CompetitionStateMachine = serde_json::from_str(&log).unwrap();
+    assert_eq!(
+        serde_json::to_value(loaded.current()).unwrap(),
+        serde_json::to_value(machine.current()).unwrap()
+    );
+}
+
 /// A knockout keeps its bracket, which a change would contradict; a Monster DYP takes only matches
 /// of two against two.
 #[test]

@@ -824,8 +824,8 @@ impl Division {
             .map(crate::transitions::AddedMatch::scheduled);
         let byes = change.added_byes().iter();
         let replan = Replan {
-            dropped_matches: change.dropped_matches().to_vec(),
-            dropped_byes: change.dropped_byes().to_vec(),
+            dropped_matches: change.dropped_matches().iter().copied().collect(),
+            dropped_byes: change.dropped_byes().iter().copied().collect(),
             schedule: Schedule {
                 matches: matches.collect(),
                 byes: byes.map(|bye| Bye::new(bye.ranking, bye.round)).collect(),

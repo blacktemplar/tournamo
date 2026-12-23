@@ -7,8 +7,9 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    error::{SourcesError, StartPhaseError},
+    error::{EditPhaseError, SourcesError, StartPhaseError},
     form::{Editable as _, End},
+    i18n::{Message as _, Translator},
     view::Count,
 };
 
@@ -222,6 +223,74 @@ fn a_later_phase_of_an_odd_field_is_not_started() {
         session.start_phase(second),
         Err(StartPhaseError::FieldDoesNotFit(_))
     ));
+}
+
+/// The error of editing `phase` to pairs of the best with the worst, which is refused.
+#[track_caller]
+fn refused_pairs(session: &mut Session, phase: PhaseId) -> EditPhaseError {
+    let mut form = session.phase_form_to_edit(phase).unwrap();
+    form.choose(&ConfigPath::ROOT.field("teams"), Some(BestWithWorst::ID))
+        .unwrap();
+    session.edit_phase(phase, &form).unwrap_err()
+}
+
+#[test]
+fn an_edit_of_a_started_phase_to_pairs_names_its_odd_field() {
+    let mut session = Given::new().entrants(&SIX[..3]).added();
+    let first = session.first();
+    let form = session.phase_form().unwrap();
+    let second = session.add_phase(&form).unwrap();
+    session.start().unwrap();
+
+    let error = refused_pairs(&mut session, first);
+    assert_eq!(
+        crate::i18n::english(&error),
+        "1 · Round robin cannot form its teams (best with worst) of 3 entrants, as the number \
+         does not come out even"
+    );
+    assert_eq!(
+        Translator::new(Language::German, &[])
+            .text(&error.text())
+            .replace(['\u{2068}', '\u{2069}'], ""),
+        "1 · Jeder gegen jeden kann aus 3 Teilnehmern keine Teams bilden (Beste mit \
+         Schlechtesten), weil die Zahl nicht aufgeht"
+    );
+
+    play_out(&mut session, first);
+    session.start_phase(second).unwrap();
+    // the phase started with three all the same
+    let withdrawn = session.competition().registration()[0];
+    session.withdraw(withdrawn).unwrap();
+    assert_eq!(
+        crate::i18n::english(&refused_pairs(&mut session, second)),
+        "2 · Round robin cannot form its teams (best with worst) of 3 entrants, as the number \
+         does not come out even"
+    );
+}
+
+/// A phase started in pairs of the four entrants the first sent on, which is to send three.
+#[test]
+fn an_edit_the_start_of_a_later_phase_of_pairs_is_in_the_way_of_names_that_phase() {
+    let mut session = Given::new().entrants(&SIX[..4]).added();
+    let first = session.first();
+    let mut form = session.phase_form().unwrap();
+    form.choose(&ConfigPath::ROOT.field("teams"), Some(BestWithWorst::ID))
+        .unwrap();
+    let second = session.add_phase(&form).unwrap();
+    session.start().unwrap();
+    play_out(&mut session, first);
+    session.start_phase(second).unwrap();
+
+    let mut form = session.phase_form_to_edit(first).unwrap();
+    form.take_some_places();
+    form.enter_place(0, End::To, "3");
+    let error = session.edit_phase(first, &form).unwrap_err();
+
+    assert!(
+        matches!(&error, EditPhaseError::PhaseStarted(phase)
+            if Some(phase) == session.name_of_phase(second).as_ref()),
+        "{error:?}"
+    );
 }
 
 /// The ranking of the competition lists the members of a team in one row.

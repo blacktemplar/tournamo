@@ -399,7 +399,10 @@ fn a_field_a_withdrawal_leaves_odd_does_not_start_in_pairs() {
             .expect_err("three entrants form no pairs");
         assert_eq!(
             error.downcast_ref(),
-            Some(&StartPhaseError::FieldDoesNotFit { phase: phase(2) })
+            Some(&StartPhaseError::FieldDoesNotFit {
+                phase: phase(2),
+                qualifiers: 3
+            })
         );
     }
 }

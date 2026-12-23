@@ -9,7 +9,7 @@ use std::{fmt::Display, num::NonZeroU32};
 use plugin_factory::{config::ConfigError, draft::Issue};
 use thiserror::Error;
 use tournament_engine::{
-    RankingId,
+    PhaseId, RankingId,
     plugins::{draw::DivisionOrder, template::TemplateError},
     transitions::{self as engine, CompetitionAlreadyStarted},
     undoable_state_machine::{StateMachineError, TransitionError},
@@ -184,6 +184,8 @@ pub enum EditPhaseError {
     Sources(#[from] SourcesError),
     /// A phase that takes entrants from this one has started; undoing its start allows the edit.
     PhaseStarted(PhaseName),
+    /// The entrants the edited phase started with cannot be formed into its teams.
+    FieldDoesNotFit(Box<DoesNotFit>),
     /// The edited phase does not fit these rounds paired, e.g. one more than it plays; unpairing
     /// them allows the edit.
     PairedAfter(PairedRounds),
@@ -719,6 +721,12 @@ pub(crate) enum Refusal {
     Sources(SourcesRefusal),
     NoPhase,
     TooFewEntrants,
+    /// The field `phase` starts with, `qualifiers` of them, cannot be formed into its teams, as
+    /// [`DoesNotFit`] says.
+    FieldDoesNotFit {
+        phase: PhaseId,
+        qualifiers: usize,
+    },
     MatchFinished,
     DrawNotAllowed,
     /// An absence that does not apply, as [`AbsenceError`] says.
@@ -799,9 +807,16 @@ impl Refusal {
                 engine::StartCompetitionError::TooFewEntrants => Some(Self::TooFewEntrants),
                 // the session orders only its own entrants, each once
                 engine::StartCompetitionError::UnknownEntrant(_)
-                | engine::StartCompetitionError::EntrantTwice(_)
-                | engine::StartCompetitionError::FieldDoesNotFit { .. } => None,
+                | engine::StartCompetitionError::EntrantTwice(_) => None,
+                &engine::StartCompetitionError::FieldDoesNotFit { phase, qualifiers } => {
+                    Some(Self::FieldDoesNotFit { phase, qualifiers })
+                }
             };
+        }
+        if let Some(&engine::StartPhaseError::FieldDoesNotFit { phase, qualifiers }) =
+            error.downcast_ref()
+        {
+            return Some(Self::FieldDoesNotFit { phase, qualifiers });
         }
         if let Some(error) = error.downcast_ref() {
             return match error {
@@ -1161,6 +1176,7 @@ impl Message for EditPhaseError {
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
+            Self::FieldDoesNotFit(does_not_fit) => does_not_fit.text(),
             Self::PairedAfter(paired) => paired_after(paired),
             Self::DoesNotFit(error) => {
                 Text::new("error-phase-change-does-not-fit").with("reason", error.to_string())

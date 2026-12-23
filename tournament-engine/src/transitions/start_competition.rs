@@ -50,10 +50,10 @@ pub enum StartCompetitionError {
     /// The order names an entrant more than once.
     #[error("entrant {0:?} named twice")]
     EntrantTwice(EntrantId),
-    /// The field of the phase `phase`, which would start, cannot be formed into its teams, e.g. an
-    /// odd number of entrants into pairs, see [`Teams::fits`].
+    /// The field of the phase `phase`, which would start, `qualifiers` of them, cannot be formed
+    /// into its teams, e.g. an odd number of entrants into pairs, see [`Teams::fits`].
     #[error("the field of a phase cannot be formed into its teams")]
-    FieldDoesNotFit { phase: PhaseId },
+    FieldDoesNotFit { phase: PhaseId, qualifiers: usize },
 }
 
 impl Transition<Competition> for StartCompetition {
@@ -72,16 +72,14 @@ impl Transition<Competition> for StartCompetition {
         {
             return Err(Box::new(StartCompetitionError::NoPhases));
         }
-        if let Some(phase) = competition.phases().values().find(|phase| {
-            phase.is_fed_by_registration_alone()
-                && !phase
-                    .plugins()
-                    .teams()
-                    .fits(competition.field_len(&phase.id()))
-        }) {
-            return Err(Box::new(StartCompetitionError::FieldDoesNotFit {
-                phase: phase.id(),
-            }));
+        for phase in competition.phases().values() {
+            let qualifiers = competition.field_len(&phase.id());
+            if phase.is_fed_by_registration_alone() && !phase.plugins().teams().fits(qualifiers) {
+                return Err(Box::new(StartCompetitionError::FieldDoesNotFit {
+                    phase: phase.id(),
+                    qualifiers,
+                }));
+            }
         }
         let mut named = HashSet::new();
         for entrant in self.order.iter().flatten() {

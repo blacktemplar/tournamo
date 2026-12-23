@@ -18,11 +18,14 @@ use tournament_engine::{
     uuid::Uuid,
 };
 
-use super::{Session, UndonePhase, obstacle::Obstacle, phases::side_by_side, refused, rejection};
+use super::{
+    Session, UndonePhase, obstacle::Obstacle, phases::side_by_side, refused, rejection,
+    teams_plugin,
+};
 use crate::{
     error::{
-        AddPhaseError, EditPhaseError, MatchesOfPhase, NoPhase, PhaseDraftError, Refusal,
-        SourcesError, SourcesRefusal,
+        AddPhaseError, DoesNotFit, EditPhaseError, MatchesOfPhase, NoPhase, PhaseDraftError,
+        Refusal, SourcesError, SourcesRefusal,
     },
     form::{Context, Groups, PhaseForm},
     i18n::Text,
@@ -359,7 +362,8 @@ impl Session {
     /// Returns an error if the competition has no such phase, the plugins `form` configures do not
     /// fit together, it holds a number not taken, its sources are refused, or a change made after
     /// the phase was added, e.g. a reported result ([`EditPhaseError::ResultDoesNotFit`], naming
-    /// every one) or the start of a phase taking entrants from it
+    /// every one), the start of the phase itself, whose entrants its teams cannot be formed of
+    /// ([`EditPhaseError::FieldDoesNotFit`]), or the start of a phase taking entrants from it
     /// ([`EditPhaseError::PhaseStarted`]), does not fit the edited phase.
     pub fn edit_phase(&mut self, id: PhaseId, form: &PhaseForm) -> Result<bool, EditPhaseError> {
         self.phase(id).ok_or(NoPhase)?;
@@ -385,10 +389,23 @@ impl Session {
         Ok(changed.is_some())
     }
 
-    /// Why the edit of a phase to `edited` was rejected as `rejected`: the reported results that
-    /// do not fit the edited phase, if any do.
+    /// Why the edit of a phase to `edited` was rejected as `rejected`: that its teams cannot
+    /// be formed of the entrants it started with, or else the reported results that do not fit the
+    /// edited phase, if any do.
     fn edit_refusal(&self, edited: AddPhase, rejected: StateMachineError) -> EditPhaseError {
         let id = edited.id();
+        let rejected = rejection(rejected);
+        // before asking what is in the way, which would name the start of this very phase
+        if let Some(Refusal::FieldDoesNotFit { phase, qualifiers }) = Refusal::of(&rejected)
+            && phase == id
+            && let Some(phase) = self.name_of_phase(id)
+        {
+            return EditPhaseError::FieldDoesNotFit(Box::new(DoesNotFit {
+                phase,
+                entrants: qualifiers,
+                teams: teams_plugin(edited.plugins().teams()),
+            }));
+        }
         let edited = edited.into();
         let change = self.machine.added_by(id).map(|target| Change::Replace {
             target,
@@ -400,7 +417,7 @@ impl Session {
             }
             Obstacle::Paired(rounds) => return EditPhaseError::PairedAfter(rounds),
             Obstacle::PhaseStarted(phase) => return EditPhaseError::PhaseStarted(phase),
-            Obstacle::Other(error) => error.unwrap_or_else(|| rejection(rejected)),
+            Obstacle::Other(error) => error.unwrap_or(rejected),
         };
         match Refusal::of(&error) {
             Some(Refusal::Sources(refusal)) => self.sources_error(refusal).into(),

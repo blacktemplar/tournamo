@@ -214,6 +214,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   settings of a phase not started yet say of its entrants, rounds and matches.
   A competition saved with a phase that left an entrant out this way (possible
   since 0.6.0) no longer opens; it can still be exported.
+- **An edit to pairs that do not come out even says so.** Changing a started
+  phase of an odd number of entrants to drawn pairs, or to the best with the
+  worst, was refused by saying that the phase had started with its own
+  entrants, or with a reason in English. Now it says that the phase cannot
+  form its teams of that many entrants.
 - **The average Buchholz of opponents shows two decimals.** Its column in the
   standings showed up to nine, e.g. 4.666666667, and pushed the next columns
   off a narrow screen; now it shows 4.67. The ranking still compares the exact

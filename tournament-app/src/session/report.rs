@@ -147,17 +147,17 @@ impl Session {
         let matches = division.data().matches();
         let row = self.match_row(phase, index, division, &matches[&id]);
         let finished_phase = added.is_finished();
-        let finished = |of: &dyn Fn(&Match) -> bool| {
+        let round_finished = || {
             matches
                 .values()
-                .filter(|r#match| of(r#match))
-                .all(|r#match| r#match.result().is_some())
+                .filter(|r#match| r#match.round() == row.round)
+                .all(|r#match| r#match.is_finished())
         };
         let finished = if finished_phase {
             None
-        } else if added.divisions().len() > 1 && finished(&|_| true) {
+        } else if added.divisions().len() > 1 && division.is_finished() {
             Some(Finished::Division)
-        } else if !plays_bracket(division) && finished(&|r#match| r#match.round() == row.round) {
+        } else if !plays_bracket(division) && round_finished() {
             Some(Finished::Round(row.round))
         } else {
             None

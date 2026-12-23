@@ -94,7 +94,14 @@ async fn the_help_explains_how_a_competition_is_run() {
         gui.page.check_accessibility().await?;
         gui.page.go_to_fragment("help-formats").await?;
         gui.page.expect_in_view("#help-formats").await?;
-        assert_eq!(gui.page.fragment().await?, "");
+        // the section may be in view before the page puts the URL back
+        gui.page
+            .expect_script(
+                "return location.hash || null;",
+                Vec::new(),
+                "at the URL it was opened over",
+            )
+            .await?;
         gui.press(Key::Escape).await?;
         gui.expect_no_dialog().await?;
 

@@ -12,6 +12,7 @@ use tournament_app::{
 use crate::{
     capitalized,
     competition::{Ctx, Finished},
+    focus::use_focus,
     i18n::t,
     icons,
     phase::PhaseScale,
@@ -208,8 +209,8 @@ fn Step(number: usize, done: bool, title: String, text: Element, children: Eleme
 #[component]
 fn NeedsNow() -> Element {
     let ctx = use_context::<Ctx>();
-    // pairing from here moves no focus, nothing of the round being shown
     let focus = use_signal(|| None::<Focus>);
+    let on_heading_mounted = use_focus(focus, Focus::Heading);
     let session = ctx.session.read();
     let tr = ctx.translator.read();
     let due = session.due(Scope::Competition);
@@ -264,7 +265,10 @@ fn NeedsNow() -> Element {
     let nothing = items.is_empty() && ready == 0;
     rsx! {
         section { class: "card needs", aria_labelledby: "needs",
-            h2 { id: "needs", tabindex: "-1", {tr.get("needs-you-now")} }
+            // focused once a round is paired, whose button is gone then
+            h2 { id: "needs", tabindex: "-1", onmounted: on_heading_mounted,
+                {tr.get("needs-you-now")}
+            }
             if !items.is_empty() {
                 ul { class: "due",
                     for (key , item) in items {

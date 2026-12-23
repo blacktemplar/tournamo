@@ -229,6 +229,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The focus moves on to a competition opened from the list.** Once it is
   created, imported or opened, the focus is on what it shows, rather than lost
   on the page, and a screen reader says that a new one was created.
+- **Pairing a round from the overview keeps the focus.** It moves to the
+  heading *Needs you now*, rather than being lost with the button.
 - **A withdrawn entrant is called withdrawn in the rounds.** Under the rounds
   after their withdrawal they show as *Withdrawn*, and beside *Pair round* as
   paired without the withdrawn, no longer as *Absent* as if they were expected

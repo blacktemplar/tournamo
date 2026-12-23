@@ -20,29 +20,7 @@ pub(super) fn Entry(edited: EditedForm, entry: EntryView, disabled: bool) -> Ele
     let element = move |name: &str| edited.element(name);
     let first_from = format!("#{}", element("source-0-from"));
     let tr = ctx.translator.read();
-    // what the phase is called without a name
-    let format = form
-        .read()
-        .view()
-        .fields
-        .iter()
-        .find_map(|field| match &field.input {
-            tournament_app::form::Input::Plugin(plugin) if field.name == "format" => {
-                plugin.chosen.as_ref().map(|chosen| chosen.plugin)
-            }
-            _ => None,
-        });
-    let placeholder = format.map(|format| {
-        tr.phase_name(&tournament_app::view::PhaseName {
-            number: entry.number,
-            name: None,
-            format: tournament_app::view::Plugin {
-                id: format.id,
-                label: format.label,
-                description: format.description,
-            },
-        })
-    });
+    let placeholder = entry.unnamed.as_ref().map(|name| tr.phase_name(name));
     // where the lot decides who of the registration is taken, as the ratings stand
     let sources = form.read().sources().to_vec();
     let lot_cuts = ctx.session.read().lot_cuts(&sources);
@@ -133,8 +111,7 @@ pub(super) fn Entry(edited: EditedForm, entry: EntryView, disabled: bool) -> Ele
                                     let chosen = event.value();
                                     let phase = form
                                         .peek()
-                                        .view()
-                                        .entry
+                                        .entry_view()
                                         .choices
                                         .iter()
                                         .find(|choice| choice_value(choice.phase) == chosen)

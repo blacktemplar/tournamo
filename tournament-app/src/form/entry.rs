@@ -3,7 +3,7 @@
 
 use std::num::NonZeroU32;
 
-use plugin_factory::config::PluginConfig;
+use plugin_factory::config::{Path, PluginConfig};
 use tournament_engine::{
     PhaseId, PhasePlugins, Source, SourceOf,
     plugins::teams::{Keep, Teams},
@@ -15,7 +15,7 @@ use crate::{
     error::SourcesError,
     i18n::{Arg, Text},
     rejected::Rejections,
-    view::PhaseName,
+    view::{PhaseName, Plugin},
 };
 
 /// What a [`PhaseForm`] knows of the competition its phase is of, to offer and check sources.
@@ -205,9 +205,9 @@ pub struct EntryView {
     /// How the sources differ from those of the phase of the template as a whole: fewer than it
     /// has, or none to choose where it takes some places only.
     pub sources_mark: Option<Mark>,
-    /// The number of the phase, which with the label of its format is what it is called without a
-    /// name, see [`PhaseName`].
-    pub number: usize,
+    /// What the phase is called without a name, whether it has one or not; `None` while no format
+    /// is chosen.
+    pub unnamed: Option<PhaseName>,
     /// Whether the phase is the first and takes every entrant registered, which is no choice
     /// unless the operator asks for one ([`PhaseForm::take_some_places`]): [`Self::rows`] is
     /// empty.
@@ -543,12 +543,29 @@ impl PhaseForm {
                     )
                 }),
             name: self.entry.name.clone(),
-            number: self.context.number,
+            unnamed: self.chosen_format().map(|format| PhaseName {
+                number: self.context.number,
+                name: None,
+                format,
+            }),
             everyone_registered,
             rows,
             choices,
             issues,
         }
+    }
+
+    /// The format chosen, if any.
+    pub(super) fn chosen_format(&self) -> Option<Plugin> {
+        let format = self
+            .draft
+            .plugin_at(&Path::ROOT.field(PhasePlugins::FORMAT))?
+            .entry;
+        Some(Plugin {
+            id: format.id(),
+            label: format.label(),
+            description: format.description(),
+        })
     }
 
     /// Whether the phase is the first and takes every entrant registered, which is no choice

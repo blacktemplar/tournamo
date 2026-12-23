@@ -1,14 +1,10 @@
 //! The phases of a template as forms, refined before they are added, as the form of a phase is.
 
-use plugin_factory::{
-    catalog::AnyAxis,
-    config::{Path, PluginConfig, Value},
-};
+use plugin_factory::config::{Path, PluginConfig, Value};
 use tournament_engine::{
     PhaseId, PhasePlugins, SourceOf,
     plugins::{
         draw::{DivisionOrder, Draw},
-        phase_format::PhaseFormat,
         teams::{Keep, RandomPairs},
     },
 };
@@ -94,23 +90,15 @@ impl TemplateForm {
     /// Panics if there is no form at `index`.
     pub fn name(&self, index: usize) -> PhaseName {
         let form = &self.forms[index];
-        let id = form
-            .draft()
-            .answers()
-            .get(PhasePlugins::FORMAT)
-            .and_then(PluginConfig::from_answer)
-            .map(|config| config.plugin().to_owned())
-            .unwrap_or_default();
-        let entry = AnyAxis::of::<dyn PhaseFormat>().entry(&id);
         let name = form.name().trim();
         PhaseName {
             number: index + 1,
             name: (!name.is_empty()).then(|| name.to_owned()),
-            format: Plugin {
-                id: entry.map_or("", |entry| entry.id()),
-                label: entry.map_or("", |entry| entry.label()),
-                description: entry.and_then(|entry| entry.description()),
-            },
+            format: form.chosen_format().unwrap_or(Plugin {
+                id: "",
+                label: "",
+                description: None,
+            }),
         }
     }
 

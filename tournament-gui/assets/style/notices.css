@@ -80,8 +80,8 @@
 
 /* What was just done, over the bottom of the page, which it does not move, and gone after a while
  * (on a touch screen, at the top below the bar, away from the controls a thumb reaches);
- * in the colours of the page's text and surface, swapped. It takes no tap, so that it never
- * catches one meant for what is below it. */
+ * in the colours of the page's text and surface, swapped. A tap dismisses it rather than
+ * reaching what is below it, e.g. a button reporting a result. */
 .toast {
   position: fixed;
   z-index: 30;
@@ -95,7 +95,7 @@
   background: var(--text);
   box-shadow: var(--shadow);
   color: var(--surface);
-  pointer-events: none;
+  cursor: pointer;
   transform: translateX(-50%);
 }
 

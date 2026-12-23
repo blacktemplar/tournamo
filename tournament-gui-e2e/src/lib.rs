@@ -506,7 +506,7 @@ impl Gui {
     /// operator looks at the field they type into.
     pub async fn scroll_to_field(&self, path: &str) -> WebDriverResult<()> {
         let input = self.page.query(By::Id(field_id(path))).first().await?;
-        self.scroll_to_middle(&input).await
+        self.bring_in_sight(&input).await
     }
 
     /// Types `text` into the field at `path` of the form of the phase in place of what it shows,
@@ -1128,20 +1128,44 @@ impl Gui {
     /// again after the last report, see [`JUST_REPORTED`].
     async fn click_in_sight(&self, element: &WebElement) -> WebDriverResult<()> {
         element.wait_until().lacks_class(JUST_REPORTED).await?;
-        self.scroll_to_middle(element).await?;
+        self.bring_in_sight(element).await?;
         element.click().await?;
         Page::pause().await;
         Ok(())
     }
 
-    /// Scrolls `element` into the middle of the window, clear of the bar staying on top.
-    async fn scroll_to_middle(&self, element: &WebElement) -> WebDriverResult<()> {
+    /// Scrolls `element` into the middle of the window, clear of the bar staying on top and of the
+    /// toast.
+    async fn bring_in_sight(&self, element: &WebElement) -> WebDriverResult<()> {
         self.driver
             .execute(
                 "arguments[0].scrollIntoView({ block: 'center', inline: 'nearest' });",
                 vec![element.to_json()?],
             )
             .await?;
+        self.uncover(element).await
+    }
+
+    /// Dismisses the toast if it lies over the middle of `element`, where it would take a click or
+    /// the pointer, once `element` is scrolled into the window if it is not in it, as WebDriver
+    /// does before it moves the pointer.
+    async fn uncover(&self, element: &WebElement) -> WebDriverResult<()> {
+        let dismissed = self
+            .driver
+            .execute(
+                "arguments[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                const { left, top, width, height } = arguments[0].getBoundingClientRect();
+                const above = document.elementFromPoint(left + width / 2, top + height / 2);
+                const toast = above?.closest('.toast');
+                toast?.click();
+                return Boolean(toast);",
+                vec![element.to_json()?],
+            )
+            .await?
+            .convert::<bool>()?;
+        if dismissed {
+            self.page.expect_texts(By::Css(".toast"), &[]).await?;
+        }
         Ok(())
     }
 
@@ -1189,7 +1213,7 @@ impl Gui {
             .first()
             .await?;
         // clear of the bars on top and at the bottom, which would take the taps
-        self.scroll_to_middle(&button).await?;
+        self.bring_in_sight(&button).await?;
         self.driver
             .action_chain()
             .move_to_element_center(&button)
@@ -1216,7 +1240,7 @@ impl Gui {
             .and_displayed()
             .first()
             .await?;
-        self.scroll_to_middle(&scores).await?;
+        self.bring_in_sight(&scores).await?;
         self.driver
             .action_chain()
             .move_to_element_center(&scores)
@@ -1231,6 +1255,7 @@ impl Gui {
     /// `"About points"`.
     pub async fn hover_labelled(&self, label: &str) -> WebDriverResult<()> {
         let button = self.labelled(label).first().await?;
+        self.uncover(&button).await?;
         self.driver
             .action_chain()
             .move_to_element_center(&button)
@@ -1244,7 +1269,7 @@ impl Gui {
     /// list closed.
     pub async fn hover_choice(&self, path: &str) -> WebDriverResult<()> {
         let trigger = self.page.query(By::Id(field_id(path))).first().await?;
-        self.scroll_to_middle(&trigger).await?;
+        self.bring_in_sight(&trigger).await?;
         self.driver
             .action_chain()
             .move_to_element_center(&trigger)
@@ -1838,7 +1863,7 @@ impl Gui {
             )))
             .first()
             .await?;
-        self.scroll_to_middle(&input).await?;
+        self.bring_in_sight(&input).await?;
         input.send_keys(Key::Control + "a").await?;
         input.send_keys(name).await?;
         Page::pause().await;
@@ -2719,7 +2744,7 @@ impl Gui {
             .and_enabled()
             .first()
             .await?;
-        self.scroll_to_middle(&input).await?;
+        self.bring_in_sight(&input).await?;
         input.clear().await?;
         input.send_keys(rating).await?;
         Page::pause().await;
@@ -3340,19 +3365,20 @@ impl Gui {
 
     /// Clicks the first button of the pairing of the match numbered `number` in the bracket.
     async fn click_in_pairing(&self, number: &str) -> WebDriverResult<()> {
+        let button = self.button_in_pairing(number).await?;
+        self.click_in_sight(&button).await
+    }
+
+    /// The first button of the pairing of the match numbered `number` in the bracket.
+    async fn button_in_pairing(&self, number: &str) -> WebDriverResult<WebElement> {
         // the number's own text, after the hidden word "Match"
         let number = format!("span[@class = 'number'][normalize-space(text()) = '{number}']");
         let pairing = format!("//div[contains(@class, 'pairing')][{number}]");
-        let button = self
-            .page
+        self.page
             .query(By::XPath(format!("({pairing}//button)[1]")))
             .and_displayed()
             .first()
-            .await?;
-        button.wait_until().lacks_class(JUST_REPORTED).await?;
-        button.click().await?;
-        Page::pause().await;
-        Ok(())
+            .await
     }
 
     /// Waits until the focus is on the pairing of the match numbered `number` in the bracket, or
@@ -3451,14 +3477,12 @@ impl Gui {
     /// where it folds.
     pub async fn toggle_result_entry(&self) -> WebDriverResult<()> {
         self.show_rounds().await?;
-        self.page
+        let toggle = self
+            .page
             .query(By::Id("result-entry-toggle"))
             .first()
-            .await?
-            .click()
             .await?;
-        Page::pause().await;
-        Ok(())
+        self.click_in_sight(&toggle).await
     }
 
     /// Waits until the entry of results typed in is shown, if `open`, or else folded; where it
@@ -3754,6 +3778,48 @@ impl Gui {
     /// Panics if it does not in time, with what it shows instead.
     pub async fn expect_toast(&self, text: &str) -> WebDriverResult<()> {
         self.page.expect_texts(By::Css(".toast"), &[text]).await
+    }
+
+    /// Clicks the toast where it lies over the first button of the pairing of the match numbered
+    /// `number` in the bracket, to which the page is scrolled, once that button takes clicks. The
+    /// toast is kept from going by itself before.
+    ///
+    /// # Panics
+    /// Panics if the page cannot be scrolled so that the button is below the toast.
+    pub async fn click_toast_over_pairing(&self, number: &str) -> WebDriverResult<()> {
+        let button = self.button_in_pairing(number).await?;
+        button.wait_until().lacks_class(JUST_REPORTED).await?;
+        let covered = self
+            .driver
+            .execute(
+                "const [button, toast] = [arguments[0], document.querySelector('.toast')];
+                for (const animation of toast.getAnimations()) {
+                    animation.pause();
+                    animation.currentTime = 1000;
+                }
+                const middle = (element) => {
+                    const { left, top, width, height } = element.getBoundingClientRect();
+                    return [left + width / 2, top + height / 2];
+                };
+                const [x, y] = middle(toast);
+                window.scrollBy({ top: middle(button)[1] - y, behavior: 'instant' });
+                return document.elementsFromPoint(x, y).some((below) => button.contains(below));",
+                vec![button.to_json()?],
+            )
+            .await?
+            .convert::<bool>()?;
+        assert!(
+            covered,
+            "the toast must cover the pairing of match {number}"
+        );
+        self.page
+            .query(By::Css(".toast"))
+            .first()
+            .await?
+            .click()
+            .await?;
+        Page::pause().await;
+        Ok(())
     }
 
     /// Unfolds the warning that the browser may not keep the competitions, which is folded to its

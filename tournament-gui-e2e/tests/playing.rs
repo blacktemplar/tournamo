@@ -160,6 +160,35 @@ async fn the_toast_shows_without_motion() {
     .await;
 }
 
+/// A click on the toast dismisses it, and reports nothing for the match it covers.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_click_on_the_toast_only_dismisses_it() {
+    run_in_new_competition(async |gui| {
+        let names = [
+            "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi",
+        ];
+        for name in names {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Bracket").await?;
+        // the first round in the middle, where the toast is
+        gui.page.resize(390, 600).await?;
+        gui.win_in_bracket("1").await?;
+
+        gui.click_toast_over_pairing("3").await?;
+
+        gui.page.expect_texts(By::Css(".toast"), &[]).await?;
+        gui.show_view("Rounds").await?;
+        assert_eq!(gui.page.rects_of("#match-list .result").await?.len(), 1);
+        Ok(())
+    })
+    .await;
+}
+
 /// What a result did shows in a toast, and it does not move the matches, so that the next tap lands
 /// where it was aimed. The finish may: it happens once, and the winners are the competition's, so
 /// they are shown above everything of a phase.

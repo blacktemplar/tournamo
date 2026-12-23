@@ -350,8 +350,9 @@ boxes into a new `Vec` adds one allocation per calculator and update, not
 measurable on `large_tournament`.
 
 - **The matches a ranking played are core data** (`Ranking::played_matches`, in
-  report order), not a metric every opponent-based metric had to require and
-  that was cloned on every result.
+  report order, but those played before the metrics were last calculated anew
+  by round), not a metric every opponent-based metric had to require and that
+  was cloned on every result.
 - **Comparison stays typed.** `rank_by` looks up its metric once per ranking of
   the slice and sorts the typed values, so a comparison neither looks up nor
   downcasts. Each criterion sees only the slices still tied. One sort over

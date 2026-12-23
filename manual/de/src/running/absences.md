@@ -33,7 +33,10 @@ Ende, und *Als* was:
 
 ## Ändern oder zurücknehmen
 
-Die *Spieler* der Phase listen ihre Abwesenheiten; unter *Teilnehmer* sagt
+Die *Spieler* der Phase listen ihre Abwesenheiten und sagen, was für jeden in
+der kommenden Runde gilt: ob er spielt, ein Freilos hat, auf eine spätere Runde
+wartet, abwesend ist oder keine Spiele mehr hat. Ist die Phase beendet, lässt
+sich niemand mehr als abwesend eintragen. Unter *Teilnehmer* sagt
 eine Marke beim Namen, wo jemand abwesend ist, und führt dorthin. Unter
 *Spieler* lässt sich eine Abwesenheit früher beenden (*Letzte Runde
 ändern*) oder zurücknehmen (*Zurücknehmen*), solange kein späteres

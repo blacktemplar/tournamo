@@ -1388,8 +1388,8 @@ pub struct AbsenceRow {
 /// Who plays in a phase, see [`Session::players`](crate::session::Session::players).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Players {
-    /// The round to come, which [`PlayerRow::absent`] is of.
-    pub round: NonZeroU32,
+    /// The round to come, which [`PlayerRow::status`] is of; `None` once the phase is finished.
+    pub round: Option<NonZeroU32>,
     pub rows: Vec<PlayerRow>,
 }
 
@@ -1399,14 +1399,27 @@ pub struct PlayerRow {
     pub entrants: Vec<EntrantRow>,
     /// The division it plays in, where the phase has several.
     pub division: Option<DivisionRef>,
-    /// What it is absent as from [`Players::round`], if it is.
-    pub absent: Option<AbsenceKind>,
-    /// Whether it withdrew from the competition.
-    pub withdrawn: bool,
+    pub status: PlayerStatus,
     /// Whether it joined after the start.
     pub joined_late: bool,
     /// The rounds it missed since it joined late, each run of them as an absence.
     pub missed: Vec<AbsenceRow>,
+}
+
+/// What a team of a phase is in the round to come, [`Players::round`]: the first of these that
+/// applies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PlayerStatus {
+    /// It withdrew from the competition.
+    Withdrawn,
+    Absent(AbsenceKind),
+    /// It has no match left in the phase: knocked out, or everything it plays is played.
+    NoMoreMatches,
+    Bye,
+    /// It plays on, but not in this round, e.g. while only the loser bracket plays.
+    Waits,
+    /// It has a match in the round, or the round is not paired yet.
+    Plays,
 }
 
 /// The parts of `r#match`, of the template `root`, each side won, as [`MatchRow::parts_won`]

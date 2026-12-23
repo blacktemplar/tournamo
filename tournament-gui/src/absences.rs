@@ -23,7 +23,8 @@ use crate::{
 
 /// The dialog marking a team absent while `open`: of one of `phases`, chosen where there are
 /// several, the team of `entrant` chosen first, if given. Closing it moves the focus to
-/// `opener`, a CSS selector.
+/// `opener`, a CSS selector, or to the heading above it where the absence finished the phase and
+/// with that removed the opener.
 #[component]
 pub fn MarkAbsentDialog(
     open: Signal<bool>,
@@ -35,7 +36,7 @@ pub fn MarkAbsentDialog(
     let tr = ctx.translator.read();
     let close = use_callback(move |()| {
         open.set(false);
-        focus_later(&[&opener]);
+        focus_later(&[&opener, "#absences", "#entrants"]);
     });
     rsx! {
         Dialog {
@@ -91,7 +92,11 @@ fn MarkAbsentForm(
     let mut until = use_signal(String::new);
     let mut kind = use_signal(|| AbsenceKind::Absent);
     let team_index = team().unwrap_or(team_of_entrant);
-    let from_typed = from().unwrap_or_else(|| first_open.to_string());
+    let from_typed = from().unwrap_or_else(|| {
+        first_open
+            .map(|round| round.to_string())
+            .unwrap_or_default()
+    });
     // only changed by the tab that changes the competition
     let disabled = !ctx.changes();
     let tr = ctx.translator.read();
@@ -249,9 +254,9 @@ fn MarkAbsentForm(
 }
 
 /// The absences of the phase `phase`, each taken back or ended earlier in place, with the button
-/// marking another.
+/// marking another unless the phase is `finished`.
 #[component]
-pub fn Absences(phase: PhaseId) -> Element {
+pub fn Absences(phase: PhaseId, finished: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let open = use_signal(|| false);
     let absences = ctx.session.read().absences(phase);
@@ -261,7 +266,9 @@ pub fn Absences(phase: PhaseId) -> Element {
         section { class: "card absences", aria_labelledby: "absences",
             div { class: "card-heading",
                 h2 { id: "absences", tabindex: "-1", {tr.get("absences")} }
-                MarkAbsentButton { open }
+                if !finished {
+                    MarkAbsentButton { open }
+                }
             }
             if absences.is_empty() {
                 p { class: "empty", {tr.get("no-absences")} }

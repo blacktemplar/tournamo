@@ -1,15 +1,17 @@
 //! Who plays in a phase, and where an entrant plays: what a phase's players and the entrants after
 //! the start show.
 
-use tournament_engine::{EntrantId, PhaseId};
+use std::num::NonZeroU32;
 
-use super::Session;
-use crate::view::{AbsenceRow, DivisionRef, LateEntry, PlayerRow, Players};
+use tournament_engine::{Division, EntrantId, PhaseId, RankingId};
+
+use super::{Session, bracket::still_in};
+use crate::view::{AbsenceRow, DivisionRef, LateEntry, PlayerRow, PlayerStatus, Players};
 
 impl Session {
     /// Who plays in the phase `phase`: its teams, by division, each in the order the phase seeded
-    /// them, with what they are as of the round to come, [`Self::first_open_round`]; `None` before
-    /// it starts.
+    /// them, with what they are in the round to come, [`Self::first_open_round`], while it is not
+    /// finished; `None` before it starts.
     pub fn players(&self, phase: PhaseId) -> Option<Players> {
         let started = self.phase(phase).filter(|found| found.is_started())?;
         let round = self.first_open_round(phase);
@@ -21,6 +23,7 @@ impl Session {
             .enumerate()
             .flat_map(|(index, division)| {
                 let data = division.data();
+                let status = statuses(division, round);
                 data.rankings().values().map(move |ranking| {
                     let id = ranking.id();
                     let joined_late = ranking
@@ -33,8 +36,7 @@ impl Session {
                             phase,
                             division: index,
                         }),
-                        absent: data.absence_of(id, round).map(|absence| absence.kind()),
-                        withdrawn: data.is_withdrawn(id),
+                        status: status(id),
                         joined_late,
                         missed: data
                             .missed()
@@ -86,5 +88,48 @@ impl Session {
             .keys()
             .filter_map(|phase| Some((*phase, self.late_entry(*phase)?)))
             .collect()
+    }
+}
+
+/// What each ranking of `division` is in the round `round`, `None` once its phase is finished.
+fn statuses(
+    division: &Division,
+    round: Option<NonZeroU32>,
+) -> impl Fn(RankingId) -> PlayerStatus + use<'_> {
+    let data = division.data();
+    let finished = division.is_finished();
+    let still_in = still_in(division);
+    move |ranking| {
+        if data.is_withdrawn(ranking) {
+            return PlayerStatus::Withdrawn;
+        }
+        if let Some(absence) = round.and_then(|round| data.absence_of(ranking, round)) {
+            return PlayerStatus::Absent(absence.kind());
+        }
+        if finished
+            || still_in
+                .as_ref()
+                .is_some_and(|still_in| !still_in.contains(&ranking))
+        {
+            return PlayerStatus::NoMoreMatches;
+        }
+        let has_bye = data
+            .byes()
+            .values()
+            .any(|bye| Some(bye.round()) == round && bye.ranking() == ranking);
+        if has_bye {
+            return PlayerStatus::Bye;
+        }
+        let mut of_round = data
+            .matches()
+            .values()
+            .filter(|r#match| Some(r#match.round()) == round)
+            .peekable();
+        if of_round.peek().is_none() || of_round.any(|r#match| r#match.team_of(&ranking).is_some())
+        {
+            PlayerStatus::Plays
+        } else {
+            PlayerStatus::Waits
+        }
     }
 }

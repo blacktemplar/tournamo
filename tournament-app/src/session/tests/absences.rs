@@ -210,7 +210,7 @@ fn an_absence_the_next_round_was_paired_after_names_that_round() {
 fn an_absence_starts_by_default_with_the_first_round_not_played() {
     let mut session = Given::new().started();
     let phase = session.first();
-    assert_eq!(session.first_open_round(phase), round(1));
+    assert_eq!(session.first_open_round(phase), Some(round(1)));
     assert_eq!(session.phase_teams(phase).len(), 4);
 
     for row in matches(&session)
@@ -220,5 +220,5 @@ fn an_absence_starts_by_default_with_the_first_round_not_played() {
         session.report(phase, row.id, MatchResult::AWins).unwrap();
     }
 
-    assert_eq!(session.first_open_round(phase), round(2));
+    assert_eq!(session.first_open_round(phase), Some(round(2)));
 }

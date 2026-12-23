@@ -3193,11 +3193,12 @@ The home of a competition, what an organiser looks at first: what is left to do.
 - **Who plays is a phase's *Players*, reached from the entrants.** Absences
   count in a phase's rounds, so they are listed, marked, changed and taken back
   in its *Players* (`Session::players`: every team in its seeding order, by
-  division, with what it is in the round to come, `first_open_round`; who joined
-  late, with the rounds missed, `DivisionData::missed`). The entrants after the
-  start reach the same dialog by a name (`Session::playing_in`: the running
-  phases with the entrant; the phase chosen where several), tag who is absent
-  (`Session::absences_of`) with a link to those players, and add a late entrant
+  division, with what it is in the round to come, `first_open_round`, a
+  `PlayerStatus`, until the phase is finished; who joined late, with the rounds
+  missed, `DivisionData::missed`). The entrants after the start reach the same
+  dialog by a name (`Session::playing_in`: the running phases with the entrant;
+  the phase chosen where several), tag who is absent (`Session::absences_of`)
+  with a link to those players, and add a late entrant
   (`Session::late_entries`: the phases taking one, chosen where several do), a
   person joining the competition rather than a phase's business. Names and
   ratings stay the entrants'; *Players* only show them.

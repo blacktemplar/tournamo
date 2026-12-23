@@ -98,3 +98,77 @@ async fn the_players_say_who_withdrew() {
     })
     .await;
 }
+
+/// The players of a knockout say who has a bye in its round to come and who is out, and once it is
+/// finished no round is left to come or to be absent from.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_players_of_a_knockout_say_who_has_a_bye_until_it_is_finished() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+
+        // listed as seeded, the first with the bye
+        let statuses = By::Css("#player-list .status");
+        let headings = By::Css("#player-list thead th");
+        let mark_absent = By::Id("mark-absent-button");
+        gui.show_view("Players").await?;
+        gui.page
+            .expect_texts(headings.clone(), &["Name", "Round 1"])
+            .await?;
+        gui.page
+            .expect_texts(statuses.clone(), &["bye", "plays", "plays"])
+            .await?;
+        gui.page
+            .expect_texts(mark_absent.clone(), &["Mark absent"])
+            .await?;
+
+        gui.show_view("Bracket").await?;
+        gui.win_in_bracket("1").await?;
+        gui.show_view("Players").await?;
+        gui.page
+            .expect_texts_of(
+                statuses.clone(),
+                &[
+                    &["plays", "plays", "no more matches"],
+                    &["plays", "no more matches", "plays"],
+                ],
+            )
+            .await?;
+        gui.page.check_accessibility().await?;
+
+        gui.show_view("Bracket").await?;
+        gui.win_in_bracket("2").await?;
+        gui.show_view("Players").await?;
+        gui.page.expect_texts(headings, &["Name"]).await?;
+        gui.page.expect_texts(statuses, &[]).await?;
+        gui.page.expect_texts(mark_absent, &[]).await
+    })
+    .await;
+}
+
+/// Marking absent whoever plays the last open match finishes the phase, which removes the button
+/// the dialog was opened by: the focus goes on to the heading above it.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn an_absence_finishing_the_phase_moves_the_focus_to_the_heading() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+
+        gui.show_view("Players").await?;
+        gui.expect_view("Players").await?;
+        gui.mark_absent("Alice", "1", None, "absent").await?;
+        gui.expect_focus("Absences").await?;
+        gui.click("Undo").await?;
+        gui.expect_absences(&[]).await?;
+
+        gui.mark_absent_from_entrants("Alice", None, "1", None, "absent")
+            .await?;
+        gui.expect_focus("Entrants (2)").await
+    })
+    .await;
+}

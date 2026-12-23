@@ -26,7 +26,10 @@ from a round, until a round or to the end, and *As* what:
 
 ## Changing or taking it back
 
-The phase's *Players* list its absences; under *Entrants*, a tag by the name
+The phase's *Players* list its absences and say what everyone is in the round to
+come: whether they play, have a bye, wait for a later round, are absent or have
+no more matches. Once the phase is finished, nobody can be marked absent any
+more. Under *Entrants*, a tag by the name
 says where someone is absent and leads there. In *Players*, an absence can be
 ended earlier (*Change last round*) or
 taken back (*Take back*), as long as no later result depends on it: e.g. the

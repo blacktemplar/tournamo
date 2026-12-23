@@ -211,6 +211,13 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **A tap on the message of what was just done only dismisses it.** It went
   through to what the message covered, e.g. a name in the bracket, and so
   reported a result.
+- **A phase's *Players* say who does not play in the round.** Everyone not
+  absent or withdrawn was said to play, also with a bye or once knocked out.
+  Now they say *bye*, *no more matches*, or *waits* where someone plays on, but
+  not in this round, e.g. while only the loser bracket plays. Once the phase is
+  finished, they no longer show a next round nor offer *Mark absent*. The round
+  shown, which an absence starts with by default, is no longer one too late where
+  a group has yet to pair a round that another has played.
 
 - **A refusal names the round changed by hand.** Where only the matches of a
   round changed by hand were in the way of editing a result or a phase, or of

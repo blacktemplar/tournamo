@@ -524,6 +524,9 @@ rating = Rating
 group = Group
 # what a team is in the round to come, unless absent or withdrawn
 plays = plays
+has-bye = bye
+waits = waits
+no-more-matches = no more matches
 players-under-entrants = Names and ratings are changed under
 joined-late = Joined late
 nobody-joined-late = Nobody has joined late.

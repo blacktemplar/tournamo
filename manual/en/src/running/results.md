@@ -62,7 +62,9 @@ be prepared: [absences](absences.md) and byes asked for,
 [withdrawals](withdrawals.md) and [late entrants](late-entrants.md) all count
 for it. The button names who is absent from the round. Where the phase has
 groups, each group pairs its rounds on its own. Where no pairing fits the rules
-any more, the phase ends there.
+any more, the phase ends there, and its *Rounds* and *Settings* say so. To reopen
+a result or set fewer rounds after that, first take back the round without a
+pairing with *Unpair round N*, in the menu of the last round.
 
 *Unpair round N*, in the *Round* menu above the matches in the phase's
 *Rounds* (with groups, the *…* of the group's card), takes the pairing back while none of the round's matches has a

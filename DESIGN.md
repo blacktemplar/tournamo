@@ -757,7 +757,10 @@ and byes asked for, withdrawals and late entrants all take effect in it. Undoing
 it unpairs the round. A phase is not finished while a division has a round to
 pair. A round of byes alone (nobody left to pair) is followed by the next round
 to pair; a round no pairing fits pairs nothing and ends the phase (the Dutch
-system keeps the round, `unpaired`, so that it is not offered again).
+system keeps the round, `unpaired`, so that it is not offered again). The app
+tells it by the `PairRound` that scheduled nothing
+(`Session::rounds_without_pairing`), and keeps saying so in the rounds and the
+settings; the round is unpaired from the last one.
 
 `PairRound` applies only to the round to pair, so a change that would leave a
 pairing in the log on another round is refused, as one leaving a result

@@ -822,7 +822,7 @@ announce-paired-in = Round { $round } in { $division } is paired: { $count ->
         [one] one match
        *[other] { $count } matches
     } to play.
-announce-no-pairing = No pairing fits round { $round }, so the phase ends.
+no-pairing = No pairing fits round { $round }, so no more rounds are played.
 announce-unpaired = Round { $round } is unpaired, to pair again.
 announce-unpaired-in = Round { $round } in { $division } is unpaired, to pair again.
 # $count: the matches without a result, none where the first round is to be paired

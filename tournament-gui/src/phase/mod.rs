@@ -41,6 +41,7 @@ use crate::{
     icons, level,
     phases::{StartPhaseButton, phase_id_text, sources_text},
     places::Place,
+    play::NoPairing,
 };
 
 /// The form of a new phase, `form` or else one of its own, and the button adding it; once added,
@@ -370,6 +371,7 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
         if may_end_early {
             p { class: "warnings", {ctx.translator.read().get("may-end-early")} }
         }
+        NoPairing { phase }
         if actions.edit_phase {
             div { class: "phase-actions",
                 EditPhase { phase }

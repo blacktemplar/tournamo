@@ -378,6 +378,10 @@ impl Session {
                 of.division
                     .is_none_or(|division| to_unpair.division.division == division)
             })
+            // a round no pairing was found for is none of `rounds`, so it goes with the last
+            .filter(|to_unpair| {
+                to_unpair.round == shown || (next.is_none() && position(to_unpair.round).is_none())
+            })
             .collect();
         let to_change = self.rounds_to_change(of, shown);
         Some(RoundsView {

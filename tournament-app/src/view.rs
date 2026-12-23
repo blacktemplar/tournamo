@@ -129,7 +129,8 @@ pub struct RoundsView {
     /// The rounds to pair now, of the divisions shown, see
     /// [`Session::rounds_to_pair`](crate::session::Session::rounds_to_pair).
     pub to_pair: Vec<RoundToPair>,
-    /// The rounds that can be unpaired now, of the divisions shown, see
+    /// The rounds that can be unpaired now, of the divisions shown, where that is the round shown,
+    /// or one that no pairing was found for, after the last, which is shown; see
     /// [`Session::rounds_to_unpair`](crate::session::Session::rounds_to_unpair).
     pub to_unpair: Vec<RoundOf>,
     /// The round shown of each division shown whose matches can be changed by hand, see

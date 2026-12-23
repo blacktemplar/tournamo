@@ -276,7 +276,7 @@ impl Announcement {
             Self::PairedRound(paired, heading) => {
                 let round = paired.round.get();
                 match (paired.matches, heading) {
-                    (0, _) => t!(tr, "announce-no-pairing", round = round),
+                    (0, _) => t!(tr, "no-pairing", round = round),
                     (count, None) => t!(tr, "announce-paired", round = round, count = count),
                     (count, Some(division)) => t!(
                         tr,

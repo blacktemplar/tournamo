@@ -5,7 +5,7 @@ use std::num::NonZeroU32;
 
 use tournament_engine::{
     ByeKind, ChangeMatches, CompetitionStateMachineExt as _, DivisionData, EntrantId, Match,
-    PairRound, PhaseId, RankingId, Sides,
+    PairRound, Phase, PhaseId, RankingId, Sides,
     transitions::{AddedMatch, Change, UnpairRoundError},
     vec1::Vec1,
 };
@@ -117,6 +117,33 @@ impl Session {
                         && !data.is_decided_by_absence(r#match)
                 });
                 (!played).then_some(RoundOf {
+                    division: DivisionRef {
+                        phase,
+                        division: index,
+                    },
+                    round,
+                })
+            })
+            .collect()
+    }
+
+    /// The round of each division of the phase `phase` that no pairing was found for when it was
+    /// asked for (see [`Self::pair_round`]), after which the division pairs no more, in the order
+    /// of the divisions. It can be unpaired, e.g. to correct a result or to set fewer rounds.
+    pub fn rounds_without_pairing(&self, phase: PhaseId) -> Vec<RoundOf> {
+        let divisions = self.phase(phase).map_or(&[][..], Phase::divisions);
+        divisions
+            .iter()
+            .enumerate()
+            .filter_map(|(index, division)| {
+                let (_, round) = self.machine.paired_by(phase, index)?;
+                let data = division.data();
+                let paired = data
+                    .matches()
+                    .values()
+                    .any(|r#match| r#match.round() == round)
+                    || data.byes().values().any(|bye| bye.round() == round);
+                (!paired).then_some(RoundOf {
                     division: DivisionRef {
                         phase,
                         division: index,

@@ -616,7 +616,7 @@ announce-paired-in = Runde { $round } in { $division } ist ausgelost: { $count -
         [one] ein Spiel
        *[other] { $count } Spiele
     } zu spielen.
-announce-no-pairing = Für Runde { $round } passt keine Auslosung, also endet die Phase.
+no-pairing = Für Runde { $round } passt keine Auslosung, also werden keine weiteren Runden gespielt.
 announce-unpaired = Die Auslosung von Runde { $round } ist zurückgenommen; die Runde ist neu auszulosen.
 announce-unpaired-in = Die Auslosung von Runde { $round } in { $division } ist zurückgenommen; die Runde ist neu auszulosen.
 announce-started-phase = { $count ->

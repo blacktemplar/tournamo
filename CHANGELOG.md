@@ -245,6 +245,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   "0 matches to play". It now says to pair round 1 to get the first matches,
   and the phase no longer counts "0/0" matches before that.
 
+- **A Swiss that ran out of pairings keeps saying so.** Where no pairing was
+  left for a round, only a passing message said that the phase ended there. Now
+  its *Rounds* and *Settings* say so, and *Unpair round N* is in the *Round* menu
+  of the last round also without groups, where it was missing: until then a
+  result could not be reopened nor fewer rounds set.
+
 - **No empty choice of rounds.** The choice of the round shown was there, empty,
   before round 1 of a Swiss was paired. It is now hidden until then, and while a
   typed result shows the matches it fits, whichever their round.

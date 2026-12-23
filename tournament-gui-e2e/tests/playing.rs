@@ -1208,6 +1208,44 @@ async fn a_round_is_unpaired_to_reopen_a_match_before_it() {
     .await;
 }
 
+/// Once no pairing is left, the rounds and the settings keep saying so, and the round is unpaired
+/// from the last one, after which fewer rounds are set.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_swiss_without_a_pairing_left_says_so_until_the_round_is_unpaired() {
+    run_in_new_competition(async |gui| {
+        gui.add_entrant("Alice").await?;
+        gui.add_entrant("Bob").await?;
+        gui.choose_format("Dutch system").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.click_in_dialog("Start anyway").await?;
+        gui.click("Pair round 1").await?;
+        gui.win_playable_in_order(&["Alice", "Bob"]).await?;
+        gui.click("Pair round 2").await?;
+
+        let none = "No pairing fits round 2, so no more rounds are played.";
+        let in_rounds = By::Css(".phase-views .warnings");
+        let in_settings = || By::Css("section[aria-labelledby=phase] .warnings");
+        gui.expect_announcement(none).await?;
+        gui.go_to_phase("1 · Dutch system").await?;
+        gui.show_view("Rounds").await?;
+        gui.page.expect_texts(in_rounds, &[none]).await?;
+        gui.page.check_accessibility().await?;
+        gui.show_view("Settings").await?;
+        gui.page.expect_texts(in_settings(), &[none]).await?;
+
+        gui.show_view("Rounds").await?;
+        gui.choose_in_round_menu(None, "Unpair round 2").await?;
+        gui.show_view("Settings").await?;
+        gui.click("Edit phase").await?;
+        gui.enter("format.rounds", "1").await?;
+        gui.click("Save changes").await?;
+        gui.page.expect_texts(in_settings(), &[]).await
+    })
+    .await;
+}
+
 /// The matches of a round are changed by swapping two teams in the round's menu, and undo
 /// changes them back.
 #[tokio::test]

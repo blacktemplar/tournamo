@@ -1229,11 +1229,13 @@ impl Gui {
             .action_chain()
             .move_to_element_center(&button)
             .click()
+            // The gap between the taps: a move takes 250 ms, even one that stays in place. The
+            // driver times it, so that a busy machine does not delay the second tap by a round trip
+            // of a command.
+            .move_by_offset(0, 0)
+            .click()
             .perform()
             .await?;
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-        // where the pointer is still
-        self.driver.action_chain().click().perform().await?;
         Page::pause().await;
         Ok(())
     }

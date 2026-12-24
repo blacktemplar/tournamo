@@ -81,6 +81,26 @@ async fn a_double_tap_reporting_a_result_reports_no_other_match() {
     .await;
 }
 
+/// The button reporting a result typed in takes no tap right after a report either: the second of a
+/// double tap does not ask for a result in the field just emptied.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_double_tap_reporting_a_result_typed_in_shows_no_error() {
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
+        // the first result typed in folds the hint, which moves the button
+        gui.enter_result("1 x").await?;
+        gui.expect_results(&["Draw"]).await?;
+        gui.type_result("2 x").await?;
+
+        gui.double_tap("Report").await?;
+
+        gui.expect_results(&["Draw", "Draw"]).await?;
+        gui.expect_no_error().await
+    })
+    .await;
+}
+
 /// The button reopening a match takes no click only right after a report: shown again later, as on
 /// coming back to its round, it takes one at once.
 #[tokio::test]

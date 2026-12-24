@@ -705,6 +705,8 @@ pub fn ResultEntry(
     let mut used = use_signal(|| remembered(RESULT_ENTRY_USED));
     // only reported by the tab that changes the competition
     let disabled = !ctx.changes();
+    // the second click of a double click would submit the field just emptied
+    let waiting = use_just_reported();
     let tr = ctx.translator.read();
     let preview = preview.map(|report| match report {
         Ok(row) => (
@@ -780,7 +782,18 @@ pub fn ResultEntry(
                 }
             }
             " "
-            button { r#type: "submit", disabled, {tr.get("report")} }
+            button {
+                r#type: "submit",
+                disabled,
+                class: if waiting { "just-reported" },
+                // Enter in the field clicks it too, not as a pointer does, and reports at once
+                onclick: move |click| {
+                    if ctx.ignores(&click) {
+                        click.prevent_default();
+                    }
+                },
+                {tr.get("report")}
+            }
             if used() {
                 Toggletip {
                     id: "result-entry-hint",

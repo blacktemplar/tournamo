@@ -1,4 +1,4 @@
-//! The values of a result entered in the row below its pairing.
+//! The values of a result entered beside its pairing.
 
 use dioxus::prelude::*;
 use tournament_app::{
@@ -52,10 +52,21 @@ pub(super) fn QuickResult(
     }
     .map(|outcome| with_parts_won(&tr, outcome, quick.parts_won));
     let match_format = quick.match_format;
+    // how matches.css lays the values out: by the most parts the match may take, not by those
+    // shown, so that nothing moves as another appears
+    let layout = match quick.most_parts {
+        None => "score",
+        Some(..=3) => "few-games",
+        Some(..=5) => "several-games",
+        Some(..=7) => "seven-games",
+        Some(_) => "many-games",
+    };
     let form_id = format!("quick-result-{}", row.number);
     rsx! {
         // the dialog is a form of its own, so beside this form rather than in it
-        div { class: "quick-result",
+        div {
+            class: "quick-result {layout}",
+            style: quick.most_parts.map(|most| format!("--games: {most}")),
             form {
                 id: "{form_id}",
                 class: "quick-values",
@@ -87,31 +98,34 @@ pub(super) fn QuickResult(
                     }
                 }
             }
-            div { class: "quick-buttons",
-                button {
-                    class: "primary small",
-                    r#type: "submit",
-                    form: "{form_id}",
-                    disabled,
-                    class: if waiting { "just-reported" },
-                    aria_label: t!(tr, "report-match", number = row.number),
-                    // Enter in a value clicks it too, not as a pointer does, and reports at once
-                    onclick: move |click| {
-                        if ctx.ignores(&click) {
-                            click.prevent_default();
-                        }
-                    },
-                    {tr.get("report")}
+            div { class: "quick-end",
+                div { class: "quick-buttons",
+                    button {
+                        class: "primary small",
+                        r#type: "submit",
+                        form: "{form_id}",
+                        disabled,
+                        class: if waiting { "just-reported" },
+                        aria_label: t!(tr, "report-match", number = row.number),
+                        // Enter in a value clicks it too, not as a pointer does, and reports
+                        // at once
+                        onclick: move |click| {
+                            if ctx.ignores(&click) {
+                                click.prevent_default();
+                            }
+                        },
+                        {tr.get("report")}
+                    }
+                    EnterResult {
+                        row: row.clone(),
+                        focus,
+                        after_report,
+                        from: form,
+                    }
                 }
-                EnterResult {
-                    row: row.clone(),
-                    focus,
-                    after_report,
-                    from: form,
-                }
+                // read out as it changes with the values
+                output { class: "quick-outcome", {outcome} }
             }
-            // read out as it changes with the values
-            output { class: "quick-outcome", {outcome} }
             // which the values not taken name as their description
             if !quick.issues.is_empty() {
                 div {
@@ -196,7 +210,7 @@ fn QuickValues(
             }
         }
     };
-    // each value in a box of its side, which the card places below the side's name where there is
+    // each value in a box of its side, which the card places beside the side's name where there is
     // room, as it does the buttons of a win
     rsx! {
         span { class: "quick-value",

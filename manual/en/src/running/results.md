@@ -19,9 +19,9 @@ ways to report a result:
   how, before you confirm.
 - **In the bracket** of a knockout: choose the winner; where the match format
   enters scores, choosing the match opens the dialog.
-- **In the dialog** (*Enter result*, or *Other result…*, which is *…* where a
-  match takes one line): every value of the
-  match format, and whether a side did not turn up (*Forfeit*).
+- **In the dialog** (*Enter result*, *Details* beside the fields of a score,
+  or *…* beside the buttons of a match): every value of the match format, and
+  whether a side did not turn up (*Forfeit*).
 
 The standings follow every result. Tournamo then says what the result did: in a
 knockout who moves on to which round, who drops into the loser bracket and who

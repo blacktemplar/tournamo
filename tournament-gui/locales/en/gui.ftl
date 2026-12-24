@@ -615,7 +615,6 @@ reopen-match = Reopen match { $number }
 open-result = Enter result
 open-result-of = Enter result of match { $number }
 # the button opening the dialog of a match decided by its winner alone, e.g. for a forfeit
-other-result = Other result…
 other-result-of = Other result of match { $number }
 # the choice of the dialog whether a side did not turn up, so that the match was not played
 forfeit = Forfeit

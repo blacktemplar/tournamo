@@ -17,7 +17,7 @@ use e2e_harness::{
         prelude::ElementWaitable, stringmatch::StringMatch,
     },
 };
-pub use e2e_harness::{failures, thirtyfour, thirtyfour::Key};
+pub use e2e_harness::{Rect, failures, thirtyfour, thirtyfour::Key};
 
 /// The name of the competition [`run_in_new_competition`] creates.
 pub const COMPETITION: &str = "Cup";
@@ -1258,7 +1258,7 @@ impl Gui {
         let scores = self
             .page
             .query(By::XPath(format!(
-                "//ol[@id = 'match-list']/li[span/span[@class = 'number'] = '{number}']\
+                "//ol[@id = 'match-list']/li[.//span[@class = 'number'] = '{number}']\
                  //span[contains(concat(' ', @class, ' '), ' scores ')]"
             )))
             .and_displayed()

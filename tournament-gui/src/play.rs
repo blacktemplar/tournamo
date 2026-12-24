@@ -272,7 +272,7 @@ fn RoundsOfPhase(
                 }
             }
             if !matches.is_empty() {
-                ol { id: "match-list", class: "match-list",
+                MatchList { id: "match-list",
                     for ListedMatch { row, next_open } in matches {
                         MatchLine {
                             key: "{row.id:?}",
@@ -448,7 +448,7 @@ fn RecordedRoundLines(
     };
     let lines = rsx! {
         if !matches.is_empty() {
-            ol { class: "match-list",
+            MatchList {
                 for ListedMatch { row, next_open } in matches.iter().cloned() {
                     MatchLine {
                         key: "{row.id:?}",
@@ -862,6 +862,31 @@ fn local_storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok().flatten()
 }
 
+/// A list of matches, its `children` [`MatchLine`]s, laid out by the room their buttons, as wide as
+/// the language makes them, leave the names.
+#[component]
+pub fn MatchList(id: Option<&'static str>, children: Element) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    rsx! {
+        div { class: "match-lines",
+            div { class: "match-lines-width",
+                // what a line holds besides the names, never seen: matches.css measures it
+                div { class: "line-measure", aria_hidden: "true",
+                    span { class: "measured-heading", {tr.get("match")} " 99" }
+                    span { class: "button win", {tr.get("wins-short")} }
+                    span { class: "button draw", {tr.get("draw")} }
+                    span { class: "button win", {tr.get("wins-short")} }
+                    span { class: "button small", "…" }
+                }
+                div { class: "names-room",
+                    ol { id, class: "match-list", {children} }
+                }
+            }
+        }
+    }
+}
+
 /// A match of a list, `row`: its number, its sides and its result, or the buttons reporting one.
 #[component]
 pub fn MatchLine(
@@ -900,49 +925,53 @@ pub fn MatchLine(
             ""
         }
     };
-    // one card: its number, then the pairing, then each side's button below its name; once it has
-    // a result, one line, the button reopening it after the pairing
+    // its number with where it is played, its sides, then what reports its result or what there is
+    // of one; matches.css lays them out by the room of the list
     rsx! {
         li {
             class: "match",
             class: if row.result.is_some() { "finished" },
             class: if to_report { "to-report" },
             class: if settling { "settling" },
-            span { class: "match-label",
-                {tr.get("match")}
-                " "
-                span { class: "number", "{row.number}" }
-                if let Some(division) = division {
-                    span { class: "division-tag",
-                        span { aria_hidden: "true", {division_letter(row.division)} }
-                        span { class: "visually-hidden", "{division}" }
+            div { class: "match-heading",
+                span { class: "match-label",
+                    {tr.get("match")}
+                    " "
+                    span { class: "number", "{row.number}" }
+                    if let Some(division) = division {
+                        span { class: "division-tag",
+                            span { aria_hidden: "true", {division_letter(row.division)} }
+                            span { class: "visually-hidden", "{division}" }
+                        }
+                    }
+                    if row.catch_up {
+                        span { class: "catch-up", {tr.get("catch-up")} }
                     }
                 }
-                if row.catch_up {
-                    span { class: "catch-up", {tr.get("catch-up")} }
+                if with_round || with_stage || !context.is_empty() || note.is_some() {
+                    span { class: "meta",
+                        for (index , part) in context.into_iter().enumerate() {
+                            span { key: "{index}", class: "context", {part} }
+                        }
+                        // a stage names the round already
+                        if with_round && row.stage.is_none() {
+                            span { class: "round", {t!(tr, "round", round = row.round)} }
+                        }
+                        if with_stage {
+                            span { class: "stage",
+                                {row.stage.as_ref().map(|stage| tr.stage(stage))}
+                            }
+                        }
+                        if let Some(note) = note {
+                            span { class: "note", {note} }
+                        }
+                    }
                 }
             }
             span { class: "side a {winner(Side::A)}", {team_name(&tr, &row.a)} }
             span { class: "versus", aria_hidden: "true", "–" }
             span { class: "visually-hidden", {tr.get("versus")} }
             span { class: "side b {winner(Side::B)}", {team_name(&tr, &row.b)} }
-            if with_round || with_stage || !context.is_empty() || note.is_some() {
-                span { class: "meta",
-                    for (index , part) in context.into_iter().enumerate() {
-                        span { key: "{index}", class: "context", {part} }
-                    }
-                    // a stage names the round already
-                    if with_round && row.stage.is_none() {
-                        span { class: "round", {t!(tr, "round", round = row.round)} }
-                    }
-                    if with_stage {
-                        span { class: "stage", {row.stage.as_ref().map(|stage| tr.stage(stage))} }
-                    }
-                    if let Some(note) = note {
-                        span { class: "note", {note} }
-                    }
-                }
-            }
             div { class: "report",
                 if row.result.is_some() {
                     ReportedResult { row: row.clone(), draws, focus }
@@ -1001,7 +1030,7 @@ fn ReportButtons(
             }
         }
     };
-    // each below its side's name, so that it names the side only for screen readers
+    // each beside its side's name, so that it names the side only for screen readers
     rsx! {
         button {
             class: "win a",

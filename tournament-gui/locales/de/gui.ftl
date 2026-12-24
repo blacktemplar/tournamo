@@ -474,7 +474,6 @@ result-with-scores = { $result }, { $scores }
 reopen-match = Spiel { $number } wieder öffnen
 open-result = Ergebnis eintragen
 open-result-of = Ergebnis eintragen: Spiel { $number }
-other-result = Anderes Ergebnis …
 other-result-of = Anderes Ergebnis: Spiel { $number }
 forfeit = Kampflos
 forfeit-none = Nein, gespielt

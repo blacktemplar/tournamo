@@ -376,6 +376,25 @@ fn the_games_each_side_won_are_counted_once_one_is_decided() {
 }
 
 #[test]
+fn the_most_parts_are_those_the_match_may_take_not_those_shown() {
+    let (session, id) = started(PluginConfig::of::<BestOf>().with("games", 5));
+    let quick = session
+        .result_form(session.first(), id)
+        .unwrap()
+        .quick_entry()
+        .unwrap();
+    assert_eq!((quick.fields.len(), quick.most_parts), (3, Some(5)));
+
+    let (session, id) = started(PluginConfig::of::<Scored>());
+    let quick = session
+        .result_form(session.first(), id)
+        .unwrap()
+        .quick_entry()
+        .unwrap();
+    assert_eq!((quick.fields.len(), quick.most_parts), (1, None));
+}
+
+#[test]
 fn a_result_neither_entered_nor_suggested_is_not_reported() {
     let (mut session, id) = started(PluginConfig::of::<BestOf>().with("games", 3));
     let mut form = session.result_form(session.first(), id).unwrap();

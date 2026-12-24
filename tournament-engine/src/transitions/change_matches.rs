@@ -21,7 +21,8 @@ use crate::{
 /// What the format scheduled stays as it is otherwise: it schedules on from the matches as
 /// changed, so only a format that derives what it schedules from the division takes a change
 /// (see [`PhaseFormat::accepts_changed_matches`]), not a knockout keeping its bracket. The
-/// matches added are numbered after every match of the competition, as matches scheduled are; a
+/// matches added are numbered after every match of the competition, as matches scheduled are, but
+/// each stands in its round where a match dropped there stood, the first added for the first; a
 /// bye dropped that had counted has the metrics of the division calculated anew. Undoing it
 /// restores the matches and byes as they were.
 ///

@@ -913,7 +913,9 @@ for a round changed by hand.
   format may refuse matches it would never schedule: of one ranking against
   one, or of two against two for the Monster DYP.
 - **The matches added are numbered after every match**, as scheduled matches
-  are; a bye dropped that had counted recalculates the metrics of the division
+  are, but each stands in the round where one dropped stood, in the order of
+  both, so that the others keep their boards ([Places](#places)); a bye dropped
+  that had counted recalculates the metrics of the division
   (`Division::recount`), a bye added counts once reached.
 - **Unpairing a round takes back the changes of its division's matches since
   its pairing** (`CompetitionStateMachineExt::unpair_round`), in the same

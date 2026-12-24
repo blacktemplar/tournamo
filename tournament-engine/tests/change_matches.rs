@@ -209,6 +209,27 @@ fn a_swap_replaces_the_matches_of_a_round() {
     );
 }
 
+/// The matches added stand in the round where those dropped stood, so that the others keep their
+/// places, e.g. their boards.
+#[test]
+fn a_swap_keeps_the_places_of_the_other_matches() {
+    let mut machine = swiss(8);
+    let before: Vec<_> = matches_in(&machine, 1).iter().map(|m| m.id()).collect();
+    let sides_a = |machine: &CompetitionStateMachine| -> Vec<RankingId> {
+        let matches = matches_in(machine, 1);
+        matches.iter().map(|r#match| r#match.team_a()[0]).collect()
+    };
+    let expected = sides_a(&machine);
+
+    let change = swapping(&machine, before[0], before[2]);
+    apply(&mut machine, change);
+
+    assert_eq!(sides_a(&machine), expected);
+    let after: Vec<_> = matches_in(&machine, 1).iter().map(|m| m.id()).collect();
+    assert_eq!((after[1], after[3]), (before[1], before[3]));
+    assert_ne!((after[0], after[2]), (before[0], before[2]));
+}
+
 /// A match finished keeps its result: dropping it is refused, while the open matches of its round
 /// can still be changed around it.
 #[test]

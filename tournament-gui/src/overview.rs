@@ -14,7 +14,7 @@ use crate::{
     focus::use_focus,
     i18n::t,
     icons,
-    phase::PhaseScale,
+    phase::{PhaseScale, ScaleOf},
     phases::StartPhaseButton,
     places::{PhaseList, Place},
     play::{Focus, MedalOf, PairRound, divisions_of},
@@ -158,7 +158,7 @@ fn Checklist() -> Element {
                         if let Some(refusal) = refusal {
                             span { id: "start-refusal", {refusal} }
                         } else if let Some(phase) = starting {
-                            PhaseScale { phase }
+                            PhaseScale { of: ScaleOf::Added(phase) }
                         }
                     },
                     button {

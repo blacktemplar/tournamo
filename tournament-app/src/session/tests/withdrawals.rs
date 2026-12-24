@@ -225,12 +225,15 @@ fn a_phase_not_started_counts_nobody_withdrawn_from_the_registration() {
 
     assert_eq!(taken(&session, second), 3);
     let form = session.phase_form_to_edit(second).unwrap();
-    assert_eq!(session.scale(&form).map(|scale| scale.teams), Some(3));
+    assert_eq!(session.scale(&form, None).map(|scale| scale.teams), Some(3));
     let mut pairs = session.phase_form_to_edit(second).unwrap();
     pairs
         .choose(&ConfigPath::ROOT.field("teams"), Some(BestWithWorst::ID))
         .unwrap();
-    assert_eq!(session.unfit(&pairs).unwrap().key(), "warning-teams-unfit");
+    assert_eq!(
+        session.unfit(&pairs, None).unwrap().key(),
+        "warning-teams-unfit"
+    );
 }
 
 #[test]

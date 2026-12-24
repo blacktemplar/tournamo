@@ -3651,10 +3651,46 @@ impl Gui {
     /// # Panics
     /// Panics if it does not in time, with what it says instead.
     pub async fn expect_phase_scale(&self, text: Option<&str>) -> WebDriverResult<()> {
+        self.expect_phase_scales(&Vec::from_iter(text)).await
+    }
+
+    /// Waits until the phases say how many rounds and matches they take, `texts` in order, as
+    /// [`Self::expect_phase_scale`] does for one.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they say instead.
+    pub async fn expect_phase_scales(&self, texts: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(
-                By::Css(".phase-scale[role=status]:not(:empty)"),
-                &Vec::from_iter(text),
+            .expect_texts(By::Css(".phase-scale[role=status]:not(:empty)"), texts)
+            .await
+    }
+
+    /// Records from now on which of the lines of [`Self::expect_phase_scales`] change, and so are
+    /// said by a screen reader, for [`Self::expect_changed_phase_scales`].
+    pub async fn watch_phase_scales(&self) -> WebDriverResult<()> {
+        self.driver
+            .execute(
+                "window.changedScales = new Set();
+                 document.querySelectorAll('.phase-scale').forEach((line, index) =>
+                     new MutationObserver(() => window.changedScales.add(index)).observe(
+                         line, { childList: true, characterData: true, subtree: true }));",
+                Vec::new(),
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// Waits until the lines at `indices` alone changed since [`Self::watch_phase_scales`].
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with those that did instead.
+    pub async fn expect_changed_phase_scales(&self, indices: &[usize]) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                "const changed = JSON.stringify([...window.changedScales].sort());
+                 return changed === JSON.stringify(arguments[0]) ? null : changed;",
+                vec![serde_json::json!(indices)],
+                &format!("only the lines {indices:?} must have changed"),
             )
             .await
     }

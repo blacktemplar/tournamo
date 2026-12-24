@@ -11,7 +11,7 @@ use tournament_app::{
 use tournament_engine::plugin_factory::schema::Level;
 
 use super::{
-    Form, NewPhase,
+    Form, NewPhase, PhaseScale, ScaleOf,
     basic::{BasicFieldsOf, CompetitionSettings, Phases},
     focus_first_issue,
 };
@@ -358,6 +358,7 @@ fn TemplatePhase(
                 of: id,
             }
         }
+        PhaseScale { of: ScaleOf::Template(template, index) }
     }
 }
 

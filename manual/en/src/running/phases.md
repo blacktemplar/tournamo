@@ -13,6 +13,10 @@ While the competition has no phase, “How is it played?” offers
 each can be changed or removed like any other, e.g. to play in more groups. One
 *Undo* takes all of them back.
 
+Below its settings each phase says how many rounds and matches it takes with the
+entrants entered so far, or why it cannot start with them, before you add the
+phases too: change the groups, or how many go on, until it fits your time.
+
 Instead of a template you can add phases of your own: choose a format, change
 what you like, and *Add phase*. The next phase can take places of the phases
 before it, e.g. places 1–4 of the group phase.

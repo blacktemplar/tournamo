@@ -14,7 +14,7 @@ use std::{collections::HashMap, num::NonZeroU32};
 use plugin_factory::{catalog::AnyAxis, config::Config};
 use tournament_engine::{
     Columns, Competition, CompetitionStateMachine, Division, EntryMeta, Match, MatchId, Part,
-    Phase, PhaseId, Seed, SetCompetitionSeed, Source, StartCompetition, Timestamp,
+    Phase, PhaseId, Seed, SetCompetitionSeed, Source, SourceOf, StartCompetition, Timestamp,
     plugins::{match_format::Template, teams::Teams},
     undoable_state_machine::{SessionHistory, StateMachineError, TransitionError},
     uuid::Uuid,
@@ -24,6 +24,7 @@ use tournament_engine::{
 use crate::{
     clock,
     error::{DoesNotFit, NoPhase, Refusal, StartError},
+    form::TemplateForm,
     i18n::Language,
     people::People,
     storage::CompetitionKey,
@@ -262,7 +263,7 @@ impl Session {
             Some(StartError::TooFewEntrants)
         } else {
             starting().find_map(|phase| {
-                match self.cannot_start(phase, self.field_taken(phase.sources()))? {
+                match self.cannot_start(phase, self.field_taken(phase.sources(), None))? {
                     CannotStart::Format(needed) => Some(StartError::TooFewForFormat(needed)),
                     CannotStart::Divisions { divisions, needed } => {
                         Some(StartError::TooFewForDivisions { divisions, needed })
@@ -355,25 +356,29 @@ impl Session {
 
     /// What `sources` take as things stand, without those withdrawn, and the entrants they stand
     /// for: what a phase of these sources starts with, or would. A phase not started counts with
-    /// the teams it forms of what its sources take in turn.
-    fn field_taken(&self, sources: &[Source]) -> Taken {
+    /// the teams it forms of what its sources take in turn, one of the template `unadded` as its
+    /// form stands.
+    fn field_taken(&self, sources: &[Source], unadded: Option<&TemplateForm>) -> Taken {
         let competition = self.competition();
         sources.iter().fold(Taken::default(), |taken, source| {
-            let phase = match source.of() {
-                tournament_engine::SourceOf::Registration => None,
-                tournament_engine::SourceOf::Phase(id) => self.phase(id),
+            // the sources of the phase taken from, unless it has started, and the size of its teams
+            let (before, size) = match source.of() {
+                SourceOf::Registration => (None, None),
+                SourceOf::Phase(id) => match unadded.and_then(|template| template.form(id)) {
+                    Some(form) => (Some(form.sources()), form.teams_of_one_size()),
+                    None => (
+                        self.phase(id)
+                            .filter(|phase| !phase.is_started())
+                            .map(|phase| phase.sources().as_slice()),
+                        competition.entrants_per_ranking(&id),
+                    ),
+                },
             };
-            let qualifiers = match phase {
-                Some(phase) if !phase.is_started() => source.count(teams_formed(
-                    phase.plugins().teams(),
-                    self.field_taken(phase.sources()),
-                    competition.entrants_per_qualifier(phase.sources()),
-                )),
-                _ => competition.count_taken(source),
+            let qualifiers = match before {
+                Some(before) => source.count(teams_formed(self.field_taken(before, unadded), size)),
+                None => competition.count_taken(source),
             };
-            let per_qualifier = phase
-                .and_then(|phase| competition.entrants_per_ranking(&phase.id()))
-                .map_or(1, |size| size.get() as usize);
+            let per_qualifier = size.map_or(1, |size| size.get() as usize);
             Taken {
                 qualifiers: taken.qualifiers + qualifiers,
                 entrants: taken.entrants + qualifiers * per_qualifier,
@@ -461,11 +466,7 @@ impl Session {
                 teams: teams_plugin(plugins.teams()),
             })));
         }
-        let teams = teams_formed(
-            plugins.teams(),
-            taken,
-            self.competition().entrants_per_qualifier(phase.sources()),
-        );
+        let teams = teams_formed(taken, self.competition().entrants_per_ranking(&phase.id()));
         let per_division = plugins.format().min_entrants();
         let divisions = plugins.divisions().get() as usize;
         let needed = per_division.saturating_mul(divisions);
@@ -498,16 +499,10 @@ pub(crate) fn teams_plugin(teams: &dyn Teams) -> Plugin {
     }
 }
 
-/// How many teams `teams` forms of the field `taken`, each qualifier of `per_qualifier` entrants
-/// (`None`: of different sizes); as many as qualifiers if the teams would not be of one size.
-pub(crate) fn teams_formed(
-    teams: &dyn Teams,
-    taken: Taken,
-    per_qualifier: Option<NonZeroU32>,
-) -> usize {
-    teams
-        .entrants_per_team(per_qualifier)
-        .map_or(taken.qualifiers, |per_team| {
-            taken.entrants / per_team.get() as usize
-        })
+/// How many teams of `size` entrants each are formed of the field `taken`; as many as qualifiers
+/// if the teams are not of one size (`None`).
+pub(crate) fn teams_formed(taken: Taken, size: Option<NonZeroU32>) -> usize {
+    size.map_or(taken.qualifiers, |size| {
+        taken.entrants / size.get() as usize
+    })
 }

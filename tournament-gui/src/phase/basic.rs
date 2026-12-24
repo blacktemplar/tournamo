@@ -12,7 +12,7 @@ use tournament_app::{
 use tournament_engine::{PhaseId, PhasePlugins, plugin_factory::schema::Level};
 
 use super::{
-    HiddenSettings,
+    HiddenSettings, PhaseScale, ScaleOf,
     fields::{EditedForm, Fields, Issues, MarkDot, OfTemplate},
 };
 use crate::{competition::Ctx, i18n::t, phases::phase_id_text};
@@ -296,6 +296,7 @@ fn BasicPhase(phase: PhaseId) -> Element {
             of: phase,
             disabled: !actions.edit_phase,
         }
+        PhaseScale { of: ScaleOf::Form(form) }
     }
 }
 

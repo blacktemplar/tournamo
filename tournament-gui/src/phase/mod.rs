@@ -11,7 +11,7 @@ mod template;
 use dioxus::prelude::*;
 use tournament_app::{
     error::PhaseDraftError,
-    form::{FormView, Hidden, Path, PhaseForm, Section, by_section},
+    form::{FormView, Hidden, Path, PhaseForm, Section, TemplateForm, by_section},
     i18n::{Arg, Message as _, Text},
     view::MatchesOf,
 };
@@ -95,7 +95,7 @@ pub fn NewPhase(
                 }
             },
             Form { form, disabled: !actions.add_phase, level_choice: in_dialog }
-            PhaseScale { form }
+            PhaseScale { of: ScaleOf::Form(form) }
             div { class: "form-actions",
                 if let Some(on_discarded) = on_discarded {
                     button {
@@ -258,27 +258,42 @@ pub(super) fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()
     }
 }
 
-/// How many rounds and matches the phase takes with the entrants its sources take as many as
-/// there are now, or why it cannot form its teams of them, until it starts: the phase of `form`,
-/// or else the phase `phase`. Said as it
-/// changes, since it is what a format is chosen by.
+/// The phase a [`PhaseScale`] is about.
+#[derive(Clone, Copy, PartialEq)]
+pub enum ScaleOf {
+    /// A phase of the competition.
+    Added(PhaseId),
+    /// The phase a form configures, which takes places only of phases added.
+    Form(Signal<PhaseForm>),
+    /// The phase at a position of a template not added yet.
+    Template(Signal<TemplateForm>, usize),
+}
+
+/// How many rounds and matches the phase `of` takes with the entrants its sources take, as many
+/// as there are now, or why it cannot start with them, until it starts. Said as it changes, since
+/// it is what a format is chosen by.
 #[component]
-pub fn PhaseScale(form: Option<Signal<PhaseForm>>, phase: Option<PhaseId>) -> Element {
+pub fn PhaseScale(of: ScaleOf) -> Element {
     let ctx = use_context::<Ctx>();
     let session = ctx.session.read();
-    let form = match (form, phase) {
-        (Some(form), _) => Some(form.read().clone()),
-        (None, Some(phase)) => session
+    let scale_of =
+        |form: &PhaseForm, unadded: Option<&TemplateForm>| match session.unfit(form, unadded) {
+            Some(unfit) => Some(Err(unfit)),
+            None => session.scale(form, unadded).map(Ok),
+        };
+    let scale = match of {
+        ScaleOf::Added(phase) => session
             .competition()
             .phase(&phase)
             .filter(|phase| !phase.is_started())
-            .and_then(|_| session.phase_form_to_edit(phase).ok()),
-        (None, None) => None,
+            .and_then(|_| session.phase_form_to_edit(phase).ok())
+            .and_then(|form| scale_of(&form, None)),
+        ScaleOf::Form(form) => scale_of(&form.read(), None),
+        ScaleOf::Template(template, index) => {
+            let template = template.read();
+            scale_of(&template.forms()[index], Some(&template))
+        }
     };
-    let scale = form.and_then(|form| match session.unfit(&form) {
-        Some(unfit) => Some(Err(unfit)),
-        None => session.scale(&form).map(Ok),
-    });
     drop(session);
     let tr = ctx.translator.read();
     let warning = match &scale {
@@ -367,7 +382,7 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
     let may_end_early = started && ctx.session.read().may_end_early(phase);
     rsx! {
         Summary { fields: view.summary(), columns }
-        PhaseScale { phase }
+        PhaseScale { of: ScaleOf::Added(phase) }
         if may_end_early {
             p { class: "warnings", {ctx.translator.read().get("may-end-early")} }
         }

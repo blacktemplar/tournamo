@@ -13,6 +13,11 @@ z. B. *Gruppen und K.-o.-Phase*. Eine wählen und *Phasen hinzufügen*. Es sind
 gewöhnliche Phasen: Jede lässt sich wie jede andere ändern oder entfernen, z. B.
 um in mehr Gruppen zu spielen. Ein *Rückgängig* nimmt alle zurück.
 
+Unter ihren Einstellungen sagt jede Phase, wie viele Runden und Spiele sie mit
+den bisher eingetragenen Teilnehmern dauert oder warum sie mit ihnen nicht
+starten kann, auch schon vor dem Hinzufügen: Ändere die Gruppen oder wie viele
+weiterkommen, bis es in deine Zeit passt.
+
 Statt einer Vorlage kannst du eigene Phasen hinzufügen: ein Format wählen, ändern,
 was du willst, und *Phase hinzufügen*. Die nächste Phase kann Plätze der Phasen
 vor ihr nehmen, z. B. die Plätze 1–4 der Gruppenphase.

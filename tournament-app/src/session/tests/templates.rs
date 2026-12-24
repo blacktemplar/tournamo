@@ -1,6 +1,6 @@
 use plugin_factory::{config::Value, schema::Level};
 use tournament_engine::plugins::{
-    phase_format::Dutch,
+    phase_format::{Dutch, Length},
     seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder},
     teams::RandomPairs,
     template::{
@@ -216,6 +216,97 @@ fn the_forms_of_a_template_follow_the_entrants() {
 
     template.set_entrants(15);
     assert_eq!(groups_and_last_place(&template), (Some(2), "4".to_owned()));
+}
+
+/// How long each phase of a template takes is known before it is added, the knockout's from the
+/// form of the group phase, and the same once added; it follows the groups and drawn pairs.
+#[test]
+fn the_scale_of_the_phases_of_a_template_is_known_before_they_are_added() {
+    let names: Vec<_> = (1..=16).map(|number| format!("Player {number}")).collect();
+    let mut session = with_entrants(&names.iter().map(String::as_str).collect::<Vec<_>>());
+    let mut template = session
+        .template_form(GroupsAndKnockout::ID, &english())
+        .unwrap();
+    let scales = |template: &TemplateForm| -> Vec<_> {
+        let forms = template.forms().iter();
+        forms
+            .map(|form| {
+                assert_eq!(session.unfit(form, Some(template)), None);
+                let scale = session.scale(form, Some(template)).unwrap();
+                (scale.entrants, scale.teams, scale.length)
+            })
+            .collect()
+    };
+    // 4 groups of 4, then the best 8 with a match for third place
+    let proposed = [
+        (16, 16, Length::exactly(3, 4 * 6)),
+        (8, 8, Length::exactly(3, 8)),
+    ];
+    assert_eq!(scales(&template), proposed);
+
+    let mut groups = template.forms()[0].clone();
+    groups
+        .enter(&ConfigPath::ROOT.field(PhasePlugins::DIVISIONS), "2")
+        .unwrap();
+    let mut changed = template.clone();
+    changed.replace(0, groups);
+    assert_eq!(
+        scales(&changed),
+        [(16, 16, Length::exactly(7, 2 * 28)), proposed[1]],
+        "2 groups of 8"
+    );
+
+    let mut pairs = template.clone();
+    pairs.set_dyp(true).unwrap();
+    assert_eq!(
+        scales(&pairs),
+        [
+            (16, 8, Length::exactly(3, 2 * 6)),
+            (8, 4, Length::exactly(2, 4)),
+        ],
+        "2 groups of 4 pairs, then the best 4 pairs"
+    );
+
+    template = pairs;
+    let before = scales(&template);
+    let ids = session.add_template_form(&template).unwrap();
+    let added: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            let form = session.phase_form_to_edit(*id).unwrap();
+            let scale = session.scale(&form, None).unwrap();
+            (scale.entrants, scale.teams, scale.length)
+        })
+        .collect();
+    assert_eq!(added, before);
+}
+
+/// With too few entrants for its groups, or a number that makes no pairs, the group phase of a
+/// template says so instead before it is added.
+#[test]
+fn a_phase_of_a_template_says_before_it_is_added_why_it_cannot_start() {
+    let unfit = |names: &[&str], dyp| {
+        let session = with_entrants(names);
+        let mut template = session
+            .template_form(GroupsAndKnockout::ID, &english())
+            .unwrap();
+        template.set_dyp(dyp).unwrap();
+        let groups = &template.forms()[0];
+        assert_eq!(session.scale(groups, Some(&template)), None);
+        session
+            .unfit(groups, Some(&template))
+            .map(|why| why.key().to_owned())
+    };
+
+    assert_eq!(unfit(&[], false), None, "nobody entered yet");
+    assert_eq!(
+        unfit(&["Alice", "Bob", "Carol"], false).as_deref(),
+        Some("warning-too-many-groups")
+    );
+    assert_eq!(
+        unfit(&["Alice", "Bob", "Carol", "Dave", "Eve"], true).as_deref(),
+        Some("warning-teams-unfit")
+    );
 }
 
 /// What the operator changed of the phases of a template stays as entrants are added, also text a

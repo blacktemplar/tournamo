@@ -75,6 +75,7 @@ error-phase-in-use = { $count ->
        *[other] { $phases } nehmen Teilnehmer aus dieser Phase; entferne zuerst jene Phasen
     }
 error-later-phase-started = { $phase } hat mit den Teilnehmern dieser Phase begonnen; mache zuerst ihren Beginn rückgängig
+error-started-before-source-finished = { $phase } hat begonnen, bevor { $source } beendet war, und kann daher keine Teilnehmer daraus nehmen; mache zuerst den Beginn von { $phase } rückgängig
 error-phase-not-started = die Phase hat nicht begonnen
 error-unstart-played = { $count ->
         [one] { $phases } hat Ergebnisse; öffne zuerst ihre Spiele wieder

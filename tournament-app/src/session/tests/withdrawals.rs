@@ -1,5 +1,5 @@
 use tournament_engine::{
-    AbsenceKind, Sides, Source, SourceOf,
+    AbsenceKind, Sides, SourceOf,
     plugins::teams::{BestWithWorst, Keep},
 };
 #[cfg(target_arch = "wasm32")]
@@ -190,19 +190,6 @@ fn a_started_phase_is_not_edited_to_pairs_its_field_does_not_form() {
         session.edit_phase(second, &form),
         Err(EditPhaseError::FieldDoesNotFit(does_not_fit)) if does_not_fit.entrants == 3
     ));
-}
-
-/// The places `from..=to` of `of`.
-fn places(of: SourceOf, from: u32, to: u32) -> Source {
-    let place = |place| NonZeroU32::new(place).unwrap();
-    Source::new(of, place(from), Some(place(to)))
-}
-
-/// Adds a phase of the places `sources`.
-fn add_phase_of(session: &mut Session, sources: Vec<Source>) -> PhaseId {
-    let mut form = session.phase_form().unwrap();
-    form.set_sources(sources);
-    session.add_phase(&form).unwrap()
 }
 
 /// The number of entrants the form of the phase `phase` says it takes, which is that of the field

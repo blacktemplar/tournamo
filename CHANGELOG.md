@@ -288,6 +288,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   worst, was refused by saying that the phase had started with its own
   entrants, or with a reason in English. Now it says that the phase cannot
   form its teams of that many entrants.
+- **An edit to take entrants from an unfinished phase says so.** Changing a
+  started phase to take its entrants from a phase that was not finished when
+  it started was refused by saying that the phase had started with its own
+  entrants. Now it names the phase that was not finished.
 - **The average Buchholz of opponents shows two decimals.** Its column in the
   standings showed up to nine, e.g. 4.666666667, and pushed the next columns
   off a narrow screen; now it shows 4.67. The ranking still compares the exact

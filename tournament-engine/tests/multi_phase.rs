@@ -231,7 +231,10 @@ fn a_phase_starts_once_its_sources_are_finished_with_their_places_in_order() {
     let mut machine = qualification_then_knockouts();
     assert_eq!(
         refusal::<StartPhaseError>(&machine, StartPhase::new(phase(UPPER))),
-        StartPhaseError::SourceNotFinished(phase(QUALIFICATION))
+        StartPhaseError::SourceNotFinished {
+            phase: phase(UPPER),
+            unfinished: phase(QUALIFICATION),
+        }
     );
 
     play_out(&mut machine, phase(QUALIFICATION));

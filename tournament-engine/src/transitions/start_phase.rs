@@ -43,9 +43,9 @@ pub enum StartPhaseError {
     /// The phase takes entrants only from the registration, so it starts with the competition.
     #[error("the phase takes entrants from no phase")]
     NoPhaseSource,
-    /// The phase takes entrants from a phase that is not finished.
+    /// The phase `phase` takes entrants from the phase `unfinished`, which is not finished.
     #[error("a phase the phase takes entrants from is not finished")]
-    SourceNotFinished(PhaseId),
+    SourceNotFinished { phase: PhaseId, unfinished: PhaseId },
     /// The field of the phase `phase`, `qualifiers` of them, cannot be formed into its teams, e.g.
     /// an odd number of entrants into pairs, see [`Teams::fits`].
     #[error("the field of the phase cannot be formed into its teams")]
@@ -72,7 +72,10 @@ impl Transition<Competition> for StartPhase {
                     .phase(&from)
                     .is_some_and(|from| from.is_finished())
             {
-                return Err(Box::new(StartPhaseError::SourceNotFinished(from)));
+                return Err(Box::new(StartPhaseError::SourceNotFinished {
+                    phase: self.phase_id,
+                    unfinished: from,
+                }));
             }
         }
         let qualifiers = competition.field_len(&self.phase_id);

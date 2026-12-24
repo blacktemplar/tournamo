@@ -1224,6 +1224,50 @@ async fn the_sides_of_a_match_are_marked_where_they_have_roles() {
     .await;
 }
 
+/// From round 2 on, each side of a match of a Swiss says its points before the round after its
+/// name, in the rounds and among the matches to play, the same once the round is played.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_matches_of_a_swiss_say_the_points_before_the_round() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Dutch system").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.click_in_dialog("Start anyway").await?;
+        gui.show_view("Rounds").await?;
+        gui.click("Pair round 1").await?;
+        gui.expect_matches(&["1", "2"]).await?;
+        gui.expect_points_before(&[]).await?;
+        gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
+            .await?;
+        gui.show_view("Rounds").await?;
+        gui.click("Pair round 2").await?;
+        gui.expect_matches(&["3", "4"]).await?;
+
+        // the winners meet, and the losers
+        let points = ["(0)", "(0)", "(1)", "(1)"];
+        gui.expect_points_before(&points).await?;
+        gui.page.check_accessibility().await?;
+        gui.show_floor().await?;
+        gui.expect_points_before(&points).await?;
+        gui.win_playable_in_order(&["Alice", "Bob", "Carol", "Dave"])
+            .await?;
+        gui.show_view("Rounds").await?;
+        gui.choose_round("Round 2").await?;
+        gui.expect_points_before(&points).await
+    })
+    .await;
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob", "Carol"]).await?;
+        gui.choose_round("Round 2 (1 open)").await?;
+        gui.expect_points_before(&[]).await
+    })
+    .await;
+}
+
 /// A result of the round before a round paired is reopened only once that round is unpaired,
 /// which its menu does while none of its matches has a result.
 #[tokio::test]

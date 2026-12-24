@@ -904,6 +904,13 @@ points together play each other.
   turning it on adds the points). A correction in place keeps the rounds
   drawn: the format keeps nothing of the results. Without Swiss, all rounds
   are drawn at the start, from the same per-round streams.
+- **The points before a round** (`PointsByRound`) are suggested with Swiss, not
+  required: only the lists of matches read them (`MatchRow::points_before`), to
+  say what the teams were paired by, as they do for the Dutch system. They do
+  where a format pairs when asked, so that every round before is finished, and
+  the metric is calculated. Rejected: a method of the format saying that it
+  pairs by points (public, for display alone); wherever the metric is
+  calculated (a round robin has rounds scheduled whose rounds before are open).
 - The first version, purely random, is `plugins::deprecated::MonsterDypV1`:
   the new draw gives saved logs other matches.
 

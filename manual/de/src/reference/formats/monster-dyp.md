@@ -25,7 +25,9 @@ zu lassen als *Runden gegen denselben Gegner*, soweit sie einen Weg dafür finde
   [Eine Runde auslosen](../../running/results.md#eine-runde-auslosen)), und Teams spielen gegen Teams mit gleich vielen
   Punkten zusammen, soweit die Grenzen für Gegner es zulassen; von denen mit
   gleich vielen Freilosen, die nicht schon die Runde davor ausgesetzt haben,
-  setzen die mit den wenigsten Punkten aus.
+  setzen die mit den wenigsten Punkten aus. Ab Runde 2 stehen in den Listen der
+  Spiele hinter den Namen eines Teams die Punkte, die es vor der Runde zusammen
+  hatte.
 
 ## Die Tabelle
 

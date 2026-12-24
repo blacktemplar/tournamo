@@ -22,7 +22,9 @@ often than *Rounds against the same opponent*, as far as it finds a way to.
   ask for it (*Pair round 1*, and each next one once the round before has every
   result, see [Pairing a round](../../running/results.md#pairing-a-round)), and teams play teams with as many points together,
   as far as the limits on opponents allow; of those with equally many byes who
-  did not sit out the round before, those with the fewest points sit out.
+  did not sit out the round before, those with the fewest points sit out. From
+  round 2 on, the points a team had together before the round stand after its
+  names in the lists of matches.
 
 ## The standings
 

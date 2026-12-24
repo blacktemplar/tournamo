@@ -15,6 +15,7 @@ use crate::{
         match_format::MatchFormat,
         metrics_calculator::{
             points::{MorePoints, Points, PointsCalculator},
+            points_by_round::PointsByRoundCalculator,
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
         phase_format::{ByScore, Length, PhaseFormat, PhaseSuggestions, Schedule},
@@ -498,9 +499,19 @@ impl PhaseFormat for MonsterDyp {
         false
     }
 
-    /// Ranked by points, then the score, if any, and showing the wins, draws and losses as well.
+    /// Ranked by points, then the score, if any, and showing the wins, draws and losses as well; in
+    /// the Swiss system with the points by round too, for a consumer to say the points the teams
+    /// were paired by.
     fn suggestions(&self, match_format: &dyn MatchFormat) -> PhaseSuggestions {
         let by_score = ByScore::of(match_format);
+        let mut metrics = vec![
+            PluginConfig::of::<WinsDrawsLossesCalculator>(),
+            PluginConfig::of::<PointsCalculator>(),
+        ];
+        if self.swiss {
+            metrics.push(PluginConfig::of::<PointsByRoundCalculator>());
+        }
+        metrics.extend(by_score.metrics);
         // sitting a round out scores like a win, so the matches played need no tie break
         PhaseSuggestions {
             ranking: [
@@ -508,14 +519,7 @@ impl PhaseFormat for MonsterDyp {
                 by_score.criteria.clone(),
             ]
             .concat(),
-            metrics: [
-                vec![
-                    PluginConfig::of::<WinsDrawsLossesCalculator>(),
-                    PluginConfig::of::<PointsCalculator>(),
-                ],
-                by_score.metrics,
-            ]
-            .concat(),
+            metrics,
             across: [PhaseSuggestions::across_by_points(), by_score.criteria].concat(),
             ..PhaseSuggestions::default()
         }

@@ -462,6 +462,10 @@ announce-changed-round = Die Spiele von Runde { $round } sind geändert.
 announce-changed-round-in = Die Spiele von Runde { $round } von { $division } sind geändert.
 match = Spiel
 versus = gegen
+points-before = { $points ->
+    [one] { $points } Punkt vor der Runde
+   *[other] { $points } Punkte vor der Runde
+}
 wins = { $team } gewinnt
 wins-short = Gewinnt
 draw = Unentschieden

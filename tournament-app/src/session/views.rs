@@ -7,11 +7,11 @@ use std::{
 
 use tournament_engine::{
     Annotated as _, Bye, ByeKind, Decision, Division, DivisionData, EntrantId, Match, PhaseId,
-    Ranking, RankingId, Sides, Standing, Table, TypeMap,
+    Ranking, RankingId, Score, Sides, Standing, Table, TypeMap,
     entities::columns::{Rule, ShownColumn},
     plugins::{
         match_format::Parts,
-        metrics_calculator::Cell,
+        metrics_calculator::{Cell, PointsByRound},
         phase_format::{PhaseFormat, Stage},
     },
 };
@@ -629,6 +629,7 @@ impl Session {
             a: self.team(data, r#match.team_a()),
             b: self.team(data, r#match.team_b()),
             sides_have_roles: division.sides_have_roles(r#match),
+            points_before: points_before(division, r#match),
             result: r#match.result(),
             draws: division.format().allows_draws(),
             forfeit: r#match.decision().is_some_and(Decision::is_forfeit),
@@ -639,6 +640,25 @@ impl Session {
             catch_up: r#match.is_catch_up(),
         }
     }
+}
+
+/// The points of each side of `match` of `division` before its round, see
+/// [`MatchRow::points_before`].
+fn points_before(division: &Division, r#match: &Match) -> Option<Sides<Score>> {
+    let round = r#match.round();
+    if round == NonZeroU32::MIN || !division.format().pairs_when_asked() {
+        return None;
+    }
+    let of = |rankings: &[RankingId]| -> Option<Score> {
+        rankings
+            .iter()
+            .map(|id| {
+                let points = division.data().rankings()[id].metric::<PointsByRound>()?;
+                Some(points.before(round))
+            })
+            .sum()
+    };
+    Some(Sides::new(of(r#match.team_a())?, of(r#match.team_b())?))
 }
 
 /// Why each side of `match` of `data` lost it by not being there, see [`MatchRow::lost_by`].

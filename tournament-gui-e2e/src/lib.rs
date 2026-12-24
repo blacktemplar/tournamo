@@ -3163,6 +3163,25 @@ impl Gui {
             .await
     }
 
+    /// Waits until the points before the round that the sides of the matches listed show are
+    /// `points`, e.g. `"(1)"`, sorted: a test must not depend on the sides.
+    ///
+    /// # Panics
+    /// Panics if they are not in time, with those shown instead.
+    pub async fn expect_points_before(&self, points: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                "const shown = [...document.querySelectorAll(
+                        '#match-list .side .points-before [aria-hidden]')]
+                    .map((points) => points.textContent).sort();
+                return JSON.stringify(shown) === JSON.stringify(arguments[0])
+                    ? null : `they are ${shown.join(' ')}`;",
+                vec![serde_json::json!(points)],
+                &format!("the points before the round must be {points:?}"),
+            )
+            .await
+    }
+
     /// Waits until the first match shown with a winner looks played rather than like a
     /// placeholder, with a solid border, and its loser's name recedes behind the winner's: another
     /// colour, and no bolder.

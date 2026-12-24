@@ -596,6 +596,12 @@ announce-changed-round-in = The matches of round { $round } of { $division } are
 # said by screen readers before the number of a match, and between its sides
 match = Match
 versus = against
+# what a screen reader says after the name of a side for the points it had before the round, which
+# the screen shows as “(2.5)”
+points-before = { $points ->
+    [one] { $points } point before the round
+   *[other] { $points } points before the round
+}
 # what a screen reader says for the button reporting that a side won
 wins = { $team } wins
 # what that button shows, below the side's name; it must be a part of `wins`

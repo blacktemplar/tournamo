@@ -1002,12 +1002,16 @@ enum Side {
 }
 
 /// What a list of matches says of the side `side` of the match `row`: its name, after the mark of
-/// its role where the sides have roles.
+/// its role where the sides have roles, and before the points it was paired by.
 fn side_of(tr: &Translator, row: &MatchRow, side: Side) -> Element {
     let (first, team) = match side {
         Side::A => (true, &row.a),
         Side::B => (false, &row.b),
     };
+    let points = row.points_before.map(|points| match side {
+        Side::A => points.a.get(),
+        Side::B => points.b.get(),
+    });
     rsx! {
         if row.sides_have_roles {
             // keeps the mark on the line of the name's first word
@@ -1017,6 +1021,14 @@ fn side_of(tr: &Translator, row: &MatchRow, side: Side) -> Element {
             }
         }
         span { class: "team-name", {team_name(tr, team)} }
+        if let Some(points) = points {
+            // on the line of the name's last word
+            span { class: "points-before",
+                "\u{a0}"
+                span { aria_hidden: "true", "({tr.number(points)})" }
+                span { class: "visually-hidden", {t!(tr, "points-before", points = points)} }
+            }
+        }
     }
 }
 

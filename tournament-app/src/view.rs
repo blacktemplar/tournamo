@@ -241,6 +241,12 @@ pub struct MatchRow {
     /// Whether side A has a role of its own, such as white in chess or playing at home, see
     /// [`Division::sides_have_roles`](tournament_engine::Division::sides_have_roles).
     pub sides_have_roles: bool,
+    /// The points of each side, a team's entrants together, before the round of the match,
+    /// whatever was played since; `None` in round 1, where nobody has any, and unless the format
+    /// pairs each round when asked, so once every round before is finished, and the
+    /// [`PointsByRound`](tournament_engine::plugins::metrics_calculator::PointsByRound) are
+    /// calculated.
+    pub points_before: Option<Sides<Score>>,
     pub result: Option<MatchResult>,
     /// Whether the match may end in a [`MatchResult::Draw`].
     pub draws: bool,

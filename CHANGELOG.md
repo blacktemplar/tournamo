@@ -33,6 +33,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   named first and a dark one before the other, in *Rounds*, in *Matches* and in
   print. For a sport without colours, set the phase's *Roles of the sides* to
   no.
+- **The matches of a Swiss system show the points before the round.** From
+  round 2 on, the points each side had when the round was paired stand after
+  its name, also when an earlier round is looked at later: in the Dutch system,
+  and in a Monster DYP drawn by points for the two of a team together, unless
+  the phase was added by an earlier version.
 
 ### Changed
 

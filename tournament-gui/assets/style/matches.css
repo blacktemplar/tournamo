@@ -490,6 +490,12 @@ details.round[open] .pairings {
   fill: var(--role-second);
 }
 
+/* after the name, the points a side was paired by, quieter than the name */
+.match .points-before {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 /* the match whose result Enter in the entry of results reports, as the entry says too */
 .match.to-report {
   border-color: var(--accent);

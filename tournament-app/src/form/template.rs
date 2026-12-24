@@ -9,7 +9,7 @@ use tournament_engine::{
     },
 };
 
-use super::{Answering as _, Context, Groups, PhaseForm};
+use super::{Context, Groups, PhaseForm};
 use crate::{
     error::EditPhasesError,
     session::{Dyp, MatchFormats, completed},
@@ -266,7 +266,6 @@ impl TemplateForm {
         field: &str,
         answer: &Value,
     ) -> Result<bool, EditPhasesError> {
-        let path = Path::ROOT.field(field);
         let mut changed = Vec::new();
         for &index in indices {
             let form = &self.forms[index];
@@ -274,14 +273,10 @@ impl TemplateForm {
                 continue;
             }
             let fitted = completed(form.draft()).is_ok();
-            let mut edited = form.clone();
-            let fits = edited
-                .change(&path, |draft| draft.set(&path, answer.clone()))
-                .is_ok()
-                && (!fitted || completed(edited.draft()).is_ok());
-            if !fits {
-                return Err(EditPhasesError::DoesNotFit(self.name(index)));
-            }
+            let edited = form
+                .with_answer(field, answer)
+                .filter(|edited| !fitted || completed(edited.draft()).is_ok())
+                .ok_or_else(|| EditPhasesError::DoesNotFit(self.name(index)))?;
             changed.push((index, edited));
         }
         let any = !changed.is_empty();

@@ -2,10 +2,7 @@
 //! whether the phases taking the registration are played by drawn pairs. Neither is saved: each
 //! is a view of the phases not started, and setting it sets it on each of them, as one action.
 
-use plugin_factory::{
-    config::{Path, PluginConfig, Value},
-    draft::Draft,
-};
+use plugin_factory::config::{Path, PluginConfig, Value};
 use tournament_engine::{
     AddPhase, CompetitionStateMachineExt as _, PhaseId, PhasePlugins, SourceOf,
     plugins::teams::{Keep, RandomPairs},
@@ -122,8 +119,17 @@ impl Session {
             return None;
         }
         let pairs = Value::from(PluginConfig::of::<RandomPairs>());
+        // asked whenever the settings are shown: what follows does not depend on the teams, and
+        // working it out would take much longer than checking the draft
         let fits = phases.iter().all(|id| {
-            self.answered(*id, PhasePlugins::TEAMS, &pairs)
+            self.phase_draft_to_edit(*id)
+                .ok()
+                .and_then(|mut draft| {
+                    draft
+                        .set(&Path::ROOT.field(PhasePlugins::TEAMS), pairs.clone())
+                        .ok()?;
+                    draft.with_defaults().ok()
+                })
                 .is_some_and(|draft| completed(&draft).is_ok())
         });
         if !fits {
@@ -165,17 +171,9 @@ impl Session {
         self.answer_phases(&phases, PhasePlugins::TEAMS, &teams.into())
     }
 
-    /// The draft of the phase `id` with its field `field` answered `answer`, the fields of a
-    /// plugin answering it as they offer; `None` if there is no such phase or the field does not
-    /// take the answer.
-    fn answered(&self, id: PhaseId, field: &str, answer: &Value) -> Option<Draft<PhasePlugins>> {
-        let mut draft = self.phase_draft_to_edit(id).ok()?;
-        draft.set(&Path::ROOT.field(field), answer.clone()).ok()?;
-        draft.with_defaults().ok()
-    }
-
-    /// Answers the field `field` of each phase of `phases` with `answer`, as one action of
-    /// those it changes, and returns whether it changed any.
+    /// Answers the field `field` of each phase of `phases` with `answer`, what follows it
+    /// following as in the form of the phase, as one action of those it changes, and returns
+    /// whether it changed any.
     fn answer_phases(
         &mut self,
         phases: &[PhaseId],
@@ -192,17 +190,20 @@ impl Session {
                 self.name_of_phase(id)
                     .expect("the phase is of the competition")
             };
-            let plugins = self
-                .answered(id, field, answer)
-                .ok_or_else(|| EditPhasesError::DoesNotFit(name()))
-                .and_then(|draft| {
-                    completed(&draft).map_err(|_| EditPhasesError::DoesNotFit(name()))
-                })?;
+            let (form, plugins) = self
+                .phase_form_to_edit(id)
+                .ok()
+                .and_then(|form| form.with_answer(field, answer))
+                .and_then(|form| {
+                    let plugins = completed(form.draft()).ok()?;
+                    Some((form, plugins))
+                })
+                .ok_or_else(|| EditPhasesError::DoesNotFit(name()))?;
             let phase = self.competition().phase(&id).expect("a phase not started");
             let edited = AddPhase::new(id, plugins)
                 .with_name(phase.name().map(str::to_owned))
                 .with_sources(phase.sources().clone())
-                .with_columns(phase.columns().clone())
+                .with_columns(form.columns().clone())
                 .with_template(phase.template().cloned());
             let target = self
                 .machine

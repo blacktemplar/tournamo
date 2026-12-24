@@ -880,15 +880,16 @@ points together play each other.
   swap partners while that lowers the worse of their costs, or keeping it, the
   better. Ties go to the earlier item, so the round's single shuffle is all the
   randomness, and items all equally good pair in shuffled order.
-- **A round**: the rankings of the fewest byes (in Swiss, then of the fewest
-  points) sit out; the others pair into teams by how often they were partners
-  beyond the most, the teams into matches by how often their four pairs of
-  opponents met beyond the most (the most, then the sum), in Swiss then by
-  the difference of their points. Below the most every count costs the same,
-  so the draw is as random as the limits allow. Teams are drawn before who
-  plays whom, so a round is drawn again (at most 8 times, from the same
-  stream) while it exceeds a limit, keeping the best; that costs nothing
-  where the first fits, as in large fields.
+- **A round**: the rankings of the fewest byes sit out, of these the ones with a
+  bye in the round before (an absence's too) last, as waiting twice in a row is
+  what players notice, then in Swiss those of the fewest points first; the
+  others pair into teams by how often they were partners beyond the most, the
+  teams into matches by how often their four pairs of opponents met beyond the
+  most (the most, then the sum), in Swiss then by the difference of their
+  points. Below the most every count costs the same, so the draw is as random as
+  the limits allow. Teams are drawn before who plays whom, so a round is drawn
+  again (at most 8 times, from the same stream) while it exceeds a limit,
+  keeping the best; that costs nothing where the first fits, as in large fields.
 - **Swiss draws each round once the one before is finished**, from a stream
   of its own (`DivisionData::rng_of_round`), reading the points (a Swiss
   Monster DYP requires them: `Plugin::declare`, which the form reads too, so

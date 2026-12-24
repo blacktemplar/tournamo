@@ -82,6 +82,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   number names the first of them. The hint under the field and the manual say
   that in a round robin, which schedules every round at once, a name needs the
   number of its match.
+- **Nobody sits out twice in a row in a Monster DYP** where someone else with as
+  few byes can. Before, once everyone had sat out equally often, the draw could
+  leave out again who had just waited. Phases saved with 0.6.0 and earlier
+  play on as before until they are updated in their settings.
 - **A Swiss system pairs each round when asked.** The Dutch system and a
   Monster DYP drawn by points no longer pair a round on their own: *Pair round
   N* under the matches (the CLI's `pair`) pairs it, round 1 included, once the

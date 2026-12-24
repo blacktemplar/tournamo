@@ -7,7 +7,9 @@ wird für sich gewertet und bekommt das Ergebnis jedes Spiels seines Teams.
 Ist die Zahl der Teilnehmer kein Vielfaches von vier, setzen die übrigen die
 Runde mit einem Freilos aus. Sie werden immer aus denen gelost, die die wenigsten
 Runden ausgesetzt haben, sodass sich die Zahlen der gespielten Spiele höchstens
-um eins unterscheiden. Ein Monster-DYP braucht mindestens vier Teilnehmer.
+um eins unterscheiden, und niemand setzt zwei Runden hintereinander aus, wenn
+stattdessen jemand anders mit ebenso wenigen Freilosen aussetzen kann. Ein
+Monster-DYP braucht mindestens vier Teilnehmer.
 
 Die Auslosung ist zufällig, vermeidet aber, zwei Teilnehmer öfter zu einem Team
 zu machen als *Runden mit demselben Partner* und zwei öfter gegeneinander spielen
@@ -22,7 +24,8 @@ zu lassen als *Runden gegen denselben Gegner*, soweit sie einen Weg dafür finde
   Spiel der Runde davor ein Ergebnis hat, siehe
   [Eine Runde auslosen](../../running/results.md#eine-runde-auslosen)), und Teams spielen gegen Teams mit gleich vielen
   Punkten zusammen, soweit die Grenzen für Gegner es zulassen; von denen mit
-  gleich vielen Freilosen setzen die mit den wenigsten Punkten aus.
+  gleich vielen Freilosen, die nicht schon die Runde davor ausgesetzt haben,
+  setzen die mit den wenigsten Punkten aus.
 
 ## Die Tabelle
 

@@ -140,6 +140,51 @@ fn the_numbers_of_matches_played_differ_by_at_most_one() {
     assert!(max - min <= 1, "{min} to {max} matches played");
 }
 
+/// Asserts that no ranking has byes in two rounds in a row.
+fn assert_nobody_sits_out_twice_in_a_row(phase: &DivisionData, case: &str) {
+    let byes: Vec<_> = phase
+        .byes()
+        .values()
+        .map(|bye| (bye.ranking(), bye.round().get()))
+        .collect();
+    for &(ranking, round) in &byes {
+        assert!(
+            !byes.contains(&(ranking, round + 1)),
+            "{case}: sits out rounds {round} and {}",
+            round + 1
+        );
+    }
+}
+
+#[test]
+fn nobody_sits_out_two_rounds_in_a_row() {
+    for (num_players, seed) in iproduct!([5, 6, 7, 9, 10, 11], 0..10) {
+        let phase = drawn(MonsterDyp::new(20), num_players, seed);
+
+        assert_nobody_sits_out_twice_in_a_row(
+            phase.data(),
+            &format!("{num_players} players, seed {seed}"),
+        );
+    }
+}
+
+#[test]
+fn in_the_swiss_system_nobody_sits_out_two_rounds_in_a_row() {
+    for (num_players, seed) in iproduct!([5, 6, 7, 9, 10, 11], 0..10) {
+        let mut phase = drawn(MonsterDyp::new(20).swiss(), num_players, seed);
+        for _ in 1..20 {
+            play_round(&mut phase);
+            phase.pair_next_round();
+        }
+
+        assert_eq!(rounds(phase.data()).len(), 20);
+        assert_nobody_sits_out_twice_in_a_row(
+            phase.data(),
+            &format!("{num_players} players, seed {seed}"),
+        );
+    }
+}
+
 #[test]
 fn the_teams_are_drawn_anew_every_round() {
     let phase = phase(5, 8);

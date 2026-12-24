@@ -6,7 +6,8 @@ on their own, scoring the result of every match their team played.
 
 Where the number of entrants is not a multiple of four, those left over sit the
 round out with a bye. They are always drawn from those who sat out the fewest
-rounds, so the numbers of matches played differ by at most one. A Monster DYP
+rounds, so the numbers of matches played differ by at most one, and nobody sits
+out two rounds in a row where someone else with as few byes can. A Monster DYP
 needs at least four entrants.
 
 The draw is random, but avoids teaming up two entrants more often than *Rounds
@@ -20,8 +21,8 @@ often than *Rounds against the same opponent*, as far as it finds a way to.
 - **Opponents by points**, as in the Swiss system: each round is drawn when you
   ask for it (*Pair round 1*, and each next one once the round before has every
   result, see [Pairing a round](../../running/results.md#pairing-a-round)), and teams play teams with as many points together,
-  as far as the limits on opponents allow; of those with equally many byes,
-  those with the fewest points sit out.
+  as far as the limits on opponents allow; of those with equally many byes who
+  did not sit out the round before, those with the fewest points sit out.
 
 ## The standings
 

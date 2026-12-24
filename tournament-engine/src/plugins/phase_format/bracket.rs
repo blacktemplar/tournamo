@@ -47,6 +47,9 @@ pub struct BracketPairing<'a> {
     /// If set, its winner and its loser only move on if this side wins it, e.g. into a grand final
     /// reset.
     pub advances_only_if_won_by: Option<Team>,
+    /// Whether nobody moves on from it, whoever wins it, e.g. from a grand final that is not played
+    /// again since a double forfeit before it.
+    pub decisive: bool,
     /// The number its match has once scheduled (see
     /// [`Match::number`](crate::entities::Match::number)), from the start; `None` if
     /// it is never a match, since a side of it can only be a bye. The pairings that can be matches
@@ -184,8 +187,9 @@ impl Bracket {
             .count()
     }
 
-    /// Its pairings, in the order the format added them. The pairings of a round of a knockout are
-    /// in bracket order: the winners of two neighbours meet in the same pairing of the next round.
+    /// Its pairings, in the order the format added them, each after those its sides come from. The
+    /// pairings of a round of a knockout are in bracket order: the winners of two neighbours meet
+    /// in the same pairing of the next round.
     pub fn pairings(&self) -> Vec<BracketPairing<'_>> {
         let from = self.sources();
         let byes = self.byes(&from);
@@ -203,6 +207,7 @@ impl Bracket {
                 annotations: &pairing.annotations,
                 r#match: pairing.r#match,
                 advances_only_if_won_by: pairing.advances_only_if_won_by,
+                decisive: pairing.decisive,
                 number: pairing.number,
             })
             .collect()

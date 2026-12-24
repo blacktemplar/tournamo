@@ -295,6 +295,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Fixed
 
+- **The bracket no longer names a match nobody plays.** After a double forfeit
+  in the winner bracket of a double elimination, it said *Winner of 5* for a
+  match 5 that is never played; now it names who goes on from it. The grand
+  final played again reads *not needed* as soon as that is clear, also where a
+  double forfeit left the grand final as the last match.
+
 - **A Swiss says how long it takes.** The setup said that a phase of the Dutch
   system, or of a Monster DYP drawn by points, takes 0 rounds and 0 matches. It
   now gives its rounds and matches. Where more rounds are set than the entrants

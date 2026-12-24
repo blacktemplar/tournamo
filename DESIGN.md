@@ -3711,10 +3711,13 @@ else shows the draw (all zero, e.g. of a Monster DYP's random rounds).
   splits pairings into sections (`BracketPart`) by the stage annotations of the
   two knockouts (`KnockoutRound`, `DoubleEliminationRound`; any other is one
   knockout section), and columns by stage (third place `below` the final), and works out the lines
-  and how an undecided side is named (by match number, else stage and place).
+  and how an undecided side is named (by the number of its match).
 - **What can only be a bye is worked out from the tree**: a side waiting on a
-  pairing against a bye names who plays the bye; a reset says "if needed",
-  then "not needed" (`Unplayed::NotNeeded`).
+  pairing against a bye names who plays the bye, and one waiting on a pairing
+  not played since a double forfeit names who goes on from it, so a side to
+  come always names a match that is played. A reset says "if needed", then "not
+  needed" (`Unplayed::NotNeeded`), also once a double forfeit in the winners
+  final made the grand final the last match.
 - **Drawn as columns of equal slots**: each column a grid of `1fr` rows, so a
   pairing is level with the middle of the two it follows from at any size,
   without measuring; lines are pseudo-element borders; long names wrap within

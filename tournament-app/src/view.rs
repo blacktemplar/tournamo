@@ -469,8 +469,7 @@ pub struct BracketColumn {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BracketPairing {
     /// The number its match has once scheduled (see [`MatchRow::number`]), from the start, which
-    /// the sides waiting for it name it by, see [`BracketSource::number`]; `None` if it is never a
-    /// match.
+    /// the sides waiting for it name it by, see [`BracketEntry`]; `None` if it is never a match.
     pub number: Option<usize>,
     /// Its match, once scheduled.
     pub r#match: Option<MatchRow>,
@@ -500,21 +499,10 @@ pub enum BracketEntry {
     Team(Vec<EntrantRow>),
     /// Nobody, so the other side moves on without a match.
     Bye,
-    /// The winner of a pairing not decided yet.
-    WinnerOf(BracketSource),
-    /// The loser of a pairing not decided yet.
-    LoserOf(BracketSource),
-}
-
-/// The pairing a side of a [`BracketPairing`] is waiting for.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct BracketSource {
-    /// Its number, see [`BracketPairing::number`].
-    pub number: Option<usize>,
-    pub stage: Option<StageName>,
-    /// Its place in the column of its stage, from 1 at the top, if the column has several
-    /// pairings.
-    pub position: Option<usize>,
+    /// The winner of the match of this number, not decided yet, see [`BracketPairing::number`].
+    WinnerOf(usize),
+    /// The loser of the match of this number, not decided yet.
+    LoserOf(usize),
 }
 
 /// Where the line from a [`BracketPairing`] to the pairing its winner plays next goes.

@@ -628,6 +628,7 @@ impl Session {
             stage: stage(division, r#match.annotations()),
             a: self.team(data, r#match.team_a()),
             b: self.team(data, r#match.team_b()),
+            sides_have_roles: division.sides_have_roles(r#match),
             result: r#match.result(),
             draws: division.format().allows_draws(),
             forfeit: r#match.decision().is_some_and(Decision::is_forfeit),

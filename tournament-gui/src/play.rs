@@ -968,10 +968,10 @@ pub fn MatchLine(
                     }
                 }
             }
-            span { class: "side a {winner(Side::A)}", {team_name(&tr, &row.a)} }
+            span { class: "side a {winner(Side::A)}", {side_of(&tr, &row, Side::A)} }
             span { class: "versus", aria_hidden: "true", "–" }
             span { class: "visually-hidden", {tr.get("versus")} }
-            span { class: "side b {winner(Side::B)}", {team_name(&tr, &row.b)} }
+            span { class: "side b {winner(Side::B)}", {side_of(&tr, &row, Side::B)} }
             div { class: "report",
                 if row.result.is_some() {
                     ReportedResult { row: row.clone(), draws, focus }
@@ -999,6 +999,25 @@ const SETTLING_MS: f64 = 250.0;
 enum Side {
     A,
     B,
+}
+
+/// What a list of matches says of the side `side` of the match `row`: its name, after the mark of
+/// its role where the sides have roles.
+fn side_of(tr: &Translator, row: &MatchRow, side: Side) -> Element {
+    let (first, team) = match side {
+        Side::A => (true, &row.a),
+        Side::B => (false, &row.b),
+    };
+    rsx! {
+        if row.sides_have_roles {
+            // keeps the mark on the line of the name's first word
+            span { class: "role",
+                icons::RoleOfSide { first }
+                "\u{a0}"
+            }
+        }
+        span { class: "team-name", {team_name(tr, team)} }
+    }
 }
 
 /// The buttons reporting a result of the match `row`, which has none yet: who won, a draw where

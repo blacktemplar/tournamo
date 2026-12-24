@@ -238,6 +238,9 @@ pub struct MatchRow {
     /// The entrants of the side a [`MatchResult::AWins`] is a win of.
     pub a: Vec<EntrantRow>,
     pub b: Vec<EntrantRow>,
+    /// Whether side A has a role of its own, such as white in chess or playing at home, see
+    /// [`Division::sides_have_roles`](tournament_engine::Division::sides_have_roles).
+    pub sides_have_roles: bool,
     pub result: Option<MatchResult>,
     /// Whether the match may end in a [`MatchResult::Draw`].
     pub draws: bool,

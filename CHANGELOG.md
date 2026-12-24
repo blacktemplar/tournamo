@@ -28,6 +28,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   refuses nothing for it. Swiss systems, round robins and random rounds take
   it, a knockout does not. *Unpair round N* moved into the same menu.
 
+- **The lists of matches show who plays white.** Where the sides of a match
+  have roles, as in the Dutch system, a light square stands before the side
+  named first and a dark one before the other, in *Rounds*, in *Matches* and in
+  print. For a sport without colours, set the phase's *Roles of the sides* to
+  no.
+
 ### Changed
 
 - **A round says of how many.** The phases of the overview, the heading of the

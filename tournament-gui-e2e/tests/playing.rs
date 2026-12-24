@@ -1190,6 +1190,40 @@ async fn a_swiss_round_is_paired_when_asked() {
     .await;
 }
 
+/// Where the sides of a match have roles, a light square stands before side A and a dark one before
+/// side B, each on the line of the name, in the rounds and among the matches to play; elsewhere no
+/// match is marked.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_sides_of_a_match_are_marked_where_they_have_roles() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice Archer", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Dutch system").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.click_in_dialog("Start anyway").await?;
+        gui.show_view("Rounds").await?;
+        gui.click("Pair round 1").await?;
+        gui.expect_matches(&["1"]).await?;
+        gui.expect_role_marks(1).await?;
+        gui.page.check_accessibility().await?;
+
+        gui.show_floor().await?;
+        gui.expect_role_marks(1).await?;
+        gui.page.resize(320, 740).await?;
+        gui.expect_role_marks(1).await
+    })
+    .await;
+    run_in_new_competition(async |gui| {
+        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+        gui.expect_matches(&["1"]).await?;
+        gui.expect_role_marks(0).await
+    })
+    .await;
+}
+
 /// A result of the round before a round paired is reopened only once that round is unpaired,
 /// which its menu does while none of its matches has a result.
 #[tokio::test]

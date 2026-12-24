@@ -738,6 +738,7 @@ mod tests {
             stage: None,
             a: team(&["Alice"]),
             b: team(&["Bob"]),
+            sides_have_roles: false,
             result: None,
             draws: false,
             forfeit: false,

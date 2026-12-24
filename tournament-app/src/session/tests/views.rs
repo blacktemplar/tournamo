@@ -1,9 +1,10 @@
 use tournament_engine::{
-    AbsenceKind,
+    AbsenceKind, ChangeMatches,
     plugins::{
         metrics_calculator::{Buchholz, MetricId as _, MoreBuchholz, MorePoints},
         phase_format::Dutch,
     },
+    transitions::AddedMatch,
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -809,4 +810,52 @@ fn a_criterion_leaving_rounds_out_shows_a_column_of_its_own() {
         "Buchholz-Wertung mit Streichung \u{2068}1\u{2069}, \u{2068}die niedrigste Runde \
          ausgelassen\u{2069}"
     );
+}
+
+/// A match says whether its sides have roles: as the phase does, but for a match whose sides have
+/// none all the same.
+#[test]
+fn a_match_says_whether_its_sides_have_roles() {
+    let roles = |given: Given| {
+        let mut session = given.started();
+        pair(&mut session);
+        let roles: Vec<_> = matches(&session)
+            .iter()
+            .map(|row| row.sides_have_roles)
+            .collect();
+        (session, roles)
+    };
+    let swiss = || Given::new().format(Dutch::ID);
+    assert_eq!(roles(Given::new()).1, [false; 6]);
+    assert_eq!(roles(swiss().sides_have_roles(false)).1, [false; 2]);
+    let (mut session, both) = roles(swiss());
+    assert_eq!(both, [true; 2]);
+
+    let of = session.only();
+    let first = matches(&session).remove(0);
+    let sides = {
+        let data = session.division(of).unwrap().data();
+        let first = &data.matches()[&first.id];
+        Sides::new(first.team_b().clone(), first.team_a().clone())
+    };
+    let change = ChangeMatches::new(of.phase, of.division)
+        .dropping(first.id)
+        .adding(AddedMatch {
+            sides,
+            round: first.round,
+            without_roles: true,
+            catch_up: false,
+        });
+    let meta = session.meta();
+    session
+        .history
+        .apply_new(&mut session.machine, change.into(), meta)
+        .unwrap();
+
+    let mut mixed: Vec<_> = matches(&session)
+        .iter()
+        .map(|row| row.sides_have_roles)
+        .collect();
+    mixed.sort_unstable();
+    assert_eq!(mixed, [false, true]);
 }

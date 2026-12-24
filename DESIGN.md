@@ -1196,6 +1196,15 @@ another program may hold, is annotated `WithoutRoles` by whoever schedules it
 (`GivenRounds` from its pairings, a change of matches by hand: `ChangeMatches`);
 `Division::sides_have_roles` answers for a match.
 
+The lists of matches mark the sides where they have roles, on screen and in
+print: a light square before side A, a dark one before side B, their colours the
+same in the dark scheme, where an outline and the colour of the text would swap
+white and black. Chess reads them as its colours, any other sport as two sides
+told apart. Rejected: a mark at side A alone (a dark one would read as black, a
+light one says little without the other); a heading over the list (a row more,
+far from the match on a phone); words, which need the kinds of roles left open
+below.
+
 Rejected: asking the format (`PhaseFormat::sides_have_roles`), since the same
 format is played in sports with and without roles; the phase's roles deciding
 the Dutch system's colours with no way for the format to say otherwise (a home

@@ -2,8 +2,9 @@
 
 The Swiss system of FIDE's rules for chess (C.04.3), as the reference program
 bbpPairings pairs it: every round, players of the same score meet, nobody
-meets the same opponent twice, and colours alternate. Side A of a match plays
-white.
+meets the same opponent twice, and colours alternate. Side A of a match, the
+one named first, plays white: a light square stands before it in the lists of
+matches, a dark one before black.
 
 ## How the rounds are paired
 

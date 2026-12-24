@@ -29,8 +29,9 @@ mod pairing;
 /// Every ranking keeps its own place in the ranking and gets the result of every match its team
 /// played. If the number of rankings is not a multiple of four, the ones left over sit the round
 /// out, each with a bye. Those are always drawn from the rankings that sat out the fewest rounds so
-/// far, so the numbers of matches the rankings play differ by at most one. With fewer than four
-/// rankings nothing is scheduled.
+/// far, so the numbers of matches the rankings play differ by at most one; of these, the ones that
+/// sat out the round before only where there are too few others. With fewer than four rankings
+/// nothing is scheduled.
 ///
 /// The draw is random, but avoids teaming up two rankings more often than its rounds with the same
 /// partner, and letting two rankings play against each other more often than its rounds against
@@ -40,7 +41,7 @@ mod pairing;
 /// system: then every round is drawn when asked to (see [`PairRound`](crate::PairRound)), once
 /// the one before it is finished, and the teams drawn play
 /// teams whose rankings have as many [`Points`] together, as far as avoiding opponents allows; of
-/// the rankings of equally many byes, those of the fewest points sit out; in a round with fewer
+/// the rankings that may sit out equally well, those of the fewest points do; in a round with fewer
 /// than four rankings present, those present sit out. A Monster DYP in the Swiss system requires
 /// the points, and takes entrants joining late, from the next round it draws on (see
 /// [`AddLateEntrant`](crate::AddLateEntrant)).
@@ -217,7 +218,13 @@ impl MonsterDyp {
         let sitting_out = order
             .iter()
             .copied()
-            .sorted_by_key(|&i| (history.byes[i], points.map(|points| points[i])))
+            .sorted_by_key(|&i| {
+                (
+                    history.byes[i],
+                    history.just_sat_out[i],
+                    points.map(|points| points[i]),
+                )
+            })
             .take(len % 4)
             .collect_vec();
         // the playing rankings are taken in shuffled order rather than in the sorted one above,
@@ -323,7 +330,7 @@ impl MonsterDyp {
                 byes,
             };
         }
-        let history = History::of(data);
+        let history = History::before(round, data);
         let points = data
             .rankings()
             .values()
@@ -371,6 +378,8 @@ struct History {
     opponents: Vec<u8>,
     /// How many byes each ranking had.
     byes: Vec<u32>,
+    /// Whether each ranking had a bye in the round just before.
+    just_sat_out: Vec<bool>,
 }
 
 impl History {
@@ -383,11 +392,12 @@ impl History {
             partners: vec![0; len * len],
             opponents: vec![0; len * len],
             byes: vec![0; len],
+            just_sat_out: vec![false; len],
         }
     }
 
-    /// What the rankings of `data` played and sat out.
-    fn of(data: &DivisionData) -> Self {
+    /// What the rankings of `data` played and sat out before `round`, the next one to draw.
+    fn before(round: NonZeroU32, data: &DivisionData) -> Self {
         let index: Map<_, _> = data
             .rankings()
             .keys()
@@ -408,7 +418,9 @@ impl History {
             }
         }
         for bye in data.byes().values() {
-            history.byes[index[&bye.ranking()]] += 1;
+            let i = index[&bye.ranking()];
+            history.byes[i] += 1;
+            history.just_sat_out[i] |= bye.round().saturating_add(1) == round;
         }
         history
     }
@@ -433,10 +445,12 @@ impl History {
         }
     }
 
-    /// Counts what `round` plays.
+    /// Counts what `round`, the one after those counted so far, plays.
     fn record(&mut self, round: &Round) {
+        self.just_sat_out.fill(false);
         for &i in &round.sitting_out {
             self.byes[i] += 1;
+            self.just_sat_out[i] = true;
         }
         for [a, b] in &round.matches {
             for [x, y] in [a, b] {

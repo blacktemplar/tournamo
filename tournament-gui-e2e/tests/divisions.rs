@@ -59,6 +59,9 @@ async fn groups_then_a_knockout_of_their_best_are_played_through() {
         gui.expect_round_cards(&["Group B"]).await?;
         gui.expect_rounds_of("Group B", &["Round 1 playing", "Round 2", "Round 3"])
             .await?;
+        gui.page
+            .expect_texts(By::Css(".current-round"), &["Round 1 of 3"])
+            .await?;
         // the menu of a group's card concerns its current round
         gui.expect_round_menu(Some("Group B"), &["Change matches of Group B"])
             .await?;

@@ -2,6 +2,10 @@
 //! [`Session::checklist`]; once started how far each phase is and, once finished, the podium.
 //! And what a start opens instead of it, see [`Session::opening_view`].
 
+use std::num::NonZeroU32;
+
+#[cfg(doc)]
+use tournament_engine::Division;
 use tournament_engine::PhaseId;
 
 use super::{Session, bracket::plays_bracket};
@@ -65,6 +69,18 @@ impl Session {
         self.rounds(MatchesOf::phase(phase))
             .into_iter()
             .find(|summary| summary.open > 0)
+    }
+
+    /// The last round of the matches of `of`, be it scheduled yet or not, so how many rounds they
+    /// take: that of the division playing the most. `None` where the format of one cannot tell (see
+    /// [`Division::last_round`]), and before the start of the phase.
+    pub fn last_round(&self, of: MatchesOf) -> Option<NonZeroU32> {
+        self.divisions_of(of)
+            .into_iter()
+            .map(|(_, division)| division.last_round())
+            .collect::<Option<Vec<_>>>()?
+            .into_iter()
+            .max()
     }
 
     /// The rows of the [`ranking`](Self::ranking) placed first to third, best first, once it is

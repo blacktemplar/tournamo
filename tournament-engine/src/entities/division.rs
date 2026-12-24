@@ -568,6 +568,19 @@ impl Division {
         }
     }
 
+    /// The last round of this division once started, be it scheduled yet or not, so how many rounds
+    /// it plays, see [`PhaseFormat::last_round`]; `None` if its format cannot tell or it has too
+    /// few rankings to play.
+    pub fn last_round(&self) -> Option<NonZeroU32> {
+        let format = self.format();
+        if self.data.rankings.len() < format.min_entrants() {
+            return None;
+        }
+        // a late entrant may take more rounds than so many rankings need
+        let last = format.last_round(&self.data)?;
+        Some(self.data.paired_rounds().fold(last, NonZeroU32::max))
+    }
+
     /// Adds the matches and byes the format schedules next, as [`Self::schedule`] does, and the
     /// byes of the rankings absent from a round it schedules for the first time, and returns the
     /// ids of the new matches. Nothing for a format pairing when asked.

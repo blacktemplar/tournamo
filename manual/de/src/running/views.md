@@ -21,7 +21,8 @@ und noch nicht hinzugefügt ist, bleibt, während eine andere angesehen wird.
 Nach dem Start *Jetzt zu tun*: die auszulosenden Runden, die Phasen, die beginnen
 können (mit einem Gleichstand, durch den ihr Schnitt geht und den das Los
 entschiede), und wie viele Spiele gespielt werden können, mit dem Weg zu den
-*Spielen*. Daneben die Phasen, jede mit ihrem Stand, ihrer Runde und wie viele
+*Spielen*. Daneben die Phasen, jede mit ihrem Stand, ihrer Runde (*Runde 2 von 5*,
+oder *Runde 2*, wo die Ergebnisse entscheiden, wie viele es sind) und wie viele
 ihrer Spiele gespielt sind, als Balken, und bei einer Phase in Gruppen, wie
 weit jede Gruppe ist; die Spiele der kommenden Runden zählen mit, auch bevor
 ihre Teilnehmer feststehen. Ist das Turnier beendet, wer gewonnen hat und das

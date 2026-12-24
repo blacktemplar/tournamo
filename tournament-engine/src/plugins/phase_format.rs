@@ -95,11 +95,27 @@ pub trait PhaseFormat: Plugin + DynClone {
     /// [`Self::min_entrants`] of them, as far as that is known before it starts; `None`, by
     /// default, if the format does not say.
     ///
-    /// Only for a phase not started; of a running one it is no more than an estimate. Absences,
-    /// withdrawals, late entrants and matches lost by both sides are not considered.
+    /// Only for a phase not started; of a running one it is no more than an estimate (see
+    /// [`Self::last_round`] for its rounds). Absences, withdrawals, late entrants and matches lost
+    /// by both sides are not considered.
     fn length(&self, teams: usize) -> Option<Length> {
         let _ = teams;
         None
+    }
+
+    /// The last round of `phase`, a started division of at least [`Self::min_entrants`] rankings,
+    /// be it scheduled yet or not, so how many rounds it plays; `None` if that depends on the
+    /// results or the format does not say. Consumers read [`Division::last_round`], which is never
+    /// before a round scheduled already.
+    ///
+    /// By default the rounds [`Self::length`] says for its rankings, if it is sure of them.
+    ///
+    /// [`Division::last_round`]: crate::Division::last_round
+    fn last_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        let rounds = self.length(phase.rankings().len())?.rounds;
+        (rounds.min == rounds.max)
+            .then(|| u32::try_from(rounds.max).ok().and_then(NonZeroU32::new))
+            .flatten()
     }
 
     /// The stage of the phase a match or a bye with `annotations` belongs to, e.g. the semifinals,

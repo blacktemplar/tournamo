@@ -33,12 +33,14 @@ async fn the_overview_says_what_is_ready_and_how_far_each_phase_is() {
         gui.go_to("Overview").await?;
 
         gui.expect_needs(&["3 matches are ready to play."]).await?;
-        gui.expect_phase_progress(&["Round 1 · 0/9 played"]).await?;
+        gui.expect_phase_progress(&["Round 1 of 3 · 0/9 played"])
+            .await?;
         gui.page.check_accessibility().await?;
         gui.show_floor().await?;
         gui.enter_result("1 1").await?;
         gui.go_to("Overview").await?;
-        gui.expect_phase_progress(&["Round 1 · 1/9 played"]).await
+        gui.expect_phase_progress(&["Round 1 of 3 · 1/9 played"])
+            .await
     })
     .await;
 }
@@ -62,7 +64,8 @@ async fn the_start_of_a_swiss_says_to_pair_its_first_round() {
         gui.click("Pair round 1").await?;
 
         gui.expect_phase_counts(&["0/6"]).await?;
-        gui.expect_phase_progress(&["Round 1 · 0/6 played"]).await
+        gui.expect_phase_progress(&["Round 1 of 3 · 0/6 played"])
+            .await
     })
     .await;
 }

@@ -2158,7 +2158,7 @@ impl Gui {
     }
 
     /// Waits until the list of the phases says `texts` beside them, in this order: how far each
-    /// is, e.g. `"Round 2 · 3/6 played"`, or what it waits for.
+    /// is, e.g. `"Round 2 of 3 · 3/6 played"`, or what it waits for.
     ///
     /// # Panics
     /// Panics if it does not in time, with what it says instead.

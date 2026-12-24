@@ -116,6 +116,11 @@ impl PhaseFormat for RandomRounds {
         Some(Length::exactly(rounds, rounds * (teams / 2)))
     }
 
+    /// The last one drawn at the start: a ranking joining late adds none.
+    fn last_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        phase.paired_rounds().max()
+    }
+
     /// Matches of one ranking against another: every round is drawn at the start.
     fn accepts_changed_matches(&self, _: &DivisionData, added: &[AddedMatch]) -> bool {
         added.iter().all(|added| added.has_sides_of(1))

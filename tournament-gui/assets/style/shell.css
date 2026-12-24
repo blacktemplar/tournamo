@@ -281,8 +281,18 @@
   background: var(--hover);
 }
 
-.phase-list .nav-label {
+/* how far the phase is, at the end of the line, or below the name where both do not fit */
+.phase-list .phase-line {
+  display: flex;
+  min-width: 0;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+
+.phase-list .nav-label {
+  flex: 1 1 auto;
   overflow-wrap: anywhere;
 }
 

@@ -20,7 +20,8 @@ on a page and not added yet stays while another one is looked at.
 Once started, *Needs you now*: the rounds to pair, the phases that can start
 (with a tie their cut goes through, which the lot would decide), and how many
 matches are ready to play, leading to *Matches*. Beside it the phases, each
-with its state, its round and how many of its matches are played, drawn as a
+with its state, its round (*Round 2 of 5*, or *Round 2* where the results
+decide how many there are) and how many of its matches are played, drawn as a
 bar, and of a phase in groups how far each group is; the matches of the rounds
 to come count too, also before their entrants are known. Once finished, who won
 and the podium.

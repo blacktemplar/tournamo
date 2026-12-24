@@ -422,6 +422,7 @@ nobody-joined-late = Niemand ist später dazugekommen.
 late-entrants-under-entrants = Wer spät kommt, wird hinzugefügt unter
 missed-rounds = { $rounds } verpasst, als { $kind }
 round = Runde { $round }
+round-of = Runde { $round } von { $last }
 round-with-open = { $round } ({ $open } offen)
 previous-round = Vorherige Runde
 next-round = Nächste Runde

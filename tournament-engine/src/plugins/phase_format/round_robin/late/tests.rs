@@ -154,6 +154,8 @@ fn join(division: &mut Division, entrant: u128) -> Joined {
     division.join_late(EntrantId::new(Uuid::from_u128(entrant)));
     let after = division.data();
     check(after);
+    let last = division.last_round().map(NonZeroU32::get);
+    assert_eq!(last, Some(rounds(after)));
     for (id, round) in finished {
         assert_eq!(
             after.matches()[&id].round(),

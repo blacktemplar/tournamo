@@ -370,6 +370,16 @@ impl PhaseFormat for Dutch {
         })
     }
 
+    /// The last of the rounds it is set to play, or of those in which everyone can meet everyone
+    /// if they are fewer, though it may find no pairing before; then the last one paired.
+    fn last_round(&self, phase: &DivisionData) -> Option<NonZeroU32> {
+        if self.unpaired.is_some() {
+            return phase.paired_rounds().max();
+        }
+        let full = u32::try_from(full_rounds(phase.rankings().len())).unwrap_or(u32::MAX);
+        NonZeroU32::new(self.rounds.min(full))
+    }
+
     /// Any correction: the pairings made after it stay as they are, as FIDE's rules keep them.
     fn accepts_correction(&self, _: &DivisionData, _: &Match, _: &Part) -> bool {
         true

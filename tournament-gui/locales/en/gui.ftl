@@ -542,6 +542,8 @@ late-entrants-under-entrants = Someone arriving late is added under
 # the rounds a late entrant missed; $rounds: what `absence-round…` say; $kind: what `absence-kind-…` say
 missed-rounds = missed { $rounds } as { $kind }
 round = Round { $round }
+# $last: the number of the last round, where it is known how many are played
+round-of = Round { $round } of { $last }
 # $round: the name of the round, as `round` says it or the stage it is of
 round-with-open = { $round } ({ $open } open)
 previous-round = Previous round

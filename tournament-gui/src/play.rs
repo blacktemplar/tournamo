@@ -103,6 +103,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
         .map(|(_, heading)| heading.clone())
         .collect();
     let heading_round = view.shown_round().cloned();
+    let last_round = ctx.session.read().last_round(of);
     let RoundsView {
         rounds,
         to_pair,
@@ -188,6 +189,7 @@ pub fn Rounds(only: Option<usize>, shown: bool) -> Element {
                     chosen,
                     entered,
                     heading_round,
+                    last_round,
                     matches,
                     byes,
                     to_pair,
@@ -226,6 +228,7 @@ fn RoundsOfPhase(
     chosen: Signal<Option<NonZeroU32>>,
     entered: Option<String>,
     heading_round: Option<RoundSummary>,
+    last_round: Option<NonZeroU32>,
     matches: Vec<ListedMatch>,
     byes: Vec<ByeRow>,
     to_pair: Vec<RoundToPair>,
@@ -259,8 +262,8 @@ fn RoundsOfPhase(
             h3 { tabindex: "-1", onmounted: on_heading_mounted,
                 match (&entered, &heading_round) {
                     (Some(text), _) => t!(tr, "entry-found", text = text.as_str()),
-                    (None, Some(summary)) => round_name(&tr, summary),
-                    (None, None) => t!(tr, "round", round = shown),
+                    (None, Some(summary)) => round_name(&tr, summary, last_round),
+                    (None, None) => round_of(&tr, shown, last_round),
                 }
             }
             if matches.is_empty() && byes.is_empty() {
@@ -372,6 +375,7 @@ fn DivisionRoundsCard(
     let Some(record) = ctx.session.read().division_rounds(division) else {
         return rsx! {};
     };
+    let last_round = ctx.session.read().last_round(division.into());
     let DivisionRounds {
         rounds,
         current,
@@ -391,7 +395,7 @@ fn DivisionRoundsCard(
                     onmounted: on_heading_mounted,
                     {heading.clone()}
                 }
-                span { class: "current-round", {t!(tr, "round", round = current)} }
+                span { class: "current-round", {round_of(&tr, current, last_round)} }
                 RoundMenu {
                     to_unpair: to_unpair.into_iter().collect::<Vec<_>>(),
                     to_change: to_change.into_iter().collect::<Vec<_>>(),
@@ -436,7 +440,7 @@ fn RecordedRoundLines(
         matches,
         byes,
     } = round;
-    let name = round_name(&tr, &summary);
+    let name = round_name(&tr, &summary, None);
     let state = if summary.open == 0 {
         Some(tr.get("round-finished"))
     } else {
@@ -595,12 +599,12 @@ fn RoundStepper(
                                 t!(
                                     tr,
                                     "round-with-open",
-                                    round = round_name(&tr, summary),
+                                    round = round_name(&tr, summary, None),
                                     open = summary.open,
                                 )
                             }
                         } else {
-                            {round_name(&tr, summary)}
+                            {round_name(&tr, summary, None)}
                         }
                     }
                 }
@@ -621,15 +625,24 @@ fn RoundStepper(
 }
 
 /// The name of the round of `summary`: the stage it is of, if one, else the stages it plays where
-/// it plays several, e.g. "Winners semifinals, Losers round 1", else its number.
-fn round_name(tr: &Translator, summary: &RoundSummary) -> String {
+/// it plays several, e.g. "Winners semifinals, Losers round 1", else its number, see [`round_of`].
+fn round_name(tr: &Translator, summary: &RoundSummary, last: Option<NonZeroU32>) -> String {
     match &summary.stage {
         Some(stage) => capitalized(&tr.stage(stage)),
         None if !summary.stages.is_empty() => {
             let stages: Vec<_> = summary.stages.iter().map(|stage| tr.stage(stage)).collect();
             capitalized(&stages.join(", "))
         }
-        None => t!(tr, "round", round = summary.round),
+        None => round_of(tr, summary.round, last),
+    }
+}
+
+/// The round `round` by its number, and of how many where the `last` one is known, e.g. "Round 2 of
+/// 5".
+pub fn round_of(tr: &Translator, round: NonZeroU32, last: Option<NonZeroU32>) -> String {
+    match last {
+        Some(last) => t!(tr, "round-of", round = round, last = last),
+        None => t!(tr, "round", round = round),
     }
 }
 

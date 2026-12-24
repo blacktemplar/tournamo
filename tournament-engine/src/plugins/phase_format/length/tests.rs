@@ -1,6 +1,7 @@
-//! Every format's [`PhaseFormat::length`] against phases played out with random results.
+//! Every format's [`PhaseFormat::length`] and [`PhaseFormat::last_round`] against phases played out
+//! with random results.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, num::NonZeroU32};
 
 use itertools::iproduct;
 use plugin_factory::{PluginType as _, catalog::AnyAxis};
@@ -10,7 +11,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    DivisionBuilder, Match, MatchResult, Score, Seed,
+    Division, DivisionBuilder, Match, MatchResult, Score, Seed,
     plugins::{
         metrics_calculator::{
             PointsByRoundCalculator, PointsCalculator, WinsDrawsLossesCalculator,
@@ -24,6 +25,10 @@ use crate::{
 
 /// The rounds and matches a division of `teams` teams in `format` takes, every match drawn with
 /// probability `draws` where the format allows it, everything random drawn from `seed`.
+///
+/// # Panics
+/// If the division names another last round at any time than the one it ends with, but for one
+/// further on while a round is left to pair, which may find no pairing.
 fn play_out(
     format: &(impl PhaseFormat + Clone),
     teams: u32,
@@ -44,6 +49,7 @@ fn play_out(
         .seed(Seed::new(rng.random()))
         .build();
     division.create_new_matches();
+    let mut named = vec![division.last_round()];
     loop {
         let open: Vec<_> = division
             .data()
@@ -68,9 +74,17 @@ fn play_out(
             };
             division.report_match_result(id, result);
         }
+        named.push(division.last_round());
     }
     let matches = division.data().matches();
     let last = matches.values().map(Match::round).max();
+    let ended_early = named.last() == Some(&last) && named.first() != Some(&last);
+    for named in named.into_iter().flatten() {
+        assert!(
+            Some(named) == last || ended_early && Some(named) > last,
+            "{format:?} of {teams} named round {named} as its last, not {last:?}"
+        );
+    }
     (last.map_or(0, |round| round.get() as usize), matches.len())
 }
 
@@ -190,4 +204,57 @@ fn a_dutch_system_of_more_rounds_than_relied_on_may_end_early() {
     assert_eq!([7, 8].map(|teams| length(7, teams)), [(5, 7, true); 2]);
     assert_eq!([9, 10].map(|teams| length(7, teams)), [(7, 7, false); 2]);
     assert_eq!(length(7, 500), (7, 7, false));
+}
+
+/// A division of `teams` teams in `format`, started.
+fn started(format: impl PhaseFormat, teams: u32) -> Division {
+    let mut division = DivisionBuilder::new()
+        .format(format)
+        .add_metric(PointsCalculator::new(Score::ONE, Score::new(0.5)))
+        .add_metric(PointsByRoundCalculator)
+        .add_players(teams)
+        .build();
+    division.create_new_matches();
+    division
+}
+
+/// The number of the last round `division` names, if any.
+fn last_round(division: &Division) -> Option<u32> {
+    division.last_round().map(NonZeroU32::get)
+}
+
+#[test]
+fn the_last_round_is_known_from_the_start_unless_it_depends_on_the_results() {
+    assert_eq!(last_round(&started(RoundRobin, 5)), Some(5));
+    assert_eq!(last_round(&started(RandomRounds::new(3), 8)), Some(3));
+    assert_eq!(last_round(&started(MonsterDyp::new(6).swiss(), 8)), Some(6));
+    assert_eq!(last_round(&started(SingleElimination::new(), 6)), Some(3));
+    let double = DoubleElimination::new();
+    assert_eq!(last_round(&started(double.clone(), 8)), Some(6));
+    assert_eq!(
+        last_round(&started(double.with_grand_final_reset(), 8)),
+        None
+    );
+}
+
+#[test]
+fn a_dutch_system_names_the_rounds_it_is_set_to_but_no_more_than_can_be_paired() {
+    assert_eq!(last_round(&started(Dutch::new(5, None), 8)), Some(5));
+    let mut of_two = started(Dutch::new(5, None), 2);
+    assert_eq!(last_round(&of_two), Some(1));
+
+    of_two.pair_next_round();
+
+    assert_eq!(last_round(&of_two), Some(1));
+}
+
+#[test]
+fn too_few_entrants_have_no_last_round() {
+    for teams in 0..2 {
+        assert_eq!(last_round(&started(RoundRobin, teams)), None);
+        assert_eq!(last_round(&started(RandomRounds::new(3), teams)), None);
+        assert_eq!(last_round(&started(SingleElimination::new(), teams)), None);
+        assert_eq!(last_round(&started(Dutch::new(3, None), teams)), None);
+    }
+    assert_eq!(last_round(&started(MonsterDyp::new(3).swiss(), 3)), None);
 }

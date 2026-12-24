@@ -327,7 +327,7 @@ async fn a_result_is_typed_in_by_part_of_a_name() {
         gui.expect_results(&["Alice won"]).await?;
         gui.expect_result_preview(None).await?;
         gui.page
-            .expect_texts(By::Css("[aria-labelledby=matches] > h3"), &["Round 1"])
+            .expect_texts(By::Css("[aria-labelledby=matches] > h3"), &["Round 1 of 1"])
             .await
     })
     .await;
@@ -507,7 +507,7 @@ async fn the_entry_of_results_folds_its_hint_and_goes_once_finished() {
         gui.enter_result("2 1").await?;
         gui.enter_result("3 1").await?;
         gui.expect_no_result_entry().await?;
-        gui.expect_focus("Round 3").await?;
+        gui.expect_focus("Round 3 of 3").await?;
         gui.click_labelled("Reopen match 3").await?;
         gui.expect_result_entry_open(true).await
     })
@@ -526,7 +526,7 @@ async fn results_are_reported_by_keyboard_one_match_after_the_other() {
         gui.expect_focus_in_match("2").await?;
         gui.press(Key::Enter).await?;
 
-        gui.expect_focus("Round 1").await?;
+        gui.expect_focus("Round 1 of 3").await?;
         gui.expect_finished(&["1", "2"]).await?;
         gui.click_labelled("Next round").await?;
         gui.expect_matches(&["3", "4"]).await?;

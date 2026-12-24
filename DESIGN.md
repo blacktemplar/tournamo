@@ -2774,6 +2774,27 @@ plays do not bound what depends on the results (6 players over 5 rounds were
 said to take 3 to 4 rounds, and mostly took 5), and pairing a large field takes
 seconds.
 
+### How many rounds a running phase plays
+
+`PhaseFormat::last_round` says of a running division which round is its last, so
+that the GUI can say "Round 2 of 5" (`Session::last_round`, of several divisions
+that of the one playing the most). By default it is what `length` says for the
+rankings there are, if that is exact; `Division::last_round` never names one
+before a round scheduled already, since a late entrant may take a round robin
+more rounds than its new size needs. Two formats say it themselves: random
+rounds keep the rounds drawn at the start whoever joins, and the Dutch system
+names the rounds it is set to, though it may end early, since that is the number
+the operator chose and is warned about, but no more than everyone can meet
+everyone in, and the last one paired once it found no pairing.
+
+Where the number depends on the results, as with a grand final that may be
+played again, there is none and the GUI says "Round 4". Rejected: "of up to 7",
+more words in a narrow line for the few rounds of a double elimination no stage
+names; "of 6", wrong once the final is played again. The total is shown where
+something says how far a phase is (the list of phases, the heading of the round
+shown, a group's card), not on every match of the floor, where it would repeat
+in each row.
+
 ## Dependencies this implies
 
 - `typetag` (with `inventory`, `erased_serde`) and `serde` for trait objects;
@@ -3218,7 +3239,7 @@ The home of a competition, what an organiser looks at first: what is left to do.
   right of the phases where there is room. The phases are the list of the
   phases (the phone's tab of the phases shows the same), each with its state,
   its current round (`Session::current_round`: the earliest with a match
-  without a result; formats tell no number of rounds, so there is no "of 3"),
+  without a result) of how many (*How many rounds a running phase plays*),
   its matches played of all its matches, also as a bar (hidden from screen
   readers, which hear the numbers), and of groups how far each group is. All its
   matches include those not scheduled yet (`PhaseFormat::matches_to_come`: what

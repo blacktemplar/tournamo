@@ -13,7 +13,9 @@ use dioxus::prelude::*;
 use tournament_app::{
     i18n::Translator,
     storage::CompetitionKey,
-    view::{Chart, DivisionRef, OpeningView, PhaseOverview, PhaseState, division_letter},
+    view::{
+        Chart, DivisionRef, MatchesOf, OpeningView, PhaseOverview, PhaseState, division_letter,
+    },
 };
 use tournament_engine::PhaseId;
 
@@ -26,7 +28,7 @@ use crate::{
     page_links::PageLinks,
     phase::AddPhaseDialog,
     phases::{StartPhaseButton, sources_text},
-    play::{divisions_of, headed_divisions},
+    play::{divisions_of, headed_divisions, round_of},
 };
 
 /// What of a competition the URL names after its key and a `/`, see [`Place::in_fragment`].
@@ -528,7 +530,10 @@ pub fn PhaseList(adding: bool) -> Element {
                             .current_round(phase.id)
                             .map(|summary| match &summary.stage {
                                 Some(stage) => tr.stage(stage),
-                                None => t!(tr, "round", round = summary.round.get()),
+                                None => {
+                                    let last = session.last_round(MatchesOf::phase(phase.id));
+                                    round_of(&tr, summary.round, last)
+                                }
                             });
                     match (round, played) {
                         (Some(round), Some(played)) => {
@@ -584,9 +589,11 @@ pub fn PhaseList(adding: bool) -> Element {
                             href: "#{ctx.phase_link(index)}",
                             onclick: move |_| ctx.forget_announcement(),
                             StateIcon { state: phase.state.clone() }
-                            span { class: "nav-label", {tr.phase_name(&phase.name)} }
-                            if let Some(meta) = meta {
-                                span { class: "nav-count", {meta} }
+                            span { class: "phase-line",
+                                span { class: "nav-label", {tr.phase_name(&phase.name)} }
+                                if let Some(meta) = meta {
+                                    span { class: "nav-count", {meta} }
+                                }
                             }
                             icons::ChevronRight {}
                         }

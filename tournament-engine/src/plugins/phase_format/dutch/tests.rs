@@ -197,3 +197,40 @@ fn a_dutch_system_saved_without_pairing_by_colours_follows_the_roles_of_the_side
     let format: Dutch = serde_json::from_value(saved).unwrap();
     assert_eq!(format.colours, None);
 }
+
+#[test]
+fn the_matches_to_come_are_those_of_the_rounds_left() {
+    let mut division = unpaired(Dutch::new(5, Some(true)), 8, 0);
+    assert_eq!(division.matches_to_come(), 20);
+
+    division.pair_next_round();
+    assert_eq!(division.matches_to_come(), 16);
+    finish(&mut division, 0);
+    assert_eq!(division.matches_to_come(), 16);
+}
+
+#[test]
+fn who_withdrew_plays_none_of_the_matches_to_come() {
+    let mut division = started(Dutch::new(3, Some(true)), 6, 0);
+    finish(&mut division, 0);
+    assert_eq!(division.matches_to_come(), 6);
+
+    let last = *division.data().rankings().keys().last().unwrap();
+    let calculators = division.plugins().metrics().clone();
+    division.withdraw(last, calculators, &mut 3);
+
+    assert_eq!(division.matches_to_come(), 4);
+}
+
+#[test]
+fn no_round_after_everyone_met_is_to_come() {
+    // the two may meet once, and nothing fits once round 2 is asked for
+    let mut division = unpaired(Dutch::new(u32::MAX, Some(true)), 2, 0);
+    assert_eq!(division.matches_to_come(), 1);
+
+    division.pair_next_round();
+    finish(&mut division, 0);
+    division.pair_next_round();
+
+    assert_eq!(division.matches_to_come(), 0);
+}

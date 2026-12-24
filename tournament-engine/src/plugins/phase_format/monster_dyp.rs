@@ -539,6 +539,16 @@ impl PhaseFormat for MonsterDyp {
         self.round_after_last(data)
     }
 
+    /// In the Swiss system, a match for every four present in each round left; without it, every
+    /// round is scheduled at the start.
+    fn matches_to_come(&self, data: &DivisionData) -> usize {
+        if !self.swiss {
+            return 0;
+        }
+        self.next_round(data)
+            .map_or(0, |next| data.matches_in_rounds(next, self.rounds, 4))
+    }
+
     /// Matches of two against two: every round is drawn on the rounds before it, or all at the
     /// start.
     fn accepts_changed_matches(&self, _: &DivisionData, added: &[AddedMatch]) -> bool {

@@ -245,6 +245,15 @@ later one: a file whose `"format"` changes is migrated, not refused.
   "0 matches to play". It now says to pair round 1 to get the first matches,
   and the phase no longer counts "0/0" matches before that.
 
+- **How far a phase is counts all its matches.** A knockout or a Swiss system
+  counted only the matches scheduled so far, so that its bar went back after a
+  result or on pairing a round (5/6, then 6/8). Now the matches of the rounds to
+  come count from the start, for each group too: a knockout of eight with a
+  match for third place goes from 0/8 to 8/8. What a withdrawal or an absence
+  leaves out no longer counts. A group is marked as done only once it has no
+  round left to pair. A Swiss started with an earlier version of its format
+  counts as before.
+
 - **A Swiss that ran out of pairings keeps saying so.** Where no pairing was
   left for a round, only a passing message said that the phase ended there. Now
   its *Rounds* and *Settings* say so, and *Unpair round N* is in the *Round* menu

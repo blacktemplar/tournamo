@@ -169,6 +169,21 @@ impl Bracket {
             .max()
     }
 
+    /// How many pairings can still become a match: not scheduled yet, and neither side taken, or
+    /// only to be taken, by a bye or by a ranking not playing it.
+    pub(crate) fn matches_to_come(&self) -> usize {
+        self.pairings()
+            .iter()
+            .filter(|pairing| {
+                pairing.r#match.is_none()
+                    && !pairing
+                        .sides
+                        .into_iter()
+                        .any(|side| side.bye || matches!(side.seat, Some(Seat::Forfeited(_))))
+            })
+            .count()
+    }
+
     /// Its pairings, in the order the format added them. The pairings of a round of a knockout are
     /// in bracket order: the winners of two neighbours meet in the same pairing of the next round.
     pub fn pairings(&self) -> Vec<BracketPairing<'_>> {

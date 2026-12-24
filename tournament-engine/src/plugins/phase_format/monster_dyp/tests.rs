@@ -361,3 +361,16 @@ fn in_the_swiss_system_those_of_the_fewest_points_sit_out() {
         assert!(losers.contains(&second_bye), "seed {seed}");
     }
 }
+
+#[test]
+fn only_in_the_swiss_system_are_matches_to_come() {
+    assert_eq!(phase(3, 9).matches_to_come(), 0);
+
+    let mut phase = started(MonsterDyp::new(3).swiss(), 9, 0);
+    assert_eq!(phase.matches_to_come(), 6);
+    phase.pair_next_round();
+    assert_eq!(phase.matches_to_come(), 4);
+
+    let too_few = started(MonsterDyp::new(3).swiss(), 3, 0);
+    assert_eq!(too_few.matches_to_come(), 0);
+}

@@ -23,7 +23,8 @@ können (mit einem Gleichstand, durch den ihr Schnitt geht und den das Los
 entschiede), und wie viele Spiele gespielt werden können, mit dem Weg zu den
 *Spielen*. Daneben die Phasen, jede mit ihrem Stand, ihrer Runde und wie viele
 ihrer Spiele gespielt sind, als Balken, und bei einer Phase in Gruppen, wie
-weit jede Gruppe ist. Ist das Turnier beendet, wer gewonnen hat und das
+weit jede Gruppe ist; die Spiele der kommenden Runden zählen mit, auch bevor
+ihre Teilnehmer feststehen. Ist das Turnier beendet, wer gewonnen hat und das
 Siegertreppchen.
 
 ## Spiele

@@ -59,7 +59,8 @@ impl Session {
                                 division: index,
                             },
                             played: matches.values().filter(|m| m.is_finished()).count(),
-                            matches: matches.len(),
+                            matches: matches.len() + division.matches_to_come(),
+                            finished: division.is_finished(),
                         }
                     })
                     .collect(),

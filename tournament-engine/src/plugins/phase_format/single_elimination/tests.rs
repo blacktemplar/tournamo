@@ -548,3 +548,43 @@ fn a_final_lost_by_both_sides_leaves_them_tied() {
     assert_eq!(phase.data().matches().len(), 3);
     assert_eq!(rounds_out(&phase), [Some(2), Some(2), Some(1), Some(1)]);
 }
+
+/// The matches played and all matches, those to come included.
+fn progress(phase: &Division) -> (usize, usize) {
+    let matches = phase.data().matches();
+    let played = matches.values().filter(|m| m.is_finished()).count();
+    (played, matches.len() + phase.matches_to_come())
+}
+
+#[test]
+fn the_matches_to_come_are_those_left_in_the_bracket_without_its_byes() {
+    let mut phase = knockout(SingleElimination::new(), 5);
+    assert_eq!(phase.data().matches().len(), 2);
+    assert_eq!(progress(&phase), (0, 4));
+
+    play_round(&mut phase, 1);
+    assert_eq!(progress(&phase), (1, 4));
+    play_round(&mut phase, 2);
+    assert_eq!(progress(&phase), (3, 4));
+    play_round(&mut phase, 3);
+    assert_eq!(progress(&phase), (4, 4));
+}
+
+#[test]
+fn the_match_for_third_place_is_to_come_where_it_is_played() {
+    let format = SingleElimination::new().with_third_place_match();
+
+    assert_eq!(knockout(format.clone(), 8).matches_to_come(), 4);
+    assert_eq!(knockout(format, 3).matches_to_come(), 1, "only the final");
+}
+
+#[test]
+fn a_match_a_double_forfeit_leaves_without_a_side_is_not_to_come() {
+    let mut phase = knockout(SingleElimination::new(), 8);
+    assert_eq!(progress(&phase), (0, 7));
+
+    phase.report_match_result(match_between(&phase, 1, 8), MatchResult::DoubleForfeit);
+    phase.create_new_matches();
+
+    assert_eq!(progress(&phase), (1, 6), "a semifinal has a bye");
+}

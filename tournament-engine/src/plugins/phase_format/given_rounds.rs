@@ -278,6 +278,10 @@ impl PhaseFormat for GivenRounds {
         self.inner.highest_number()
     }
 
+    fn matches_to_come(&self, phase: &DivisionData) -> usize {
+        self.inner.matches_to_come(phase)
+    }
+
     fn reads_seeding(&self) -> bool {
         self.inner.reads_seeding()
     }

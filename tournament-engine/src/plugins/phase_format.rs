@@ -136,6 +136,17 @@ pub trait PhaseFormat: Plugin + DynClone {
         self.bracket().and_then(Bracket::highest_number)
     }
 
+    /// How many matches this format has still to schedule in `phase`, besides those scheduled
+    /// already, as far as it can tell: at most as many where that depends on the results, e.g. a
+    /// grand final played again. Unlike [`length`](Self::length), it follows a running phase, its
+    /// absences and withdrawals. Consumers show how far a phase is by it. By default those left in
+    /// its [`bracket`](Self::bracket), none without one, as for a format scheduling every round at
+    /// the start.
+    fn matches_to_come(&self, phase: &DivisionData) -> usize {
+        let _ = phase;
+        self.bracket().map_or(0, Bracket::matches_to_come)
+    }
+
     /// Whether the order of the rankings a division starts with means something to this format,
     /// as it does to a knockout seeding its bracket by it; `true` unless the format says otherwise,
     /// as one drawing its pairings by lot does, where the order changes no more than which pairings

@@ -943,3 +943,41 @@ fn those_going_on_later_meeting_in_the_final_of_the_winner_bracket_both_play_on(
         .count();
     assert_eq!(still_in, 1);
 }
+
+#[test]
+fn the_matches_to_come_are_those_of_both_brackets() {
+    let phase = bracket(DoubleElimination::new(), 4);
+
+    assert_eq!(phase.data().matches().len(), 2);
+    assert_eq!(phase.matches_to_come(), 4);
+}
+
+#[test]
+fn a_reset_is_to_come_until_the_grand_final_makes_it_needless() {
+    for (last_match, winner) in [
+        (GrandFinal, favourite as fn(&Match, u32, u32) -> Team),
+        (GrandFinalReset, underdog_wins_the_grand_final),
+    ] {
+        let mut phase = bracket(DoubleElimination::new().with_grand_final_reset(), 4);
+        assert_eq!(phase.matches_to_come(), 5);
+        play_out(&mut phase, winner);
+        assert_eq!(schedule(&phase).last().unwrap().1, last_match);
+        assert_eq!(phase.matches_to_come(), 0);
+    }
+}
+
+/// Of two double forfeits in the first round, one side each goes on to the next match of the
+/// winner bracket without playing it.
+#[test]
+fn a_match_those_going_on_later_do_not_play_is_not_to_come() {
+    let mut phase = bracket(DoubleElimination::new(), 8);
+    assert_eq!(phase.data().matches().len() + phase.matches_to_come(), 14);
+
+    phase.report_match_result(open_match(&phase, 1, 8), MatchResult::DoubleForfeit);
+    phase.create_new_matches();
+    let expected = phase.data().matches().len() + phase.matches_to_come();
+    assert_eq!(expected, 13, "the opponent moves on without a match");
+
+    play_out(&mut phase, favourite);
+    assert_eq!(phase.data().matches().len(), expected);
+}

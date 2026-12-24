@@ -363,8 +363,9 @@ impl Session {
     /// fit together, it holds a number not taken, its sources are refused, or a change made after
     /// the phase was added, e.g. a reported result ([`EditPhaseError::ResultDoesNotFit`], naming
     /// every one), the start of the phase itself, whose entrants its teams cannot be formed of
-    /// ([`EditPhaseError::FieldDoesNotFit`]), or the start of a phase taking entrants from it
-    /// ([`EditPhaseError::PhaseStarted`]), does not fit the edited phase.
+    /// ([`EditPhaseError::FieldDoesNotFit`]) or which came before a phase it now takes entrants
+    /// from was finished ([`EditPhaseError::SourceNotFinished`]), or the start of a phase taking
+    /// entrants from it ([`EditPhaseError::PhaseStarted`]), does not fit the edited phase.
     pub fn edit_phase(&mut self, id: PhaseId, form: &PhaseForm) -> Result<bool, EditPhaseError> {
         self.phase(id).ok_or(NoPhase)?;
         let (name, sources) = form.entry()?;
@@ -389,22 +390,35 @@ impl Session {
         Ok(changed.is_some())
     }
 
-    /// Why the edit of a phase to `edited` was rejected as `rejected`: that its teams cannot
-    /// be formed of the entrants it started with, or else the reported results that do not fit the
+    /// Why the edit of a phase to `edited` was rejected as `rejected`: that it could not have
+    /// started so, since its teams cannot be formed of the entrants it started with or a phase it
+    /// takes entrants from was not finished, or else the reported results that do not fit the
     /// edited phase, if any do.
     fn edit_refusal(&self, edited: AddPhase, rejected: StateMachineError) -> EditPhaseError {
         let id = edited.id();
         let rejected = rejection(rejected);
         // before asking what is in the way, which would name the start of this very phase
-        if let Some(Refusal::FieldDoesNotFit { phase, qualifiers }) = Refusal::of(&rejected)
-            && phase == id
-            && let Some(phase) = self.name_of_phase(id)
-        {
-            return EditPhaseError::FieldDoesNotFit(Box::new(DoesNotFit {
-                phase,
-                entrants: qualifiers,
-                teams: teams_plugin(edited.plugins().teams()),
-            }));
+        match Refusal::of(&rejected) {
+            Some(Refusal::FieldDoesNotFit { phase, qualifiers }) if phase == id => {
+                if let Some(phase) = self.name_of_phase(id) {
+                    return EditPhaseError::FieldDoesNotFit(Box::new(DoesNotFit {
+                        phase,
+                        entrants: qualifiers,
+                        teams: teams_plugin(edited.plugins().teams()),
+                    }));
+                }
+            }
+            Some(Refusal::SourceNotFinished { phase, unfinished }) if phase == id => {
+                if let (Some(phase), Some(unfinished)) =
+                    (self.name_of_phase(id), self.name_of_phase(unfinished))
+                {
+                    return EditPhaseError::SourceNotFinished {
+                        phase,
+                        unfinished: Box::new(unfinished),
+                    };
+                }
+            }
+            _ => {}
         }
         let edited = edited.into();
         let change = self.machine.added_by(id).map(|target| Change::Replace {

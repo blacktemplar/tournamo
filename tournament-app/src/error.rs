@@ -186,6 +186,12 @@ pub enum EditPhaseError {
     PhaseStarted(PhaseName),
     /// The entrants the edited phase started with cannot be formed into its teams.
     FieldDoesNotFit(Box<DoesNotFit>),
+    /// The edited phase takes entrants from `unfinished`, which was not finished when it started;
+    /// undoing its start allows the edit.
+    SourceNotFinished {
+        phase: PhaseName,
+        unfinished: Box<PhaseName>,
+    },
     /// The edited phase does not fit these rounds paired, e.g. one more than it plays; unpairing
     /// them allows the edit.
     PairedAfter(RoundsInTheWay),
@@ -754,6 +760,11 @@ pub(crate) enum Refusal {
         phase: PhaseId,
         qualifiers: usize,
     },
+    /// `phase` starts with entrants of `unfinished`, which is not finished.
+    SourceNotFinished {
+        phase: PhaseId,
+        unfinished: PhaseId,
+    },
     MatchFinished,
     DrawNotAllowed,
     /// An absence that does not apply, as [`AbsenceError`] says.
@@ -840,10 +851,19 @@ impl Refusal {
                 }
             };
         }
-        if let Some(&engine::StartPhaseError::FieldDoesNotFit { phase, qualifiers }) =
-            error.downcast_ref()
-        {
-            return Some(Self::FieldDoesNotFit { phase, qualifiers });
+        if let Some(error) = error.downcast_ref() {
+            return match error {
+                &engine::StartPhaseError::FieldDoesNotFit { phase, qualifiers } => {
+                    Some(Self::FieldDoesNotFit { phase, qualifiers })
+                }
+                &engine::StartPhaseError::SourceNotFinished { phase, unfinished } => {
+                    Some(Self::SourceNotFinished { phase, unfinished })
+                }
+                engine::StartPhaseError::CompetitionNotStarted
+                | engine::StartPhaseError::NoSuchPhase
+                | engine::StartPhaseError::AlreadyStarted
+                | engine::StartPhaseError::NoPhaseSource => None,
+            };
         }
         if let Some(error) = error.downcast_ref() {
             return match error {
@@ -1205,6 +1225,11 @@ impl Message for EditPhaseError {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
             Self::FieldDoesNotFit(does_not_fit) => does_not_fit.text(),
+            Self::SourceNotFinished { phase, unfinished } => {
+                Text::new("error-started-before-source-finished")
+                    .with("phase", phase.clone())
+                    .with("source", PhaseName::clone(unfinished))
+            }
             Self::PairedAfter(paired) => paired_after(paired),
             Self::DoesNotFit(error) => {
                 Text::new("error-phase-change-does-not-fit").with("reason", error.to_string())

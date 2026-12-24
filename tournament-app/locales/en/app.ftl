@@ -92,6 +92,8 @@ error-phase-in-use = { $count ->
     }
 # $phase: a later phase, started, taking entrants from the one changed
 error-later-phase-started = { $phase } has started with the entrants of this phase; undo its start first
+# $phase: the phase changed; $source: the phase it is to take entrants from
+error-started-before-source-finished = { $phase } started before { $source } was finished, so it cannot take entrants from it; undo the start of { $phase } first
 error-phase-not-started = the phase has not started
 # $phases: the phases with results that undoing the start would take back to their setup
 error-unstart-played = { $count ->

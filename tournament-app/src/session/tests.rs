@@ -13,7 +13,7 @@ use plugin_factory::{
     draft::Draft,
 };
 use tournament_engine::{
-    EnteredValue, EntrantId, MatchId, MatchResult, PhasePlugins, Score, Sides,
+    EnteredValue, EntrantId, MatchId, MatchResult, PhasePlugins, Score, Sides, Source, SourceOf,
     plugins::{
         match_format::{BestOf, Scored, WinnerOnly},
         metrics_calculator::{
@@ -109,6 +109,19 @@ fn play_out(session: &mut Session, phase: PhaseId) {
     while let Some(open) = session.playable(MatchesOf::phase(phase)).first().cloned() {
         session.report(phase, open.id, MatchResult::AWins).unwrap();
     }
+}
+
+/// The places `from..=to` of `of`.
+fn places(of: SourceOf, from: u32, to: u32) -> Source {
+    let place = |place| NonZeroU32::new(place).unwrap();
+    Source::new(of, place(from), Some(place(to)))
+}
+
+/// Adds a phase of the places `sources`.
+fn add_phase_of(session: &mut Session, sources: Vec<Source>) -> PhaseId {
+    let mut form = session.phase_form().unwrap();
+    form.set_sources(sources);
+    session.add_phase(&form).unwrap()
 }
 
 /// The output of `future`, which a [`MemoryStorage`] finishes right away.

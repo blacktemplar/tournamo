@@ -9,7 +9,7 @@ use super::*;
 use crate::{
     error::{RemovePhaseError, StartPhaseError, UnstartPhaseError},
     form::{Editable as _, End},
-    i18n::{Language, Text, Translator},
+    i18n::{Language, Message as _, Text, Translator},
     people::Rating,
     result_form::ResultForm,
     view::{Advance, Advancing, Cut, Open, PhaseState, RoundOf, SourceProgress, SourceRow},
@@ -479,6 +479,47 @@ fn a_result_of_a_phase_is_not_undone_once_a_phase_taking_its_entrants_started() 
         matches!(edited, Ok(_) | Err(EditPhaseError::PhaseStarted(_))),
         "{edited:?}"
     );
+}
+
+/// The second phase is still played when the third starts, both of places of the first.
+#[test]
+fn a_started_phase_edited_to_a_source_unfinished_at_its_start_names_that_source() {
+    let mut session = Given::new().added();
+    let first = session.first();
+    let second = add_phase_of(&mut session, vec![places(SourceOf::Phase(first), 1, 2)]);
+    let third = add_phase_of(&mut session, vec![places(SourceOf::Phase(first), 3, 4)]);
+    session.start().unwrap();
+    play_out(&mut session, first);
+    session.start_phase(second).unwrap();
+    session.start_phase(third).unwrap();
+    let mut form = session.phase_form_to_edit(third).unwrap();
+    form.set_sources(vec![places(SourceOf::Phase(second), 1, 2)]);
+
+    let error = session.edit_phase(third, &form).unwrap_err();
+    assert!(
+        matches!(&error, EditPhaseError::SourceNotFinished { phase, unfinished }
+            if (phase.number, unfinished.number) == (3, 2)),
+        "{error:?}"
+    );
+    let english = "3 · Round robin started before 2 · Round robin was finished, so it cannot take \
+                   entrants from it; undo the start of 3 · Round robin first";
+    assert_eq!(crate::i18n::english(&error), english);
+    assert_eq!(
+        Translator::new(Language::German, &[])
+            .text(&error.text())
+            .replace(['\u{2068}', '\u{2069}'], ""),
+        "3 · Jeder gegen jeden hat begonnen, bevor 2 · Jeder gegen jeden beendet war, und kann \
+         daher keine Teilnehmer daraus nehmen; mache zuerst den Beginn von 3 · Jeder gegen jeden \
+         rückgängig"
+    );
+
+    // finished since, but still not when the third started
+    play_out(&mut session, second);
+    let error = session.edit_phase(third, &form).unwrap_err();
+    assert_eq!(crate::i18n::english(&error), english);
+
+    session.unstart_phase(third).unwrap();
+    assert!(session.edit_phase(third, &form).unwrap());
 }
 
 /// Undoing the start of the final makes the results of the phase before it reopenable, without

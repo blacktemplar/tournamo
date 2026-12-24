@@ -2970,6 +2970,11 @@ to 61 players and 5 to 11 rounds, and 2500 competitions of ours of 2 to 80
 players) has no mismatch, so no finding of a difference between the rules and
 bbpPairings is recorded yet.
 
+The matches of a round are scheduled from the top board down, in FIDE's order:
+the higher score of the pair, then the sum of both, then the pairing number of
+the higher player. So their numbers and [boards](#places) follow it; bbpPairings
+lists its pairs in an order of its own, which the comparison ignores.
+
 ### How many rounds the Dutch system plays
 
 `PhaseFormat::length` says before the start how many rounds and matches a

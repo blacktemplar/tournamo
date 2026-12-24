@@ -1,6 +1,9 @@
-use tournament_engine::plugins::{
-    metrics_calculator::{Buchholz, MetricId as _, MoreBuchholz, MorePoints},
-    phase_format::Dutch,
+use tournament_engine::{
+    AbsenceKind,
+    plugins::{
+        metrics_calculator::{Buchholz, MetricId as _, MoreBuchholz, MorePoints},
+        phase_format::Dutch,
+    },
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -378,6 +381,163 @@ fn the_first_three_ranks_win_medals_once_every_match_has_a_result() {
             ("Dave".to_owned(), Some(Medal::Bronze)),
         ]
     );
+}
+
+const EIGHT: [&str; 8] = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+/// A knockout of eight with a match for third place, each match before the last round won by its
+/// side A.
+fn semifinals_played() -> Session {
+    let mut session = Given::new()
+        .entrants(&EIGHT)
+        .configured_format::<SingleElimination>(|format| format.with("third_place_match", true))
+        .started();
+    while let Some(open) = session
+        .playable(session.all())
+        .into_iter()
+        .find(|row| row.round.get() < 3)
+    {
+        session
+            .report(session.first(), open.id, MatchResult::AWins)
+            .unwrap();
+    }
+    session
+}
+
+/// The place and medal of each row with a place up to third, as the ranking of the competition has
+/// them; the podium and the standings of the only phase must give the same medals.
+#[track_caller]
+fn first_places(session: &Session) -> Vec<(u32, Option<Medal>)> {
+    let ranking = session.ranking().rows;
+    let medals: Vec<_> = ranking.iter().filter_map(|row| row.medal).collect();
+    let podium = session.podium().unwrap();
+    assert_eq!(
+        podium
+            .iter()
+            .filter_map(|row| row.medal)
+            .collect::<Vec<_>>(),
+        medals
+    );
+    for standings in [
+        session.standings(session.only()).unwrap(),
+        session.overall_standings(session.first()).unwrap(),
+    ] {
+        let shown: Vec<_> = standings.rows.iter().filter_map(|row| row.medal).collect();
+        assert_eq!(shown, medals);
+    }
+    ranking
+        .iter()
+        .map(|row| (row.place.get(), row.medal))
+        .filter(|&(place, _)| place <= 3)
+        .collect()
+}
+
+/// Once a finalist and the loser of a semifinal have withdrawn, the four losers of the
+/// quarterfinals share third place, which is no bronze for each of them.
+#[test]
+fn more_than_three_sharing_third_place_win_no_bronze() {
+    let mut session = semifinals_played();
+    let last_round: Vec<_> = matches(&session)
+        .into_iter()
+        .filter(|row| row.round.get() == 3)
+        .collect();
+    assert_eq!(last_round.len(), 2);
+
+    for row in last_round {
+        session.withdraw(row.b[0].id).unwrap();
+    }
+
+    assert_eq!(
+        first_places(&session),
+        [
+            (1, Some(Medal::Gold)),
+            (2, Some(Medal::Silver)),
+            (3, None),
+            (3, None),
+            (3, None),
+            (3, None),
+        ]
+    );
+}
+
+/// Without a match for third place, both losers of the semifinals win bronze.
+#[test]
+fn two_losers_of_the_semifinals_share_bronze() {
+    let mut session = Given::new()
+        .entrants(&EIGHT)
+        .configured_format::<SingleElimination>(|format| format.with("third_place_match", false))
+        .started();
+    let phase = session.first();
+    play_out(&mut session, phase);
+
+    assert_eq!(
+        first_places(&session),
+        [
+            (1, Some(Medal::Gold)),
+            (2, Some(Medal::Silver)),
+            (3, Some(Medal::Bronze)),
+            (3, Some(Medal::Bronze)),
+        ]
+    );
+}
+
+/// Alice beats everyone, Bob everyone else, and the three others draw with each other.
+#[test]
+fn three_sharing_third_place_win_bronze() {
+    let mut session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
+        .started();
+    while let Some(open) = session.playable(session.all()).first().cloned() {
+        let strength = |team: &[EntrantRow]| match names(team)[0] {
+            "Alice" => 2,
+            "Bob" => 1,
+            _ => 0,
+        };
+        let result = match strength(&open.a).cmp(&strength(&open.b)) {
+            Ordering::Greater => MatchResult::AWins,
+            Ordering::Less => MatchResult::BWins,
+            Ordering::Equal => MatchResult::Draw,
+        };
+        session.report(session.first(), open.id, result).unwrap();
+    }
+
+    assert_eq!(
+        first_places(&session),
+        [
+            (1, Some(Medal::Gold)),
+            (2, Some(Medal::Silver)),
+            (3, Some(Medal::Bronze)),
+            (3, Some(Medal::Bronze)),
+            (3, Some(Medal::Bronze)),
+        ]
+    );
+}
+
+/// A finalist who cannot play the final is second if marked absent, unlike one withdrawn.
+#[test]
+fn a_finalist_absent_from_the_final_wins_silver() {
+    let mut session = semifinals_played();
+    let r#final = matches(&session)
+        .into_iter()
+        .find(|row| english(row.stage.clone()).as_deref() == Some("Final"))
+        .unwrap();
+    let finalist = r#final.b[0].id;
+
+    session
+        .mark_absent(
+            session.first(),
+            finalist,
+            r#final.round,
+            None,
+            AbsenceKind::Absent,
+        )
+        .unwrap();
+    let phase = session.first();
+    play_out(&mut session, phase);
+
+    let second = &session.ranking().rows[1];
+    assert_eq!(second.entrants[0].id, finalist);
+    assert_eq!((second.place.get(), second.medal), (2, Some(Medal::Silver)));
 }
 
 /// In a round robin of four, every match of the second round has an entrant of each match of the

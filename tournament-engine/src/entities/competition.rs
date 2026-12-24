@@ -699,16 +699,6 @@ impl Competition {
             .collect()
     }
 
-    /// The place in the competition of each ranking the phase `phase_id` places, i.e. of each row
-    /// of its overall standings not gone on to a started phase, see [`Self::ranking`].
-    pub fn places(&self, phase_id: &PhaseId) -> Map<RankingId, NonZeroU32> {
-        self.ranking()
-            .into_iter()
-            .filter(|placed| placed.phase == *phase_id)
-            .filter_map(|placed| Some((placed.ranking?, placed.place)))
-            .collect()
-    }
-
     /// The place in the competition every entrant of a started phase has as things stand, best
     /// first. An entrant is placed by the latest started phase they are in, by their row there;
     /// the members of a team share its row. A row's place is one more than the rows ranked before

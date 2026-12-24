@@ -9,7 +9,7 @@ use std::{
 use plugin_factory::catalog::AnyAxis;
 use tournament_engine::{
     AddPhase, Annotated as _, CompetitionStateMachineExt as _, CompetitionTransition, Division,
-    Match, Phase, PhaseId, PhaseStanding, RankingId, Source, SourceOf, StartPhase,
+    Match, Phase, PhaseId, PhaseStanding, Placed, RankingId, Source, SourceOf, StartPhase,
     plugins::{draw::DivisionOrder, phase_format::PhaseFormat},
     transitions::{
         RemovePhaseError as EngineRemovePhaseError, StartPhaseError as Engine,
@@ -434,9 +434,11 @@ impl Session {
     pub fn ranking(&self) -> CompetitionRanking {
         let competition = self.competition();
         let is_final = self.is_final();
+        let ranking = competition.ranking();
+        let medals = medals_by_place(&ranking);
         let mut rows: Vec<PlacedRow> = Vec::new();
         let mut last_ranking = None;
-        for placed in competition.ranking() {
+        for placed in ranking {
             let entrant = self.entrant_row(&placed.entrant);
             // the entrants of a ranking follow each other, being placed by their ranking; one
             // waiting for a phase has a row of their own
@@ -453,7 +455,9 @@ impl Session {
                 entrants: vec![entrant],
                 phase: placed.phase,
                 waiting: placed.ranking.is_none(),
-                medal: is_final.then(|| Medal::of(placed.place)).flatten(),
+                medal: last_ranking
+                    .filter(|_| is_final)
+                    .and_then(|ranking| medals.get(&ranking).copied()),
             });
         }
         let waiting = self
@@ -595,6 +599,24 @@ pub(super) fn scheduled<'a>(phases: impl IntoIterator<Item = &'a Phase>) -> Star
         started.to_pair |= division.round_to_pair().is_some();
     }
     started
+}
+
+/// The medal each ranking of `placed`, the places in the competition, wins should they be final:
+/// the one rule for the ranking of the competition and the standings of its phases.
+pub(super) fn medals_by_place(placed: &[Placed]) -> HashMap<(PhaseId, RankingId), Medal> {
+    let place_of: HashMap<_, _> = placed
+        .iter()
+        .filter_map(|placed| Some(((placed.phase, placed.ranking?), placed.place)))
+        .collect();
+    // rows rather than entrants, a team being one
+    let mut sharing: HashMap<NonZeroU32, usize> = HashMap::new();
+    for place in place_of.values() {
+        *sharing.entry(*place).or_default() += 1;
+    }
+    place_of
+        .into_iter()
+        .filter_map(|(ranking, place)| Some((ranking, Medal::of(place, sharing[&place])?)))
+        .collect()
 }
 
 /// Whether the phase `phase` has started with several divisions side by side, e.g. groups, rather

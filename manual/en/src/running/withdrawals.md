@@ -13,6 +13,11 @@ their name.
 *Take back* by their name reinstates them, as long as no later result depends
 on the withdrawal.
 
+A finalist who only cannot play the final is better marked
+[absent](absences.md) in it: they lose it by forfeit and are second, while
+withdrawn they would rank last. Where withdrawals leave more than three sharing
+third place, nobody gets a bronze medal, as after any such tie.
+
 ## By format
 
 {{#include ../generated/overview/withdrawals.md}}

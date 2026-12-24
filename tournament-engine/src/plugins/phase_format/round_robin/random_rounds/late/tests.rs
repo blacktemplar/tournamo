@@ -1,3 +1,5 @@
+use std::num::NonZeroU32;
+
 use itertools::Itertools;
 use rand::{RngExt as _, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use uuid::Uuid;
@@ -247,6 +249,7 @@ fn a_small_group_keeps_its_rounds() {
 
     assert_eq!(joined.missed, [1]);
     assert_eq!(joined.byes, 0);
+    assert_eq!(division.last_round(), NonZeroU32::new(3));
 }
 
 /// Groups of every size up to 30 taking up to four newcomers one by one, each at a random point

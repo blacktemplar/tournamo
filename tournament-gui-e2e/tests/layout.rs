@@ -1659,3 +1659,30 @@ async fn a_refused_rating_shows_below_the_controls_on_the_narrowest_phone() {
     })
     .await;
 }
+
+/// In the list of phases, how far a phase is goes below its name where both do not fit side by
+/// side, rather than breaking the words of the name; in German, whose texts are longer.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_list_of_phases_breaks_no_name_on_a_phone() {
+    run_in_new_competition(async |gui| {
+        let names: String = (1..=11)
+            .map(|number| format!("Entrant {number}\n"))
+            .collect();
+        gui.paste_entrant_names(&names).await?;
+        gui.choose_format("Round robin").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.choose_language("Deutsch").await?;
+        gui.go_to("Übersicht").await?;
+        gui.page.resize(390, 844).await?;
+
+        gui.expect_phase_progress(&["Runde 1 von 11 · 0/55 gespielt"])
+            .await?;
+        gui.page
+            .expect_room_for_words(".phase-list .nav-label")
+            .await?;
+        gui.page.expect_no_sideways_scroll().await
+    })
+    .await;
+}

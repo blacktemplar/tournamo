@@ -30,6 +30,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Changed
 
+- **A round says of how many.** The phases of the overview, the heading of the
+  round shown under *Rounds* and the card of each group say "Round 2 of 5"
+  where they said "Round 2". Where the results decide how many rounds there
+  are, as in a double elimination whose grand final may be played again, and in
+  a phase started with an earlier version of its format, the number is left
+  out.
 - **A draw in a best of 3 is questioned.** Where a draw is typed (`1 x`) or
   chosen for a match of an odd number of games, Tournamo points out that such a
   match seldom ends in one, but takes it. A draw that a drawn game leads to is

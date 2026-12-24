@@ -1,8 +1,9 @@
+use tournament_engine::plugins::phase_format::Dutch;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::view::Scope;
+use crate::{form::Editable as _, view::Scope};
 
 /// Reports every match of the first phase, each won by the entrant first by name.
 fn play_out(session: &mut Session) {
@@ -72,6 +73,53 @@ fn the_current_round_is_the_earliest_with_a_match_to_play() {
 
     play_out(&mut session);
     assert_eq!(current(&session), None, "finished");
+}
+
+/// The numbers of the last round of the first phase, and of each of its `groups`.
+fn last_rounds(session: &Session, groups: usize) -> (Option<u32>, Vec<Option<u32>>) {
+    let phase = session.first();
+    let last = |of| session.last_round(of).map(NonZeroU32::get);
+    let of_group = |division| last(MatchesOf::from(DivisionRef { phase, division }));
+    (
+        last(MatchesOf::phase(phase)),
+        (0..groups).map(of_group).collect(),
+    )
+}
+
+#[test]
+fn the_last_round_of_a_phase_is_that_of_its_largest_group() {
+    let mut session = Given::new()
+        .entrants(&["A", "B", "C", "D", "E", "F", "G", "H", "I"])
+        .divisions(2)
+        .added();
+    assert_eq!(last_rounds(&session, 0).0, None, "not started");
+    session.start().unwrap();
+
+    let (last, mut of_groups) = last_rounds(&session, 2);
+    of_groups.sort();
+    assert_eq!((last, of_groups), (Some(5), vec![Some(3), Some(5)]));
+}
+
+#[test]
+fn the_last_round_follows_the_rounds_set_while_a_swiss_runs() {
+    let mut session = Given::new()
+        .entrants(&["A", "B", "C", "D", "E", "F", "G", "H"])
+        .configured_format::<Dutch>(|config| config.with("rounds", 3_u32))
+        .started();
+    let phase = session.first();
+    assert_eq!(
+        last_rounds(&session, 0).0,
+        Some(3),
+        "before round 1 is paired"
+    );
+    session.pair_round(DivisionRef::first(phase)).unwrap();
+
+    let mut form = session.phase_form_to_edit(phase).unwrap();
+    form.enter(&ConfigPath::ROOT.field("format").field("rounds"), "5")
+        .unwrap();
+    session.edit_phase(phase, &form).unwrap();
+
+    assert_eq!(last_rounds(&session, 0).0, Some(5));
 }
 
 #[test]

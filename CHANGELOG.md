@@ -453,6 +453,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   comparison across the groups: more points per match").
 - **The toast shows where the system asks for less motion.** What a result
   did was gone at once there; now it shows for as long, without fading.
+- **The toast uses the width of a phone.** What a result did was fitted into
+  half the screen there; now it takes the width its text needs, so it is lower
+  and covers less of the page. A name longer than a line wraps in it rather
+  than running past its edge.
 - The mark of a changed source in the basic settings of a phase is named by
   what its row says (*Changed: the best of Group phase*), not *Source 1*.
 

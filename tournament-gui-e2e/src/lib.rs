@@ -1170,12 +1170,16 @@ impl Gui {
 
     /// Dismisses the toast if it lies over the middle of `element`, where it would take a click or
     /// the pointer, once `element` is scrolled into the window if it is not in it, as WebDriver
-    /// does before it moves the pointer.
+    /// does before it moves the pointer. A toast still rising into place is put there first, since
+    /// it may cover `element` only by the time of the click.
     async fn uncover(&self, element: &WebElement) -> WebDriverResult<()> {
         let dismissed = self
             .driver
             .execute(
                 "arguments[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                for (const animation of document.querySelector('.toast')?.getAnimations() ?? []) {
+                    animation.currentTime = Math.max(animation.currentTime, 1000);
+                }
                 const { left, top, width, height } = arguments[0].getBoundingClientRect();
                 const above = document.elementFromPoint(left + width / 2, top + height / 2);
                 const toast = above?.closest('.toast');

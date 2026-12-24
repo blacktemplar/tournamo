@@ -78,24 +78,35 @@
     padding: 0;
   }
 
-  /* one column, each card whole on a page where it fits */
+  /* one column */
   .columns,
   .division-standings {
     display: block;
   }
 
-  .division-standings > .card + .card {
+  :is(.columns, .division-standings) > :is(.card, .stack) + .card {
     margin-top: var(--space-4);
   }
 
   .card {
     border: 1px solid var(--border);
     box-shadow: none;
+  }
+
+  /* each of several cards, e.g. of the groups, whole on a page where it fits; one alone, whatever
+   * banner is above it, starts below the heading and goes on over as many pages as it takes */
+  .card:has(~ .card),
+  :where(.card:not(.winners-banner), .division-standings) ~ .card {
     break-inside: avoid;
   }
 
-  tr {
+  tr,
+  li {
     break-inside: avoid;
+  }
+
+  .card :is(h2, h3, .card-heading) {
+    break-after: avoid;
   }
 
   /* everything in sight: nothing scrolls on paper, and nothing sticks */

@@ -12,7 +12,9 @@ neue kommen dazu.
 
 ## Die Tabelle
 
-Vorgeschlagen: **mehr Punkte**, dann **höhere Buchholz-Wertung** (die Punkte der
+Vorgeschlagen: **mehr Punkte**, dann
+[der Spielstand](../match-formats.md#der-spielstand-in-der-tabelle), falls einer
+eingetragen wird, dann **höhere Buchholz-Wertung** (die Punkte der
 Gegner), **höhere Sonneborn-Berger-Wertung** und **höhere Fein-Buchholz-Wertung**,
 als Feinwertungen, die unterscheiden, wer auf Stärkere traf, da jeder andere
 Gegner hatte.

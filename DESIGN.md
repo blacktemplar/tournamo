@@ -2978,16 +2978,34 @@ writer tabs (forks the log: that is the sync problem).
 
 ### Configuring a phase
 
-**Suggestions belong to the tournament layer.** `PhaseFormat::suggestions` returns
-`PhaseSuggestions`: separate lists of ranking criteria, metrics and criteria
-comparing groups (`across`), with any suggested settings.
+**Suggestions belong to the tournament layer.** `PhaseFormat::suggestions` gets
+the match format and returns `PhaseSuggestions`: separate lists of ranking
+criteria, metrics and criteria comparing groups (`across`), with any suggested
+settings.
 `PhasePlugins::default_value` offers those answers for the root ranking, metrics
 and `across` fields, the last only where the draft answers several groups (a
 comparison of one group would only add a hidden metric); `with_suggestions` fills unanswered sections while
 preserving explicit choices and filling schema defaults. The form and the phase
 questionnaire use these operations. Third-party formats implement the same trait;
-consumers need no table of formats. A future match type can be combined at this
-boundary, without introducing cross-plugin negotiation in the generic library.
+consumers need no table of formats.
+
+**A score breaks the ties of the points.** A format asks the match format which
+tallies it provides (`provides_fact::<MatchTally<..>>`), not which plugin it is,
+so one of a third party counts as the engine's do. Round robin, random rounds
+and Monster DYP suggest, right after the points, the games difference where
+games are tallied, then the points difference and the points scored where those
+are (`ByScore`), then their own tie breaks, which still tell apart results
+reported without a score. Across groups the same follow the points per match and
+the points: they decide between entrants of as many points from as many matches,
+so the total is fair and needs no metric per match. In random rounds the score
+comes before Buchholz, behind which it would hardly ever decide. The Dutch
+system keeps Buchholz first, as Swiss systems do, and a knockout ranks by the
+round reached. The points for a win stay: a score does not tell the sport.
+The calculators are suggested too, in the order they run in, rather than left to
+be implied, so that a phase added compares equal to what is suggested and
+follows. Rejected: a method of the match format naming criteria, which
+`PhasePlugins` would have to merge into those of the format (where, and for
+which formats?).
 
 `plugin-factory` offers only schema defaults. It does not collect sibling
 recommendations, select their destination by axis, or filter them for compatibility.
@@ -3122,7 +3140,8 @@ rather than snapshotting fields before they have been chosen.
   setup names the template ("Based on the template …").
 - **Settings of the whole competition** in the basic view, each a view of the
   phases not started, never saved, set on each of them as one action
-  (`Action::EditPhases`): the match format (`Session::match_formats`), shown
+  (`Action::EditPhases`), through its form, so that what follows a change follows
+  (`PhaseForm::with_answer`): the match format (`Session::match_formats`), shown
   only where every phase has the same with the same settings, else "mixed …,
   see the advanced settings"; and drawn pairs (`Session::dyp`), `RandomPairs`
   as the teams of the phases taking the registration, offered where each of
@@ -3131,8 +3150,8 @@ rather than snapshotting fields before they have been chosen.
   refused naming the phase, rather than leaving that phase at another one.
 - **Visibility does not change what follows**. The levels expose different
   fields without changing what they hold or follow. Suggestion outputs are
-  ranking, metrics and `across`; other basic settings remain inputs,
-  allowing a future match-type axis alongside the format.
+  ranking, metrics and `across`; other basic settings remain inputs, the match
+  format among them.
 - **Implied plugins are shown, not chosen**: added to a copy for the view, never
   to the draft, so they go when nothing needs them.
 - **Issues where they are fixed**, at the deepest field or item their path is in;
@@ -3215,8 +3234,8 @@ field of the composite names, so that `Draft::default_value` and
 `with_defaults` include them. It would spare a consumer the choice between the
 draft's defaults and those of `PhasePlugins`, but only the app and the CLI
 make it. It would move a tournament concept into `plugin-factory`, where a
-default would then depend on the answers before it. And a match format joining
-the suggestions does not need it: the functions of `PhasePlugins` see every
+default would then depend on the answers before it. And the match format's part
+in the suggestions does not need it: the functions of `PhasePlugins` see every
 answer already.
 
 ### The overview

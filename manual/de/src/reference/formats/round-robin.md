@@ -7,7 +7,9 @@ Freilos hat.
 
 ## Die Tabelle
 
-Vorgeschlagen: **mehr Punkte**, dann **höhere Sonneborn-Berger-Wertung** (wer
+Vorgeschlagen: **mehr Punkte**, dann
+[der Spielstand](../match-formats.md#der-spielstand-in-der-tabelle), falls einer
+eingetragen wird, dann **höhere Sonneborn-Berger-Wertung** (wer
 gegen die Stärkeren gepunktet hat), mit den Siegen, Unentschieden und
 Niederlagen. Ein Freilos bringt hier keinen Punkt, denn bei ungerader Zahl hat
 jeder eines, und es würde jeder Summe dasselbe hinzufügen.

@@ -7,7 +7,10 @@ use vec1::Vec1;
 use crate::{
     Annotated, EntrantId, RankingId, Sides, WithoutRoles,
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
-    plugins::phase_format::{Bracket, PhaseFormat, PhaseSuggestions, Schedule, Stage},
+    plugins::{
+        match_format::MatchFormat,
+        phase_format::{Bracket, PhaseFormat, PhaseSuggestions, Schedule, Stage},
+    },
     transitions::AddedMatch,
     type_map::TypeMap,
 };
@@ -237,8 +240,8 @@ impl PhaseFormat for GivenRounds {
         }
     }
 
-    fn suggestions(&self) -> PhaseSuggestions {
-        self.inner.suggestions()
+    fn suggestions(&self, match_format: &dyn MatchFormat) -> PhaseSuggestions {
+        self.inner.suggestions(match_format)
     }
 
     fn pairs_when_asked(&self) -> bool {

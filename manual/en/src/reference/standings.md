@@ -13,8 +13,9 @@ results, such as the points. The metrics a criterion needs are calculated with
 it; further metrics can be added under *Add metric* to be shown without ranking
 by them.
 
-Every format suggests an order of the standings, which a phase follows until you
-change it, see [Phases and templates](../running/phases.md#settings-that-follow).
+Every format suggests an order of the standings, some of them by the score too
+where the match format enters one, which a phase follows until you change it, see
+[Phases and templates](../running/phases.md#settings-that-follow).
 
 - [Criteria](criteria.md) lists every criterion.
 - [Metrics](metrics.md) lists every metric and how it is calculated.

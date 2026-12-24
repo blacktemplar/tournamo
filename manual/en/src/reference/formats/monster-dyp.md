@@ -26,7 +26,8 @@ often than *Rounds against the same opponent*, as far as it finds a way to.
 
 ## The standings
 
-Suggested: **more points**, showing the wins, draws and losses. Sitting a round
+Suggested: **more points**, then [the score](../match-formats.md#the-score-in-the-standings),
+if one is entered, showing the wins, draws and losses. Sitting a round
 out scores like a win by default, so the matches played need no tie break.
 
 ## Settings

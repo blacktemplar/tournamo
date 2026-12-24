@@ -7,12 +7,13 @@ use crate::{
     entities::{DivisionData, DivisionView, Match, RankingId, details::Part},
     plugins::{
         facts::NoAbsenceByes,
+        match_format::MatchFormat,
         metrics_calculator::{
             buchholz::{MoreSonnebornBerger, SonnebornBergerCalculator},
             points::{MorePoints, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
-        phase_format::{Length, PhaseFormat, PhaseSuggestions, Replan, Schedule},
+        phase_format::{ByScore, Length, PhaseFormat, PhaseSuggestions, Replan, Schedule},
     },
     transitions::AddedMatch,
 };
@@ -50,21 +51,28 @@ pub struct RoundRobin;
 
 #[register]
 impl PhaseFormat for RoundRobin {
-    /// Ranked by points, then Sonneborn-Berger, and showing the wins, draws and losses as well. A
-    /// bye scores no point: with an odd number of rankings each has one, which would add the same
-    /// to every total.
-    fn suggestions(&self) -> PhaseSuggestions {
+    /// Ranked by points, then the score, if any, and Sonneborn-Berger, and showing the wins, draws
+    /// and losses as well. A bye scores no point: with an odd number of rankings each has one,
+    /// which would add the same to every total.
+    fn suggestions(&self, match_format: &dyn MatchFormat) -> PhaseSuggestions {
+        let by_score = ByScore::of(match_format);
         PhaseSuggestions {
-            ranking: vec![
-                PluginConfig::of::<MorePoints>(),
-                PluginConfig::of::<MoreSonnebornBerger>(),
-            ],
-            metrics: vec![
-                PluginConfig::of::<WinsDrawsLossesCalculator>(),
-                PluginConfig::of::<PointsCalculator>().with("points_for_bye", 0.0),
-                PluginConfig::of::<SonnebornBergerCalculator>(),
-            ],
-            across: PhaseSuggestions::across_by_points(),
+            ranking: [
+                vec![PluginConfig::of::<MorePoints>()],
+                by_score.criteria.clone(),
+                vec![PluginConfig::of::<MoreSonnebornBerger>()],
+            ]
+            .concat(),
+            metrics: [
+                vec![
+                    PluginConfig::of::<WinsDrawsLossesCalculator>(),
+                    PluginConfig::of::<PointsCalculator>().with("points_for_bye", 0.0),
+                    PluginConfig::of::<SonnebornBergerCalculator>(),
+                ],
+                by_score.metrics,
+            ]
+            .concat(),
+            across: [PhaseSuggestions::across_by_points(), by_score.criteria].concat(),
             ..PhaseSuggestions::default()
         }
     }

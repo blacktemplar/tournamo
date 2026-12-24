@@ -399,7 +399,17 @@ async fn a_metric_added_says_what_it_needs_in_turn_and_goes_without_a_trace() {
             .await?;
         gui.click_labelled("Remove games difference").await?;
         gui.expect_issues(&[]).await?;
-        gui.expect_checked("metrics", &ALL_METRICS).await
+        gui.expect_checked(
+            "metrics",
+            &[
+                "Points",
+                "Points difference",
+                "Points scored and conceded",
+                "Sonneborn-Berger",
+                "Win-draw-loss record",
+            ],
+        )
+        .await
     })
     .await;
 }

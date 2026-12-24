@@ -11,6 +11,7 @@ use tournament_app::{
 use tournament_engine::{
     Bye, DivisionData, DivisionView, Match, RankingId, Score, metric,
     plugins::{
+        match_format::MatchFormat,
         metrics_calculator::{Calculator, Metric, MetricId as _, OldMetrics, provides_metric},
         phase_format::{PhaseFormat, PhaseSuggestions, Schedule},
         ranker::{Comparison, RankingCriterion, requires_metric},
@@ -113,7 +114,7 @@ struct RatedRounds;
 
 #[register]
 impl PhaseFormat for RatedRounds {
-    fn suggestions(&self) -> PhaseSuggestions {
+    fn suggestions(&self, _: &dyn MatchFormat) -> PhaseSuggestions {
         PhaseSuggestions {
             ranking: vec![PluginConfig::of::<HigherRating>()],
             metrics: vec![PluginConfig::of::<Glicko>()],

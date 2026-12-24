@@ -21,6 +21,7 @@ use crate::{
     entities::{Bye, DivisionData, DivisionView, Match, NewMatch, details::Part},
     plugins::{
         facts::CalculatesMetric,
+        match_format::MatchFormat,
         metrics_calculator::{
             BuchholzCalculator, MoreBuchholz, MorePoints, MorePointsInDirectEncounters,
             MoreSonnebornBerger, PointsAgainstOpponentsCalculator, PointsByRound,
@@ -247,7 +248,7 @@ impl PhaseFormat for DutchV1 {
     /// Buchholz and Sonneborn-Berger, as chess tournaments commonly rank, and showing the wins,
     /// draws and losses as well; the pairing-allocated bye scores a win, as FIDE's rules give it.
     /// Sides have roles, white and black.
-    fn suggestions(&self) -> PhaseSuggestions {
+    fn suggestions(&self, _: &dyn MatchFormat) -> PhaseSuggestions {
         PhaseSuggestions {
             ranking: vec![
                 PluginConfig::of::<MorePoints>(),

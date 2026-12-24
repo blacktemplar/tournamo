@@ -29,7 +29,9 @@ zu lassen als *Runden gegen denselben Gegner*, soweit sie einen Weg dafür finde
 
 ## Die Tabelle
 
-Vorgeschlagen: **mehr Punkte**, mit den Siegen, Unentschieden und Niederlagen.
+Vorgeschlagen: **mehr Punkte**, dann
+[der Spielstand](../match-formats.md#der-spielstand-in-der-tabelle), falls einer
+eingetragen wird, mit den Siegen, Unentschieden und Niederlagen.
 Aussetzen bringt standardmäßig so viel wie ein Sieg, die gespielten Spiele
 brauchen also keine Feinwertung.
 

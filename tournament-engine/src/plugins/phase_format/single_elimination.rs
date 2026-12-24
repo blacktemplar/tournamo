@@ -7,6 +7,7 @@ use crate::{
     entities::{DivisionData, DivisionView},
     plugins::{
         facts::{MatchAnnotation, NoAbsenceByes, NoDraws},
+        match_format::MatchFormat,
         metrics_calculator::{
             round_of_elimination::Eliminates,
             round_of_first_loss::{LaterFirstLoss, RoundOfFirstLossCalculator},
@@ -164,7 +165,7 @@ impl From<KnockoutRound> for Stage {
 
 #[register]
 impl PhaseFormat for SingleElimination {
-    fn suggestions(&self) -> PhaseSuggestions {
+    fn suggestions(&self, _: &dyn MatchFormat) -> PhaseSuggestions {
         let mut ranking = vec![PluginConfig::of::<LaterFirstLoss>()];
         // Both semifinal losers have the same first-loss round; losses distinguish third place.
         if self.third_place_match {

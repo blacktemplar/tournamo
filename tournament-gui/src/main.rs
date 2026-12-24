@@ -272,7 +272,7 @@ fn App() -> Element {
     toggletip::use_toggletips();
     focus::use_result_entry_shortcut();
     places::use_division_swipe();
-    print::use_time_of_printing();
+    print::use_print_preparation();
     bracket_sheets::use_bracket_sheets(page.translator);
     // a fragment naming nothing shows the list, saying so; on a change of the URL after the error
     // of the screen before is gone

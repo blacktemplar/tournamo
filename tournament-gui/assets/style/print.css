@@ -118,6 +118,25 @@
     background: none;
   }
 
+  /* A table wider than its card on the paper is scaled down to it, by the width it needs
+   * (print.rs), rather than cut off; tan(atan2()) divides two lengths, which calc() cannot do in
+   * every browser. The lines between its columns, at most --lines wide, stay as wide as they are,
+   * since none is drawn thinner than a pixel */
+  .scroll > table {
+    --room: calc(100vw - 2 * var(--space-4) - 2px);
+    zoom: min(
+      1,
+      tan(atan2(var(--room) - var(--lines, 0px), var(--needed-width, 1px) - var(--lines, 0px)))
+    );
+  }
+
+  /* wrapping where the table is still too wide: a narrow screen notes its width with the names
+   * wrapped, while paper is wide enough for the rules keeping them on a line */
+  .scroll > table .name {
+    max-width: none !important;
+    white-space: normal !important;
+  }
+
   th,
   td,
   .standing-list .rank {
@@ -168,8 +187,7 @@
     display: none;
   }
 
-  /* smaller than planned where the paper is, e.g. Letter, whose size is not known before:
-   * tan(atan2()) divides two lengths, which calc() cannot do in every browser */
+  /* smaller than planned where the paper is, e.g. Letter, whose size is not known before */
   .bracket-sheet {
     break-inside: avoid;
     zoom: min(

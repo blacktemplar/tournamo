@@ -3609,6 +3609,12 @@ pairing (every slot grows); the bracket in half the width.
   is worth is its configuration, which no metric records per match. Wins and
   losses are tinted (`--win-subtle`, `--error-subtle`), a win also bold, so
   that it reads without colours where a score does not say who won.
+- **Printed scaled down to the paper's width** where it is wider, as every table
+  that scrolls sideways on the screen: the GUI notes the width each needs as
+  `beforeprint` fires, and the print style scales it by the paper's, chosen only
+  after that. Rejected: splitting the columns over sheets as a bracket is, which
+  prints larger but tears every row and repeats the names on each sheet; a
+  smallest scale, below which columns would be lost again.
 
 Rejected: rows in entry or draw order (stable, but an order seen nowhere else);
 open matches shown by number (wider columns, the list tells it anyway); a total

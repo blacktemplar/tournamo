@@ -76,6 +76,11 @@ auf ein A4-Blatt im Hochformat, 128 auf fünf. Ob Hoch- oder Querformat weniger
 Blätter braucht, zeigt die Druckvorschau des Browsers. Die Blätter sind für A4
 gemacht; auf größerem Papier vergrößert sie die Skalierung im Druckdialog.
 
+Eine Tabelle, die breiter als das Papier ist, z. B. die Kreuztabelle einer großen
+Gruppe, wird kleiner gedruckt, sodass alle Spalten Platz haben: die von 40
+Teilnehmern auf A4 im Hochformat etwa halb so groß. Im Querformat oder auf
+größerem Papier ist sie leichter zu lesen.
+
 ## Runden
 
 Alle Spiele der Phase, Runde für Runde, auch die beendeten: der Ort, um eine

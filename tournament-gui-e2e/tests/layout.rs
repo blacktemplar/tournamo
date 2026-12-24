@@ -1712,6 +1712,59 @@ async fn printed_groups_are_not_split_over_sheets() {
     .await;
 }
 
+/// On paper, a table wider than the page is scaled down to it, upright and sideways, so that its
+/// last column is not cut off; one that fits is as large as on the screen, also where only the
+/// buttons in its headers, which are not printed, make it wider there.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_wide_table_is_scaled_down_to_the_paper() {
+    for (entrants, format, view, scaled) in [
+        (40, "Round robin", "Cross table", true),
+        (4, "Round robin", "Cross table", false),
+        (16, "Dutch system", "Standings", false),
+    ] {
+        run_in_new_competition(async |gui| {
+            let names: Vec<String> = (1..=entrants)
+                .map(|number| format!("Player {number}"))
+                .collect();
+            gui.paste_entrant_names(&names.join("\n")).await?;
+            gui.choose_format(format).await?;
+            gui.add_phase().await?;
+            gui.start().await?;
+            gui.show_view(view).await?;
+
+            gui.page.emulate_print().await?;
+
+            // A4 without its margins
+            for (width, height) in [(716, 1046), (1046, 716)] {
+                gui.page.resize(width, height).await?;
+                gui.page
+                    .expect_script(
+                        r##"
+                        const table = [...document.querySelectorAll(".scroll > table")]
+                            .find((table) => table.offsetWidth > 0);
+                        const last = table.querySelector("tbody tr").lastElementChild;
+                        const right = last.getBoundingClientRect().right;
+                        const card = table.closest(".card").getBoundingClientRect().right;
+                        // the padding and the border of the card, less a pixel of rounding, and
+                        // the scroll bar, which paper has not
+                        const room = card - 16 + innerWidth - document.documentElement.clientWidth;
+                        const zoom = Number(getComputedStyle(table).zoom);
+                        return right <= room && card <= innerWidth && zoom < 1 === arguments[0]
+                            ? null : JSON.stringify({ right, room, card, page: innerWidth, zoom,
+                                needed: table.style.getPropertyValue("--needed-width") });
+                        "##,
+                        vec![serde_json::json!(scaled)],
+                        "the table must fit the paper, scaled down only if it is wider",
+                    )
+                    .await?;
+            }
+            Ok(())
+        })
+        .await;
+    }
+}
+
 /// On a phone held sideways, only the bar stays on top, the view switch scrolling away with the
 /// page, so that the page keeps most of the low screen.
 #[tokio::test]

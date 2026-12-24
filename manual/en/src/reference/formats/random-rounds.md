@@ -11,7 +11,8 @@ adds new ones.
 
 ## The standings
 
-Suggested: **more points**, then **more Buchholz** (the points of the opponents
+Suggested: **more points**, then [the score](../match-formats.md#the-score-in-the-standings),
+if one is entered, then **more Buchholz** (the points of the opponents
 met), **more Sonneborn-Berger** and **more Buchholz of Buchholz**, as tie breaks
 telling apart who met stronger opponents, since everyone met different ones.
 

@@ -50,10 +50,11 @@ order, the metrics, how groups are compared). The settings of a phase itself:
 
 ## Settings that follow
 
-Settings you have not changed follow the format: choose another format and the
-order of the standings, the scoring and the like change to what suits it. What a
+Settings you have not changed follow the format and the match format: choose
+another one and the order of the standings, the scoring and the like change to
+what suits it, e.g. to count the goals once a score is entered. What a
 template chose stays while it still fits. A setting you changed yourself stays
-as it is. Below the format, the phase says what followed it.
+as it is. Below the setting you changed, the phase says what followed it.
 
 A setting that does not fit the others (e.g. a criterion needing a score with a
 match format entering only the winner) is pointed out where it is; a phase with

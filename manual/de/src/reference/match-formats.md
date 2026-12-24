@@ -32,3 +32,14 @@ bleibt leer. Ein Unentschieden, das bei einer ungeraden Zahl von Sätzen
 eingetragen wird, wird angemerkt, außer ein unentschiedener Satz führt dazu.
 
 {{#include ../generated/settings/tournament_engine-best_of.md}}
+
+## Der Spielstand in der Tabelle
+
+Wo ein Spielstand eingetragen wird, schlagen *Jeder gegen jeden*, *Zufällige
+Runden* und der *Monster-DYP* vor, einen Gleichstand nach Punkten danach
+aufzulösen, vor ihren übrigen Feinwertungen: zuerst nach der höheren
+Satzdifferenz, wo ein Spiel Sätze hat, dann nach der höheren Punktedifferenz und
+mehr erzielten Punkten. Dasselbe gilt für [gruppenübergreifend
+verglichene](groups.md#gruppen-nebeneinander) Teilnehmer. Das Holländische System
+und die K.-o.-Formate reihen nicht nach dem Spielstand, außer du fügst ihn der
+Reihenfolge der Tabelle hinzu.

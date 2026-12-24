@@ -10,8 +10,13 @@ use crate::{
     },
     plugins::{
         Phrase,
-        facts::NoDraws,
-        metrics_calculator::{MorePoints, MorePointsPerMatch},
+        facts::{MatchTally, NoDraws},
+        match_format::{GamesWon, MatchFormat, PointsScored},
+        metrics_calculator::{
+            GamesBalanceCalculator, GamesDifferenceCalculator, HigherGamesDifference,
+            HigherPointsDifference, MorePoints, MorePointsPerMatch, MorePointsScored,
+            PointsBalanceCalculator, PointsDifferenceCalculator,
+        },
     },
     transitions::change_matches::AddedMatch,
     type_map::TypeMap,
@@ -25,9 +30,12 @@ use crate::{
 /// has seen, so that replaying the transition log recomputes it.
 #[axis]
 pub trait PhaseFormat: Plugin + DynClone {
-    /// Suggested ranking and scoring settings for this configuration. Consumers apply these
-    /// when starting a phase or explicitly restoring suggestions; they are not compatibility rules.
-    fn suggestions(&self) -> PhaseSuggestions {
+    /// Suggested ranking and scoring settings for this configuration, its matches entered by
+    /// `match_format`, e.g. a tie break by the score where that provides the
+    /// [tally](crate::plugins::facts::MatchTally) of one. Consumers apply these when starting a
+    /// phase or explicitly restoring suggestions; they are not compatibility rules.
+    fn suggestions(&self, match_format: &dyn MatchFormat) -> PhaseSuggestions {
+        let _ = match_format;
         PhaseSuggestions::default()
     }
 
@@ -285,6 +293,46 @@ impl PhaseSuggestions {
             PluginConfig::of::<MorePointsPerMatch>(),
             PluginConfig::of::<MorePoints>(),
         ]
+    }
+}
+
+/// The tie breaks by the score, for entrants of equally many points, as a format ranking by points
+/// suggests them.
+struct ByScore {
+    /// The criteria, in priority order: by the games, then by the points scored in them, each only
+    /// where the match format tallies them; none without a score.
+    criteria: Vec<PluginConfig>,
+    /// The calculators of what the criteria read, each after those it reads from.
+    metrics: Vec<PluginConfig>,
+}
+
+impl ByScore {
+    /// The tie breaks by the tallies `match_format` provides.
+    fn of(match_format: &dyn MatchFormat) -> Self {
+        let mut by_score = Self {
+            criteria: Vec::new(),
+            metrics: Vec::new(),
+        };
+        if compatibility::provides_fact::<MatchTally<GamesWon>>(match_format) {
+            by_score
+                .criteria
+                .push(PluginConfig::of::<HigherGamesDifference>());
+            by_score.metrics.extend([
+                PluginConfig::of::<GamesBalanceCalculator>(),
+                PluginConfig::of::<GamesDifferenceCalculator>(),
+            ]);
+        }
+        if compatibility::provides_fact::<MatchTally<PointsScored>>(match_format) {
+            by_score.criteria.extend([
+                PluginConfig::of::<HigherPointsDifference>(),
+                PluginConfig::of::<MorePointsScored>(),
+            ]);
+            by_score.metrics.extend([
+                PluginConfig::of::<PointsBalanceCalculator>(),
+                PluginConfig::of::<PointsDifferenceCalculator>(),
+            ]);
+        }
+        by_score
     }
 }
 

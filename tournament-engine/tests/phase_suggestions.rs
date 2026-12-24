@@ -4,16 +4,21 @@ use serde::{Deserialize, Serialize};
 use tournament_engine::{
     Competition, DivisionView, PhasePlugins, Score, Source,
     plugin_factory::{
-        Plugin,
-        config::{Path, PluginConfig},
+        Plugin, PluginType as _,
+        config::{Path, PluginConfig, Value},
         downcast_ref, register,
     },
     plugins::{
+        match_format::{BestOf, MatchFormat, Scored, WinnerOnly},
         metrics_calculator::{
-            LaterElimination, MorePoints, MorePointsPerMatch, PointsByRoundCalculator,
+            HigherGamesDifference, HigherPointsDifference, LaterElimination, MorePoints,
+            MorePointsPerMatch, MorePointsScored, MoreSonnebornBerger, PointsByRoundCalculator,
             PointsCalculator, RoundOfEliminationCalculator,
         },
-        phase_format::{Dutch, PhaseFormat, PhaseSuggestions, RandomRounds, RoundRobin, Schedule},
+        phase_format::{
+            DoubleElimination, Dutch, MonsterDyp, PhaseFormat, PhaseSuggestions, RandomRounds,
+            RoundRobin, Schedule, SingleElimination,
+        },
     },
 };
 #[cfg(target_arch = "wasm32")]
@@ -29,7 +34,7 @@ struct Custom {
 
 #[register]
 impl PhaseFormat for Custom {
-    fn suggestions(&self) -> PhaseSuggestions {
+    fn suggestions(&self, _: &dyn MatchFormat) -> PhaseSuggestions {
         PhaseSuggestions {
             // Deliberately incompatible: this format provides no elimination annotation.
             ranking: vec![PluginConfig::of::<LaterElimination>()],
@@ -170,6 +175,111 @@ fn comparing_across_groups_is_suggested_only_for_several_groups() {
             ]
             .into()
         )
+    );
+}
+
+/// The answers suggested for `field` for a phase of two groups played in `format`, its matches
+/// entered by `match_format`, once they build.
+fn suggested(format: PluginConfig, match_format: PluginConfig, field: &str) -> Value {
+    let draft = Competition::default()
+        .phase_draft(&[Source::registration()])
+        .with("format", format)
+        .unwrap()
+        .with("divisions", 2)
+        .unwrap()
+        .with("match_format", match_format)
+        .unwrap();
+    let mut draft = PhasePlugins::with_suggestions(draft).unwrap();
+    let answer = draft.answers().get(field).cloned().unwrap();
+    draft.add_implied();
+    draft.build().unwrap();
+    answer
+}
+
+/// The ids of the plugins of the list `answer`, in order.
+fn ids(answer: &Value) -> Vec<String> {
+    let plugins = answer.as_array().unwrap().iter();
+    plugins
+        .map(|answer| {
+            PluginConfig::from_answer(answer)
+                .unwrap()
+                .plugin()
+                .to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn a_score_breaks_the_ties_of_the_points_before_the_other_tie_breaks() {
+    let ranking = |match_format| {
+        ids(&suggested(
+            PluginConfig::of::<RoundRobin>(),
+            match_format,
+            "ranking",
+        ))
+    };
+
+    assert_eq!(
+        ranking(PluginConfig::of::<Scored>()),
+        [
+            MorePoints::ID,
+            HigherPointsDifference::ID,
+            MorePointsScored::ID,
+            MoreSonnebornBerger::ID,
+        ]
+    );
+    assert_eq!(
+        ranking(PluginConfig::of::<BestOf>()),
+        [
+            MorePoints::ID,
+            HigherGamesDifference::ID,
+            HigherPointsDifference::ID,
+            MorePointsScored::ID,
+            MoreSonnebornBerger::ID,
+        ]
+    );
+    assert_eq!(
+        ranking(PluginConfig::of::<WinnerOnly>()),
+        [MorePoints::ID, MoreSonnebornBerger::ID,]
+    );
+}
+
+#[test]
+fn a_score_compares_across_groups_after_the_points() {
+    assert_eq!(
+        ids(&suggested(
+            PluginConfig::of::<RoundRobin>(),
+            PluginConfig::of::<Scored>(),
+            "across"
+        )),
+        [
+            MorePointsPerMatch::ID,
+            MorePoints::ID,
+            HigherPointsDifference::ID,
+            MorePointsScored::ID,
+        ]
+    );
+}
+
+#[test]
+fn the_score_ranks_in_the_formats_ranking_by_points_but_the_dutch_system() {
+    let follows = |format: PluginConfig| {
+        ["ranking", "across"].map(|field| {
+            suggested(format.clone(), PluginConfig::of::<BestOf>(), field)
+                != suggested(format.clone(), PluginConfig::of::<WinnerOnly>(), field)
+        })
+    };
+
+    assert_eq!(follows(PluginConfig::of::<RandomRounds>()), [true, true]);
+    assert_eq!(follows(PluginConfig::of::<MonsterDyp>()), [true, true]);
+    assert_eq!(follows(PluginConfig::of::<Dutch>()), [false, false]);
+    assert_eq!(
+        follows(PluginConfig::of::<SingleElimination>()),
+        [false, false]
+    );
+    assert_eq!(
+        follows(PluginConfig::of::<DoubleElimination>()),
+        [false, false]
     );
 }
 

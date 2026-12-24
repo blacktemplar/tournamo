@@ -36,6 +36,15 @@ later one: a file whose `"format"` changes is migrated, not refused.
   are, as in a double elimination whose grand final may be played again, and in
   a phase started with an earlier version of its format, the number is left
   out.
+- **A score counts in the standings by default.** With the match format *Score*,
+  a round robin, random rounds and a Monster DYP break ties of the points by the
+  points (or goals) difference, then the points scored, before the tie breaks
+  they had; with *Best of games* by the games difference first. The comparison
+  across groups does the same. The setup changes the order of the standings with
+  the match format, also where that is set for every phase at once, unless the
+  order was changed by hand. Swiss systems and knockouts rank as before, and so
+  do phases added before, whose settings now count as changed where they differ
+  from this.
 - **A draw in a best of 3 is questioned.** Where a draw is typed (`1 x`) or
   chosen for a match of an odd number of games, Tournamo points out that such a
   match seldom ends in one, but takes it. A draw that a drawn game leads to is

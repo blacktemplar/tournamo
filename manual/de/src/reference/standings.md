@@ -14,8 +14,9 @@ den Ergebnissen berechnet wird, etwa die Punkte. Die Kennzahlen, die ein
 Kriterium braucht, werden mit ihm berechnet; weitere lassen sich unter *Kennzahl
 hinzufügen* ergänzen, um sie anzuzeigen, ohne nach ihnen zu reihen.
 
-Jedes Format schlägt eine Reihenfolge der Tabelle vor, der eine Phase folgt, bis
-du sie änderst, siehe
+Jedes Format schlägt eine Reihenfolge der Tabelle vor, manche auch nach dem
+Spielstand, wo das Spielformat einen einträgt. Ihr folgt eine Phase, bis du sie
+änderst, siehe
 [Phasen und Vorlagen](../running/phases.md#einstellungen-die-sich-anpassen).
 
 - [Kriterien](criteria.md) listet jedes Kriterium.

@@ -10,6 +10,7 @@ use crate::{
     entities::{DivisionData, DivisionView, Team},
     plugins::{
         facts::{MatchAnnotation, NoDraws},
+        match_format::MatchFormat,
         metrics_calculator::{
             round_of_elimination::{Eliminates, LaterElimination, RoundOfEliminationCalculator},
             wins_draws_losses::{FewerLosses, WinsDrawsLossesCalculator},
@@ -84,7 +85,7 @@ impl DoubleEliminationV1 {
 
 #[register]
 impl PhaseFormat for DoubleEliminationV1 {
-    fn suggestions(&self) -> PhaseSuggestions {
+    fn suggestions(&self, _: &dyn MatchFormat) -> PhaseSuggestions {
         PhaseSuggestions {
             ranking: vec![
                 PluginConfig::of::<LaterElimination>(),

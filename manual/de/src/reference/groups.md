@@ -38,7 +38,9 @@ aller Gruppen, dann die Zweiten und so weiter, Gleichstehende eines Platzes nach
 dem Los. Nimmt eine spätere Phase nur einige eines Platzes, z. B. die besten zwei
 von drei Dritten, werden sie nach *gruppenübergreifend verglichen nach*
 verglichen, vorgeschlagen für Formate, die nach Punkten reihen: den Punkten pro
-Spiel, die zu verschieden großen Gruppen passen, dann den Punkten.
+Spiel, die zu verschieden großen Gruppen passen, dann den Punkten, dann
+[dem Spielstand](match-formats.md#der-spielstand-in-der-tabelle), falls einer
+eingetragen wird.
 
 ## Die Setzung
 

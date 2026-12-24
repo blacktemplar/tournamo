@@ -232,7 +232,8 @@ impl PhasePlugins {
     ];
 
     /// The suggested answer for a root ranking, metrics, across or roles field, otherwise its
-    /// schema default. Suggestions come only from the configured format and are not filtered for
+    /// schema default. Suggestions come from the configured format, which is told the match format
+    /// (the default one while the draft answers none that is complete), and are not filtered for
     /// compatibility; the comparison across groups is suggested only where the draft answers more
     /// than one group, and nothing otherwise.
     ///
@@ -250,7 +251,13 @@ impl PhasePlugins {
                 .and_then(PluginConfig::from_answer)
                 .and_then(|config| config.build::<dyn PhaseFormat>().ok())
         {
-            let suggestions = format.suggestions();
+            let match_format = draft
+                .answers()
+                .get(Self::MATCH_FORMAT)
+                .and_then(PluginConfig::from_answer)
+                .and_then(|config| config.build::<dyn MatchFormat>().ok())
+                .unwrap_or_else(match_format::default);
+            let suggestions = format.suggestions(&*match_format);
             let several = draft
                 .answers()
                 .get(Self::DIVISIONS)

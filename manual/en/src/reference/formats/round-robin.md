@@ -6,8 +6,9 @@ rounds where it is odd, each entrant then having a bye in one of them.
 
 ## The standings
 
-Suggested: **more points**, then **more Sonneborn-Berger** (who scored against
-the stronger opponents), showing the wins, draws and losses. A bye scores no
+Suggested: **more points**, then [the score](../match-formats.md#the-score-in-the-standings),
+if one is entered, then **more Sonneborn-Berger** (who scored against the
+stronger opponents), showing the wins, draws and losses. A bye scores no
 point here, since every entrant has one with an odd number, and it would add the
 same to every total.
 

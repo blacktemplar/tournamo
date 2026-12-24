@@ -9,6 +9,7 @@ use crate::{
     Decision, MatchResult, Score,
     entities::{Division, DivisionBuilder},
     plugins::{
+        match_format::WinnerOnly,
         metrics_calculator::{MorePoints, PointsCalculator, WinsDrawsLossesCalculator},
         phase_format::{MonsterDyp, SingleElimination},
     },
@@ -299,8 +300,8 @@ fn everything_but_scheduling_is_the_inner_formats() {
     assert!(!format.reads_seeding());
     assert!(format.allows_draws());
     assert_eq!(
-        format.suggestions().ranking.len(),
-        MonsterDyp::new(3).suggestions().ranking.len()
+        format.suggestions(&WinnerOnly).ranking.len(),
+        MonsterDyp::new(3).suggestions(&WinnerOnly).ranking.len()
     );
     let knockout: Box<dyn PhaseFormat> =
         Box::new(GivenRounds::new(Box::new(SingleElimination::new()), vec![]));

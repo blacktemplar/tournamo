@@ -1,7 +1,7 @@
 use plugin_factory::PluginType;
 use tournament_engine::plugins::{
     draw::Random,
-    match_format::{BestOf, Scored},
+    match_format::{BestOf, Scored, WinnerOnly},
     metrics_calculator::{
         BuchholzCalculator, FewerLosses, LaterElimination, LaterFirstLoss, MoreBuchholz,
         MorePoints, MorePointsInDirectEncounters, MorePointsPerMatch, MoreSonnebornBerger,
@@ -397,6 +397,41 @@ fn an_existing_phase_follows_suggestions_while_its_section_holds_them() {
         items(&form.view(), "ranking"),
         [LaterFirstLoss::ID, FewerLosses::ID]
     );
+}
+
+/// A phase added with the tie breaks its score suggests follows them once edited, back to those of
+/// a match format without a score.
+#[test]
+fn an_existing_phase_follows_the_match_format() {
+    for match_format in [Scored::ID, BestOf::ID] {
+        let mut session = Session::new("cup");
+        let mut form = new_form();
+        form.enter(&path("divisions"), "2").unwrap();
+        let before = form.draft().answers().clone();
+        form.choose(&path("match_format"), Some(match_format))
+            .unwrap();
+        for field in PhasePlugins::SUGGESTED {
+            assert_ne!(
+                form.draft().answers().get(field),
+                before.get(field),
+                "{field}"
+            );
+        }
+        session.add_phase(&form).unwrap();
+
+        let mut form = session.phase_form_to_edit(session.first()).unwrap();
+        assert!(form.view().following_suggestions, "{match_format}");
+        form.choose(&path("match_format"), Some(WinnerOnly::ID))
+            .unwrap();
+
+        for field in PhasePlugins::SUGGESTED {
+            assert_eq!(
+                form.draft().answers().get(field),
+                before.get(field),
+                "{field}"
+            );
+        }
+    }
 }
 
 #[test]

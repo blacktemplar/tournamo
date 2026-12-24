@@ -15,6 +15,7 @@ use crate::{
     map::Map,
     plugins::{
         facts::{CalculatesMetric, EntrantsPerRanking, NoAbsenceByes},
+        match_format::MatchFormat,
         metrics_calculator::{
             points::{MorePoints, Points, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
@@ -599,7 +600,7 @@ impl PhaseFormat for MonsterDypV2 {
     }
 
     /// Ranked by points, and showing the wins, draws and losses as well.
-    fn suggestions(&self) -> PhaseSuggestions {
+    fn suggestions(&self, _: &dyn MatchFormat) -> PhaseSuggestions {
         // sitting a round out scores like a win, so the matches played need no tie break
         PhaseSuggestions {
             ranking: vec![PluginConfig::of::<MorePoints>()],

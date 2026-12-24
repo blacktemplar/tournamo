@@ -28,3 +28,12 @@ not needed stays empty. A draw entered for a best of an odd number of games is
 pointed out, unless a drawn game makes it one.
 
 {{#include ../generated/settings/tournament_engine-best_of.md}}
+
+## The score in the standings
+
+Where a score is entered, a round robin, random rounds and a Monster DYP suggest
+breaking ties of the points by it, before their other tie breaks: first by the
+higher games difference where a match has games, then by the higher points
+difference and more points scored. The same goes for entrants [compared across
+groups](groups.md#groups-side-by-side). The Dutch system and the knockouts do not
+rank by the score, unless you add it to the order of the standings.

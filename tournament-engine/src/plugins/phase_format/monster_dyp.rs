@@ -12,11 +12,12 @@ use crate::{
     map::Map,
     plugins::{
         facts::{CalculatesMetric, EntrantsPerRanking, NoAbsenceByes},
+        match_format::MatchFormat,
         metrics_calculator::{
             points::{MorePoints, Points, PointsCalculator},
             wins_draws_losses::WinsDrawsLossesCalculator,
         },
-        phase_format::{Length, PhaseFormat, PhaseSuggestions, Schedule},
+        phase_format::{ByScore, Length, PhaseFormat, PhaseSuggestions, Schedule},
     },
     transitions::AddedMatch,
 };
@@ -497,16 +498,25 @@ impl PhaseFormat for MonsterDyp {
         false
     }
 
-    /// Ranked by points, and showing the wins, draws and losses as well.
-    fn suggestions(&self) -> PhaseSuggestions {
+    /// Ranked by points, then the score, if any, and showing the wins, draws and losses as well.
+    fn suggestions(&self, match_format: &dyn MatchFormat) -> PhaseSuggestions {
+        let by_score = ByScore::of(match_format);
         // sitting a round out scores like a win, so the matches played need no tie break
         PhaseSuggestions {
-            ranking: vec![PluginConfig::of::<MorePoints>()],
-            metrics: vec![
-                PluginConfig::of::<WinsDrawsLossesCalculator>(),
-                PluginConfig::of::<PointsCalculator>(),
-            ],
-            across: PhaseSuggestions::across_by_points(),
+            ranking: [
+                vec![PluginConfig::of::<MorePoints>()],
+                by_score.criteria.clone(),
+            ]
+            .concat(),
+            metrics: [
+                vec![
+                    PluginConfig::of::<WinsDrawsLossesCalculator>(),
+                    PluginConfig::of::<PointsCalculator>(),
+                ],
+                by_score.metrics,
+            ]
+            .concat(),
+            across: [PhaseSuggestions::across_by_points(), by_score.criteria].concat(),
             ..PhaseSuggestions::default()
         }
     }

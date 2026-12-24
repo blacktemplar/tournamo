@@ -618,6 +618,17 @@ impl PhaseForm {
     pub(crate) fn all_taken(&self) -> bool {
         self.rejected.is_empty()
     }
+
+    /// This form with the field `field` of the phase answered `answer`, the fields of a plugin
+    /// answering it as they offer, and what follows it following, see [`PhaseForm`]; `None` if
+    /// the field does not take the answer.
+    pub(crate) fn with_answer(&self, field: &str, answer: &Value) -> Option<Self> {
+        let path = Path::ROOT.field(field);
+        let mut form = self.clone();
+        form.change(&path, |draft| draft.set(&path, answer.clone()))
+            .ok()?;
+        Some(form)
+    }
 }
 
 impl Answering for PhaseForm {

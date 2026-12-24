@@ -38,7 +38,8 @@ first, then the seconds, and so on, those tied within one place placed by lot.
 Where a later phase takes only some of one place, e.g. the best two of three
 thirds, they are compared by *compared across groups by*, suggested for formats
 ranking by points: the points per match, which suit groups of different sizes,
-then the points.
+then the points, then [the score](match-formats.md#the-score-in-the-standings),
+if one is entered.
 
 ## The seeding
 

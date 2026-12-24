@@ -52,11 +52,12 @@ Einstellungen einer Phase selbst:
 
 ## Einstellungen, die sich anpassen
 
-Einstellungen, die du nicht geändert hast, passen sich dem Format an: Wähle ein
-anderes Format, und die Reihenfolge der Tabelle, die Punkte und Ähnliches ändern
-sich zu dem, was dazu passt. Was eine Vorlage gewählt hat, bleibt, solange es
-passt. Eine Einstellung, die du selbst geändert hast, bleibt, wie sie ist. Unter
-dem Format sagt die Phase, was sich angepasst hat.
+Einstellungen, die du nicht geändert hast, passen sich dem Format und dem
+Spielformat an: Wähle ein anderes, und die Reihenfolge der Tabelle, die Punkte
+und Ähnliches ändern sich zu dem, was dazu passt, z. B. um die Tore zu zählen,
+sobald ein Spielstand eingetragen wird. Was eine Vorlage gewählt hat, bleibt,
+solange es passt. Eine Einstellung, die du selbst geändert hast, bleibt, wie sie
+ist. Unter der geänderten Einstellung sagt die Phase, was sich angepasst hat.
 
 Eine Einstellung, die nicht zu den anderen passt (z. B. ein Kriterium, das einen
 Spielstand braucht, bei einem Spielformat, das nur den Sieger einträgt), wird

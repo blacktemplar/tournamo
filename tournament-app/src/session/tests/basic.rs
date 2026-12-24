@@ -1,5 +1,8 @@
-use plugin_factory::schema::Level;
+use plugin_factory::{config::Value, schema::Level};
 use tournament_engine::plugins::{
+    metrics_calculator::{
+        HigherPointsDifference, MorePoints, MorePointsScored, MoreSonnebornBerger,
+    },
     teams::RandomPairs,
     template::{GroupsAndKnockout, MonsterDypTemplate, RoundRobinTemplate},
 };
@@ -74,6 +77,80 @@ fn the_match_format_is_set_on_every_phase_as_one_action() {
         !session.set_match_format(&same(&session)).unwrap(),
         "nothing changes"
     );
+}
+
+/// The ids of the criteria each phase of `session` is ranked by, in order.
+fn rankings(session: &Session) -> Vec<Vec<String>> {
+    session
+        .competition()
+        .phases()
+        .values()
+        .map(|phase| {
+            phase
+                .config()
+                .get(PhasePlugins::RANKING)
+                .and_then(Value::as_array)
+                .unwrap()
+                .iter()
+                .map(|answer| {
+                    PluginConfig::from_answer(answer)
+                        .unwrap()
+                        .plugin()
+                        .to_owned()
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Sets the match format `id` on every phase of `session`.
+fn play_by(session: &mut Session, id: &str) {
+    let mut form = same(session);
+    form.choose(
+        &ConfigPath::ROOT.field(PhasePlugins::MATCH_FORMAT),
+        Some(id),
+    )
+    .unwrap();
+    assert!(session.set_match_format(&form).unwrap());
+}
+
+#[test]
+fn the_rankings_follow_the_match_format_of_every_phase() {
+    let mut session = set_up(GroupsAndKnockout::ID);
+    let by_winner = rankings(&session);
+
+    play_by(&mut session, Scored::ID);
+
+    let by_score = rankings(&session);
+    assert_eq!(
+        by_score[0],
+        [
+            MorePoints::ID,
+            HigherPointsDifference::ID,
+            MorePointsScored::ID,
+            MoreSonnebornBerger::ID
+        ]
+    );
+    assert_eq!(by_score[1], by_winner[1], "a knockout ranks as before");
+    session.undo().unwrap();
+    assert_eq!(rankings(&session), by_winner, "one step");
+    session.redo().unwrap();
+    assert_eq!(rankings(&session), by_score);
+    play_by(&mut session, WinnerOnly::ID);
+    assert_eq!(rankings(&session), by_winner);
+}
+
+#[test]
+fn a_ranking_changed_by_hand_stays_whatever_the_match_format() {
+    let mut session = set_up(RoundRobinTemplate::ID);
+    let mut form = session.phase_form_to_edit(session.first()).unwrap();
+    form.remove(&ConfigPath::ROOT.field(PhasePlugins::RANKING).index(1))
+        .unwrap();
+    session.edit_phase(session.first(), &form).unwrap();
+
+    play_by(&mut session, Scored::ID);
+
+    assert_eq!(rankings(&session), [[MorePoints::ID]]);
 }
 
 /// Set for the whole competition, the phases are still those of their template.

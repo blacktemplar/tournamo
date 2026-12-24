@@ -3645,9 +3645,9 @@ the same overview as a large one.
 - **Rounds are stepped through** (a select between previous/next), since a round
   robin of 40 has 39 rounds; a division's card among several lists them, since a
   group is small.
-- **The matches waiting are lines without buttons**, folded below those ready
-  (number, sides, group, round, what they come after): reporting one ahead of
-  its turn is rare, and the typed entry or the phase's rounds still do it.
+- **The matches waiting are folded below those ready**, each saying what it
+  comes after and reported there too, since the order is only a suggestion. They
+  are rendered only while unfolded: a round robin of 100 has nearly 5,000.
 - **Standings** scroll sideways with the names sticky, and a long table scrolls
   within a box as high as the screen below the tabs, its header row sticky (a
   header cannot stick to the page from within a box scrolling sideways, so a

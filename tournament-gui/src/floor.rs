@@ -39,6 +39,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     // whether the entry of results typed in is unfolded where it folds, and what is typed into it
     let typing = use_signal(|| remembered(RESULT_ENTRY_OPEN));
     let entry = use_signal(String::new);
+    let mut waiting_open = use_signal(|| false);
     let typed = entry.read().clone();
     let session = ctx.session.read();
     let tr = ctx.translator.read();
@@ -281,22 +282,32 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                     }
                 }
                 if !floor.waiting.is_empty() {
-                    details { class: "waiting",
-                        summary { {t!(tr, "waiting-heading", count = floor.waiting.len())} }
-                        // reported like those ready: their order is only a suggestion
-                        ol { id: "waiting-list", class: "match-list",
-                            for waiting in floor.waiting {
-                                MatchLine {
-                                    key: "{waiting.row.id:?}",
-                                    division: None,
-                                    with_round: true,
-                                    with_stage: waiting.row.stage.is_some(),
-                                    context: context(waiting.row.phase, waiting.row.division),
-                                    note: waits_for(&waiting.after),
-                                    focus,
-                                    after_report: Focus::Heading,
-                                    to_report: false,
-                                    row: waiting.row,
+                    details { class: "waiting", open: waiting_open(),
+                        summary {
+                            onclick: move |event| {
+                                // opened and closed by the page, which renders it so
+                                event.prevent_default();
+                                waiting_open.toggle();
+                            },
+                            {t!(tr, "waiting-heading", count = floor.waiting.len())}
+                        }
+                        // only while open: a large round robin has thousands
+                        if waiting_open() {
+                            // reported like those ready: their order is only a suggestion
+                            ol { id: "waiting-list", class: "match-list",
+                                for waiting in floor.waiting {
+                                    MatchLine {
+                                        key: "{waiting.row.id:?}",
+                                        division: None,
+                                        with_round: true,
+                                        with_stage: waiting.row.stage.is_some(),
+                                        context: context(waiting.row.phase, waiting.row.division),
+                                        note: waits_for(&waiting.after),
+                                        focus,
+                                        after_report: Focus::Heading,
+                                        to_report: false,
+                                        row: waiting.row,
+                                    }
                                 }
                             }
                         }

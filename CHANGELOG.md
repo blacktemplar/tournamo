@@ -158,10 +158,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   *Phase* narrows the list to a phase or one of its groups. *Pair round N* and
   starting the next phase stand above the matches, and the matches waiting for
   others are folded below them, each saying what it comes after; the order is
-  only a suggestion, so they are reported there as well. The start, and
-  starting a phase, lead there, and results typed in find the matches of every
-  phase. A phase's *Rounds* now show every match round by round, without
-  *Playable now*.
+  only a suggestion, so they are reported there as well. They are put on the
+  page only while unfolded, so that *Matches* opens fast in a round robin with
+  thousands of matches too. The start, and starting a phase, lead there, and
+  results typed in find the matches of every phase. A phase's *Rounds* now show
+  every match round by round, without *Playable now*.
 - **The overview says what is left to do.** Before the start it is a checklist:
   *Entrants*, *How it is played*, each a page of its own and ticked once done,
   and *Start*, which says why the competition cannot start yet, or how long its

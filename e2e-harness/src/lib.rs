@@ -949,13 +949,21 @@ impl Page {
         Ok(top.unwrap_or_else(|| panic!("{selector} must find an element")))
     }
 
-    /// Lays the page out as it is printed: `@media print` matches from now on.
+    /// Tells the page that it is printed, as the browser does, and lays it out so: `@media print`
+    /// matches from now on.
     pub async fn emulate_print(&self) -> WebDriverResult<()> {
+        self.driver
+            .execute("window.dispatchEvent(new Event('beforeprint'));", vec![])
+            .await?;
         self.emulate_media("print").await
     }
 
-    /// Lays the page out as on screen again, after [`emulate_print`](Self::emulate_print).
+    /// Tells the page that it was printed, and lays it out as on screen again, after
+    /// [`emulate_print`](Self::emulate_print).
     pub async fn emulate_screen(&self) -> WebDriverResult<()> {
+        self.driver
+            .execute("window.dispatchEvent(new Event('afterprint'));", vec![])
+            .await?;
         self.emulate_media("").await
     }
 

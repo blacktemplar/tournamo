@@ -331,3 +331,25 @@
   flex: none;
   font-size: 0.9em;
 }
+
+/* The bracket as it is printed (bracket_sheets.rs): never on screen, only measured there, so its
+ * looks are here rather than in print.css */
+.bracket-sheets > * {
+  display: none;
+}
+
+.bracket-sheets > .measured {
+  position: absolute;
+  display: block;
+  visibility: hidden;
+}
+
+.bracket-sheet > h3 {
+  padding: var(--space-4) 0 var(--space-2);
+  margin: 0;
+}
+
+/* no pointer to make room for */
+.bracket-sheets .pairing button {
+  min-height: 0;
+}

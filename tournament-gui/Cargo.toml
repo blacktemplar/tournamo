@@ -19,14 +19,15 @@ tournament-browser.workspace = true
 tournament-engine.workspace = true
 wasm-bindgen.workspace = true
 # the languages the browser prefers, the one chosen, the page's `<html lang>`, the competition
-# open, after the `#` of its URL, the keys and pointers closing the toggletips, and lists of
-# entrants pasted
+# open, after the `#` of its URL, the keys and pointers closing the toggletips, lists of entrants
+# pasted, and the sheets of a printed bracket
 web-sys = { workspace = true, features = [
     "ClipboardEvent",
     "CssStyleDeclaration",
     "DataTransfer",
     "Document",
     "DomRect",
+    "DomTokenList",
     "Element",
     "Event",
     "EventTarget",
@@ -37,6 +38,8 @@ web-sys = { workspace = true, features = [
     "Location",
     "MouseEvent",
     "Navigator",
+    "Node",
+    "NodeList",
     "ScrollIntoViewOptions",
     "ScrollLogicalPosition",
     "Storage",

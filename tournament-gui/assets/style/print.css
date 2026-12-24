@@ -143,9 +143,56 @@
     }
   }
 
+  /* The sheets a bracket is split over in its place, those for the paper as it lies
+   * (bracket_sheets.rs), without the frame of the card and the gap between cards, which
+   * would take of their room */
+  .card:has(.bracket-sheet) {
+    width: auto;
+    padding: 0;
+    margin: 0;
+    border: none;
+    break-inside: auto;
+  }
+
+  .card:has(.bracket-sheet) > :not(.bracket-sheets) {
+    display: none;
+  }
+
+  /* who won shows in the bracket, whose first sheet is planned without room for it */
+  main:has(.bracket-sheet) .winners-banner {
+    display: none;
+  }
+
+  /* smaller than planned where the paper is, e.g. Letter, whose size is not known before:
+   * tan(atan2()) divides two lengths, which calc() cannot do in every browser */
+  .bracket-sheet {
+    break-inside: avoid;
+    zoom: min(
+      var(--scale),
+      tan(atan2(100vw, var(--width))),
+      tan(atan2(100vh - var(--heading), var(--height)))
+    );
+  }
+
+  .bracket-sheet.new-sheet {
+    break-before: page;
+  }
+
   /* the ratings, in fields before the start, as text */
   #entrant-list .rating {
     border-color: transparent;
     outline: none;
+  }
+}
+
+@media print and (orientation: portrait) {
+  .bracket-sheets > .upright {
+    display: block;
+  }
+}
+
+@media print and (orientation: landscape) {
+  .bracket-sheets > .sideways {
+    display: block;
   }
 }

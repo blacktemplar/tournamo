@@ -63,6 +63,17 @@ die Schaltflächen und die Hinweise zu ihrer Bedienung weg, und oben auf dem
 ersten Blatt stehen das Turnier, die Phase und ihre Ansicht sowie Datum und
 Uhrzeit des Drucks.
 
+Ein Turnierbaum, der größer als das Papier ist, wird auf mehrere Blätter
+aufgeteilt. Jedes nimmt einige Spiele einer Runde und die Runden, die aus ihnen
+folgen, auf; darüber stehen seine Runden und das wievielte dieser Blätter es ist,
+z. B. „Zweiunddreißigstelfinale bis Halbfinale · 1 von 2“. Die letzten Runden
+haben ein eigenes Blatt. Jede Gruppe beginnt auf einem eigenen Blatt, außer wenn
+alle Gruppen auf eines passen. Wo das Blätter spart, wird der Turnierbaum
+kleiner gedruckt, höchstens auf drei Viertel seiner Größe: 32 Teilnehmer passen
+auf ein A4-Blatt im Hochformat, 128 auf fünf. Ob Hoch- oder Querformat weniger
+Blätter braucht, zeigt die Druckvorschau des Browsers. Die Blätter sind für A4
+gemacht; auf größerem Papier vergrößert sie die Skalierung im Druckdialog.
+
 ## Runden
 
 Alle Spiele der Phase, Runde für Runde, auch die beendeten: der Ort, um eine

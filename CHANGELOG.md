@@ -381,6 +381,13 @@ later one: a file whose `"format"` changes is migrated, not refused.
   printing. Buttons, fields to fill in and notes on how to operate the page are
   no longer printed, e.g. among the entrants, the players and the matches of a
   round, nor an empty margin on the left of wide paper.
+- **A printed bracket shows every round.** One larger than the paper is split
+  over sheets, upright or sideways, rather than cut off at its edge: each takes
+  some matches of a round and what follows from them, headed with its rounds and
+  which of them it is, e.g. "Round of 64 to Semifinals · 1 of 2", and the last
+  rounds have a sheet of their own. Each group starts a sheet of its own, unless
+  all of them fit on one. It is printed smaller, down to three quarters, only where
+  that saves sheets.
 - **Copied standings name their group and who goes on.** The text *Copy* takes
   of a group's standings starts with the group's name, and where teams go on to
   another phase, its last column names that phase in their rows.

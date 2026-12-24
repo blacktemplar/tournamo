@@ -170,7 +170,7 @@ fn first_round(seeds: usize) -> impl Iterator<Item = (usize, usize)> {
 
 #[test]
 fn groups_kept_apart_meet_neither_in_the_first_round_nor_before_the_final() {
-    for groups in 2..=8 {
+    for groups in (2..=8).chain([16, 32, 64]) {
         let group_of = groups_by_seed(&vec![2; groups]);
         let size = group_of.len().next_power_of_two();
         let top_half: Vec<_> = seeding_order(size.trailing_zeros())

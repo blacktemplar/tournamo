@@ -35,8 +35,10 @@ use crate::{
 /// up is refined in the phases it adds, which remember it by its id (see [`TemplateOrigin`]).
 #[plugin_factory::axis]
 pub trait Template: Plugin + DynClone {
-    /// The phases this template stands for, in the order they are added.
-    fn phases(&self) -> Vec1<TemplatePhase>;
+    /// The phases this template stands for, in the order they are added, for `teams` teams taken
+    /// from the registration: the entrants, or fewer where they play in teams; 0 while there are
+    /// none. How many phases there are and what they are called does not depend on it.
+    fn phases(&self, teams: usize) -> Vec1<TemplatePhase>;
 }
 
 dyn_clone::clone_trait_object!(Template);
@@ -227,7 +229,7 @@ impl Competition {
     }
 }
 
-/// `places` as a number of places, which a template gives as a literal of at least 1.
+/// `places` as a number of places, of which a template takes at least 1.
 const fn places(places: u32) -> NonZeroU32 {
     match NonZeroU32::new(places) {
         Some(places) => places,
@@ -242,7 +244,14 @@ fn played_in<F: plugin_factory::PluginType>() -> Vec1<TemplatePhase> {
     )]
 }
 
-/// Two groups, each a round robin, then a single elimination of the best four of them.
+/// The number of groups [`GroupsAndKnockout`] plays `teams` teams in: a power of two, so that the
+/// best two of each fill a bracket, as large as leaves every group at least four, but at least 2.
+fn groups_of(teams: usize) -> u32 {
+    1 << (teams / 4).max(2).ilog2()
+}
+
+/// Groups, as many as leave each at least four teams (2, 4, 8, ...), each a round robin, then a
+/// single elimination of the best two of each.
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::template::groups_and_knockout",
@@ -253,18 +262,23 @@ pub struct GroupsAndKnockout;
 
 #[register]
 impl Template for GroupsAndKnockout {
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, teams: usize) -> Vec1<TemplatePhase> {
+        let groups = groups_of(teams);
         vec1![
             TemplatePhase::of_registration(
                 Config::new()
                     .with(PhasePlugins::FORMAT, PluginConfig::of::<RoundRobin>())
-                    .with(PhasePlugins::DIVISIONS, 2)
+                    .with(PhasePlugins::DIVISIONS, groups)
             )
             .named(Phrase::new("group-phase", "Group phase")),
             TemplatePhase {
                 name: Some(Phrase::new("knockout", "Knockout")),
                 // how many go on in total, which fills a bracket whatever the number of groups
-                sources: vec1![TemplateSource::best(TemplateSourceOf::Phase(0), places(4))],
+                // is changed to
+                sources: vec1![TemplateSource::best(
+                    TemplateSourceOf::Phase(0),
+                    places(2 * groups)
+                )],
                 answers: Config::new()
                     .with(
                         PhasePlugins::FORMAT,
@@ -291,7 +305,7 @@ pub struct RoundsAndKnockout;
 
 #[register]
 impl Template for RoundsAndKnockout {
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, _teams: usize) -> Vec1<TemplatePhase> {
         vec1![
             TemplatePhase::of_registration(
                 Config::new().with(PhasePlugins::FORMAT, PluginConfig::of::<RandomRounds>())
@@ -320,7 +334,7 @@ pub struct SingleEliminationTemplate;
 
 #[register]
 impl Template for SingleEliminationTemplate {
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, _teams: usize) -> Vec1<TemplatePhase> {
         played_in::<SingleElimination>()
     }
 }
@@ -337,7 +351,7 @@ pub struct DoubleEliminationTemplate;
 
 #[register]
 impl Template for DoubleEliminationTemplate {
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, _teams: usize) -> Vec1<TemplatePhase> {
         played_in::<DoubleElimination>()
     }
 }
@@ -353,7 +367,7 @@ pub struct MonsterDypTemplate;
 
 #[register]
 impl Template for MonsterDypTemplate {
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, _teams: usize) -> Vec1<TemplatePhase> {
         played_in::<MonsterDyp>()
     }
 }
@@ -369,7 +383,7 @@ pub struct RoundRobinTemplate;
 
 #[register]
 impl Template for RoundRobinTemplate {
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, _teams: usize) -> Vec1<TemplatePhase> {
         played_in::<RoundRobin>()
     }
 }
@@ -385,7 +399,7 @@ pub struct RandomRoundsTemplate;
 
 #[register]
 impl Template for RandomRoundsTemplate {
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, _teams: usize) -> Vec1<TemplatePhase> {
         played_in::<RandomRounds>()
     }
 }
@@ -402,7 +416,7 @@ pub struct SwissTemplate;
 #[register]
 impl Template for SwissTemplate {
     // Named, for its format's label names the Dutch system, which only chess knows.
-    fn phases(&self) -> Vec1<TemplatePhase> {
+    fn phases(&self, _teams: usize) -> Vec1<TemplatePhase> {
         played_in::<Dutch>().mapped(|phase| phase.named(Phrase::new("swiss", "Swiss system")))
     }
 }

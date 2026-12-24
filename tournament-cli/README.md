@@ -95,7 +95,7 @@ it has none: ordinary phases, each edited and removed as any phase, and one
 
 | Template | Phases |
 |---|---|
-| `groups-and-knockout` | A round robin in 2 groups, compared across groups by points per match, then points; then a single elimination of the best 4 of them, those of one group meeting as late as possible. |
+| `groups-and-knockout` | A round robin in 2, 4, 8, ... groups, as many as leave each at least 4 of the entrants there are now, compared across groups by points per match, then points; then a single elimination of the best 2 of each (as many places in total), those of one group meeting as late as possible. |
 | `rounds-and-knockout` | Random rounds for everyone; then a single elimination of the best 8. |
 | `single-elimination`, `double-elimination`, `monster-dyp`, `round-robin`, `random-rounds` | One phase of everyone in that format. |
 

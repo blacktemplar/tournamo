@@ -8,10 +8,24 @@ set up is changed in their phases.
 
 ## Groups and knockout
 
-Two groups, each a [round robin](formats/round-robin.md), then a
-[single elimination](formats/single-elimination.md) of the best four, seeded so
-that entrants of the same group meet as late as possible. More groups or more
-going on are changed in the phases.
+Groups, each a [round robin](formats/round-robin.md), then a
+[single elimination](formats/single-elimination.md) of the best two of each,
+seeded so that entrants of the same group meet as late as possible.
+
+The number of groups follows the entrants, so that from 8 entrants on every
+group has at least four:
+
+| Entrants | Groups | Going on |
+|---|---|---|
+| up to 15 | 2 | 4 |
+| 16 to 31 | 4 | 8 |
+| 32 to 63 | 8 | 16 |
+
+and so on, doubling. Where everyone plays in drawn pairs, the pairs count, not
+the entrants. Both numbers are changed in the phases. Until you *Add phases*,
+what you have not changed follows the entrants you add or remove. Phases already
+added stay as they are; a dot marks a number the template would now set
+otherwise, and says which.
 
 {{#include ../generated/settings/tournament_engine-template-groups_and_knockout.md}}
 

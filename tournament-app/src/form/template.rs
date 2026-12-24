@@ -6,13 +6,14 @@ use tournament_engine::{
     plugins::{
         draw::{DivisionOrder, Draw},
         teams::{Keep, RandomPairs},
+        template::Template,
     },
 };
 
 use super::{Context, Groups, PhaseForm};
 use crate::{
     error::EditPhasesError,
-    session::{Dyp, MatchFormats, completed},
+    session::{Dyp, MatchFormats, completed, sources_of},
     view::{PhaseName, Plugin},
 };
 
@@ -27,17 +28,28 @@ pub struct TemplateForm {
     forms: Vec<PhaseForm>,
     /// How often each form changed, see [`Self::revision`].
     revisions: Vec<u64>,
+    /// How many entrants are registered, see [`Self::set_entrants`].
+    entrants: usize,
+    /// How many teams the forms expect what the template proposes for.
+    teams: usize,
 }
 
 impl TemplateForm {
     /// The forms `forms` of the phases of the template `template`, each to be added with the id
-    /// of `ids` at its position.
-    pub(crate) fn new(template: &str, ids: Vec<PhaseId>, forms: Vec<PhaseForm>) -> Self {
+    /// of `ids` at its position, as it proposes them for `entrants` entrants on their own.
+    pub(crate) fn new(
+        template: &str,
+        ids: Vec<PhaseId>,
+        forms: Vec<PhaseForm>,
+        entrants: usize,
+    ) -> Self {
         let mut form = Self {
             template: template.to_owned(),
             revisions: vec![0; forms.len()],
             ids,
             forms,
+            entrants,
+            teams: entrants,
         };
         form.settle();
         form
@@ -58,10 +70,24 @@ impl TemplateForm {
         &self.forms
     }
 
+    /// How many entrants the phases are proposed for, see [`Self::set_entrants`].
+    pub fn entrants(&self) -> usize {
+        self.entrants
+    }
+
+    /// Proposes the phases for `entrants` entrants, as many as are registered now: what the
+    /// template proposes otherwise for them follows, e.g. the number of groups, where a form
+    /// still holds what was proposed; what was changed stays. It follows drawn pairs alike, which
+    /// are half as many teams.
+    pub fn set_entrants(&mut self, entrants: usize) {
+        self.entrants = entrants;
+        self.settle();
+    }
+
     /// How often the form at `index` was changed other than by [`Self::replace`]: by a change of
-    /// another form it knows of, e.g. the name of a phase it takes places of, or by a setting of
-    /// all forms. A screen editing a copy of it, which it hands to [`Self::replace`], takes it
-    /// anew once this changes.
+    /// another form it knows of, e.g. the name of a phase it takes places of, by a setting of
+    /// all forms, or by the number of teams. A screen editing a copy of it, which it hands to
+    /// [`Self::replace`], takes it anew once this changes.
     ///
     /// # Panics
     /// Panics if there is no form at `index`.
@@ -102,14 +128,39 @@ impl TemplateForm {
         }
     }
 
-    /// Gives each form what it knows of the phases before it and of the places the others take,
-    /// in order, so that each takes the teams the forms before it send as they stand.
+    /// Lets the forms follow what the template proposes for the teams there are now, then gives
+    /// each what it knows of the phases before it and of the places the others take, in order, so
+    /// that each takes the teams the forms before it send as they stand.
     fn settle(&mut self) {
+        self.follow_teams();
         for index in 0..self.forms.len() {
             let context = self.context(index);
             if self.forms[index].set_context(context) {
                 self.revisions[index] += 1;
             }
+        }
+    }
+
+    /// Lets each form expect what the template proposes for the teams there are now, see
+    /// [`Self::set_entrants`].
+    fn follow_teams(&mut self) {
+        let per_team = self
+            .of_registration()
+            .first()
+            .and_then(|index| self.forms[*index].teams_of_one_size())
+            .map_or(1, |size| size.get() as usize);
+        let teams = self.entrants / per_team;
+        if teams == self.teams {
+            return;
+        }
+        self.teams = teams;
+        let phases = <dyn Template>::of(&self.template)
+            .expect("the forms are of a template registered")
+            .phases(teams);
+        for (index, phase) in phases.iter().enumerate() {
+            let sources = sources_of(phase, |earlier| self.ids[earlier]);
+            self.forms[index].expect_instead(&phase.answers, sources);
+            self.revisions[index] += 1;
         }
     }
 

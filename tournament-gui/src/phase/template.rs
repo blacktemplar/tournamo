@@ -221,7 +221,11 @@ fn TemplateSetup(id: &'static str) -> Element {
     let unadded = ctx.unadded;
     let kept = *unadded.template.peek();
     let created = use_hook(|| match kept {
-        Some((kept, form)) if kept == id => Ok(form),
+        Some((kept, form)) if kept == id => {
+            // before the forms below take their copies
+            follow_entrants(form, ctx.session.peek().competition().entrants().len());
+            Ok(form)
+        }
         _ => ctx
             .session
             .peek()
@@ -244,6 +248,10 @@ fn TemplateSetup(id: &'static str) -> Element {
             };
         }
     };
+    // an undo, or another tab, may change them while the forms are shown
+    use_effect(move || {
+        follow_entrants(template, ctx.session.read().competition().entrants().len());
+    });
     let basic = *ctx.level.read() == Level::Basic;
     let ids = template.read().ids().to_vec();
     let disabled = !actions.add_phase;
@@ -292,6 +300,13 @@ fn TemplateSetup(id: &'static str) -> Element {
                 }
             }
         }
+    }
+}
+
+/// Proposes the phases of `template` for `entrants` entrants, unless it does.
+fn follow_entrants(mut template: Signal<TemplateForm>, entrants: usize) {
+    if template.peek().entrants() != entrants {
+        template.write().set_entrants(entrants);
     }
 }
 

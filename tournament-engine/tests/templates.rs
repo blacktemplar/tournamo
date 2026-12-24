@@ -1,6 +1,6 @@
 //! Templates expand into ordinary phases, which play through.
 
-use std::num::NonZeroU32;
+use std::{collections::HashMap, num::NonZeroU32};
 
 use plugin_factory::{
     PluginType,
@@ -8,8 +8,8 @@ use plugin_factory::{
 };
 use tournament_engine::{
     AddEntrant, AddPhase, Competition, CompetitionStateMachine, CompetitionStateMachineExt,
-    Entrant, EntrantId, EntryMeta, MatchResult, PhaseId, PhasePlugins, ReportMatchResult, Seed,
-    SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase,
+    Entrant, EntrantId, EntryMeta, MatchResult, Origin, PhaseId, PhasePlugins, ReportMatchResult,
+    Seed, SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase,
     plugins::{
         phase_format::{DoubleElimination, RoundRobin},
         seeding::GroupWinnersApart,
@@ -26,9 +26,9 @@ use vec1::{Vec1, vec1};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
-/// The phases of the template `T`.
-fn phases_of<T: PluginType>() -> Vec<TemplatePhase> {
-    <dyn Template>::of(T::ID).unwrap().phases().into_vec()
+/// The phases of the template `T` for `teams` teams.
+fn phases_of<T: PluginType>(teams: usize) -> Vec<TemplatePhase> {
+    <dyn Template>::of(T::ID).unwrap().phases(teams).into_vec()
 }
 
 /// The phases `phases` expand into in `competition`, with ids counting up from 1.
@@ -117,7 +117,7 @@ fn place(place: u32) -> NonZeroU32 {
 
 #[test]
 fn groups_then_a_knockout_of_the_best_four_in_total() {
-    let mut machine = set_up(12, &phases_of::<GroupsAndKnockout>());
+    let mut machine = set_up(12, &phases_of::<GroupsAndKnockout>(12));
     let competition = machine.current();
     let [groups, knockout] = competition.phases().values().collect::<Vec<_>>()[..] else {
         panic!("two phases");
@@ -146,9 +146,47 @@ fn groups_then_a_knockout_of_the_best_four_in_total() {
     assert_eq!(places(&machine)[..2], [1, 2]);
 }
 
+/// More entrants play in more groups: two of each go on, and none of a group meet at first.
+#[test]
+fn the_best_two_of_each_of_many_groups_play_the_knockout() {
+    for (entrants, groups) in [(16, 4), (35, 8)] {
+        let mut machine = set_up(entrants, &phases_of::<GroupsAndKnockout>(entrants as usize));
+        play_through(&mut machine);
+        let competition = machine.current();
+        let [group_phase, knockout] = competition.phases().values().collect::<Vec<_>>()[..] else {
+            panic!("two phases");
+        };
+        assert_eq!(group_phase.divisions().len(), groups);
+
+        let mut sent = vec![0; groups];
+        let mut group_of = HashMap::new();
+        for qualifier in competition.field_of(&knockout.id()) {
+            let Origin::Phase { division, .. } = *qualifier.origins.first() else {
+                panic!("everyone comes from a group");
+            };
+            sent[division] += 1;
+            group_of.insert(*qualifier.entrants.first(), division);
+        }
+        assert_eq!(sent, vec![2; groups]);
+
+        let data = knockout.divisions()[0].data();
+        let first_round: Vec<_> = data
+            .matches()
+            .values()
+            .filter(|r#match| r#match.round().get() == 1)
+            .collect();
+        assert_eq!(first_round.len(), groups);
+        for r#match in first_round {
+            let [a, b] = [r#match.team_a(), r#match.team_b()]
+                .map(|side| group_of[data.rankings()[side.first()].entrants().first()]);
+            assert_ne!(a, b, "two of a group meet");
+        }
+    }
+}
+
 #[test]
 fn rounds_then_a_knockout_of_the_best_eight() {
-    let mut machine = set_up(12, &phases_of::<RoundsAndKnockout>());
+    let mut machine = set_up(12, &phases_of::<RoundsAndKnockout>(12));
     let knockout = machine.current().phases().values().nth(1).unwrap();
     assert_eq!(knockout.sources()[0].to(), Some(place(8)));
     play_through(&mut machine);
@@ -158,7 +196,7 @@ fn rounds_then_a_knockout_of_the_best_eight() {
 /// A template of one phase leaves it unnamed, as a phase added by hand.
 #[test]
 fn the_phase_of_a_template_of_one_format_is_unnamed() {
-    let machine = set_up(4, &phases_of::<RoundRobinTemplate>());
+    let machine = set_up(4, &phases_of::<RoundRobinTemplate>(4));
     let [phase] = machine.current().phases().values().collect::<Vec<_>>()[..] else {
         panic!("one phase");
     };
@@ -168,7 +206,7 @@ fn the_phase_of_a_template_of_one_format_is_unnamed() {
 /// Each phase remembers the phase of the template it was added as, also once reconfigured.
 #[test]
 fn a_phase_remembers_where_in_the_template_it_came_from() {
-    let mut machine = set_up(8, &phases_of::<RoundsAndKnockout>());
+    let mut machine = set_up(8, &phases_of::<RoundsAndKnockout>(8));
     let origins = |machine: &CompetitionStateMachine| -> Vec<Option<TemplateOrigin>> {
         machine
             .current()

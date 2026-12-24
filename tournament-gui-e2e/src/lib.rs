@@ -1745,15 +1745,60 @@ impl Gui {
 
     /// The input of the basic view of the phase named `phase`, added or of a template, whose id
     /// ends in `id`.
-    async fn basic_input(&self, phase: &str, id: &str) -> WebDriverResult<WebElement> {
-        self.page
-            .query(By::XPath(format!(
-                "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
+    fn basic_input(phase: &str, id: &str) -> By {
+        By::XPath(format!(
+            "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
                  //input[substring(@id, \
                  string-length(@id) - string-length('{id}') + 1) = '{id}']",
-                without_isolation_marks("normalize-space()")
-            )))
-            .first()
+            without_isolation_marks("normalize-space()")
+        ))
+    }
+
+    /// The input of the last place the phase named `phase` takes of its first source in the basic
+    /// view.
+    fn last_place(phase: &str) -> By {
+        By::XPath(format!(
+            "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
+             //p[contains(@class, 'basic-source')]//input",
+            without_isolation_marks("normalize-space()")
+        ))
+    }
+
+    /// Waits until the number field at `path` of the phase named `phase` in the basic view shows
+    /// `text`.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it shows instead.
+    pub async fn expect_in_phase(
+        &self,
+        phase: &str,
+        path: &str,
+        text: &str,
+    ) -> WebDriverResult<()> {
+        self.expect_input(
+            Self::basic_input(phase, &format!("-{}", field_id(path))),
+            text,
+        )
+        .await
+    }
+
+    /// Waits until the phase named `phase` takes the places up to `text` of its first source in
+    /// the basic view.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what it shows instead.
+    pub async fn expect_last_place_in_phase(&self, phase: &str, text: &str) -> WebDriverResult<()> {
+        self.expect_input(Self::last_place(phase), text).await
+    }
+
+    /// Waits until the input `by` shows `text`.
+    async fn expect_input(&self, by: By, text: &str) -> WebDriverResult<()> {
+        self.page
+            .expect(
+                by,
+                |query| query.with_value(text.to_owned()),
+                &format!("the value {text:?}"),
+            )
             .await
     }
 
@@ -1761,7 +1806,9 @@ impl Gui {
     /// [`Self::enter`] does in the form of a phase.
     pub async fn enter_in_phase(&self, phase: &str, path: &str, text: &str) -> WebDriverResult<()> {
         let input = self
-            .basic_input(phase, &format!("-{}", field_id(path)))
+            .page
+            .query(Self::basic_input(phase, &format!("-{}", field_id(path))))
+            .first()
             .await?;
         // replaced at once, since clearing it first would be a change of its own, made at once
         input.send_keys(Key::Control + "a").await?;
@@ -1810,15 +1857,7 @@ impl Gui {
     /// Enters `text` as the last place the phase named `phase` takes of its first source in the
     /// basic view, e.g. the best 6.
     pub async fn enter_last_place_in_phase(&self, phase: &str, text: &str) -> WebDriverResult<()> {
-        let input = self
-            .page
-            .query(By::XPath(format!(
-                "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
-                 //p[contains(@class, 'basic-source')]//input",
-                without_isolation_marks("normalize-space()")
-            )))
-            .first()
-            .await?;
+        let input = self.page.query(Self::last_place(phase)).first().await?;
         // replaced at once, since clearing it first would be a change of its own, made at once
         input.send_keys(Key::Control + "a").await?;
         input.send_keys(text).await?;

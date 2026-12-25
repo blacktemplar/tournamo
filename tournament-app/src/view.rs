@@ -1039,7 +1039,9 @@ pub enum StandingCell {
 }
 
 /// A medal of the first three ranks. Teams tied share the rank and its medal, and the next rank
-/// is counted past them: two teams tied for first both win gold, and the next one bronze.
+/// is counted past them: two teams tied for first both win gold, and the next one bronze. No bronze
+/// is won where more than three teams share third place, e.g. the losers of the quarterfinals once
+/// a finalist and the loser of a semifinal have withdrawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Medal {
     Gold,
@@ -1048,12 +1050,12 @@ pub enum Medal {
 }
 
 impl Medal {
-    /// The medal of `rank`, if any.
-    pub fn of(rank: NonZeroU32) -> Option<Self> {
+    /// The medal of `rank`, shared by `sharing` teams, if any.
+    pub(crate) fn of(rank: NonZeroU32, sharing: usize) -> Option<Self> {
         match rank.get() {
             1 => Some(Self::Gold),
             2 => Some(Self::Silver),
-            3 => Some(Self::Bronze),
+            3 if sharing <= 3 => Some(Self::Bronze),
             _ => None,
         }
     }

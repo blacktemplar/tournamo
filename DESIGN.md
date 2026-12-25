@@ -653,6 +653,14 @@ matches left instead of forfeiting them, or a choice per phase (e.g. by the
 share of matches played, as some sports' rules have it): the same reason, and
 the forfeits already keep a withdrawn entrant's results from distorting the
 others' (a forfeit win counts as such, and tiebreaks can tell it apart).
+Rejected too: ranking a finalist who withdraws before the final by the round
+reached, as the runner-up many sports would make them. It would split the one
+rule by format, and rank saved competitions differently, for a rare case with a
+way out: a finalist marked absent instead loses the final by forfeit and is
+second. More than three sharing third place win no bronze, though (the app's
+`Medal`), as the losers of the quarterfinals do once a finalist and the loser
+of a semifinal have withdrawn. That goes by how many share the place, whatever
+the reason: telling withdrawals apart would take a second ranking without them.
 
 **Late entrants.** An entrant arriving after the start joins a running phase
 taking places of the registration whose teams are single entrants and whose
@@ -1303,7 +1311,7 @@ order of the new list: `PhasePlugins::teams`).
   place as if they were a pair, which the draw may never make them), so the
   rows after them move up once the phase starts. Entrants of
   the registration in no started phase keep a place free each. A medal in a
-  table of standings is by this place (`Competition::places`).
+  table of standings is by this place.
 - **Undo across phases needs no mechanism of its own.** Undoing a result of a
   finished phase leaves it unfinished, so a `StartPhase` after it no longer
   applies and the undo is refused; the app names the phase started. Editing

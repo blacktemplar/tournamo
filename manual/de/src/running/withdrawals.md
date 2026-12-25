@@ -13,6 +13,12 @@ seinem Namen.
 *Zurücknehmen* bei seinem Namen nimmt den Rückzug zurück, solange kein späteres
 Ergebnis davon abhängt.
 
+Wer nur das Finale nicht spielen kann, wird besser dafür als
+[abwesend](absences.md) eingetragen: Er verliert es kampflos und ist Zweiter,
+zurückgezogen stünde er ganz hinten. Teilen sich nach Rückzügen mehr als drei
+den dritten Platz, bekommt niemand eine Bronzemedaille, wie bei jedem solchen
+Gleichstand.
+
 ## Nach Format
 
 {{#include ../generated/overview/withdrawals.md}}

@@ -19,14 +19,14 @@ use tournament_engine::{
 use super::{
     Session,
     floor::{is_next, next_matches},
-    phases::side_by_side,
+    phases::{medals_by_place, side_by_side},
 };
 use crate::{
     storage::Progress,
     view::{
         self, ByeRow, Column, CriterionTexts, Cut, DivisionRef, DivisionRounds, Entered,
-        EntrantRow, ListedMatch, LostBy, MatchRow, MatchesOf, Medal, RecordedRound, Round,
-        RoundSummary, RoundsView, StageName, StandingCell, StandingRow, Standings, TypedEntry,
+        EntrantRow, ListedMatch, LostBy, MatchRow, MatchesOf, RecordedRound, Round, RoundSummary,
+        RoundsView, StageName, StandingCell, StandingRow, Standings, TypedEntry,
     },
 };
 
@@ -512,7 +512,7 @@ impl Session {
         of.divisions().first()?;
         let advancing = self.advancing(phase);
         // a medal is one of the competition, by the place there
-        let place_of = self.competition().places(&phase);
+        let medal_of = medals_by_place(&self.competition().ranking());
         let ranked_by: Vec<&str> = of
             .rule(table)
             .into_iter()
@@ -564,7 +564,6 @@ impl Session {
                     let division = &of.divisions()[index];
                     let ranking = standing.ranking();
                     let advances = advancing(ranking.id());
-                    let place = place_of.get(&ranking.id()).copied();
                     StandingRow {
                         rank,
                         division: index,
@@ -581,7 +580,7 @@ impl Session {
                             })
                             .collect(),
                         medal: (medals && finished && advances.is_none())
-                            .then(|| place.and_then(Medal::of))
+                            .then(|| medal_of.get(&(phase, ranking.id())).copied())
                             .flatten(),
                         advances,
                         withdrawn: division.data().is_withdrawn(ranking.id()),

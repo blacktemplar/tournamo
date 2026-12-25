@@ -322,6 +322,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the other side was absent, the bracket notes each on its own line, and the
   list says *Absent*.
 
+- **No bronze for a crowd.** Where a finalist and the loser of a semifinal
+  withdrew from a knockout, the four losers of the quarterfinals shared third
+  place and each got a bronze medal. Now nobody gets bronze where more than
+  three share third place; the places stay as they were.
+
 - **Clearing the last rating keeps the ratings shown.** Where they showed
   because an entrant had one, e.g. pasted with the names, clearing the last one
   removed the field being edited with all the others. Now they stay until

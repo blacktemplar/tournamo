@@ -545,6 +545,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
   could be added with it. Now the text stays, with why, until that field is
   corrected or a change replaces or removes it, and it moves along with its
   entry as a list, e.g. the order of the standings, is rearranged.
+- **Pages print in light colours also where *Dark* is chosen.** They printed in
+  the dark ones, with text too pale to read on white paper.
 
 ## [0.6.0] - 2026-12-10
 

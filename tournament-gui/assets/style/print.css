@@ -8,7 +8,9 @@
 }
 
 @media print {
-  :root {
+  /* as specific as the colours chosen (tokens.css), to override them too */
+  :root,
+  :root[data-theme] {
     color-scheme: light;
   }
 

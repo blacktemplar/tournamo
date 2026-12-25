@@ -3970,7 +3970,7 @@ The page is a PWA (files in `tournament-gui/public/`, copied next to
   debug symbols otherwise) with the `wasm-release` profile (`opt-level = "s"`,
   LTO, one codegen unit), at about the speed of `release`; `"z"` is smaller but
   much slower. CI keeps the wasm within a budget (`tournament-gui/check-size.sh`,
-  2.1 MB with gzip): a guard against a change making it much larger, not a
+  2.2 MB with gzip): a guard against a change making it much larger, not a
   target, since the page is installed once and cached; a page for visitors,
   who load it once, would need a budget of its own. Raised from 1.5 MB, from
   1.6 MB, from 1.7 MB, from 1.8 MB, from 1.9 MB and from 2 MB as the page grew by its

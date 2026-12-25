@@ -587,16 +587,19 @@ details.round[open] .pairings {
   visibility: hidden;
 }
 
-/* the buttons editing and reopening a finished match, quiet icons, above the one showing its
- * details */
+/* the buttons editing and reopening a finished match, quiet icons */
 .finished-actions {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: end;
   gap: var(--space-1);
   grid-area: end;
+}
+
+/* above the button showing the details of the match; each on its own, as a layer around them would
+ * hold the dialog beside them too, below the bars of the page */
+.finished-actions > button {
+  z-index: 1;
 }
 
 /* that a match was lost by forfeit since a side is absent or withdrew, where a result is said */

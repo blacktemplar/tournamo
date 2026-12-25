@@ -557,6 +557,39 @@ async fn a_result_is_edited_from_its_scores() {
     .await;
 }
 
+/// Nothing of the page covers the dialog editing a result: neither the buttons of other finished
+/// matches, which would take the clicks on its own, nor the tabs of the phase on a phone, nor the
+/// sidebar beside them.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_dialog_editing_a_result_lies_above_the_page() {
+    run_in_new_competition(async |gui| {
+        let names = [
+            "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi",
+        ];
+        start_to_21(&gui, &names).await?;
+        gui.expect_view("Rounds").await?;
+        // the last one stays open, which keeps the round shown
+        for number in [1, 2, 3] {
+            gui.enter_first_in_row(number, "15").await?;
+            gui.press(Key::Enter).await?;
+        }
+        gui.expect_finished(&["1", "2", "3"]).await?;
+        gui.click_labelled("Edit result of match 1").await?;
+
+        for (width, height, beneath) in [
+            (390, 844, ".match-list > :nth-child(2) .reopen"),
+            (390, 844, ".view-switch"),
+            (1280, 900, ".sidebar"),
+        ] {
+            gui.page.resize(width, height).await?;
+            gui.expect_dialog_above(beneath).await?;
+        }
+        Ok(())
+    })
+    .await;
+}
+
 /// A match reopened is entered anew: its row keeps none of the scores it had. A report undone
 /// keeps them, to be reported again.
 #[tokio::test]

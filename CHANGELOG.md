@@ -334,6 +334,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   of a later result, though there was none. It now names the round, and says
   to unpair it where that helps.
 
+- **The dialog editing a result lies above the page.** In *Rounds*, the tabs of
+  the phase, the sidebar and the buttons of other matches covered parts of it, so
+  that a tap on *Cancel* could reopen another match.
+
 - **The bracket no longer offers to reopen a match decided by an absence.**
   Reopening it was refused, since the result goes with the absence. The
   bracket now says *Absent* instead, on the line of whoever was absent.

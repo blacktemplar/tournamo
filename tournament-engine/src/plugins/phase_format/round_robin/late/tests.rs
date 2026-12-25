@@ -1,4 +1,4 @@
-use itertools::Itertools;
+use itertools::{Itertools, iproduct};
 use rand::{RngExt as _, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use uuid::Uuid;
 #[cfg(target_arch = "wasm32")]
@@ -8,7 +8,7 @@ use super::*;
 use crate::{
     Absence, AbsenceKind, EntrantId, Match, MatchResult,
     entities::{Division, DivisionBuilder},
-    plugins::phase_format::RoundRobin,
+    plugins::phase_format::{RoundRobin, round_robin::sides::test_util::greatest_difference},
 };
 
 /// A round robin of `size` rankings, scheduled.
@@ -243,14 +243,14 @@ fn a_newcomer_to_a_finished_group_plays_in_new_rounds() {
 #[test]
 fn a_bye_whose_earlier_open_match_moves_is_reached() {
     let mut division = group(4);
-    let ranking = *division.data().rankings().keys().nth(1).unwrap();
+    let ranking = *division.data().rankings().keys().next().unwrap();
     let absent_in = |division: &mut Division, round: u32| {
         let round = NonZeroU32::new(round).unwrap();
         let absence = Absence::new(ranking, round, Some(round), AbsenceKind::Absent);
         let calculators = division.plugins().metrics().clone();
         division.mark_absent(absence, calculators, &mut 100);
     };
-    absent_in(&mut division, 5);
+    absent_in(&mut division, 4);
     join(&mut division, 100);
     absent_in(&mut division, 2);
     join(&mut division, 101);
@@ -259,7 +259,7 @@ fn a_bye_whose_earlier_open_match_moves_is_reached() {
         let bye = data
             .byes()
             .values()
-            .find(|bye| bye.ranking() == ranking && bye.round().get() == 5);
+            .find(|bye| bye.ranking() == ranking && bye.round().get() == 4);
         let bye = bye.expect("the absence is a bye");
         let open = data.matches().values().filter(|r#match| {
             !r#match.is_finished()
@@ -269,9 +269,7 @@ fn a_bye_whose_earlier_open_match_moves_is_reached() {
         (open.map(Match::id).collect_vec(), bye.is_reached())
     };
     let (open, _) = open_before_bye(&division);
-    for r#match in &open[..2] {
-        division.report_match_result(*r#match, MatchResult::AWins);
-    }
+    division.report_match_result(open[0], MatchResult::AWins);
     let (open, reached) = open_before_bye(&division);
     assert_eq!((open.len(), reached), (1, false), "one match holds it back");
 
@@ -310,6 +308,29 @@ fn newcomers_fit_into_groups_of_any_size() {
         extra * 50 <= joins,
         "{extra} of {joins} joins needed another round"
     );
+}
+
+/// Everyone has both sides about equally often once newcomers joined, who have them too.
+#[test]
+fn the_sides_stay_balanced_with_newcomers() {
+    for (size, first_round) in iproduct!(3..=16, 1..=4) {
+        let mut division = group(size);
+        for (newcomer, round) in (first_round..).take(3).enumerate() {
+            for id in division.data().matches().keys().copied().collect_vec() {
+                let r#match = &division.data().matches()[&id];
+                if r#match.round().get() < round && !r#match.is_finished() {
+                    division.report_match_result(id, MatchResult::Draw);
+                }
+            }
+
+            join(&mut division, 100 + newcomer as u128);
+
+            assert!(
+                greatest_difference(division.data()) <= 2,
+                "{size} rankings, newcomer {newcomer} in round {round}"
+            );
+        }
+    }
 }
 
 /// Matches played ahead of their round stay where they are.

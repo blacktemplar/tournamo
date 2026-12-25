@@ -1,13 +1,18 @@
 # Random rounds
 
-Some rounds of a round robin, chosen at random: everyone plays the same number
-of matches and nobody meets anyone twice. For many entrants and little time,
+Some rounds of a round robin, drawn by lot: everyone plays the same number of
+matches and nobody meets anyone twice. For many entrants and little time,
 e.g. a qualification before a knockout. All rounds are scheduled at the start.
 
 With an odd number of entrants, one entrant has a bye in every round, and no
 entrant has two. More rounds than a full round robin has give the full round
 robin. Raising the number of rounds after the start keeps the rounds drawn and
 adds new ones.
+
+The rounds are the first ones of FIDE's *Berger tables*, who has which number
+drawn by lot. Everyone is about equally often on side A and on side B, e.g.
+white and black: at most two matches more on one than on the other, with late
+entrants sometimes more.
 
 ## The standings
 

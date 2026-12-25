@@ -68,10 +68,17 @@ later one: a file whose `"format"` changes is migrated, not refused.
   entered, or why it cannot start with them, e.g. too few for its groups, and
   a warning above 50 rounds; it changes as the settings do. The phases of the
   basic view say the same once added.
-- **The top two of a round robin meet in the last round.** The best seed plays
-  the others from the last seed up to the second, so a group ends with the match
-  everyone waits for, rather than having it about halfway. Phases saved before
-  keep the order of their rounds until they are updated in their settings.
+- **Round robins and random rounds play FIDE's Berger tables.** The pairings, the
+  order of the rounds and the sides are those of the printed tables, the numbers
+  drawn by lot. So everyone is about equally often on side A and on side B, e.g.
+  white and black: in a round robin, each as often but for one match. The last
+  seed was on side B in every match of a round robin of an even number, as was
+  every late entrant. The numbers of a round robin are turned so that the best
+  two seeds meet in the last round, rather than about halfway. Random rounds
+  play the first rounds of the table. A knockout whose first round has results
+  can no longer be changed to a round robin. Phases saved before keep their
+  rounds and sides until they are updated in their settings, which a round robin
+  or random rounds with results mostly refuse.
 - **A draw in a best of 3 is questioned.** Where a draw is typed (`1 x`) or
   chosen for a match of an odd number of games, Tournamo points out that such a
   match seldom ends in one, but takes it. A draw that a drawn game leads to is

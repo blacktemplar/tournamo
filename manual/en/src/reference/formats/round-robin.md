@@ -1,12 +1,19 @@
 # Round robin
 
-Everyone plays everyone else once. All rounds are scheduled at the start, by the
-circle method: with `n` entrants, `n − 1` rounds where `n` is even, and `n`
-rounds where it is odd, each entrant then having a bye in one of them.
+Everyone plays everyone else once. All rounds are scheduled at the start: with
+`n` entrants, `n − 1` rounds where `n` is even, and `n` rounds where it is odd,
+each entrant then having a bye in one of them.
 
-The best seed plays the others from the last seed up to the second, so the top
-two meet in the last round. Where entrants are seeded by a rating, e.g. in
-groups, the match everyone waits for comes last.
+The rounds are those of FIDE's *Berger tables*, as many clubs use them: the
+pairings, the order of the rounds and who is on which side. Who has which number
+of the table is drawn by lot, but so that the two best seeds meet in the last
+round. Where entrants are seeded by a rating, e.g. in groups, the match everyone
+waits for comes last. With an odd number of entrants, the highest number of the
+table is the bye.
+
+Everyone is on side A and on side B equally often but for one match, e.g. white
+and black, and never on the same side more than twice in a row. With late
+entrants it is not always that even.
 
 ## The standings
 

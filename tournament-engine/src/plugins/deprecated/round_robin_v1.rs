@@ -1,8 +1,11 @@
 //! The first version of the round robin, see [`RoundRobinV1`]. A frozen copy: never changed, so
-//! that what was saved with it keeps replaying as it was played.
+//! that what was saved with it keeps replaying as it was played. The first version of the
+//! random rounds, [`RandomRoundsV1`](random_rounds::RandomRoundsV1), is built on it as the latest
+//! is on the latest round robin.
 
 mod circle;
 mod late;
+pub mod random_rounds;
 
 use std::num::NonZeroU32;
 
@@ -36,8 +39,10 @@ const fn full_rounds(teams: usize) -> usize {
     teams.next_multiple_of(2) - 1
 }
 
-/// The first version of [`RoundRobin`], which competitions saved with it keep playing. It plays the
-/// same rounds as the latest does in another order, in which the top two seeds meet about halfway.
+/// The first version of [`RoundRobin`], which competitions saved with it keep playing. It plays
+/// the rounds of the circle method in their order, so the top two seeds meet about halfway, and
+/// with an even number of rankings the last seed is on side B throughout, as is a ranking joining
+/// late.
 ///
 /// [`RoundRobin`]: crate::plugins::phase_format::RoundRobin
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
@@ -127,7 +132,21 @@ mod tests {
     use wasm_bindgen_test::wasm_bindgen_test as test;
 
     use super::*;
-    use crate::plugins::phase_format::{RoundRobin, round_robin::tests::meetings};
+    use crate::{
+        EntrantId,
+        entities::{Division, DivisionBuilder},
+        plugins::phase_format::round_robin::{sides::test_util::sides_of, tests::meetings},
+        uuid::Uuid,
+    };
+
+    fn scheduled(format: impl PhaseFormat, players: u32) -> Division {
+        let mut division = DivisionBuilder::new()
+            .format(format)
+            .add_players(players)
+            .build();
+        division.create_new_matches();
+        division
+    }
 
     /// Its saved tag, the plugin's id alone.
     #[test]
@@ -164,15 +183,14 @@ mod tests {
         );
     }
 
-    /// Its first round is that of the latest version, so a phase of it updates to that with results
-    /// of the first round.
     #[test]
-    fn the_first_round_is_that_of_the_latest_version() {
-        for players in 2..=13 {
-            assert_eq!(
-                meetings(RoundRobinV1, players)[0],
-                meetings(RoundRobin, players)[0]
-            );
-        }
+    fn the_last_seed_and_a_newcomer_have_side_b_throughout() {
+        let mut division = scheduled(RoundRobinV1, 8);
+        let last_seed = *division.data().rankings().keys().last().unwrap();
+        assert_eq!(sides_of(division.data(), last_seed), [false; 7]);
+
+        let newcomer = division.join_late(EntrantId::new(Uuid::from_u128(100)));
+
+        assert_eq!(sides_of(division.data(), newcomer), [false; 8]);
     }
 }

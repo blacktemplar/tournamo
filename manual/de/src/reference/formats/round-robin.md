@@ -1,14 +1,20 @@
 # Jeder gegen jeden
 
-Jeder spielt einmal gegen jeden anderen. Alle Runden werden zu Beginn angesetzt,
-nach dem Rutschsystem: bei `n` Teilnehmern `n − 1` Runden, wenn `n` gerade ist,
-und `n` Runden, wenn es ungerade ist, wobei dann jeder in einer davon ein
-Freilos hat.
+Jeder spielt einmal gegen jeden anderen. Alle Runden werden zu Beginn angesetzt:
+bei `n` Teilnehmern `n − 1` Runden, wenn `n` gerade ist, und `n` Runden, wenn es
+ungerade ist, wobei dann jeder in einer davon ein Freilos hat.
 
-Der Bestgesetzte spielt gegen die anderen vom Letztgesetzten aufwärts bis zum
-Zweiten, sodass die ersten zwei in der letzten Runde aufeinandertreffen. Wo die
-Setzung einer Wertungszahl folgt, z. B. in Gruppen, kommt das Spiel, auf das
-alle warten, damit zuletzt.
+Die Runden sind die der *Berger-Tabellen* der FIDE, wie viele Vereine sie
+verwenden: die Paarungen, die Reihenfolge der Runden und wer auf welcher Seite
+ist. Wer welche Nummer der Tabelle hat, wird gelost, aber so, dass die beiden
+Bestgesetzten in der letzten Runde aufeinandertreffen. Wo die Setzung einer
+Wertungszahl folgt, z. B. in Gruppen, kommt das Spiel, auf das alle warten,
+damit zuletzt. Bei einer ungeraden Zahl von Teilnehmern ist die höchste Nummer
+der Tabelle das Freilos.
+
+Alle sind bis auf ein Spiel gleich oft auf Seite A und auf Seite B, z. B. Weiß
+und Schwarz, und nie öfter als zweimal hintereinander auf derselben Seite. Mit
+Nachzüglern ist es nicht immer ganz so ausgeglichen.
 
 ## Die Tabelle
 

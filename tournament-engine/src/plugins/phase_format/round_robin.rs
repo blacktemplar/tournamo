@@ -1,5 +1,4 @@
-use std::num::NonZeroU32;
-
+use itertools::Itertools;
 use plugin_factory::{Plugin, compatibility::Declaration, config::PluginConfig, register};
 use serde::{Deserialize, Serialize};
 
@@ -18,16 +17,17 @@ use crate::{
     transitions::AddedMatch,
 };
 
-mod circle;
+mod berger;
 mod late;
 pub mod random_rounds;
+pub(in crate::plugins) mod sides;
 
 /// Provides [`NoAbsenceByes`], for a format scheduling every round when the phase starts.
 fn provide_no_absence_byes(declaration: &mut Declaration) {
     declaration.provide(NoAbsenceByes);
 }
 
-use circle::Circle;
+use berger::BergerTable;
 
 /// The rounds in which each of `teams` teams, at least one, meets every other once: with an odd
 /// number, each has a bye in one of them.
@@ -38,9 +38,10 @@ pub(super) const fn full_rounds(teams: usize) -> usize {
 /// Everyone plays everyone once. With an odd number of rankings, every ranking has a bye in one of
 /// the rounds.
 ///
-/// All rounds are scheduled at once, when the phase starts. The top seed meets the others from the
-/// last seed up to the second, so the top two meet in the last round. A ranking joining late is
-/// fitted into them, see [`PhaseFormat::take_late_entrant`].
+/// All rounds are scheduled at once, when the phase starts, by FIDE's Berger tables, the numbers
+/// drawn by lot so that the top two seeds meet in the last round. Everyone has both sides equally
+/// often but for one match. A ranking joining late is fitted into the rounds, see
+/// [`PhaseFormat::take_late_entrant`].
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::round_robin",
@@ -80,21 +81,17 @@ impl PhaseFormat for RoundRobin {
     }
 
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
-        let phase_data = phase.data();
+        let data = phase.data();
         // all rounds are scheduled at once, and nothing for fewer than two
-        if phase_data.has_schedule() || phase_data.rankings().len() < 2 {
+        if data.has_schedule() {
             return Schedule::default();
         }
-        let circle = Circle::new(phase_data);
-        let mut schedule = Schedule::default();
-        let rotations = circle.rotations();
-        // in steps of half the circle, the rotation in the middle, in which the top two seeds meet,
-        // is the last
-        let order = (0..rotations).map(|round| round * rotations.div_ceil(2) % rotations);
-        for (rotation, round) in order.zip(NonZeroU32::MIN..) {
-            circle.schedule_round(rotation, round, &mut schedule);
-        }
-        schedule
+        let Some((first, second)) = data.rankings().keys().copied().next_tuple() else {
+            return Schedule::default();
+        };
+        BergerTable::drawn(data)
+            .turned_to_end_with(first, second)
+            .schedule(usize::MAX)
     }
 
     fn length(&self, teams: usize) -> Option<Length> {

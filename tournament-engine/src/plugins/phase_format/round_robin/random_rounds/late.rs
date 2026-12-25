@@ -21,7 +21,7 @@ use crate::{
     DivisionData, RankingId,
     plugins::phase_format::{
         Replan,
-        round_robin::late::{Board, Plan, Planned, Rounds, SEARCH_STEPS, matching},
+        round_robin::late::{Board, Counted, Plan, Planned, Rounds, SEARCH_STEPS, matching},
     },
 };
 
@@ -30,7 +30,8 @@ use crate::{
 pub(super) fn take(data: &DivisionData, late: RankingId) -> Replan {
     let board = Board::new(data, late);
     let plan = plan(&board, &mut data.rng_of_late(late));
-    board.replan(data, &plan)
+    // so that more rounds keep the matches of the newcomer
+    board.replan(data, &plan, Counted::RoundsSoFar)
 }
 
 /// The plan of the newcomer of `board`, the splits drawn from `rng`.

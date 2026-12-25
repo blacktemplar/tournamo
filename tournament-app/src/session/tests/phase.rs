@@ -301,10 +301,10 @@ fn reported(session: &Session) -> Vec<(MatchId, MatchResult)> {
         .collect()
 }
 
-/// A round robin pairs its first round as a knockout does, so the results of a knockout's first
-/// round stay when it is changed to a round robin.
+/// A double elimination pairs its first round as a single one does, so the results of that stay
+/// when it is changed to a double elimination.
 #[test]
-fn a_knockout_changed_to_a_round_robin_keeps_its_first_results() {
+fn a_single_elimination_changed_to_a_double_one_keeps_its_first_results() {
     let mut session = Given::new().format(SingleElimination::ID).started();
     session
         .report(session.first(), numbered(&session, 1), MatchResult::AWins)
@@ -318,7 +318,7 @@ fn a_knockout_changed_to_a_round_robin_keeps_its_first_results() {
         session
             .edit_phase(
                 session.first(),
-                &form(session.phase_draft(RoundRobin::ID).unwrap())
+                &form(session.phase_draft(DoubleElimination::ID).unwrap())
             )
             .unwrap()
     );
@@ -326,8 +326,8 @@ fn a_knockout_changed_to_a_round_robin_keeps_its_first_results() {
     assert_eq!(reported(&session), before);
 }
 
-/// A round robin plays the final of a knockout in another round, if at all, so a knockout played
-/// to its end is not changed to a round robin, which keeps its results.
+/// A round robin draws other matches than a knockout, so one that is played is not changed to it,
+/// which keeps its results.
 #[test]
 fn a_finished_knockout_is_not_changed_to_a_round_robin() {
     let mut session = Given::new()

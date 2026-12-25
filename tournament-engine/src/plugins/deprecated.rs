@@ -14,4 +14,4 @@ pub use double_elimination_v1::DoubleEliminationV1;
 pub use dutch_v1::DutchV1;
 pub use monster_dyp_v1::MonsterDypV1;
 pub use monster_dyp_v2::MonsterDypV2;
-pub use round_robin_v1::RoundRobinV1;
+pub use round_robin_v1::{RoundRobinV1, random_rounds::RandomRoundsV1};

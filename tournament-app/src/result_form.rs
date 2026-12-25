@@ -343,6 +343,9 @@ pub struct QuickEntry {
     /// The fields in the order they are entered: the one of the match, or the one of each of its
     /// parts.
     pub fields: Vec<QuickField>,
+    /// The most parts the match may take, e.g. three of a best of three, however many
+    /// [`fields`](Self::fields) it shows yet; `None` if it has none.
+    pub most_parts: Option<u32>,
     /// The result the values suggest, `None` while they suggest none.
     pub result: Option<MatchResult>,
     /// The parts each side won, as in [`PartView::parts_won`].
@@ -621,19 +624,22 @@ impl ResultForm {
         }
         let level = &self.template.root;
         let mut root = self.view().root;
-        let fields: Vec<QuickField> = match (&level.parts, level.fields.len()) {
-            (Parts::None, 1) => std::mem::take(&mut root.fields)
-                .into_iter()
-                .map(|field| QuickField {
-                    path: Vec::new(),
-                    part: None,
-                    field,
-                })
-                .collect(),
-            (Parts::Same { level, .. }, 0)
+        let (most_parts, fields): (_, Vec<QuickField>) = match (&level.parts, level.fields.len()) {
+            (Parts::None, 1) => (
+                None,
+                std::mem::take(&mut root.fields)
+                    .into_iter()
+                    .map(|field| QuickField {
+                        path: Vec::new(),
+                        part: None,
+                        field,
+                    })
+                    .collect(),
+            ),
+            (Parts::Same { level, max, .. }, 0)
                 if level.fields.len() == 1 && matches!(level.parts, Parts::None) =>
             {
-                std::mem::take(&mut root.parts)
+                let fields = std::mem::take(&mut root.parts)
                     .into_iter()
                     .enumerate()
                     .flat_map(|(index, part)| {
@@ -644,7 +650,8 @@ impl ResultForm {
                             field,
                         })
                     })
-                    .collect()
+                    .collect();
+                (Some(*max), fields)
             }
             _ => return None,
         };
@@ -658,6 +665,7 @@ impl ResultForm {
         Some(QuickEntry {
             match_format: plugin_factory::id_of(&*self.format),
             fields,
+            most_parts,
             result: root.result,
             parts_won: root.parts_won,
             issues,

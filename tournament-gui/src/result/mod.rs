@@ -2,7 +2,7 @@
 //! showing it once reported.
 //!
 //! A match whose result takes no more than a row ([`ResultForm::quick_entry`]), e.g. a score or the
-//! score of each game, is entered in the row below its pairing ([`quick`]), the dialog
+//! score of each game, is entered beside its names ([`quick`]), the dialog
 //! ([`dialog`]) a button away for anything more, e.g. overriding the result; any other is entered
 //! in the dialog.
 //!

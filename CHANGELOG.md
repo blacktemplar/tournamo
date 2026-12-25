@@ -133,8 +133,18 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the standings, a tablet), a match to play takes one line: the names with
   their buttons between them, any other result behind *…*. A finished match is
   edited by the pencil and reopened by the arrow back, as in the bracket, so
-  that its line is no longer two buttons wide. On a phone the cards are a line
-  shorter.
+  that its line is no longer two buttons wide.
+- **Matches take fewer rows.** The phase, group and round of a match stand with
+  its number rather than on a row of their own. A score is entered on the line
+  of the names where there is room, else each value beside its name; the games
+  of a best of are a scoreboard, a column per game, that takes two rows however
+  many of its up to seven games are played, where a best of five took a row per
+  game (on a phone, a best of five and longer lie below the names). *Report*
+  and *Details* stand beside the values where there is room, any other result is
+  behind *…* everywhere, and where the list is narrow the names are stacked,
+  each beside its button. Printed, every match takes one line, whatever its
+  format, and the rounds of groups use the width of the paper, with the scores
+  of the games.
 - **Each part of a competition is a place of its own.** Its *Overview*, its
   *Entrants*, each of its phases and, once started, its *Ranking*, the same
   before and after the start: on a big screen listed in a sidebar, each phase

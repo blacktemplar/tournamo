@@ -19,7 +19,7 @@ use crate::{
     phases::StartPhaseButton,
     places::{Place, go_to_place},
     play::{
-        Focus, MatchLine, PairRound, RESULT_ENTRY_OPEN, ResultEntry, ResultEntryToggle,
+        Focus, MatchLine, MatchList, PairRound, RESULT_ENTRY_OPEN, ResultEntry, ResultEntryToggle,
         headed_divisions, remembered,
     },
     team_name,
@@ -238,7 +238,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                 if floor.found.is_empty() {
                     p { class: "empty", {t!(tr, "entry-nothing-found", text = text.as_str())} }
                 } else {
-                    ol { id: "match-list", class: "match-list",
+                    MatchList { id: "match-list",
                         for listed in floor.found {
                             MatchLine {
                                 key: "{listed.row.id:?}",
@@ -264,7 +264,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                         }
                     }
                 } else {
-                    ol { id: "match-list", class: "match-list",
+                    MatchList { id: "match-list",
                         for ready in floor.ready {
                             MatchLine {
                                 key: "{ready.listed.row.id:?}",
@@ -294,7 +294,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                         // only while open: a large round robin has thousands
                         if waiting_open() {
                             // reported like those ready: their order is only a suggestion
-                            ol { id: "waiting-list", class: "match-list",
+                            MatchList { id: "waiting-list",
                                 for waiting in floor.waiting {
                                     MatchLine {
                                         key: "{waiting.row.id:?}",

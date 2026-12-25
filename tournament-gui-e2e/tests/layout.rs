@@ -1,5 +1,5 @@
 use tournament_gui_e2e::{
-    Gui, run, run_in_new_competition,
+    Gui, Rect, run, run_in_new_competition,
     thirtyfour::{By, error::WebDriverResult},
 };
 
@@ -474,8 +474,8 @@ async fn the_winner_of_a_match_stands_out_from_its_loser() {
 }
 
 /// A match to play is a line where the list has room for one: its number, then each name beside
-/// its button, the buttons between the names. Where it has not, it is a card showing its number
-/// above the pairing, so that it reads as no score, and each name centred above its button.
+/// its button, the buttons between the names. Where it has not, its number is above
+/// the names, stacked, each beside its button.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_match_to_play_is_a_line_where_there_is_room_else_a_card() {
@@ -509,51 +509,229 @@ async fn a_match_to_play_is_a_line_where_there_is_room_else_a_card() {
         let sides = gui.page.rects_of("#match-list .side").await?;
         let wins = gui.page.rects_of("#match-list .win").await?;
         assert!(label.bottom <= sides[0].top, "the number above");
+        assert!(sides[0].bottom <= sides[1].top, "the sides stacked");
         for (side, win) in sides.iter().zip(&wins) {
-            let middle = (side.left + side.right - win.left - win.right) / 2.0;
-            assert!(middle.abs() < 1.0, "{side:?} centred above {win:?}");
+            assert!(on_one_line(side, win), "{side:?} beside {win:?}");
         }
         Ok(())
     })
     .await;
 }
 
-/// A match whose games are entered in its row shows a row per game needed, each side's value
-/// centred below its name, at every width where the names stand side by side.
+/// Whether a match is a line follows the room its buttons leave the names, not only the width of
+/// the list: "Unentschieden" takes more of it than "Draw".
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn a_match_to_play_shows_each_value_below_its_name() {
+async fn a_match_to_play_is_a_line_where_the_buttons_of_the_language_leave_room() {
+    run_in_new_competition(async |gui| {
+        start_round_robin_of(&gui, &["Eve", "Bob"]).await?;
+        for (language, tag, on_a_line) in [("English", "en", true), ("Deutsch", "de", false)] {
+            // the choice of the language is folded away where the screen is narrow
+            gui.page.resize(1280, 900).await?;
+            gui.choose_language(language).await?;
+            gui.expect_page_language(tag).await?;
+            gui.page.resize(720, 900).await?;
+            let sides = gui.page.rects_of("#match-list .side").await?;
+            assert_eq!(on_one_line(&sides[0], &sides[1]), on_a_line, "{language}");
+            gui.page.expect_no_sideways_scroll().await?;
+        }
+        Ok(())
+    })
+    .await;
+}
+
+/// Whether `a` and `b` are beside each other rather than one below the other.
+fn on_one_line(a: &Rect, b: &Rect) -> bool {
+    a.top < b.bottom && b.top < a.bottom
+}
+
+/// The round of a match is below its number, beside the names, so that it takes no further row.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_round_of_a_match_takes_no_further_row() {
+    run_in_new_competition(async |gui| {
+        start_round_robin_of(&gui, &["Eve", "Bob"]).await?;
+
+        for width in [1280, 900] {
+            gui.page.resize(width, 900).await?;
+            let round = gui.page.rects_of("#match-list .meta .round").await?[0];
+            let win = gui.page.rects_of("#match-list .win").await?[0];
+            let card = gui.page.rects_of("#match-list .match").await?[0];
+            assert!(on_one_line(&round, &win), "{round:?} beside {win:?}");
+            let padding = (card.bottom - card.top) - (win.bottom - win.top);
+            assert!(
+                padding < 20.0,
+                "as high as its buttons, not {padding}px more"
+            );
+        }
+
+        gui.page.resize(390, 900).await?;
+        let label = gui.page.rects_of("#match-list .match-label").await?[0];
+        let round = gui.page.rects_of("#match-list .meta .round").await?[0];
+        assert!(on_one_line(&label, &round), "{round:?} beside {label:?}");
+        Ok(())
+    })
+    .await;
+}
+
+/// Starts a round robin of `Eve` and `Bob` whose matches are played as `match_format`, and shows
+/// the floor.
+async fn start_match_of(gui: &Gui, match_format: &str) -> WebDriverResult<()> {
+    for name in ["Eve", "Bob"] {
+        gui.add_entrant(name).await?;
+    }
+    gui.choose_format("Round robin").await?;
+    gui.choose_plugin("match_format", match_format).await?;
+    gui.add_phase().await?;
+    gui.start().await?;
+    gui.show_floor().await
+}
+
+/// A score is entered on the line of the names, each value beside its side's; where the list is
+/// narrower, each value still is beside its name, the names stacked.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_score_is_entered_on_the_line_of_the_names() {
+    run_in_new_competition(async |gui| {
+        start_match_of(&gui, "Score").await?;
+
+        for (width, on_a_line) in [(1280, true), (900, true), (600, false), (320, false)] {
+            gui.page.resize(width, 900).await?;
+            let sides = gui.page.rects_of("#match-list .side").await?;
+            let values = gui.page.rects_of("#match-list .quick-value input").await?;
+            assert_eq!((sides.len(), values.len()), (2, 2));
+            for (side, value) in sides.iter().zip(&values) {
+                assert!(
+                    on_one_line(side, value),
+                    "{value:?} beside {side:?} at {width}px"
+                );
+            }
+            assert_eq!(on_one_line(&sides[0], &sides[1]), on_a_line, "{width}px");
+            if on_a_line {
+                let report = gui.page.rects_of("#match-list .quick-buttons").await?[0];
+                assert!(on_one_line(&sides[0], &report), "{report:?} at {width}px");
+                assert!(
+                    sides[0].right <= values[0].left && values[1].right <= sides[1].left,
+                    "the values between the names at {width}px"
+                );
+            }
+            gui.page.expect_no_sideways_scroll().await?;
+        }
+        Ok(())
+    })
+    .await;
+}
+
+/// The games of a best of are a scoreboard: each value in the row of its side, a column per game,
+/// so that a further game neither makes the card higher nor moves the others.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_games_of_a_match_to_play_are_a_scoreboard() {
+    run_in_new_competition(async |gui| {
+        start_match_of(&gui, "Best of games").await?;
+        let widths = [1280, 900, 600, 390];
+        let mut before = Vec::new();
+        for width in widths {
+            gui.page.resize(width, 900).await?;
+            before.push((
+                gui.page.rects_of("#match-list .match").await?[0],
+                gui.page.rects_of("#match-list .quick-value input").await?,
+            ));
+        }
+
+        for (game, eve, bob) in [(1, "21", "17"), (2, "17", "21")] {
+            gui.enter_in_row(&format!("Score of Eve in Game {game}, match 1"), eve)
+                .await?;
+            gui.enter_in_row(&format!("Score of Bob in Game {game}, match 1"), bob)
+                .await?;
+        }
+        gui.expect_in_row("Score of Eve in Game 3, match 1", true)
+            .await?;
+
+        for (width, (card_before, values_before)) in widths.into_iter().zip(before) {
+            gui.page.resize(width, 900).await?;
+            let sides = gui.page.rects_of("#match-list .side").await?;
+            let values = gui.page.rects_of("#match-list .quick-value input").await?;
+            assert_eq!((values_before.len(), values.len()), (4, 6));
+            for (index, value) in values.iter().enumerate() {
+                let side = sides[index % 2];
+                assert!(
+                    on_one_line(&side, value),
+                    "{value:?} in the row of {side:?} at {width}px"
+                );
+                assert!(side.right <= value.left, "after the name at {width}px");
+                assert_eq!(value.left, values[index - index % 2].left, "{width}px");
+            }
+            for (value, value_before) in values.iter().zip(&values_before) {
+                assert_eq!(value.left, value_before.left, "moved at {width}px");
+            }
+            let card = gui.page.rects_of("#match-list .match").await?[0];
+            // but for what the values say, which may take a line more below the buttons
+            let grown = (card.bottom - card.top) - (card_before.bottom - card_before.top);
+            assert!(grown < 30.0, "{grown}px higher at {width}px");
+            gui.page.expect_no_sideways_scroll().await?;
+        }
+        Ok(())
+    })
+    .await;
+}
+
+/// Seven games are a scoreboard too where the list has room, else below the names.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn seven_games_are_a_scoreboard_where_there_is_room() {
     run_in_new_competition(async |gui| {
         for name in ["Eve", "Bob"] {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Round robin").await?;
         gui.choose_plugin("match_format", "Best of games").await?;
+        gui.enter("match_format.games", "7").await?;
         gui.add_phase().await?;
         gui.start().await?;
+        gui.show_floor().await?;
 
-        for width in [1280, 900, 600] {
+        for (width, beside) in [(1280, true), (640, true), (390, false)] {
             gui.page.resize(width, 900).await?;
             let sides = gui.page.rects_of("#match-list .side").await?;
             let values = gui.page.rects_of("#match-list .quick-value input").await?;
-            assert_eq!(values.len(), 4, "the values of the two games needed");
-            for (index, value) in values.iter().enumerate() {
-                let side = sides[index % 2];
-                let middle = (side.left + side.right - value.left - value.right) / 2.0;
-                assert!(
-                    middle.abs() < 1.0,
-                    "{value:?} centred below {side:?} at {width}px"
-                );
-                assert_eq!(
-                    value.top,
-                    values[index - index % 2].top,
-                    "the values of a game on a row at {width}px"
-                );
-            }
+            assert_eq!(on_one_line(&sides[0], &values[0]), beside, "{width}px");
+            assert_eq!(on_one_line(&sides[1], &values[1]), beside, "{width}px");
+            gui.page.expect_no_sideways_scroll().await?;
+        }
+        Ok(())
+    })
+    .await;
+}
+
+/// More games than fit beside the names lie below them, within the card.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_games_of_a_long_match_wrap_below_the_names() {
+    run_in_new_competition(async |gui| {
+        for name in ["Eve", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Round robin").await?;
+        gui.choose_plugin("match_format", "Best of games").await?;
+        gui.enter("match_format.games", "33").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_floor().await?;
+
+        for width in [1280, 320] {
+            gui.page.resize(width, 900).await?;
+            let card = gui.page.rects_of("#match-list .match").await?[0];
+            let sides = gui.page.rects_of("#match-list .side").await?;
+            let values = gui.page.rects_of("#match-list .quick-value input").await?;
+            assert_eq!(values.len(), 34, "the values of the games needed");
             assert!(
-                values[0].bottom <= values[2].top,
-                "a game below the one before"
+                values
+                    .iter()
+                    .all(|value| value.top >= sides[1].bottom && value.right <= card.right),
+                "below the names, within the card at {width}px"
             );
+            gui.page.expect_no_sideways_scroll().await?;
         }
         Ok(())
     })
@@ -1186,7 +1364,7 @@ async fn printed_players_and_matches_have_no_controls() {
         gui.add_phase().await?;
         gui.start().await?;
         gui.show_floor().await?;
-        gui.expect_displayed(&[".match .quick-result"], &[]).await?;
+        gui.expect_displayed(&[".match .quick-value"], &[]).await?;
 
         gui.page.emulate_print().await?;
         gui.expect_displayed(
@@ -1225,7 +1403,7 @@ async fn printed_players_and_matches_have_no_controls() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn printed_matches_to_play_have_the_dash_between_the_names() {
-    for match_format in ["Winner only", "Best of games"] {
+    for match_format in ["Winner only", "Score", "Best of games"] {
         run_in_new_competition(async |gui| {
             // as wide as a sheet of A4
             gui.page.resize(718, 900).await?;
@@ -1251,6 +1429,11 @@ async fn printed_matches_to_play_have_the_dash_between_the_names() {
             assert!(
                 dash.top < a.bottom && a.top < dash.bottom,
                 "{match_format}: {a:?} {dash:?}"
+            );
+            let label = gui.page.rects_of(".match .match-label").await?[0];
+            assert!(
+                label.right <= a.left && on_one_line(&label, &a),
+                "{match_format}: {label:?} {a:?}"
             );
             Ok(())
         })

@@ -19,8 +19,8 @@ Ein Ergebnis lässt sich auf mehrere Arten melden:
   dem Feld sagt Tournamo, welches Spiel es wie melden würde, bevor du bestätigst.
 - **Im Turnierbaum** eines K.-o.-Systems: den Sieger wählen; wo das
   Spielformat Spielstände einträgt, öffnet das Spiel zu wählen den Dialog.
-- **Im Dialog** (*Ergebnis eintragen*, oder *Anderes Ergebnis …*, das *…* ist,
-  wo ein Spiel eine Zeile einnimmt): jeder Wert des
+- **Im Dialog** (*Ergebnis eintragen*, *Details* neben den Feldern eines
+  Spielstands, oder *…* neben den Schaltflächen eines Spiels): jeder Wert des
   Spielformats, und ob eine Seite nicht angetreten ist (*Kampflos*).
 
 Die Tabelle folgt jedem Ergebnis. Danach sagt Tournamo, was das Ergebnis bewirkt

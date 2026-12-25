@@ -1,19 +1,4 @@
-/* Results (result/): entered below a match's pairing or in a dialog, and shown once reported */
-
-.quick-values {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-/* the values of a part close together, apart from those of the next */
-.quick-value {
-  display: grid;
-  align-items: center;
-  column-gap: 2px;
-  grid-template-columns: auto auto auto;
-}
+/* Results (result/): entered beside the names of a match or in a dialog, and shown once reported */
 
 /* wide enough for three digits, without the spin buttons, which have no room: a best of five
  * fits a card beside the standings */
@@ -32,25 +17,14 @@
 
 /* the number of the part, e.g. of the game, above its values */
 .quick-part {
+  align-self: end;
   color: var(--text-muted);
   font-size: 0.8em;
-  grid-column: 1 / -1;
   line-height: 1.2;
-  text-align: center;
 }
 
-.quick-buttons {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.quick-outcome,
-.quick-result .issues,
-.quick-result .warnings,
-.quick-result .error[role="alert"] {
-  flex-basis: 100%;
+.quick-result > :is(.issues, .warnings, .error) {
   margin: 0;
-  text-align: center;
 }
 
 /* why values are not taken, a line each */
@@ -59,12 +33,7 @@
   margin: 0;
 }
 
-.quick-outcome {
-  color: var(--text-muted);
-}
-
 /* said while empty too, without taking room */
-.quick-outcome:empty,
 .quick-result .error[role="alert"]:empty {
   display: contents;
 }

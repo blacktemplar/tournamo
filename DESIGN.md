@@ -1072,9 +1072,8 @@ pub enum EnteredValue { Count(u16), Decimal(Score) }  // durations when a sport 
   the shape of the template, not from a list of match formats or a flag one
   declares: a match with one field and no parts (a score), or with no field of
   its own and parts of one level with one field each (the games of a best of).
-  The GUI enters it below the pairing, each side's value below its name as the
-  buttons of a win are, a row per part; on a phone, where the names are stacked,
-  the parts side by side and wrapping rather than dropped there; the dialog is a button away (*Details*,
+  The GUI enters it beside the names, each side's value beside its name, the
+  parts as a scoreboard (see *Layout*); the dialog is a button away (*Details*,
   starting from what the row holds) for overriding and what a row
   cannot hold, such as a fixture's rubbers. The row never chooses a result: it
   reports what the values suggest, or says that they decide nothing.
@@ -3632,21 +3631,37 @@ the same overview as a large one.
   another is under the pointer or the focus, which is how a touch screen sees
   it. A number not taken says why at once, which is enough.
 - **A match to play is a line where the list has room** (34rem, a laptop's
-  column beside the standings): its number, side A beside the button of its
-  win, the draw, B's button beside side B, then any other result as `…`
-  (named in full), so that a round of 20 matches fits about a screen rather
-  than three. The open lines share a template of their own, not the columns
-  of the finished ones, whose results and icons at the end would leave the
-  names too little room; a name breaks only between words there. **Where the
-  list is narrower, it is a card**: its number above ("Match 3", with the
-  letter of its group), since a number between the names read as a score;
-  below it the two sides, each name centred above its button, draw in the
-  middle; on a phone the sides stacked, each beside its button, any other
-  result beside the draw. A match whose values are entered in its row is a
-  card at every width. One match per line, since a list is read to find who
-  plays whom. With a result it shrinks to one row in place (number, sides with
-  a dash between, result, then editing and reopening as quiet icons, the
-  pencil and the bracket's arrow back), so a round is mostly what is left to
+  column beside the standings, and 7rem for each name, about a long word, beside
+  the buttons, whose words are longer in one language than in another: the
+  browser lays them out unseen beside the list, so that a container query can ask
+  for the room they leave, without a width per language or measuring by script,
+  which would show a list laid out wrongly first): where it belongs (its number, below it in small
+  its phase, group and round or stage and why it comes there, so that they take
+  no row of their own), side A beside the button of its win, the draw, B's
+  button beside side B, then any other result as `…` (named in full), so that a
+  round of 20 matches fits about a screen rather than three. The open lines
+  share a template of their own, not the columns of the finished ones, whose
+  results and icons at the end would leave the names too little room; a name
+  breaks only between words there. **Where the list is narrower, the sides are
+  stacked** below the number ("Match 3", with the letter of its group, then its
+  group and round on the same row), each beside its button, the draw and any
+  other result beside both, on a phone the draw in a row below. **Values are
+  entered beside the names too**: a score on the line of the names from 42rem,
+  each value where the button of a win would be, else beside the stacked names;
+  the games of a best of as a scoreboard, the names stacked at every width, a
+  column per game with its number above, each value in the row of its side, with
+  *Report* and *Details* on the right where there is room, else below, and what
+  the values say below or beside them. The room of every game there may be is
+  kept, so that nothing moves or grows as another appears. More than seven
+  games, on a phone more than three, wrap below the names: chosen by the games
+  there may be, not those shown, so that the layout never changes while typing.
+  Where the pointer is fine the buttons and fields are 36px high, as small
+  buttons are. Each part names a grid area and only the areas move
+  (`matches.css`), so that a layout is one template. On paper, without buttons
+  and fields, every match is a line. One match per line, since a list is read to
+  find who plays whom. With a result it shrinks to one row in place (number,
+  sides with a dash between, result, then editing and reopening as quiet icons,
+  the pencil and the bracket's arrow back), so a round is mostly what is left to
   play. Finished matches share the columns of the list (subgrid), so their
   pairings line up whatever their scores, as in a table, the dash in the
   column of the draws to play; where the list is narrower than 40rem, the
@@ -3713,7 +3728,9 @@ left at would be lost on every look at another); the floor by round, as a
 phase's rounds were (rounds of different groups mean nothing side by side, and
 one round at a time holds up a group of five behind one of four). Rejected too: a match to play
 on one line at every width (cramped on a phone, and beside the standings before
-they had the width of the screen); several cards per line (less room for names,
+they had the width of the screen); the games of a best of a row each (a best of five
+took nine rows), or side by side in one row below the names (a fifth game
+wrapped, and which value is whose had to be worked out); several cards per line (less room for names,
 numbers run across and down); a density chosen by the operator or by the size of
 the event (one more setting, and the room is what decides); a draggable split
 (rarely found, hard to make accessible); sticky add-phase buttons (covered the

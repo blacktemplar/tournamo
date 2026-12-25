@@ -329,77 +329,151 @@ details.round[open] .pairings {
   margin: 0;
 }
 
-/* the columns of a match on one line, shared by every such match of the list, so that their
- * pairings line up whatever their scores, as in a table: the number, side A, the buttons of a win
- * of A, of a draw and of a win of B (the dash of a finished match across them), side B, then the
- * result and what else there is to do; a match still to play as a card has its own */
+/* How wide the names of a match to play may be on a line: what the buttons leave them, whose words
+ * are longer in one language than in another. The browser lays the parts of a line out unseen
+ * (`.line-measure`), so that `.names-room` is as wide as what they leave, and what is in it can
+ * ask for that width. The list lies in it, but as wide as both, reaching back over the measure. */
+@property --list-width {
+  inherits: true;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
+.match-lines {
+  /* the first column of a line: as wide in every match of a list showing rounds or groups, which
+   * line up */
+  --head-width: auto;
+
+  container-type: inline-size;
+}
+
+.match-lines:has(.meta) {
+  --head-width: 8.5rem;
+}
+
+/* room for the names beside three buttons */
+.match-lines:has(.meta):has(.match .draw) {
+  --head-width: 7.5rem;
+}
+
+.match-lines-width {
+  --list-width: 100cqi;
+
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+}
+
+.line-measure {
+  display: flex;
+  overflow: hidden;
+  height: 0;
+  visibility: hidden;
+}
+
+.line-measure > * {
+  flex: none;
+}
+
+.line-measure .button {
+  padding-inline: var(--space-2);
+}
+
+.line-measure .button.small {
+  padding-inline: var(--space-3);
+}
+
+.measured-heading {
+  width: var(--head-width);
+  font-size: 0.8125rem;
+}
+
+/* no match of the list may be drawn */
+.match-lines:not(:has(.match .draw)) .line-measure .draw {
+  display: none;
+}
+
+.names-room {
+  container: names-room / inline-size;
+}
+
+/* The columns of a finished match, shared by all of the list, so that their pairings line up
+ * whatever their scores, as in a table: where the match belongs, side A over two columns, the dash,
+ * side B over two, then the result and what else there is to do. A match still to play has columns
+ * of its own: the results at the end would leave its names too little room. */
 .match-list {
   display: grid;
+  width: var(--list-width);
   padding: 0;
-  margin: 0;
+  margin: 0 0 0 calc(100% - var(--list-width));
   container: match-list / inline-size;
   gap: var(--space-2);
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
+  grid-template-columns: fit-content(9.25rem) minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
   list-style: none;
 }
 
-/* A card: its number at the top, then the pairing, then each side's button below its name, so
- * that the number reads as none of a result. The columns are the same in every card, whether or
- * not a match may end in a draw. */
+/* A match: its parts name the area they lie in, and the room of the list decides where the areas
+ * are. Where there is little, the sides are stacked below the number, so that each name has the
+ * line to itself beside its button: `win-a` and `win-b` are the columns of the buttons of a win or
+ * of the values of a side, `draw` lies between them, `end` holds what else there is to do. */
 .match {
   position: relative;
   display: grid;
   align-items: center;
-  padding: var(--space-3);
+  padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template:
+    "head head head head"
+    "a win-a draw end"
+    "b win-b draw end"
+    / minmax(0, 1fr) auto auto auto;
 }
 
-/* "Match 3", and the letter of its division where the phase has several */
-.match .match-label {
+/* where the match belongs: "Match 3" and the letter of its division where the phase has several,
+ * then its phase, group or round, where the list has matches of several */
+.match-heading {
+  display: flex;
+  flex-wrap: wrap;
   color: var(--text-muted);
   font-size: 0.8125rem;
-  grid-column: 1 / -1;
-  grid-row: 1;
-  justify-self: start;
+  gap: 0 var(--space-3);
+  grid-area: head;
+  line-height: 1.3;
 }
 
-/* the pairing on the line below, whatever the order of its elements */
+.match .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+/* a name breaks only between words, unless a word is wider than its room */
 .match .side {
-  grid-row: 2;
+  font-weight: 600;
+  overflow-wrap: break-word;
 }
 
-/* between the names of a played match, on one line; a match to play has its buttons below them */
+.match .side.a {
+  grid-area: a;
+}
+
+.match .side.b {
+  grid-area: b;
+}
+
+/* between names on one line */
 .match .versus {
   display: none;
+  color: var(--text-muted);
+  justify-self: center;
 }
 
 /* the match whose result Enter in the entry of results reports, as the entry says too */
 .match.to-report {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
-}
-
-.match .side {
-  font-weight: 600;
-}
-
-/* each name centred above its button, as wide as the button at least */
-.match .side.a {
-  min-width: min(100%, 12rem);
-  grid-column: 1;
-  justify-self: end;
-  text-align: center;
-}
-
-.match .side.b {
-  min-width: min(100%, 12rem);
-  grid-column: 3;
-  justify-self: start;
-  text-align: center;
 }
 
 .match .winner::before {
@@ -419,148 +493,72 @@ details.round[open] .pairings {
   background: var(--background);
 }
 
-.match .meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: 0.9em;
-  gap: 0 var(--space-3);
-  grid-column: 1 / -1;
+/* what reports a result lies in the areas of the match */
+.match .report,
+.match .quick-result {
+  display: contents;
 }
 
-.match .report {
-  display: grid;
-  align-items: center;
-  gap: var(--space-2);
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+.match button {
+  padding-inline: var(--space-3);
 }
 
-.match .win {
-  width: min(100%, 12rem);
+/* lower than a control elsewhere, as a round is many of them, but where a finger taps them */
+@media not (pointer: coarse) {
+  .match button,
+  .quick-value input {
+    min-height: 2.25rem;
+  }
 }
 
-.match .win.a {
-  grid-column: 1;
-  justify-self: end;
+.match .win.a,
+.match .score .quick-side.a {
+  grid-area: win-a;
+}
+
+.match .win.b,
+.match .score .quick-side.b {
+  grid-area: win-b;
 }
 
 .match .draw {
-  grid-column: 2;
+  grid-area: draw;
 }
 
-.match .win.b {
-  grid-column: 3;
-  justify-self: start;
-}
-
-/* a match whose result is entered in a dialog: one button below the pairing */
+/* a match whose result is entered in a dialog: one button in place of those of a win */
 .match .enter-result {
-  grid-column: 1 / -1;
-  justify-self: center;
+  grid-column: win-a-start / win-b-end;
+  grid-row: win-a-start / win-b-end;
 }
 
-/* any other result of a match decided by its winner alone, e.g. a forfeit: below its buttons */
+/* any other result of a match decided by its winner alone, e.g. a forfeit: its ellipsis alone,
+ * named in full all the same */
 .match .other-result {
-  grid-column: 1 / -1;
-  justify-self: center;
+  grid-area: end;
 }
 
-/* a result entered below the pairing, in the columns of the card: a row per part, e.g. per game,
- * each side's value centred below its name, as the buttons of a win are, the number of the part
- * between them; then the buttons, and what they say below them */
-.match .quick-result,
-.match .quick-values,
-.match .quick-value {
-  display: grid;
-  align-items: center;
-  gap: var(--space-2);
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+/* a finished match on a phone: its result beside its number, the buttons beside its names, so that
+ * the card takes no line more for them */
+.match.finished {
+  grid-template:
+    "head result"
+    "a end"
+    "b end"
+    / minmax(0, 1fr) auto;
 }
 
-.match .quick-side {
-  display: flex;
-  justify-content: center;
-}
-
-.match .quick-side.a {
-  min-width: min(100%, 12rem);
-  grid-column: 1;
+.match .result {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  grid-area: result;
   justify-self: end;
 }
 
-.match .quick-side.b {
-  min-width: min(100%, 12rem);
-  grid-column: 3;
-  justify-self: start;
-}
-
-/* the number of the part in the middle, in place of the dash */
-.match .quick-part {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.match .quick-value:has(.quick-part) .quick-dash {
+/* the room of a draw said, kept by a win, so that the pairings of finished matches line up; on a
+ * phone the result is above them, which needs no room kept */
+.match .result-room {
   display: none;
-}
-
-.match .quick-result > * {
-  grid-column: 1 / -1;
-}
-
-.match .quick-buttons {
-  justify-self: center;
-}
-
-/* a match with a result on one line, so that the list of a round is mostly those still to play:
- * its number, the pairing, then a draw said and the button reopening it */
-.match.finished {
-  padding-block: var(--space-2);
-  grid-template-columns: subgrid;
-}
-
-.match.finished .match-label {
-  align-self: center;
-  grid-column: 1;
-}
-
-.match.finished .side,
-.match.finished .versus {
-  grid-row: 1;
-}
-
-/* the names over the columns of the buttons of a win, the dash in that of the draw, so that they
- * stand close to the dash, which lines up with the draws of the matches to play */
-.match.finished .side.a {
-  min-width: 0;
-  grid-column: 2 / 4;
-  text-align: right;
-}
-
-.match.finished .versus {
-  display: block;
-  color: var(--text-muted);
-  grid-column: 4;
-  justify-self: center;
-}
-
-.match.finished .side.b {
-  min-width: 0;
-  grid-column: 5 / 7;
-  text-align: left;
-}
-
-/* the buttons in line at the end, the scores beside them */
-.match.finished .report {
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  gap: var(--space-2);
-  grid-column: 7;
-  grid-row: 1;
+  visibility: hidden;
 }
 
 /* the buttons editing and reopening a finished match, quiet icons, above the one showing its
@@ -572,90 +570,304 @@ details.round[open] .pairings {
   align-items: center;
   justify-content: end;
   gap: var(--space-1);
+  grid-area: end;
 }
 
-/* "Other result…", or where the match is a line, its ellipsis alone, named in full all the same */
-.match .other-result-short {
-  display: none;
+/* in place of the buttons of a match lost by forfeit since a side is absent: it goes with the
+ * absence, changed in the dialog of the absences, or the withdrawal, taken back under the entrants */
+.by-absence {
+  color: var(--text-muted);
+  grid-area: end;
 }
 
-/* A match to play on one line where the list has room, so that a round of 20 matches fits a
- * screen: the number, side A beside the button of its win, the draw, the button of B's win beside
- * side B, then any other result. Its columns are its own, the same in every such match, so that
- * they line up: in those of the finished matches, whose results and buttons take more room at the
- * end, the names would have too little. A name breaks only between words. Not a match whose values
- * are entered in its row, which needs the room of a card. */
-@container match-list (width >= 34rem) {
-  .match:not(.finished, :has(.quick-result)) {
-    padding-block: var(--space-2);
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
+/* On a phone only the button of its win is beside a name: any other result is beside the number, or
+ * with the draw in a row below, which spans the card so that a long word for it takes no room from
+ * the names. */
+@container match-list (width < 26rem) {
+  .match:has(.other-result) {
+    grid-template:
+      "head end"
+      "a win-a"
+      "b win-b"
+      / minmax(0, 1fr) auto;
   }
 
-  .match:not(.finished, :has(.quick-result)) .match-label {
-    align-self: center;
-    grid-column: 1;
+  .match:has(.draw) {
+    grid-template:
+      "head head"
+      "a win-a"
+      "b win-b"
+      "draw draw"
+      / minmax(0, 1fr) auto;
   }
 
-  .match:not(.finished, :has(.quick-result)) .side {
-    min-width: 0;
-    grid-row: 1;
-    justify-self: stretch;
-    overflow-wrap: break-word;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .side.a {
-    grid-column: 2;
-    text-align: right;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .side.b {
-    grid-column: 6;
-    text-align: left;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .report {
-    display: contents;
-  }
-
-  .match:not(.finished, :has(.quick-result)) :is(.win, .draw, .other-result, .enter-result) {
-    width: auto;
-    padding-inline: var(--space-3);
-    grid-row: 1;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .win.a {
-    grid-column: 3;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .draw {
-    grid-column: 4;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .win.b {
-    grid-column: 5;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .enter-result {
-    grid-column: 3 / 6;
-  }
-
-  .match:not(.finished, :has(.quick-result)) .other-result {
-    grid-column: 7;
+  .match .draw {
     justify-self: end;
   }
 
-  .match .other-result .other-result-text {
-    display: none;
+  .match .draw ~ .other-result {
+    grid-area: draw;
+    justify-self: start;
+  }
+}
+
+/* A finished match on one line, so that the list of a round is mostly those still to play. */
+@container match-list (width >= 26rem) {
+  .match.finished {
+    gap: var(--space-2);
+    grid-template-areas: "head a win-a draw win-b b end";
+    grid-template-columns: subgrid;
+    grid-template-rows: auto;
   }
 
-  .match .other-result .other-result-short {
+  /* the names over the columns of the buttons of a win, the dash in that of the draw */
+  .match.finished .side.a {
+    grid-column: a-start / win-a-end;
+    text-align: right;
+  }
+
+  .match.finished .side.b {
+    grid-column: win-b-start / b-end;
+  }
+
+  .match.finished .versus {
+    display: block;
+    grid-area: draw;
+  }
+
+  .match.finished .report {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-2);
+    grid-area: end;
+  }
+
+  .match .result {
+    font-size: inherit;
+  }
+
+  .match .result-room {
     display: inline;
   }
+}
 
-  /* the round or stage, where the list has matches of several, below the pairing */
-  .match .meta {
-    justify-content: start;
+/* A match to play on one line where the list has room, so that a round of 20 matches fits a
+ * screen: side A beside the button of its win, B's beside side B. */
+@container match-list (width >= 34rem) {
+  .match:not(.finished) {
+    gap: var(--space-2);
+    grid-template:
+      "head a win-a draw win-b b end"
+      / var(--head-width) minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
   }
+
+  .match:not(.finished) .side.a {
+    text-align: right;
+  }
+
+  .match :is(.win, .draw) {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* A match whose values are entered beside its names, each value in the row of its side: those of
+ * games as a scoreboard, a column per game with its number above, so that a further game takes no
+ * further row, or wrapping below the names where there may be more games than fit beside them.
+ * What follows the values is on the right where there is room, else below. Printed, a match to
+ * play has no values, so it is a line as any other. */
+@media screen {
+  .match:has(.score) {
+    grid-template:
+      "head head"
+      "a win-a"
+      "b win-b"
+      "end end"
+      / minmax(0, 1fr) auto;
+  }
+
+  .match:has(.few-games, .several-games, .seven-games) {
+    grid-template:
+      "head values"
+      "a values"
+      "b values"
+      "end end"
+      / minmax(0, 1fr) auto;
+  }
+
+  .match:has(.many-games) {
+    grid-template: "head" "a" "b" "values" "end" / minmax(0, 1fr);
+  }
+
+  .match:has(.quick-result) .side.a {
+    text-align: left;
+  }
+
+  /* too little room on a line for two names of 7rem, about a long word, with the gaps and the
+   * padding of the match (4rem): the sides stacked as in a narrower list */
+  @container match-list (width >= 34rem) {
+    @container names-room (width < 18rem) {
+      .match:has(.win) {
+        grid-template:
+          "head head head head"
+          "a win-a draw end"
+          "b win-b draw end"
+          / minmax(0, 1fr) auto auto auto;
+      }
+
+      .match:has(.win) .side.a {
+        text-align: left;
+      }
+    }
+  }
+
+  @container match-list (width < 30rem) {
+    .match:has(.several-games) {
+      grid-template: "head" "a" "b" "values" "end" / minmax(0, 1fr);
+    }
+
+    .several-games .quick-values {
+      display: flex;
+      min-width: 0;
+    }
+  }
+
+  @container match-list (width < 34rem) {
+    .match:has(.seven-games) {
+      grid-template: "head" "a" "b" "values" "end" / minmax(0, 1fr);
+    }
+
+    .seven-games .quick-values {
+      display: flex;
+      min-width: 0;
+    }
+  }
+
+  @container match-list (width >= 34rem) {
+    .match:has(.score) {
+      grid-template:
+        "head head head"
+        "a win-a end"
+        "b win-b end"
+        / minmax(0, 1fr) auto auto;
+    }
+
+    .match:has(.few-games) {
+      grid-template:
+        "head values ."
+        "a values end"
+        "b values end"
+        / minmax(0, 1fr) auto auto;
+    }
+  }
+
+  @container match-list (width >= 36rem) {
+    .match:has(.several-games) {
+      grid-template:
+        "head values ."
+        "a values end"
+        "b values end"
+        / minmax(0, 1fr) auto auto;
+    }
+
+    .match:has(.many-games) {
+      grid-template:
+        "head head"
+        "a a"
+        "b b"
+        "values end"
+        / minmax(0, 1fr) auto;
+    }
+  }
+
+  /* a single score on the line of the names, as the buttons of a win are, and seven games with the
+   * buttons beside them */
+  @container match-list (width >= 42rem) {
+    .match:has(.seven-games) {
+      grid-template:
+        "head values ."
+        "a values end"
+        "b values end"
+        / minmax(0, 1fr) auto auto;
+    }
+
+    .match:has(.score) {
+      grid-template:
+        "head a win-a draw win-b b end"
+        / var(--head-width) minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto;
+    }
+
+    .match:has(.score) .side.a {
+      text-align: right;
+    }
+
+    .score .quick-dash {
+      display: inline;
+      grid-area: draw;
+    }
+  }
+}
+
+.score :is(.quick-values, .quick-value) {
+  display: contents;
+}
+
+/* a game: its number, then the value of side A above that of side B */
+.quick-value {
+  display: grid;
+  gap: inherit;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  justify-items: center;
+}
+
+.quick-dash {
+  display: none;
+}
+
+/* as wide as the most games there may be (`--games`), each as wide as its fields (result.css), so
+ * that nothing moves as another appears, and the games of every match line up */
+.quick-values {
+  display: grid;
+  min-width: calc(var(--games) * 2.75rem - var(--space-1));
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: var(--space-1);
+  grid-area: values;
+  grid-auto-flow: column;
+  grid-template-rows: subgrid;
+}
+
+.many-games .quick-values {
+  display: flex;
+  min-width: 0;
+}
+
+/* the button reporting the values, that of their details, and what they say: left of the buttons
+ * where it has room, else below them, never widening their column */
+.quick-end {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  justify-content: end;
+  grid-area: end;
+}
+
+.quick-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.quick-outcome {
+  flex: 1 1 7rem;
+  order: -1;
+  color: var(--text-muted);
+  contain: inline-size;
+  font-size: var(--text-sm);
+}
+
+.quick-result > :is(.issues, .warnings, .error) {
+  grid-column: 1 / -1;
 }
 
 /* where the list is too narrow for the scores of every game on the line, the games won alone; the
@@ -671,161 +883,6 @@ details.round[open] .pairings {
   }
 }
 
-/* On a phone the sides are stacked, so that each name has the line to itself beside its button and
- * breaks only between words, unless a word is wider than the line: the number, then each side's
- * name with its button, the draw below them; once played, the names on the whole line, the draw
- * said and the button reopening it below them. */
-@media (width < 30rem) {
-  .match,
-  .match.finished {
-    padding: var(--space-2);
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .match button {
-    padding-inline: var(--space-3);
-  }
-
-  .match .match-label,
-  .match.finished .match-label {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .match .side,
-  .match.finished .side {
-    min-width: 0;
-    overflow-wrap: break-word;
-  }
-
-  .match .side.a,
-  .match .side.b,
-  .match.finished .side.a,
-  .match.finished .side.b {
-    grid-column: 1;
-    justify-self: stretch;
-    text-align: left;
-  }
-
-  .match .side.a,
-  .match.finished .side.a {
-    grid-row: 2;
-  }
-
-  .match .side.b,
-  .match.finished .side.b {
-    grid-row: 3;
-  }
-
-  .match.finished .side.a,
-  .match.finished .side.b {
-    grid-column: 1 / -1;
-  }
-
-  .match.finished .versus {
-    display: none;
-  }
-
-  .match .meta {
-    justify-content: start;
-    grid-column: 1;
-    grid-row: 4;
-  }
-
-  .match .report,
-  .match.finished .report {
-    display: contents;
-  }
-
-  .match .win,
-  .match .win.a,
-  .match .win.b {
-    width: auto;
-    grid-column: 2;
-    justify-self: stretch;
-  }
-
-  .match .win.a {
-    grid-row: 2;
-  }
-
-  .match .win.b {
-    grid-row: 3;
-  }
-
-  .match .draw {
-    grid-column: 2;
-    grid-row: 4;
-  }
-
-  .match .enter-result {
-    grid-column: 2;
-    grid-row: 2 / span 2;
-  }
-
-  /* in the column of the names, so that its words do not widen the column of the buttons, beside
-   * the draw */
-  .match .other-result {
-    grid-column: 1;
-    grid-row: 4;
-    justify-self: start;
-  }
-
-  /* below the round or stage, where the card says it */
-  .match:has(.meta) .other-result {
-    grid-row: 5;
-  }
-
-  /* below the pairing, across the card: the values of each part side by side, wrapping where they
-   * do not fit, the number of the part above them */
-  .match .quick-result {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2) var(--space-4);
-  }
-
-  .match .quick-values {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2) var(--space-4);
-  }
-
-  .match .quick-value {
-    gap: 0 2px;
-    grid-template-columns: auto auto auto;
-  }
-
-  .match .quick-side {
-    display: contents;
-  }
-
-  .match .quick-part {
-    grid-column: 1 / -1;
-  }
-
-  .match .quick-value:has(.quick-part) .quick-dash {
-    display: inline;
-  }
-
-  .match.finished .result {
-    grid-column: 1;
-    grid-row: 4;
-  }
-
-  .match.finished .meta {
-    grid-row: 5;
-  }
-
-  /* beside the names, so that the card takes no line more for them */
-  .match.finished .finished-actions {
-    grid-column: 2;
-    grid-row: 2 / 4;
-  }
-}
-
 /* the narrowest phones, where a wide font leaves a longer word no room beside the buttons unless
  * the card and the buttons give up some of their padding */
 @media (width < 23rem) {
@@ -835,22 +892,6 @@ details.round[open] .pairings {
 
   .match button {
     padding-inline: var(--space-2);
-  }
-}
-
-.match .result {
-  color: var(--text-muted);
-}
-
-/* the room of a draw said, kept by a win, so that the pairings of finished matches line up */
-.match .result-room {
-  visibility: hidden;
-}
-
-/* on a phone the result is below the pairing, which needs no room kept */
-@media (width < 30rem) {
-  .match .result-room {
-    display: none;
   }
 }
 
@@ -879,20 +920,6 @@ details.round[open] .pairings {
 .match .catch-up {
   margin-inline-start: var(--space-2);
   font-style: italic;
-}
-
-/* in place of the buttons of a match lost by forfeit since a side is absent: it goes with the
- * absence, changed in the dialog of the absences, or the withdrawal, taken back under the entrants */
-.by-absence {
-  justify-self: end;
-  color: var(--text-muted);
-}
-
-@media (width < 30rem) {
-  .match.finished .by-absence {
-    grid-column: 2;
-    grid-row: 4;
-  }
 }
 
 /* a result just reported: the match settles into its finished line, tinted for a moment, so that

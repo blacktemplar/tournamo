@@ -80,11 +80,12 @@
 
   /* one column */
   .columns,
-  .division-standings {
+  .division-standings,
+  .division-rounds {
     display: block;
   }
 
-  :is(.columns, .division-standings) > :is(.card, .stack) + .card {
+  :is(.columns, .division-standings, .division-rounds) > :is(.card, .stack) + .card {
     margin-top: var(--space-4);
   }
 
@@ -138,19 +139,12 @@
     text-decoration: none !important;
   }
 
-  /* the dash between the names of a match to play, whose buttons are gone: of a card, and of a
-   * match on one line (see matches.css), where the buttons were */
-  .match:not(.finished) .versus {
-    display: block;
-    grid-column: 2;
-    grid-row: 2;
-  }
-
+  /* a match to play is a line whatever its format (see matches.css), the dash between its names in
+   * place of its buttons */
   @container match-list (width >= 34rem) {
-    .match:not(.finished, :has(.quick-result)) .versus {
-      grid-column: 3 / 6;
-      grid-row: 1;
-      justify-self: center;
+    .match:not(.finished) .versus {
+      display: block;
+      grid-area: draw;
     }
   }
 

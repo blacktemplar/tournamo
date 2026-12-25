@@ -65,7 +65,7 @@ pub fn EnterResult(
         },
     );
     let more = from.is_some();
-    // what the button says, where it is no icon, and what it is named by
+    // what the button says, where it is no sign, and what it is named by
     let (label, aria_label) = if more {
         (
             "result-details",
@@ -74,10 +74,7 @@ pub fn EnterResult(
     } else if edit {
         ("", t!(tr, "edit-result-of", number = row.number))
     } else if other {
-        (
-            "other-result",
-            t!(tr, "other-result-of", number = row.number),
-        )
+        ("", t!(tr, "other-result-of", number = row.number))
     } else {
         ("open-result", t!(tr, "open-result-of", number = row.number))
     };
@@ -137,9 +134,8 @@ pub fn EnterResult(
             } else if edit {
                 icons::Pencil {}
             } else if other {
-                // where the match is a row, its end has room for the ellipsis alone
-                span { class: "other-result-text", {tr.get(label)} }
-                span { class: "other-result-short", aria_hidden: "true", "…" }
+                // the ellipsis alone, which leaves the names the room; its name says what it does
+                "…"
             } else {
                 {tr.get(label)}
             }

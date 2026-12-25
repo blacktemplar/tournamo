@@ -1107,9 +1107,9 @@ fn ReportButtons(
 fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> Element {
     let ctx = use_context::<Ctx>();
     let (phase, id) = (row.phase, row.id);
-    // the button shows where the result was reported, on a phone where the draw was, so right
-    // after a report it takes no click, which would be the second of a double tap; shown later
-    // (another round, a reload), it takes one at once
+    // the button may show near where the result was reported, so right after a report it takes no
+    // click, which would be the second of a double tap; shown later (another round, a reload), it
+    // takes one at once
     let report = use_hook(|| *ctx.reported_at.peek());
     let waiting = use_memo(move || report.is_some() && (ctx.reported_at)() == report);
     // only reopened by the tab that changes the competition

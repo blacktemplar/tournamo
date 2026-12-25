@@ -44,19 +44,27 @@ async fn a_result_is_reopened() {
     .await;
 }
 
-/// On a phone, the button reopening a match shows where the draw was reported, so it takes no tap
-/// at first: a double tap reports the draw rather than reopening the match at once.
+/// The button reopening a match may show near where the result was reported, so it takes no tap at
+/// first: a double tap reports the draw rather than reopening the match at once. The second tap
+/// goes where the button showed after an earlier report, so that it meets it in any layout.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_double_tap_reporting_a_result_does_not_reopen_it() {
     run_in_new_competition(async |gui| {
         gui.page.resize(360, 740).await?;
-        start_round_robin(&gui, &["Alice", "Bob"]).await?;
+        // a second match makes the page long enough to scroll the first clear of the toast
+        start_round_robin(&gui, &["Alice", "Bob", "Carol", "Dave"]).await?;
 
-        gui.double_tap("Draw").await?;
+        gui.click("Draw").await?;
+        let reopen = gui.place_of("Reopen match 1").await?;
+        gui.click_labelled("Reopen match 1").await?;
+
+        gui.double_tap_ending_at("Draw", reopen).await?;
 
         gui.expect_results(&["Draw"]).await?;
-        gui.click_labelled("Reopen match 1").await?;
+        gui.expect_enabled("Reopen match 1").await?;
+        // the place tapped was the button's
+        gui.tap_at(reopen).await?;
         gui.expect_results(&[]).await
     })
     .await;

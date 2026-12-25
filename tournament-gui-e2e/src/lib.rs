@@ -1238,31 +1238,78 @@ impl Gui {
         self.double_tap_first(self.labelled(label)).await
     }
 
-    async fn double_tap_first(
+    /// Where the middle of the first `button` is once it is enabled and takes taps, scrolled into
+    /// the middle of the window: clear of the bars on top and at the bottom, which would take the
+    /// taps.
+    async fn place_to_tap(
         &self,
         button: e2e_harness::thirtyfour::extensions::query::ElementQuery,
-    ) -> WebDriverResult<()> {
+    ) -> WebDriverResult<(i64, i64)> {
         let button = button
             .and_displayed()
             .and_enabled()
             .without_class(JUST_REPORTED)
             .first()
             .await?;
-        // clear of the bars on top and at the bottom, which would take the taps
         self.bring_in_sight(&button).await?;
-        self.driver
-            .action_chain()
-            .move_to_element_center(&button)
-            .click()
+        self.middle_of(&button).await
+    }
+
+    async fn double_tap_first(
+        &self,
+        button: e2e_harness::thirtyfour::extensions::query::ElementQuery,
+    ) -> WebDriverResult<()> {
+        let middle = self.place_to_tap(button).await?;
+        self.tap_in_turn(&[middle, middle]).await
+    }
+
+    /// Taps the button whose text is `text` as [`Self::double_tap`] does, but with the second tap
+    /// at `place` in the window (see [`Self::place_of`]).
+    pub async fn double_tap_ending_at(&self, text: &str, place: (i64, i64)) -> WebDriverResult<()> {
+        let middle = self.place_to_tap(self.button(text)).await?;
+        self.tap_in_turn(&[middle, place]).await
+    }
+
+    /// Taps at `place` in the window (see [`Self::place_of`]), whatever is there.
+    pub async fn tap_at(&self, place: (i64, i64)) -> WebDriverResult<()> {
+        self.tap_in_turn(&[place]).await
+    }
+
+    /// Taps at each of the `places` in the window, 250 ms apart, whatever is there by then.
+    async fn tap_in_turn(&self, places: &[(i64, i64)]) -> WebDriverResult<()> {
+        let mut taps = self.driver.action_chain();
+        for &(x, y) in places {
             // The gap between the taps: a move takes 250 ms, even one that stays in place. The
-            // driver times it, so that a busy machine does not delay the second tap by a round trip
+            // driver times it, so that a busy machine does not delay the next tap by a round trip
             // of a command.
-            .move_by_offset(0, 0)
-            .click()
-            .perform()
-            .await?;
+            taps = taps.move_to(x, y).click();
+        }
+        taps.perform().await?;
         Page::pause().await;
         Ok(())
+    }
+
+    /// Where the middle of the button labelled `label` is in the window as it is scrolled, once it
+    /// shows and is enabled.
+    pub async fn place_of(&self, label: &str) -> WebDriverResult<(i64, i64)> {
+        let button = self
+            .labelled(label)
+            .and_displayed()
+            .and_enabled()
+            .first()
+            .await?;
+        self.middle_of(&button).await
+    }
+
+    async fn middle_of(&self, element: &WebElement) -> WebDriverResult<(i64, i64)> {
+        self.driver
+            .execute(
+                "const { left, top, width, height } = arguments[0].getBoundingClientRect();
+                return [Math.round(left + width / 2), Math.round(top + height / 2)];",
+                vec![element.to_json()?],
+            )
+            .await?
+            .convert()
     }
 
     /// Taps the middle of the scores of the finished match numbered `number` in the list, once

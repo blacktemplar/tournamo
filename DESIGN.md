@@ -942,6 +942,59 @@ before it was undone); transitions of their own for a swap, a move and a bye
 could not get another opponent, nor be spared a match that cannot be played);
 catch-ups added freely (anyone could play twice in a round).
 
+## Places
+
+A match can be started, which lists it as being played, and a competition may
+name the places its matches are played at (courts, tables, boards), so that a
+match is started at one. Two transitions: `SetPlaces` holds the whole list of
+the open places and always applies, `StartMatch` a match and its place, if any.
+A start is an offer: a result is reported without one just the same.
+
+- **Whether a match is played is told on reading** (`Competition::playing`). The
+  competition keeps the matches started, each with its place; one is played
+  while it has no result. So reporting a result, the hot path, knows nothing of
+  starts and places and still frees one; a match reopened is played again where
+  it was started, even if another is by now, and then both are listed there.
+- **A start applies only to an open match**, and so stands in the way of whatever
+  would unschedule the match or give it a result: unpairing its round, reopening
+  or editing a result it was scheduled on, taking back an absence or a
+  withdrawal, editing its phase or undoing its start. That is refused, naming the
+  matches started (`Conflicting::Start`, `Obstacle::Started`), whose starts are
+  taken back first; results in the way are named before them. A round changed by
+  hand (`ChangeMatches`) drops no match started either: its start would be left
+  without a match, on no screen to be taken back, and keep the round from being
+  unpaired.
+- **Taking a start back undoes its entry** (`take_back_start`) rather than adding
+  one that ends it, as an absence or a result is taken back: the start was a
+  mistake, or the match does not go on. A match is moved by starting it again
+  elsewhere; taking it back then undoes every start of it as one action.
+- **What may be started where is the app's to check** (`Session::start_match`): a
+  free place on the list, and no entrant of the match playing another. Checked by
+  the engine, starts at one place, or a start and a change of the list, would
+  stand in each other's way on replay, e.g. once a result between them is
+  undone. Being ready is not asked for, since the order of play is a suggestion.
+- **A place is its name**, as the signs in the hall have it (*Centre Court*,
+  courts 5 to 8), so renaming one closes it and opens another. A place closed
+  keeps its match until that is finished.
+- **Since when a match is played** is the `EntryMeta` of its first start
+  (`PlayingMatch::since`), wherever it moved, so nothing about it is stored, and
+  how long matches took can be told from any saved log.
+- **The app** (`session/places.rs`) lists the matches played apart from those
+  ready (`Floor::playing`) and the places free (`Floor::free`). While an entrant
+  plays, their other matches wait, also where the one played is ahead of its
+  turn. A name typed finds the matches played first, since a result coming in is
+  mostly of one of them; the number of matches ready leaves them out.
+
+Rejected: a start that always applies and stands in the way of nothing (a round
+is then unpaired under the people playing it); adding, closing and renaming a
+place by an id, and freeing it with the result (more transitions, state to clear
+in the hot path, and conflicts to explain); a kind of place (court, table) and a
+number, which the app could translate (the hall's names are not, and every sport
+would need its word); places in the browser alone (helpers' devices have to
+agree on them); the time as data of the match (clock times in replayed state).
+Accepted: of two devices changing the list at the same time, the later list
+counts.
+
 ## The draw of a Monster DYP
 
 A Monster DYP draws partners and opponents anew every round. Its draw stays

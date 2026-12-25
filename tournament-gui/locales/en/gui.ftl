@@ -962,6 +962,20 @@ action-add-late-entrant = adding { $name } late
 action-pair-round = pairing round { $round }
 action-unpair-round = unpairing round { $round }
 action-change-round = changing the matches of round { $round }
+action-set-places = changing the courts and tables
+# $number: the number of the match, 0 if it is not there any more; $place: e.g. Court 3
+action-send-match = { $number ->
+        [0] sending a match to { $place }
+       *[other] sending match { $number } to { $place }
+    }
+action-start-match = { $number ->
+        [0] starting a match
+       *[other] starting match { $number }
+    }
+action-take-back-start = { $number ->
+        [0] taking back the start of a match
+       *[other] taking back the start of match { $number }
+    }
 ## Names
 
 # an entrant without a name, e.g. of a competition entered elsewhere

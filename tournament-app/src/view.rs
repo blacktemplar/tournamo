@@ -5,7 +5,7 @@ use std::num::NonZeroU32;
 
 use tournament_engine::{
     Absence, AbsenceKind, Decision, Division, EnteredValue, EntrantId, Match, MatchId, MatchResult,
-    Part, PhaseId, Score, Sides, Source, SourceOf,
+    Part, PhaseId, Score, Sides, Source, SourceOf, Timestamp,
     plugins::{
         Phrase,
         draw::DivisionOrder,
@@ -270,6 +270,11 @@ pub struct MatchRow {
     /// Whether it is a catch-up of an entrant who joined late, played besides the match an
     /// entrant has in its round, see [`Match::is_catch_up`](tournament_engine::Match::is_catch_up).
     pub catch_up: bool,
+    /// Whether it is played now: started
+    /// ([`Session::start_match`](crate::session::Session::start_match)) and without a result.
+    pub playing: bool,
+    /// The name of the place it is played at, if it is played now at one.
+    pub place: Option<String>,
 }
 
 /// Why a side lost a match by not being there. The order is that of what to say where both come
@@ -805,11 +810,17 @@ pub struct Floor {
     /// What the phases need of the operator now, phase by phase: a round to pair, a phase to
     /// start.
     pub due: Vec<Due>,
+    /// The matches played now, in the order of the places, those at no place last, each with the
+    /// next one listed among them.
+    pub playing: Vec<PlayingMatch>,
+    /// The names of the places open without a match, in their order, whatever part of the
+    /// competition the floor shows.
+    pub free: Vec<String>,
     /// The matches that can be played now, the most urgent first, each with the next one listed
     /// to go on to.
     pub ready: Vec<ReadyMatch>,
     /// The other matches without a result, each waiting for another match of an entrant of it,
-    /// by number.
+    /// be it played now, by number.
     pub waiting: Vec<WaitingMatch>,
     /// The entry of a result typed, if it holds more than spaces; [`Self::found`] are then the
     /// matches it found.
@@ -830,6 +841,15 @@ pub enum Due {
     Pair(RoundToPair),
     /// The phase can start, see [`Session::start_phase`](crate::session::Session::start_phase).
     Start(PhaseId),
+}
+
+/// A match played now, at the place its row names, if any, see [`Floor::playing`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PlayingMatch {
+    pub listed: ListedMatch,
+    /// When it was started, by the clock of the device that did, wherever it moved since; `None` if
+    /// not recorded.
+    pub since: Option<Timestamp>,
 }
 
 /// A match that can be played now, see [`Floor::ready`].
@@ -1295,6 +1315,20 @@ pub enum Action {
     /// [`Session::change_round`](crate::session::Session::change_round): the earliest round the
     /// change touches.
     ChangeRound(DivisionRef, NonZeroU32),
+    /// The places changed, see [`Session::set_places`](crate::session::Session::set_places).
+    SetPlaces,
+    /// The match of this number started or moved, see
+    /// [`Session::start_match`](crate::session::Session::start_match), to a place if it has one.
+    /// The number is `None` if the match is not scheduled any more, e.g. since another session
+    /// unpaired its round.
+    StartMatch {
+        number: Option<usize>,
+        place: Option<String>,
+    },
+    /// The start of the match of this number taken back, see
+    /// [`Session::take_back_start`](crate::session::Session::take_back_start); `None` as for
+    /// [`Self::StartMatch`].
+    TakeBackStart(Option<usize>),
 }
 
 /// The round a division pairs next when asked, see

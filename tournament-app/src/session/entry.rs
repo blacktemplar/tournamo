@@ -55,12 +55,12 @@ impl Session {
     ///   the number of the match and by `X` for a draw, in either order, and then by the scores,
     ///   the named side's first, each apart by whitespace, e.g. `"ali"`, `"ali X"`, `"ali 5"`,
     ///   `"ali 5 X"` or `"ali 21-17"`. It fits the open matches with an entrant of that name,
-    ///   those ready first, as [`Entered::found`] lists them, and says a result only if they are
-    ///   one side of one match (one match for a draw, on one side of it with scores), even if just
-    ///   one of several is ready: in a round robin a name needs the number of its match. A
-    ///   number, an `X` or scores at the end are read as a part of the name as long as a name
-    ///   contains them, e.g. `"Malcolm X"` is Malcolm X's win, and `"Malcolm X X"` a draw of his
-    ///   match.
+    ///   those played now first, then those ready, as [`Entered::found`] lists them, and says a
+    ///   result only if they are one side of one match (one match for a draw, on one side of it
+    ///   with scores), even if just one of several is ready: in a round robin a name needs the
+    ///   number of its match. A number, an `X` or scores at the end are read as a part of the name
+    ///   as long as a name contains them, e.g. `"Malcolm X"` is Malcolm X's win, and `"Malcolm X
+    ///   X"` a draw of his match.
     ///
     /// A score is one [`read_score`] reads, e.g. `21-17`, `21–17` or `9.5-10`: that of the match,
     /// or else one of each of its parts in order, e.g. its games, as [`ResultForm::enter_scores`]
@@ -97,11 +97,12 @@ impl Session {
             result,
         })) = numbered
         else {
-            // those playable now first, as the floor lists them
+            // those played now first, then those ready, as the floor lists them
+            let playing = self.matches_playing(&divisions);
             let (ready, waiting) = self.open_by_urgency(&divisions);
-            let open: Vec<_> = ready
+            let open: Vec<_> = playing
                 .into_iter()
-                .map(|(row, _)| row)
+                .chain(ready.into_iter().map(|(row, _)| row))
                 .chain(waiting.into_iter().map(|waiting| waiting.row))
                 .collect();
             let any_draws = open.iter().any(|row| row.draws);
@@ -748,6 +749,8 @@ mod tests {
             parts_won: None,
             details: false,
             catch_up: false,
+            playing: false,
+            place: None,
         }
     }
 

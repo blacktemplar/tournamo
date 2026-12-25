@@ -11,11 +11,12 @@ use tournament_engine::{CompetitionTransition, Division, EntrantId, Match, Phase
 
 use super::{
     Session,
+    places::Occupied,
     views::{self, listed},
 };
 use crate::view::{
-    Due, Entered, EntrantRow, Floor, MatchRow, MatchesLeft, ReadyMatch, Scope, TypedEntry,
-    WaitingMatch,
+    Due, Entered, EntrantRow, Floor, MatchRow, MatchesLeft, PlayingMatch, ReadyMatch, Scope,
+    TypedEntry, WaitingMatch,
 };
 
 impl Session {
@@ -23,9 +24,10 @@ impl Session {
     /// of the operator, or else the matches a result typed in `entry` fits, see
     /// [`Self::read_entered`]: nothing typed, or only spaces, shows the floor.
     ///
-    /// A match is ready if it is the next of each of its entrants in its division, as
-    /// [`Self::playable`] has it, else waiting; the order is a suggestion, waiting matches can be
-    /// reported too. The ready matches are in the order of urgency:
+    /// A match started ([`Self::start_match`]) is played until it has a result. Any other is ready
+    /// if it is the next of each of its entrants in its division, as [`Self::playable`] has it, and
+    /// none of them is playing, else waiting; the order is a suggestion, waiting
+    /// matches can be reported too. The ready matches are in the order of urgency:
     ///
     /// 1. the most matches a side of it has left to play in its division (a side plays one match
     ///    at a time, so that its division cannot finish before its busiest side has played them
@@ -35,11 +37,12 @@ impl Session {
     /// 3. then by round and by number, the order its division plays them in.
     pub fn floor(&self, scope: Scope, entry: &str) -> Floor {
         let divisions = self.divisions_in(scope);
+        let playing = self.matches_playing(&divisions);
         let (ready, waiting) = self.open_by_urgency(&divisions);
         // any of them can be reported, also those waiting
-        let rows = ready
+        let rows = playing
             .iter()
-            .map(|(row, _)| row)
+            .chain(ready.iter().map(|(row, _)| row))
             .chain(waiting.iter().map(|waiting| &waiting.row));
         let draws = rows.clone().any(|row| row.draws);
         let scores = rows.clone().any(|row| row.details);
@@ -52,6 +55,17 @@ impl Session {
             .map(|(listed, (_, left))| ReadyMatch {
                 listed,
                 left: (Some(left.matches) > fewest).then_some(left),
+            })
+            .collect();
+        let started_at = self.started_at();
+        let playing = listed(playing)
+            .into_iter()
+            .map(|listed| PlayingMatch {
+                since: started_at
+                    .get(&(listed.row.phase, listed.row.id))
+                    .copied()
+                    .flatten(),
+                listed,
             })
             .collect();
         let entry = entry.trim();
@@ -79,6 +93,8 @@ impl Session {
             .collect();
         Floor {
             due: self.due(scope),
+            playing,
+            free: self.free_places(),
             ready,
             waiting,
             entry,
@@ -89,16 +105,19 @@ impl Session {
         }
     }
 
-    /// The matches without a result of `divisions`: those ready, in the order of urgency, with the
-    /// most matches a side of each has left, and those waiting, by number, see [`Self::floor`].
+    /// The matches without a result of `divisions` not started: those ready, in the order of
+    /// urgency, with the most matches a side of each has left, and those waiting, by number, see
+    /// [`Self::floor`].
     pub(super) fn open_by_urgency(
         &self,
         divisions: &[(PhaseId, usize, &Division)],
     ) -> (Vec<(MatchRow, MatchesLeft)>, Vec<WaitingMatch>) {
+        let occupied = self.occupied();
         let mut ready = Vec::new();
         let mut waiting = Vec::new();
         for &(phase, index, division) in divisions {
-            let (division_ready, division_waiting) = self.open_in(phase, index, division);
+            let (division_ready, division_waiting) =
+                self.open_in(phase, index, division, &occupied);
             ready.extend(division_ready);
             waiting.extend(division_waiting);
         }
@@ -123,8 +142,9 @@ impl Session {
         (ready, waiting)
     }
 
-    /// How many matches of the competition can be played now, see [`Self::floor`].
+    /// How many matches of the competition are ready, see [`Self::floor`].
     pub fn ready_count(&self) -> usize {
+        let playing = self.occupied().entrants;
         self.divisions_in(Scope::Competition)
             .into_iter()
             .map(|(_, _, division)| {
@@ -133,7 +153,10 @@ impl Session {
                     .data()
                     .matches()
                     .values()
-                    .filter(|r#match| is_next(division, &next, r#match))
+                    .filter(|r#match| {
+                        is_next(division, &next, r#match)
+                            && !entrants(division, r#match).any(|id| playing.contains_key(&id))
+                    })
                     .count()
             })
             .sum()
@@ -163,14 +186,15 @@ impl Session {
             .collect()
     }
 
-    /// The matches without a result of `division`, the division `index` of the phase `phase`:
-    /// those ready, with the most matches a side of each has left, and those waiting, see
-    /// [`Self::floor`].
+    /// The matches without a result of `division`, the division `index` of the phase `phase`, but
+    /// for those played now, which `occupied` says: those ready, with the most matches a side of
+    /// each has left, and those waiting, see [`Self::floor`].
     fn open_in(
         &self,
         phase: PhaseId,
         index: usize,
         division: &Division,
+        occupied: &Occupied,
     ) -> (Vec<(MatchRow, MatchesLeft)>, Vec<WaitingMatch>) {
         let data = division.data();
         let open: Vec<&Match> = data
@@ -188,11 +212,18 @@ impl Session {
         let mut ready = Vec::new();
         let mut waiting = Vec::new();
         for r#match in open {
+            let number = views::number(r#match);
+            if occupied.matches.contains(&number) {
+                continue;
+            }
             let row = self.match_row(phase, index, division, r#match);
             let mut after: Vec<usize> = entrants(division, r#match)
-                .filter_map(|entrant| next.get(&entrant))
-                .filter(|(_, number)| *number != views::number(r#match))
-                .map(|(_, number)| *number)
+                .flat_map(|entrant| {
+                    let next = next.get(&entrant).map(|(_, number)| *number);
+                    let playing = occupied.entrants.get(&entrant).copied();
+                    next.into_iter().chain(playing)
+                })
+                .filter(|other| *other != number)
                 .collect();
             if after.is_empty() {
                 let left_of = |team: &[EntrantRow]| {
@@ -246,7 +277,7 @@ impl Session {
 }
 
 /// The entrants of `r#match`, a match of `division`.
-fn entrants<'a>(
+pub(super) fn entrants<'a>(
     division: &'a Division,
     r#match: &'a Match,
 ) -> impl Iterator<Item = EntrantId> + 'a {

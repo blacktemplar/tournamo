@@ -749,7 +749,10 @@ pub fn ResultEntry(
                         }
                         // the entry is gone with the last result, and the focus with it
                         let floor = ctx.session.peek().floor(scope, "");
-                        if floor.ready.is_empty() && floor.waiting.is_empty() {
+                        if floor.playing.is_empty()
+                            && floor.ready.is_empty()
+                            && floor.waiting.is_empty()
+                        {
                             focus.set(Some(Focus::Heading));
                         }
                     }

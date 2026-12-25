@@ -229,6 +229,18 @@ error-absence-depended-on-by = { $count ->
         [one] the result of match { $numbers } depends on this absence; reopen that match first
        *[other] the results of matches { $numbers } depend on this absence; reopen those matches first
     }
+# places: courts, tables or boards, named by the operator, e.g. “Court 3”
+error-place-without-name = a court or table needs a name
+error-place-twice = the name “{ $place }” is given twice
+error-started-match-gone = there is no such match anymore
+error-no-such-place = “{ $place }” is not open
+# $count: how many matches started are in the way of a change, $numbers: their numbers, e.g. "5, 7"
+error-matches-started = { $count ->
+        [one] match { $numbers } has started; take back its start first
+       *[other] matches { $numbers } have started; take back their starts first
+    }
+error-place-taken = match { $number } is on “{ $place }” already
+error-entrant-playing = an entrant of this match is still playing match { $number }
 error-withdraw-not-started = the competition has not started; remove the entrant instead
 error-late-entrant-not-taken = this phase takes no entrant arriving late: it has to be running, take entrants of the registration, rank single entrants and draw its rounds one at a time, be a round robin or random rounds
 error-already-withdrawn = the entrant has withdrawn already

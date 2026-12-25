@@ -286,6 +286,7 @@ fn refused(error: TransitionError) -> AbsenceError {
 fn in_the_way(obstacle: Obstacle) -> AbsenceError {
     match obstacle {
         Obstacle::Results(results) => AbsenceError::DependedOnBy(numbers(results)),
+        Obstacle::Started(numbers) => AbsenceError::MatchesStarted(numbers),
         Obstacle::Paired(rounds) => AbsenceError::PairedAfter(rounds),
         Obstacle::PhaseStarted(phase) => AbsenceError::PhaseStarted(phase),
         Obstacle::ChangedByHand { rounds, unpair } => {

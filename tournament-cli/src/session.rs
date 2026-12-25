@@ -1205,6 +1205,7 @@ impl Session {
                 app_error::UndoReportError::DependedOn
                 | app_error::UndoReportError::DependedOnBy(_) => Error::ReportDependedOn(number),
                 error @ (app_error::UndoReportError::PhaseStarted(_)
+                | app_error::UndoReportError::MatchesStarted(_)
                 | app_error::UndoReportError::PairedAfter(_)) => Error::UndoReport(error),
             })?;
 

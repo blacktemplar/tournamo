@@ -638,6 +638,11 @@ impl Session {
             parts_won: view::parts_won(&root, r#match),
             details: !root.fields.is_empty() || !matches!(root.parts, Parts::None),
             catch_up: r#match.is_catch_up(),
+            playing: self.competition().is_playing(phase, r#match.id()),
+            place: self
+                .competition()
+                .place_of(phase, r#match.id())
+                .map(str::to_owned),
         }
     }
 }

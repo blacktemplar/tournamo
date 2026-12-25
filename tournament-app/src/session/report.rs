@@ -191,8 +191,9 @@ impl Session {
     ///
     /// # Errors
     /// Returns an error if the phase has not started, has no such match, the match has no result,
-    /// later results depend on it ([`UndoReportError::DependedOnBy`], naming every one), the round
-    /// after it is paired ([`UndoReportError::PairedAfter`]), or a phase taking entrants from its
+    /// later results depend on it ([`UndoReportError::DependedOnBy`], naming every one), or
+    /// matches started do ([`UndoReportError::MatchesStarted`], naming them), the round after it is
+    /// paired ([`UndoReportError::PairedAfter`]), or a phase taking entrants from its
     /// phase has started ([`UndoReportError::PhaseStarted`]).
     pub fn undo_report(
         &mut self,
@@ -231,6 +232,7 @@ impl Session {
         let report = self.machine.reported_by(phase_id, match_id);
         match self.obstacle(report.map(Change::Undo)) {
             Obstacle::Results(results) => UndoReportError::DependedOnBy(numbers(results)),
+            Obstacle::Started(numbers) => UndoReportError::MatchesStarted(numbers),
             Obstacle::Paired(rounds) => UndoReportError::PairedAfter(rounds),
             Obstacle::PhaseStarted(phase) => UndoReportError::PhaseStarted(phase),
             Obstacle::ChangedByHand { .. } | Obstacle::Other(_) => UndoReportError::DependedOn,
@@ -287,7 +289,8 @@ impl Session {
     /// anything typed into the form was not taken ([`ResultForm::enter`]), the result neither says
     /// nor suggests who won or is a draw the format does not take, or, with nothing changed, if
     /// rounds or later phases would be drawn anew ([`EditReportError::Redraws`]), later results no
-    /// longer apply with it ([`EditReportError::DoesNotFit`], naming every one), a later change of
+    /// longer apply with it ([`EditReportError::DoesNotFit`], naming every one), matches started
+    /// would not be there ([`EditReportError::MatchesStarted`], naming them), a later change of
     /// matches by hand does not ([`EditReportError::ChangedByHand`]), or a phase taking entrants
     /// from its phase has started and could not start any more
     /// ([`EditReportError::PhaseStarted`]). For a match an absence decided, anything played after
@@ -494,6 +497,7 @@ impl Session {
 fn in_the_way(obstacle: Obstacle) -> EditReportError {
     match obstacle {
         Obstacle::Results(results) => EditReportError::DoesNotFit(numbers(results)),
+        Obstacle::Started(numbers) => EditReportError::MatchesStarted(numbers),
         Obstacle::Paired(rounds) => EditReportError::PairedAfter(rounds),
         Obstacle::PhaseStarted(phase) => EditReportError::PhaseStarted(phase),
         Obstacle::ChangedByHand { rounds, unpair } => {

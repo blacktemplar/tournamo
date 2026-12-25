@@ -318,6 +318,7 @@ const SCRIPTS: &[(&str, Script)] = &[
     ("qualification-then-knockouts", qualification_then_knockouts),
     ("dyp", dyp),
     ("phases", phases),
+    ("places", places),
 ];
 
 /// Entrants renamed and removed, a phase added, undone, added again and edited, not started.
@@ -909,6 +910,30 @@ fn phases(session: &mut Session) {
     session.start_phase(final_).unwrap();
     play_phase(session, final_, &[MatchResult::AWins], usize::MAX);
     assert!(finished(session, final_));
+}
+
+/// A round robin on two courts: matches started there, moved and taken back, one reported, a court
+/// closed with a match on it, and matches left played, on courts and on none.
+fn places(session: &mut Session) {
+    enter(session, &["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"]);
+    add_phase(session, RoundRobin::ID);
+    session.set_places(&["Court 1", "Court 2"]).unwrap();
+    session.start().unwrap();
+    let phase = session.first();
+    let ready = session.playable(session.all());
+    let start = |session: &mut Session, r#match: &MatchRow, place| {
+        assert!(session.start_match(phase, r#match.id, place).unwrap());
+    };
+    start(session, &ready[0], Some("Court 1"));
+    start(session, &ready[0], Some("Court 2"));
+    start(session, &ready[1], Some("Court 1"));
+    session
+        .report(phase, ready[0].id, MatchResult::AWins)
+        .unwrap();
+    assert!(session.take_back_start(phase, ready[1].id));
+    start(session, &ready[1], Some("Court 1"));
+    start(session, &ready[2], None);
+    session.set_places(&["Court 2", "Court 3"]).unwrap();
 }
 
 /// Whether every match of the phase `phase` has its result.

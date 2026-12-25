@@ -395,6 +395,27 @@ fn action_text(tr: &Translator, action: &Action) -> String {
         Action::PairRound(_, round) => t!(tr, "action-pair-round", round = round.get()),
         Action::UnpairRound(_, round) => t!(tr, "action-unpair-round", round = round.get()),
         Action::ChangeRound(_, round) => t!(tr, "action-change-round", round = round.get()),
+        Action::SetPlaces => tr.get("action-set-places"),
+        Action::StartMatch { number, place } => {
+            // 0 stands for a match no longer there
+            let number = number.unwrap_or_default();
+            match place {
+                Some(place) => {
+                    t!(
+                        tr,
+                        "action-send-match",
+                        number = number,
+                        place = place.as_str()
+                    )
+                }
+                None => t!(tr, "action-start-match", number = number),
+            }
+        }
+        Action::TakeBackStart(number) => t!(
+            tr,
+            "action-take-back-start",
+            number = number.unwrap_or_default()
+        ),
         Action::AddLateEntrant(joined) => t!(
             tr,
             "action-add-late-entrant",

@@ -20,8 +20,8 @@ use tournament_engine::{
     Competition, CompetitionStateMachine, CompetitionStateMachineExt, CorrectMatchResult, Decision,
     EnteredValue, Entrant, EntrantId, EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult,
     PairRound, Part, Phase, PhaseId, PhasePluginsBuilder, RemoveEntrant, ReportMatchResult,
-    ResultReason, Score, Seed, SetCompetitionSeed, Sides, Source, SourceOf, StartCompetition,
-    StartPhase, Timestamp, TypeMapValue, WithdrawEntrant,
+    ResultReason, Score, Seed, SetCompetitionSeed, SetPlaces, Sides, Source, SourceOf,
+    StartCompetition, StartMatch, StartPhase, Timestamp, TypeMapValue, WithdrawEntrant,
     plugins::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
@@ -459,6 +459,43 @@ fn an_absence_is_saved_under_its_pinned_tags() {
         AbsenceKind::ALL.map(|kind| serde_json::to_value(kind).unwrap()),
         ["FullPointBye", "HalfPointBye", "ZeroPointBye", "Absent"].map(|tag| json!(tag))
     );
+    assert_current_is(&round_trip(&machine), machine.current());
+    assert_current_is(&binary_round_trip(&machine), machine.current());
+}
+
+/// The places are saved by name in their order, and a match started, at one or at none, with its
+/// phase.
+#[test]
+fn places_and_the_matches_started_are_saved_under_their_pinned_tags() {
+    let mut machine = played_competition();
+    let r#final = matches_of_round(&machine.current().phases()[&phase_id()], 2)[0];
+    let to =
+        |place: Option<&str>| StartMatch::new(phase_id(), r#final, place.map(str::to_owned)).into();
+    let applied = [
+        SetPlaces::new(["Court 2", "Court 1", "Court 2"]).into(),
+        to(None),
+        to(Some("Court 1")),
+    ]
+    .map(|transition| machine.apply_new(transition, EntryMeta::default()).unwrap());
+
+    let log = serialized_log(&machine);
+    let transitions = applied.map(|id| {
+        let mut entries = log.as_array().unwrap().iter();
+        entries.find(|entry| entry["id"] == json!(id)).unwrap()["kind"]["Apply"].clone()
+    });
+    let started = |place: Value| {
+        let (phase, id) = (phase_id(), r#final);
+        json!({ "StartMatch": { "phase_id": phase, "match_id": id, "place": place } })
+    };
+    assert_eq!(
+        transitions,
+        [
+            json!({ "SetPlaces": { "places": ["Court 2", "Court 1"] } }),
+            started(Value::Null),
+            started(json!("Court 1")),
+        ]
+    );
+    assert_eq!(machine.current().playing().count(), 1);
     assert_current_is(&round_trip(&machine), machine.current());
     assert_current_is(&binary_round_trip(&machine), machine.current());
 }

@@ -36,7 +36,7 @@ impl Format {
     /// The first format, that of a file without one.
     pub const FIRST: Self = Self(1);
     /// The format this version writes, and the newest it reads.
-    pub const CURRENT: Self = Self(6);
+    pub const CURRENT: Self = Self(7);
 }
 
 impl Default for Format {

@@ -1,5 +1,6 @@
 use std::{collections::VecDeque, num::NonZeroU32};
 
+use indexmap::IndexSet;
 use itertools::Itertools;
 use plugin_factory::{compatibility::Declaration, draft::Draft};
 use rand::{RngExt, seq::SliceRandom};
@@ -10,9 +11,9 @@ use super::seed::Entropy;
 #[cfg(doc)]
 use crate::plugins::teams::Teams;
 use crate::{
-    Columns, Entrant, EntrantId, MatchId, Origin, Part, Phase, PhaseId, PhaseStanding,
+    Columns, Entrant, EntrantId, Match, MatchId, Origin, Part, Phase, PhaseId, PhaseStanding,
     PhaseStandings, Qualifier, Ranking, RankingId, Seed, Source, SourceOf,
-    map::{IdMap, Map},
+    map::{IdAble, IdMap, Map},
     plugins::{PhasePlugins, teams::TeamsView, template::TemplateOrigin},
 };
 
@@ -38,6 +39,31 @@ pub struct Competition {
     /// rating they joined at, see [`AddLateEntrant`](crate::AddLateEntrant).
     #[serde(default)]
     joined_late: Vec<(EntrantId, Option<NonZeroU32>)>,
+    /// The names of the places open, see [`SetPlaces`](crate::SetPlaces).
+    #[serde(default)]
+    open_places: IndexSet<String>,
+    /// The matches started, in the order they were, each with its place, if any, and whatever
+    /// became of the match: whether it is played is only told on reading ([`Self::playing`]), so
+    /// that reporting its result need not know of starts.
+    #[serde(default)]
+    started_matches: IdMap<StartedMatch>,
+}
+
+/// A match started, see [`Competition::playing`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct StartedMatch {
+    phase_id: PhaseId,
+    match_id: MatchId,
+    /// The name of the place it was started at last, if any.
+    place: Option<String>,
+}
+
+impl IdAble for StartedMatch {
+    type Id = (PhaseId, MatchId);
+
+    fn id(&self) -> Self::Id {
+        (self.phase_id, self.match_id)
+    }
 }
 
 /// Where an entrant is placed in the competition, see [`Competition::ranking`].
@@ -101,6 +127,59 @@ impl Competition {
     /// [`WithdrawEntrant`](crate::WithdrawEntrant).
     pub fn withdrawn(&self) -> &[EntrantId] {
         &self.withdrawn
+    }
+
+    /// The names of the places matches can be started at, in the order given, see
+    /// [`SetPlaces`](crate::SetPlaces).
+    pub fn open_places(&self) -> impl ExactSizeIterator<Item = &str> {
+        self.open_places.iter().map(String::as_str)
+    }
+
+    /// The matches played now, i.e. started (see [`StartMatch`](crate::StartMatch)) and without a
+    /// result, in the order they were started: each with its phase and the name of its place, if it
+    /// has one. Several may be at one place, which need not be one of [`Self::open_places`].
+    pub fn playing(&self) -> impl Iterator<Item = (PhaseId, &Match, Option<&str>)> {
+        self.started_matches.values().filter_map(|started| {
+            let r#match = self.open_match(started.phase_id, &started.match_id)?;
+            Some((started.phase_id, r#match, started.place.as_deref()))
+        })
+    }
+
+    /// Whether the match `id` of the phase `phase` is played now, see [`Self::playing`].
+    pub fn is_playing(&self, phase: PhaseId, id: MatchId) -> bool {
+        self.started_matches.contains_key(&(phase, id)) && self.open_match(phase, &id).is_some()
+    }
+
+    /// The name of the place the match `id` of the phase `phase` is played at now, see
+    /// [`Self::playing`]; `None` if it is not played or at no place.
+    pub fn place_of(&self, phase: PhaseId, id: MatchId) -> Option<&str> {
+        let started = self.started_matches.get(&(phase, id))?;
+        self.open_match(phase, &id).and(started.place.as_deref())
+    }
+
+    /// The match `id` of the phase `phase`, if it is there and has no result.
+    fn open_match(&self, phase: PhaseId, id: &MatchId) -> Option<&Match> {
+        let (_, division) = self.phases.get(&phase)?.division_of(id)?;
+        let r#match = &division.data().matches()[id];
+        (!r#match.is_finished()).then_some(r#match)
+    }
+
+    pub(crate) fn set_places(&mut self, places: IndexSet<String>) {
+        self.open_places = places;
+    }
+
+    /// Starts the match at `place`, if any, or moves it there if it is started.
+    pub(crate) fn start_match(
+        &mut self,
+        phase_id: PhaseId,
+        match_id: MatchId,
+        place: Option<String>,
+    ) {
+        self.started_matches.insert(StartedMatch {
+            phase_id,
+            match_id,
+            place,
+        });
     }
 
     /// The latest started phase `entrant` plays in, which places them, with the index of their

@@ -52,6 +52,13 @@ const CONVERTERS: &[Converter] = &[
         competition: v6::competition,
         person: |_| {},
     },
+    // format 6 to 7 (unreleased): the log may set places and start matches, which no entry did
+    // before; a competition without either reads as one that has none
+    Converter {
+        log_entry: |_| {},
+        competition: |_| {},
+        person: |_| {},
+    },
 ];
 
 const _: () = assert!(

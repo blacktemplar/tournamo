@@ -728,6 +728,19 @@ action-add-late-entrant = Hinzufügen des Nachzüglers { $name }
 action-pair-round = Auslosen von Runde { $round }
 action-unpair-round = Zurücknehmen der Auslosung von Runde { $round }
 action-change-round = Ändern der Spiele von Runde { $round }
+action-set-places = Ändern der Plätze und Tische
+action-send-match = { $number ->
+        [0] Schicken eines Spiels zu { $place }
+       *[other] Schicken von Spiel { $number } zu { $place }
+    }
+action-start-match = { $number ->
+        [0] Starten eines Spiels
+       *[other] Starten von Spiel { $number }
+    }
+action-take-back-start = { $number ->
+        [0] Zurücknehmen des Starts eines Spiels
+       *[other] Zurücknehmen des Starts von Spiel { $number }
+    }
 ## Names
 
 no-name = (ohne Namen)

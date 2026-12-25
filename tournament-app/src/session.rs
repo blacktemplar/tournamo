@@ -422,6 +422,7 @@ mod obstacle;
 mod overview;
 mod phase;
 mod phases;
+mod places;
 mod players;
 mod template;
 pub use basic::{Dyp, MatchFormats};

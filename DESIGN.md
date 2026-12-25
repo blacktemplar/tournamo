@@ -595,15 +595,17 @@ whether it was played does:
   the absent side as soon as both exist (when marked, or when scheduled later),
   a double forfeit where both sides are absent; a forfeit decided by one side's
   absence is corrected in place to a double forfeit when the other side is
-  marked absent too, where the format accepts the correction. A team is absent
-  if one of its rankings is. A reported result is never touched: a round played
-  cannot be covered.
+  marked absent too, where the format accepts the correction, and reported so
+  in a knockout (below). A team is absent if one of its rankings is. A reported
+  result is never touched: a round played cannot be covered.
 - **A bye asked for is refused for a round already paired for the ranking**,
   as in chess, where byes are asked for before the pairing. A round paired
   without a match for the ranking gives it a `Bye` of `ByeKind::Absence(kind)`
   (its id as any bye's, so a ranking has one per round), when marked and when
   the format schedules the round, so every ranking has a match or a bye in
-  every round paired; the format leaves it out.
+  every round paired; the format leaves it out. Not in a bracket: it schedules
+  a round match by match, so it may still pair the ranking in a round others
+  are paired in already, and a ranking knocked out misses nothing.
 - **New matches never include a ranking absent from their round, where the
   format can help it.** A format pairing round by round leaves it out (the
   Monster DYP draws among those not absent); one scheduling everything when the
@@ -613,6 +615,23 @@ whether it was played does:
   table see as a match won. Only a format taking no double forfeit (an earlier
   version of the double elimination) takes absences only of rounds with a
   match of the ranking already, since it might pair two absent rankings.
+- **A match decided by an absence is derived until it is edited; then it is a
+  reported result** (`CompetitionStateMachineExt::report_over_absence`). One
+  action of existing entries, so nothing new is saved: the absences covering
+  the match end before its round, are marked again from the round after it on
+  where they went on, and the match is reported as entered. Marking the second
+  no-show of a knockout match absent does the same by itself
+  (`CompetitionStateMachineExt::mark_absent`), since the bracket has moved the
+  winner on and takes no correction to another; their own absence from the next
+  round on is marked before the report, so that the bracket knows of every
+  absence when it moves on. It works in a final too, though the first absence
+  has finished the phase. Results since the match, and a phase started from it,
+  are in the way: a dry run finds them, the change is refused naming them, and
+  the log stays as it was. That refuses more than necessary in a double
+  elimination, where a match of the loser bracket played after the walkover may
+  not depend on who won it. An entrant of the match who withdrew is in the way
+  as well: a withdrawal starts with the first round without a result, so
+  replaying it would cover the match again; it is taken back first.
 - **Taken back by undoing its entry, changed by replacing it**
   (`take_back_absence`, `change_absence`): no transition of its own, and the
   conflicts with later results are found as for any change.
@@ -648,7 +667,10 @@ calculator answering what a bye already answers); separate transitions for a
 bye asked for, an absence and a withdrawal (the same rule thrice); a
 transition taking an absence back (the log undoes and replaces any entry);
 dropping a scheduled match of an absent ranking (its opponent loses a result
-it was paired for; a forfeit is what happened); for a withdrawal, removing its
+it was paired for; a forfeit is what happened); a bracket played again from its
+results when the second no-show of a match is marked absent (it refuses less in
+a double elimination, for a second way to play a division, which every format
+with a bracket and every replay has to keep right); for a withdrawal, removing its
 matches left instead of forfeiting them, or a choice per phase (e.g. by the
 share of matches played, as some sports' rules have it): the same reason, and
 the forfeits already keep a withdrawn entrant's results from distorting the
@@ -3362,8 +3384,12 @@ The home of a competition, what an organiser looks at first: what is left to do.
   in its *Players* (`Session::players`: every team in its seeding order, by
   division, with what it is in the round to come, `first_open_round`, a
   `PlayerStatus`, until the phase is finished; who joined late, with the rounds
-  missed, `DivisionData::missed`). The entrants after the start reach the same
-  dialog by a name (`Session::playing_in`: the running phases with the entrant;
+  missed, `DivisionData::missed`). The dialog marking one absent proposes the
+  round to come, or for whoever just won by the absence of the opponent the
+  round of that match, since both may have been missing (`Session::absent_from`;
+  outside a knockout only once the phase is finished, which leaves the dialog to
+  them alone). The entrants after the start reach the same
+  dialog by a name (`Session::playing_in`: the phases marking the entrant absent;
   the phase chosen where several), tag who is absent (`Session::absences_of`)
   with a link to those players, and add a late entrant
   (`Session::late_entries`: the phases taking one, chosen where several do), a
@@ -3522,7 +3548,7 @@ else shows the draw (all zero, e.g. of a Monster DYP's random rounds).
   below its number, which takes no room of its own, so the bracket keeps its
   size; typed results stay in the list. One decided by an absence has no such
   button, but "Absent" at the right edge of the line of each side absent, where
-  it says who and takes no line of its own. A reopen a later result depends on is
+  it says who and takes no line of its own; it is edited in the list. A reopen a later result depends on is
   refused naming that match; knowing beforehand would need a trial replay per
   result on every render.
 - **A match for third place against nobody is drawn against a bye** (three

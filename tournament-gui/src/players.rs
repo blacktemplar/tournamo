@@ -46,7 +46,7 @@ pub fn Players(only: Option<usize>) -> Element {
     rsx! {
         div { class: "columns players",
             div { class: "stack",
-                Absences { phase, finished: players.round.is_none() }
+                Absences { phase }
                 if takes_late || !late.is_empty() {
                     JoinedLate { phase, late }
                 }

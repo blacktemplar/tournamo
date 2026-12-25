@@ -61,12 +61,14 @@ impl Session {
             .collect()
     }
 
-    /// The running phases `entrant` plays in, which can mark them absent, in their order.
+    /// The phases `entrant` plays in that can mark them absent, in their order: the running ones,
+    /// and a finished one where they may have been missing too, see [`Self::absent_from`].
     pub fn playing_in(&self, entrant: EntrantId) -> Vec<PhaseId> {
         self.competition()
             .phases()
             .values()
-            .filter(|phase| phase.is_started() && !phase.is_finished())
+            .filter(|phase| phase.is_started())
+            .filter(|phase| !phase.is_finished() || self.absent_from(phase.id(), entrant).is_some())
             .filter(|phase| {
                 phase.divisions().iter().any(|division| {
                     division

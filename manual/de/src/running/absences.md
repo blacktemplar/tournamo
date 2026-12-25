@@ -20,6 +20,15 @@ Ende, und *Als* was:
 - Die Spiele dieser Runden ohne Ergebnis sind kampflos verloren, für beide
   Seiten, wo beide abwesend sind. Ein Team verliert, wo eines seiner Mitglieder
   abwesend ist.
+- Stellt sich heraus, dass auch die zweite Seite eines Spiels fehlt, trage sie
+  ebenfalls als abwesend ein, ab der Runde dieses Spiels (die der Dialog im
+  K.-o.-System vorschlägt): Beide verlieren es. Im K.-o.-System sind seither
+  gespielte Spiele im Weg; Tournamo nennt sie, und sie müssen zuerst wieder
+  geöffnet werden. Stattdessen lässt sich mit dem Stift beim Spiel (*Ergebnis
+  ändern*) *Beide nicht angetreten* wählen, oder was sonst geschah; die
+  Abwesenheit bleibt für die übrigen Runden. Hat jemand von beiden
+  zurückgezogen, nimm zuerst den Rückzug zurück, trage das Ergebnis ein und
+  ziehe ihn dann erneut zurück.
 - Ein schon gespieltes Spiel bleibt, wie es ist: Eine gespielte Runde lässt sich
   nicht abdecken.
 - Eine noch nicht ausgeloste Runde wird ohne ihn ausgelost, wo das Format Runde
@@ -36,7 +45,8 @@ Ende, und *Als* was:
 Die *Spieler* der Phase listen ihre Abwesenheiten und sagen, was für jeden in
 der kommenden Runde gilt: ob er spielt, ein Freilos hat, auf eine spätere Runde
 wartet, abwesend ist oder keine Spiele mehr hat. Ist die Phase beendet, lässt
-sich niemand mehr als abwesend eintragen. Unter *Teilnehmer* sagt
+sich nur noch als abwesend eintragen, wer durch die Abwesenheit des Gegners
+gewonnen hat, bis die nächste Phase beginnt. Unter *Teilnehmer* sagt
 eine Marke beim Namen, wo jemand abwesend ist, und führt dorthin. Unter
 *Spieler* lässt sich eine Abwesenheit früher beenden (*Letzte Runde
 ändern*) oder zurücknehmen (*Zurücknehmen*), solange kein späteres

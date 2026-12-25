@@ -662,7 +662,7 @@ fn points_before(division: &Division, r#match: &Match) -> Option<Sides<Score>> {
 }
 
 /// Why each side of `match` of `data` lost it by not being there, see [`MatchRow::lost_by`].
-fn lost_by(data: &DivisionData, r#match: &Match) -> Sides<Option<LostBy>> {
+pub(super) fn lost_by(data: &DivisionData, r#match: &Match) -> Sides<Option<LostBy>> {
     if !data.is_decided_by_absence(r#match) {
         return Sides::default();
     }

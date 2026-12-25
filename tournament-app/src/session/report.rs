@@ -14,7 +14,7 @@ use tournament_engine::{
 use super::{
     Session, UndoneReport,
     bracket::plays_bracket,
-    obstacle::{Obstacle, numbers},
+    obstacle::{Obstacle, OverAbsenceRefusal, numbers},
     refused,
 };
 use crate::{
@@ -276,7 +276,9 @@ impl Session {
     /// entered into it, as one action: undoing it brings the result before back. Every later
     /// result stays as long as it still applies, e.g. with the winner of the match unchanged. A
     /// result entered as it was reported changes nothing, and is no action. A match corrected in
-    /// place before ([`Self::correct_report`]) is corrected in place again.
+    /// place before ([`Self::correct_report`]) is corrected in place again. A match an absence
+    /// decided is reported instead: the absence is kept for the other rounds alone (see
+    /// [`CompetitionStateMachineExt::report_over_absence`]).
     ///
     /// # Errors
     /// Returns an error if the phase has not started, has no such match, the match has no result,
@@ -284,12 +286,21 @@ impl Session {
     /// nor suggests who won or is a draw the format does not take, later results no longer apply
     /// with it ([`EditReportError::DoesNotFit`], naming every one), a later change of matches by
     /// hand does not ([`EditReportError::ChangedByHand`]), or a phase taking entrants from its
-    /// phase has started and would no longer take the same ([`EditReportError::PhaseStarted`]).
+    /// phase has started and would no longer take the same ([`EditReportError::PhaseStarted`]). For
+    /// a match an absence decided, anything played after it is in the way, whatever is entered, as
+    /// is a round paired after it ([`EditReportError::PairedAfter`]) and the withdrawal of an
+    /// entrant of it ([`EditReportError::Withdrawn`]).
+    ///
+    /// [`CompetitionStateMachineExt::report_over_absence`]:
+    ///     tournament_engine::CompetitionStateMachineExt::report_over_absence
     pub fn edit_report(&mut self, form: &ResultForm) -> Result<Edited, EditReportError> {
         let (phase, id) = (form.phase(), form.match_id());
         self.finished_match(phase, id)?;
         if form.has_rejected() {
             return Err(EditReportError::NotTaken);
+        }
+        if self.machine.reported_by(phase, id).is_none() {
+            return self.report_over_absence(form);
         }
         if !self.machine.corrected_by(phase, id).is_empty() {
             return self.correct_report(form);
@@ -313,15 +324,31 @@ impl Session {
                         target,
                         with: &with,
                     });
-                    match self.obstacle(change) {
-                        Obstacle::Results(results) => EditReportError::DoesNotFit(numbers(results)),
-                        Obstacle::PhaseStarted(phase) => EditReportError::PhaseStarted(phase),
-                        Obstacle::ChangedByHand { rounds, unpair } => {
-                            EditReportError::ChangedByHand { rounds, unpair }
-                        }
-                        Obstacle::Paired(_) | Obstacle::Other(_) => EditReportError::DependedOn,
-                    }
+                    in_the_way(self.obstacle(change))
                 }
+            })?;
+        let (index, division, r#match) = self.match_of(phase, id).expect("still scheduled");
+        Ok(Edited {
+            row: self.match_row(phase, index, division, r#match),
+        })
+    }
+
+    /// Reports the result entered into `form` for its match, which an absence decided, over that
+    /// absence, see [`Self::edit_report`].
+    fn report_over_absence(&mut self, form: &ResultForm) -> Result<Edited, EditReportError> {
+        let (phase, id) = (form.phase(), form.match_id());
+        let report =
+            ReportMatchResult::of(phase, id, form.report()).ok_or(EditReportError::Undecided)?;
+        let meta = self.meta();
+        self.machine
+            .report_over_absence(&mut self.history, report, meta)
+            .map_err(|error| match self.over_absence_refusal(phase, error) {
+                OverAbsenceRefusal::Refused(error) => match Refusal::of(&error) {
+                    Some(Refusal::DrawNotAllowed) => EditReportError::DrawNotAllowed,
+                    _ => EditReportError::Rejected(error),
+                },
+                OverAbsenceRefusal::Withdrawn(number) => EditReportError::Withdrawn(number),
+                OverAbsenceRefusal::InTheWay(obstacle) => in_the_way(obstacle),
             })?;
         let (index, division, r#match) = self.match_of(phase, id).expect("still scheduled");
         Ok(Edited {
@@ -373,7 +400,10 @@ impl Session {
     /// whether to offer correcting the match in place once [`Self::edit_report`] refused it.
     pub fn correctable(&self, form: &ResultForm) -> bool {
         let (phase, id) = (form.phase(), form.match_id());
-        if form.has_rejected() || self.finished_match(phase, id).is_err() {
+        if form.has_rejected()
+            || self.finished_match(phase, id).is_err()
+            || self.machine.reported_by(phase, id).is_none()
+        {
             return false;
         }
         ReportMatchResult::of(phase, id, form.report()).is_some_and(|report| {
@@ -415,5 +445,18 @@ impl Session {
             return Err(ReportError::AlreadyFinished);
         }
         Ok((division, r#match))
+    }
+}
+
+/// The error of a result whose edit `obstacle` is in the way of.
+fn in_the_way(obstacle: Obstacle) -> EditReportError {
+    match obstacle {
+        Obstacle::Results(results) => EditReportError::DoesNotFit(numbers(results)),
+        Obstacle::Paired(rounds) => EditReportError::PairedAfter(rounds),
+        Obstacle::PhaseStarted(phase) => EditReportError::PhaseStarted(phase),
+        Obstacle::ChangedByHand { rounds, unpair } => {
+            EditReportError::ChangedByHand { rounds, unpair }
+        }
+        Obstacle::Other(_) => EditReportError::DependedOn,
     }
 }

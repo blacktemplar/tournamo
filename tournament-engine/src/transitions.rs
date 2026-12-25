@@ -22,6 +22,7 @@ pub mod change_matches;
 pub mod correct_match_result;
 pub mod entry_meta;
 pub mod mark_absent;
+mod over_absence;
 pub mod pair_round;
 pub mod remove_entrant;
 pub mod report_match_result;
@@ -37,6 +38,7 @@ pub use change_matches::{AddedBye, AddedMatch, ChangeMatches, ChangeMatchesError
 pub use correct_match_result::{CorrectMatchResult, CorrectMatchResultError};
 pub use entry_meta::{EntryMeta, Timestamp};
 pub use mark_absent::{MarkAbsent, MarkAbsentError};
+pub use over_absence::OverAbsenceError;
 pub use pair_round::{PairRound, PairRoundError};
 pub use remove_entrant::{RemoveEntrant, RemoveEntrantError};
 pub use report_match_result::{ReportMatchResult, ReportMatchResultError};
@@ -307,6 +309,14 @@ pub enum Change<'a> {
         target: TransitionId,
         with: &'a CompetitionTransition,
     },
+}
+
+impl Change<'_> {
+    /// The id of the entry changed.
+    fn target(&self) -> TransitionId {
+        let (Self::Undo(target) | Self::Replace { target, .. }) = self;
+        *target
+    }
 }
 
 /// A reported result, a pairing of a round or a change of matches that would no longer apply after
@@ -700,6 +710,45 @@ pub trait CompetitionStateMachineExt {
         absence: &Absence,
         meta: EntryMeta,
     ) -> Result<TransitionId, ChangeAbsenceError>;
+
+    /// Marks `absence` in the phase `phase_id` by a [`MarkAbsent`], as an action of the session of
+    /// `history`. Where the format keeps who won, as a knockout does with who moved on, and the
+    /// ranking won a match of a round of it by the absence of the other side, the first such match
+    /// is reported as lost by both instead, see [`Self::report_over_absence`], with `absence`
+    /// marked for the rounds before and after it alone.
+    ///
+    /// # Errors
+    /// Returns [`OverAbsenceError::Refused`] if the absence does not apply, with the
+    /// [`MarkAbsentError`], and where a match is reported instead, any error of
+    /// [`Self::report_over_absence`]. In either case neither the log nor `history` changes.
+    fn mark_absent(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        absence: Absence,
+        meta: EntryMeta,
+    ) -> Result<(), OverAbsenceError>;
+
+    /// Reports `report` for a match the absence of a side, or of both, decided (see
+    /// [`DivisionData::is_decided_by_absence`](crate::DivisionData::is_decided_by_absence)), as one
+    /// action of the session of `history`: each absence that decided it is ended before the round
+    /// of the match, or undone where it starts with it, and marked again from the round after on
+    /// where it went on, and the match is reported. From then on, its result is one reported, which
+    /// changes no more with an absence. The log does not change if the match has the result
+    /// already.
+    ///
+    /// # Errors
+    /// Returns [`OverAbsenceError::NotDecidedByAbsence`] if no absence decided the match,
+    /// [`OverAbsenceError::Withdrawn`] if an entrant of it has withdrawn,
+    /// [`OverAbsenceError::Conflicts`] if changes made since would not apply with the match open,
+    /// even where they would with the result reported, and [`OverAbsenceError::Refused`] if the
+    /// report does not apply. In either case neither the log nor `history` changes.
+    fn report_over_absence(
+        &mut self,
+        history: &mut SessionHistory,
+        report: ReportMatchResult,
+        meta: EntryMeta,
+    ) -> Result<(), OverAbsenceError>;
 
     /// Changes `absence` of the phase `phase_id` to `with` by replacing the [`MarkAbsent`] in
     /// effect that marked it, as an action of the session of `history`, and returns the id of the
@@ -1098,6 +1147,25 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
         Ok(id)
     }
 
+    fn mark_absent(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        absence: Absence,
+        meta: EntryMeta,
+    ) -> Result<(), OverAbsenceError> {
+        over_absence::mark_absent(self, history, phase_id, absence, meta)
+    }
+
+    fn report_over_absence(
+        &mut self,
+        history: &mut SessionHistory,
+        report: ReportMatchResult,
+        meta: EntryMeta,
+    ) -> Result<(), OverAbsenceError> {
+        over_absence::report(self, history, report, [], meta)
+    }
+
     fn change_absence(
         &mut self,
         history: &mut SessionHistory,
@@ -1248,74 +1316,84 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
     }
 
     fn conflicts_of(&self, change: Change<'_>) -> Result<Vec<Conflict>, ConflictsError> {
-        let (Change::Undo(target) | Change::Replace { target, .. }) = change;
-        let Some(changed) = self.effective_transition(target) else {
-            return Err(ConflictsError::NotInEffect);
-        };
-        // undoing a report undoes the corrections of its match with it
-        let reopened = match (change, changed) {
-            (Change::Undo(_), CompetitionTransition::ReportMatchResult(report)) => {
-                Some((report.phase_id(), report.match_id()))
-            }
-            _ => None,
-        };
-        // as `StateMachine` replays its log, but with `change` made, and skipping each report,
-        // pairing of a round or change of matches that does not apply rather than stopping there:
-        // the matches it would have scheduled are missing then, so the reports, pairings and
-        // changes depending on it are skipped as well
-        let mut competition = Competition::default();
-        let mut conflicts = Vec::new();
-        for entry in self.log() {
-            // `None` for any entry but an `Apply` in effect; that of its replacement if replaced
-            let Some(transition) = self.effective_transition(entry.id()) else {
-                continue;
-            };
-            let transition = match change {
-                Change::Undo(_) if entry.id() == target => continue,
-                Change::Replace { with, .. } if entry.id() == target => with,
-                _ => transition,
-            };
-            if let CompetitionTransition::CorrectMatchResult(correction) = transition
-                && reopened
-                    == Some((
-                        correction.report().phase_id(),
-                        correction.report().match_id(),
-                    ))
-            {
-                continue;
-            }
-            if let Err(error) = transition.check_applicable(&competition) {
-                let (phase_id, what) = match transition {
-                    CompetitionTransition::ReportMatchResult(report)
-                    | CompetitionTransition::CorrectMatchResult(CorrectMatchResult(report)) => {
-                        (report.phase_id(), Conflicting::Result(report.match_id()))
-                    }
-                    CompetitionTransition::PairRound(paired) => (
-                        paired.phase_id(),
-                        Conflicting::Pairing {
-                            division: paired.division(),
-                            round: paired.round(),
-                        },
-                    ),
-                    CompetitionTransition::ChangeMatches(change) => (
-                        change.phase_id(),
-                        Conflicting::Change {
-                            division: change.division(),
-                        },
-                    ),
-                    _ => return Err(ConflictsError::Other(entry.id(), error)),
-                };
-                conflicts.push(Conflict {
-                    entry: entry.id(),
-                    phase_id,
-                    what,
-                });
-                continue;
-            }
-            transition.apply(&mut competition);
-        }
-        Ok(conflicts)
+        replayed_with(self, &[change]).map(|(_, conflicts)| conflicts)
     }
+}
+
+/// The competition the log of `machine` replays into with `changes` made, each of another entry,
+/// but without the changes that would not apply then, which are returned too, see
+/// [`CompetitionStateMachineExt::conflicts_of`].
+fn replayed_with(
+    machine: &CompetitionStateMachine,
+    changes: &[Change<'_>],
+) -> Result<(Competition, Vec<Conflict>), ConflictsError> {
+    // undoing a report undoes the corrections of its match with it
+    let mut reopened = Vec::new();
+    for change in changes {
+        let changed = machine
+            .effective_transition(change.target())
+            .ok_or(ConflictsError::NotInEffect)?;
+        if let (Change::Undo(_), CompetitionTransition::ReportMatchResult(report)) =
+            (change, changed)
+        {
+            reopened.push((report.phase_id(), report.match_id()));
+        }
+    }
+    // as `StateMachine` replays its log, but with `changes` made, and skipping each report,
+    // pairing of a round or change of matches that does not apply rather than stopping there:
+    // the matches it would have scheduled are missing then, so the reports, pairings and
+    // changes depending on it are skipped as well
+    let mut competition = Competition::default();
+    let mut conflicts = Vec::new();
+    for entry in machine.log() {
+        // `None` for any entry but an `Apply` in effect; that of its replacement if replaced
+        let Some(transition) = machine.effective_transition(entry.id()) else {
+            continue;
+        };
+        let transition = match changes.iter().find(|change| change.target() == entry.id()) {
+            Some(Change::Undo(_)) => continue,
+            Some(Change::Replace { with, .. }) => with,
+            None => transition,
+        };
+        if let CompetitionTransition::CorrectMatchResult(correction) = transition
+            && reopened.contains(&(
+                correction.report().phase_id(),
+                correction.report().match_id(),
+            ))
+        {
+            continue;
+        }
+        if let Err(error) = transition.check_applicable(&competition) {
+            let (phase_id, what) = match transition {
+                CompetitionTransition::ReportMatchResult(report)
+                | CompetitionTransition::CorrectMatchResult(CorrectMatchResult(report)) => {
+                    (report.phase_id(), Conflicting::Result(report.match_id()))
+                }
+                CompetitionTransition::PairRound(paired) => (
+                    paired.phase_id(),
+                    Conflicting::Pairing {
+                        division: paired.division(),
+                        round: paired.round(),
+                    },
+                ),
+                CompetitionTransition::ChangeMatches(change) => (
+                    change.phase_id(),
+                    Conflicting::Change {
+                        division: change.division(),
+                    },
+                ),
+                _ => return Err(ConflictsError::Other(entry.id(), error)),
+            };
+            conflicts.push(Conflict {
+                entry: entry.id(),
+                phase_id,
+                what,
+            });
+            continue;
+        }
+        transition.apply(&mut competition);
+    }
+    Ok((competition, conflicts))
 }
 
 #[cfg(test)]

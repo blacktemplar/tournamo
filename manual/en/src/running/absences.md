@@ -16,6 +16,14 @@ from a round, until a round or to the end, and *As* what:
 
 - Their matches of those rounds without a result are lost by forfeit, by both
   sides where both are absent. A team loses where any of its members is absent.
+- Where the second side of a match turns out to be missing too, mark them absent
+  as well, from the round of that match (which the dialog proposes in a
+  knockout): both lose it. In a knockout, matches played since then are in the
+  way; Tournamo names them, to be reopened first. Instead, the pencil by the
+  match (*Edit result*) lets you choose *Neither turned up*, or whatever
+  happened; the absence stays for the other rounds. If one of the two has
+  withdrawn, take the withdrawal back first, enter the result, then withdraw
+  them again.
 - A match already played stays as it is: a round played cannot be covered.
 - A round not drawn yet is drawn without them, where the format draws round by
   round; they get the bye asked for, or are marked absent in it. Such a format
@@ -28,8 +36,8 @@ from a round, until a round or to the end, and *As* what:
 
 The phase's *Players* list its absences and say what everyone is in the round to
 come: whether they play, have a bye, wait for a later round, are absent or have
-no more matches. Once the phase is finished, nobody can be marked absent any
-more. Under *Entrants*, a tag by the name
+no more matches. Once the phase is finished, only someone who won by the absence
+of their opponent can still be marked absent, until the next phase starts. Under *Entrants*, a tag by the name
 says where someone is absent and leads there. In *Players*, an absence can be
 ended earlier (*Change last round*) or
 taken back (*Take back*), as long as no later result depends on it: e.g. the

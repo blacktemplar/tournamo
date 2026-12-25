@@ -1,7 +1,7 @@
 //! Undoing and redoing the actions of the session.
 
 use tournament_engine::{
-    CompetitionTransition, ReportMatchResult,
+    CompetitionTransition, ReportMatchResult, Sides,
     undoable_state_machine::{LogEntryKind, RedoLastError, TransitionId, UndoLastError},
 };
 
@@ -134,6 +134,19 @@ impl Session {
     fn action_of(&self, ids: &[TransitionId]) -> Action {
         match ids {
             [id] => self.action_of_entry(*id),
+            // reporting a match over the absences that decided it ends them, marks the rest of them
+            // and reports it last: it is shown as the match edited
+            [.., last]
+                if matches!(
+                    self.applied(*last),
+                    Some(CompetitionTransition::ReportMatchResult(_))
+                ) =>
+            {
+                match self.action_of_entry(*last) {
+                    Action::Report(row) => Action::EditResult(row),
+                    _ => unreachable!("the entry of a report"),
+                }
+            }
             // unpairing a round undoes the changes of its matches, newest first, then its pairing:
             // it is shown as the unpairing
             [.., last] if self.unpairs(*last) => self.action_of_entry(*last),
@@ -200,6 +213,7 @@ impl Session {
                 forfeit: report.decision().is_forfeit(),
                 scores: view::scores_of(&root, report.contest()),
                 parts_won: view::parts_won_of(&root, report.contest()),
+                lost_by: Sides::default(),
                 ..self.match_row(report.phase_id(), index, division, r#match)
             }
         };

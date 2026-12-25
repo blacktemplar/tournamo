@@ -675,7 +675,7 @@ bye-absent = Absent: { $team }
 bye-withdrawn = Withdrawn: { $team }
 # a team with a bye it asked for; $kind: what `absence-kind-…` say
 bye-asked-for = { $team }: { $kind }
-# in place of the buttons of a match lost by forfeit since a side is absent from its round
+# at a match lost by forfeit since a side is absent from its round
 decided-by-absence = Absent
 # the same where the side withdrew
 decided-by-withdrawal = Withdrawn

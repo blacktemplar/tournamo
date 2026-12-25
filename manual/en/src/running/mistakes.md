@@ -19,6 +19,8 @@ names the matches in the way. Then:
 - Or take back the results in the way first, then correct this one.
 
 The arrow back by it (**Reopen match**) takes the result back, to be entered anew; the match is open again.
+A match decided by an [absence](absences.md) has no arrow: its result goes with
+the absence, until you edit it.
 
 ## Undo and redo
 

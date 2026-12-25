@@ -904,6 +904,13 @@ points together play each other.
   turning it on adds the points). A correction in place keeps the rounds
   drawn: the format keeps nothing of the results. Without Swiss, all rounds
   are drawn at the start, from the same per-round streams.
+- **The points before a round** (`PointsByRound`) are suggested with Swiss, not
+  required: only the lists of matches read them (`MatchRow::points_before`), to
+  say what the teams were paired by, as they do for the Dutch system. They do
+  where a format pairs when asked, so that every round before is finished, and
+  the metric is calculated. Rejected: a method of the format saying that it
+  pairs by points (public, for display alone); wherever the metric is
+  calculated (a round robin has rounds scheduled whose rounds before are open).
 - The first version, purely random, is `plugins::deprecated::MonsterDypV1`:
   the new draw gives saved logs other matches.
 
@@ -1195,6 +1202,15 @@ some, as a game forfeited before its colours were drawn, which a file of
 another program may hold, is annotated `WithoutRoles` by whoever schedules it
 (`GivenRounds` from its pairings, a change of matches by hand: `ChangeMatches`);
 `Division::sides_have_roles` answers for a match.
+
+The lists of matches mark the sides where they have roles, on screen and in
+print: a light square before side A, a dark one before side B, their colours the
+same in the dark scheme, where an outline and the colour of the text would swap
+white and black. Chess reads them as its colours, any other sport as two sides
+told apart. Rejected: a mark at side A alone (a dark one would read as black, a
+light one says little without the other); a heading over the list (a row more,
+far from the match on a phone); words, which need the kinds of roles left open
+below.
 
 Rejected: asking the format (`PhaseFormat::sides_have_roles`), since the same
 format is played in sports with and without roles; the phase's roles deciding

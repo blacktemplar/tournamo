@@ -332,6 +332,29 @@ fn the_suggestions_of_the_dutch_system_build() {
     );
 }
 
+/// The points a round was paired by are known for a Monster DYP in the Swiss system, while one
+/// drawn at the start calculates nothing for them.
+#[test]
+fn a_monster_dyp_suggests_the_points_by_round_only_in_the_swiss_system() {
+    let by_round =
+        |swiss: bool| {
+            let format = PluginConfig::of::<MonsterDyp>().with("swiss", swiss);
+            let draft = Competition::default()
+                .phase_draft(&[Source::registration()])
+                .with("format", format)
+                .and_then(|draft| draft.with_defaults())
+                .unwrap();
+            let mut draft = PhasePlugins::with_suggestions(draft).unwrap();
+            draft.add_implied();
+            draft.build().unwrap().metrics().iter().any(|calculator| {
+                downcast_ref::<PointsByRoundCalculator, _>(&**calculator).is_some()
+            })
+        };
+
+    assert!(by_round(true));
+    assert!(!by_round(false));
+}
+
 #[test]
 fn the_dutch_system_suggests_sides_with_roles_and_other_formats_none() {
     let roles = |format: PluginConfig| {

@@ -198,7 +198,7 @@ async fn the_best_rated_go_straight_to_the_main_phase() {
             .expect_script(
                 "const best = ['Alice', 'Bob', 'Carol', 'Dave'];
                 const matches = [...document.querySelectorAll('#match-list li.match')]
-                    .map((match) => [...match.querySelectorAll('.side')]
+                    .map((match) => [...match.querySelectorAll('.side .team-name')]
                         .filter((side) => best.includes(
                             side.textContent.replace(/[\\u2068\\u2069]/g, '').trim())).length);
                 return matches.length === 4 && matches.every((count) => count === 1)

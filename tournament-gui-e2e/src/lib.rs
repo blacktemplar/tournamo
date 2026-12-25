@@ -1119,7 +1119,7 @@ impl Gui {
         while let Some(r#match) = self.driver.find_all(open.clone()).await?.into_iter().next() {
             let number = r#match.find(By::Css(".number")).await?.text().await?;
             let mut sides = Vec::new();
-            for side in r#match.find_all(By::Css(".side")).await? {
+            for side in r#match.find_all(By::Css(".side .team-name")).await? {
                 sides.push(side.text().await?.replace(ISOLATION_MARKS, ""));
             }
             let winner = order
@@ -2906,7 +2906,7 @@ impl Gui {
                         .map((pair) => JSON.stringify([...pair].sort()))
                         .sort();
                     const shown = normal([...document.querySelectorAll('#match-list li.match')]
-                        .map((match) => [...match.querySelectorAll('.side')]
+                        .map((match) => [...match.querySelectorAll('.side .team-name')]
                             .map((side) => side.textContent.replace(marks, '').trim())));
                     return JSON.stringify(shown) === JSON.stringify(normal(arguments[0]))
                         ? null : `the pairings are ${{shown.join(', ')}}`;",
@@ -2951,7 +2951,8 @@ impl Gui {
                 &format!(
                     "const marks = /[{}]/g;
                     const match = document.querySelector('#match-list li.match');
-                    const side = match.querySelector('.side').textContent.replace(marks, '');
+                    const side = match.querySelector('.side .team-name').textContent
+                        .replace(marks, '');
                     return [match.querySelector('.number').textContent.trim(),
                         side.split(' & ').pop().trim()];",
                     ISOLATION_MARKS.iter().collect::<String>()
@@ -3130,6 +3131,55 @@ impl Gui {
                 .await
         })
         .await
+    }
+
+    /// Waits until `count` matches listed mark the roles of their sides, side A by a light square
+    /// and side B by a dark one, each on the first line of the name after it, and no other match
+    /// marks any.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what is wrong instead.
+    pub async fn expect_role_marks(&self, count: usize) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                r##"
+                const marks = [...document.querySelectorAll("#match-list .side .role-mark")];
+                if (marks.length !== 2 * arguments[0]) return `there are ${marks.length} marks`;
+                for (const mark of marks) {
+                    const side = mark.closest(".side");
+                    const kind = side.classList.contains("a") ? "first" : "second";
+                    if (!mark.classList.contains(kind)) return `${side.className} is not ${kind}`;
+                    const box = mark.getBoundingClientRect();
+                    const line = side.querySelector(".team-name").getClientRects()[0];
+                    if (box.width === 0) return "a mark is not shown";
+                    if (box.right > line.left || box.bottom <= line.top || box.top >= line.bottom)
+                        return `a mark is not before ${side.textContent}`;
+                }
+                return null;
+                "##,
+                vec![serde_json::json!(count)],
+                &format!("{count} matches must mark the roles of their sides"),
+            )
+            .await
+    }
+
+    /// Waits until the points before the round that the sides of the matches listed show are
+    /// `points`, e.g. `"(1)"`, sorted: a test must not depend on the sides.
+    ///
+    /// # Panics
+    /// Panics if they are not in time, with those shown instead.
+    pub async fn expect_points_before(&self, points: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                "const shown = [...document.querySelectorAll(
+                        '#match-list .side .points-before [aria-hidden]')]
+                    .map((points) => points.textContent).sort();
+                return JSON.stringify(shown) === JSON.stringify(arguments[0])
+                    ? null : `they are ${shown.join(' ')}`;",
+                vec![serde_json::json!(points)],
+                &format!("the points before the round must be {points:?}"),
+            )
+            .await
     }
 
     /// Waits until the first match shown with a winner looks played rather than like a

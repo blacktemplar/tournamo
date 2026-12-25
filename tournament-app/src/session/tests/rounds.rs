@@ -1,6 +1,11 @@
 use tournament_engine::{
     AbsenceKind, Team,
-    plugins::phase_format::{Dutch, MonsterDyp, SingleElimination},
+    plugins::{
+        metrics_calculator::{
+            MorePoints, PointsByRoundCalculator, PointsCalculator, WinsDrawsLossesCalculator,
+        },
+        phase_format::{Dutch, MonsterDyp, SingleElimination},
+    },
     uuid::Uuid,
     vec1::vec1,
 };
@@ -972,5 +977,117 @@ fn an_edit_of_a_phase_a_round_changed_by_hand_does_not_fit_names_that_round() {
             EditPhaseError::ChangedByHand { rounds, unpair: false } if is_round(rounds, 1)
         ),
         "{refused:?}"
+    );
+}
+
+/// The points by round and what they are calculated from.
+fn points_by_round() -> Vec<PluginConfig> {
+    vec![
+        PluginConfig::of::<WinsDrawsLossesCalculator>(),
+        PluginConfig::of::<PointsCalculator>(),
+        PluginConfig::of::<PointsByRoundCalculator>(),
+    ]
+}
+
+/// Checks that every match of each round after the first of the only division says the points its
+/// sides scored in the rounds before, a win and a bye a point each, and those of round 1 none.
+#[track_caller]
+fn assert_points_before(session: &Session) {
+    let rounds: Vec<_> = session
+        .rounds(session.all())
+        .iter()
+        .map(|summary| session.round(session.all(), summary.round).unwrap())
+        .collect();
+    let scored = |team: &[EntrantRow], before: NonZeroU32| -> Score {
+        let earlier = || rounds.iter().filter(|round| round.round < before);
+        team.iter()
+            .map(|entrant| {
+                let won = earlier()
+                    .flat_map(|round| &round.matches)
+                    .filter(|row| match row.result {
+                        Some(MatchResult::AWins) => row.a.contains(entrant),
+                        Some(MatchResult::BWins) => row.b.contains(entrant),
+                        _ => false,
+                    })
+                    .count();
+                let rested = earlier()
+                    .flat_map(|round| &round.byes)
+                    .filter(|bye| bye.entrants.contains(entrant))
+                    .count();
+                Score::from(u32::try_from(won + rested).unwrap())
+            })
+            .sum()
+    };
+    for row in rounds.iter().flat_map(|round| &round.matches) {
+        let expected = (row.round > NonZeroU32::MIN)
+            .then(|| Sides::new(scored(&row.a, row.round), scored(&row.b, row.round)));
+        assert_eq!(row.points_before, expected, "match {}", row.number);
+    }
+}
+
+/// A match of a Swiss says the points its players had before its round, also once later rounds are
+/// played, and those that count since a result was corrected.
+#[test]
+fn a_match_says_the_points_before_its_round() {
+    let mut session = Given::new()
+        .format(Dutch::ID)
+        .entrants(&["Alice", "Bob", "Carol", "Dave", "Erin"])
+        .started();
+    for _ in 1..=3 {
+        pair(&mut session);
+        assert_points_before(&session);
+        play_round(&mut session);
+        assert_points_before(&session);
+    }
+
+    let before = matches(&session);
+    let mut form = session.edit_form(session.first(), before[0].id).unwrap();
+    form.choose(&[], Some(MatchResult::BWins));
+    session.correct_report(&form).unwrap();
+
+    assert_points_before(&session);
+    assert_ne!(
+        matches(&session)
+            .iter()
+            .map(|row| row.points_before)
+            .collect::<Vec<_>>(),
+        before
+            .iter()
+            .map(|row| row.points_before)
+            .collect::<Vec<_>>()
+    );
+}
+
+/// The points of a team drawn for a match are those of its entrants together, which it was paired
+/// by.
+#[test]
+fn a_match_of_drawn_teams_says_the_points_of_each_team_together() {
+    let mut session = Given::new()
+        .configured_format::<MonsterDyp>(|config| config.with("swiss", true))
+        .metrics(points_by_round())
+        .entrants(&["A", "B", "C", "D", "E", "F", "G", "H", "I"])
+        .started();
+    for _ in 1..=3 {
+        pair(&mut session);
+        assert_points_before(&session);
+        play_round(&mut session);
+    }
+    assert_points_before(&session);
+}
+
+/// Where every round is scheduled at the start, the points before a round would leave out the
+/// matches still to play.
+#[test]
+fn a_match_of_a_round_robin_says_no_points() {
+    let mut session = Given::new()
+        .ranking(vec![PluginConfig::of::<MorePoints>()])
+        .metrics(points_by_round())
+        .started();
+    play_round(&mut session);
+
+    assert!(
+        matches(&session)
+            .iter()
+            .all(|row| row.points_before.is_none())
     );
 }

@@ -151,6 +151,8 @@ pub(crate) struct Given {
     ranking: Option<Vec<PluginConfig>>,
     /// The metrics configured, those it needs implied; the format's suggestion if `None`.
     metrics: Option<Vec<PluginConfig>>,
+    /// The format's suggestion if `None`.
+    sides_have_roles: Option<bool>,
 }
 
 impl Given {
@@ -165,6 +167,7 @@ impl Given {
             teams: None,
             ranking: None,
             metrics: None,
+            sides_have_roles: None,
         }
     }
 
@@ -181,6 +184,14 @@ impl Given {
     pub(crate) fn metrics(self, metrics: Vec<PluginConfig>) -> Self {
         Self {
             metrics: Some(metrics),
+            ..self
+        }
+    }
+
+    /// The sides of its matches having roles if `sides_have_roles`.
+    fn sides_have_roles(self, sides_have_roles: bool) -> Self {
+        Self {
+            sides_have_roles: Some(sides_have_roles),
             ..self
         }
     }
@@ -255,6 +266,9 @@ impl Given {
         }
         if let Some(teams) = self.teams {
             draft = draft.with(PhasePlugins::TEAMS, teams).unwrap();
+        }
+        if let Some(roles) = self.sides_have_roles {
+            draft = draft.with(PhasePlugins::SIDES_HAVE_ROLES, roles).unwrap();
         }
         if let Some(ranking) = self.ranking {
             draft = draft.with(PhasePlugins::RANKING, ranking).unwrap();

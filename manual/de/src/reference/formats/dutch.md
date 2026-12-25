@@ -3,7 +3,9 @@
 Das Schweizer System der FIDE-Regeln für Schach (C.04.3), wie das
 Referenzprogramm bbpPairings es paart: Jede Runde spielen Spieler mit gleich
 vielen Punkten gegeneinander, niemand trifft zweimal auf denselben Gegner, und
-die Farben wechseln. Seite A eines Spiels hat Weiß.
+die Farben wechseln. Seite A eines Spiels, die zuerst genannte, hat Weiß: In den
+Listen der Spiele steht vor ihr ein helles Quadrat, vor Schwarz ein dunkles. Ab
+Runde 2 stehen hinter dem Namen die Punkte, die ein Spieler vor der Runde hatte.
 
 ## Wie die Runden gepaart werden
 

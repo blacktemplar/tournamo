@@ -55,6 +55,11 @@
   --silver: light-dark(#c9ced3, #c0c7ce);
   --bronze: light-dark(#d08a50, #d08a50);
   --on-medal: light-dark(#1b1f24, #1b1f24);
+  /* the marks of the sides of a match that have roles, e.g. white and black in chess, so the same
+   * in the dark; their outline tells them from the page */
+  --role-first: light-dark(#fff, #fff);
+  --role-second: light-dark(#1b1f24, #1b1f24);
+  --role-outline: light-dark(#57606a, #9aa4ae);
   --shadow: 0 1px 2px light-dark(rgb(16 24 40 / 6%), transparent);
   /* cards lift off the page by a soft shadow in the light, which the dark does not show, so there
    * by their lighter surface and a hairline */

@@ -470,6 +470,32 @@ details.round[open] .pairings {
   justify-self: center;
 }
 
+/* before the name of a side that has a role, e.g. white in chess, on the line of its first word */
+.match .role {
+  white-space: nowrap;
+}
+
+.role-mark {
+  width: 0.75em;
+  height: 0.75em;
+  stroke: var(--role-outline);
+  stroke-width: 1.5;
+}
+
+.role-mark.first {
+  fill: var(--role-first);
+}
+
+.role-mark.second {
+  fill: var(--role-second);
+}
+
+/* after the name, the points a side was paired by, quieter than the name */
+.match .points-before {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 /* the match whose result Enter in the entry of results reports, as the entry says too */
 .match.to-report {
   border-color: var(--accent);

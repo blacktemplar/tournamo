@@ -1,5 +1,5 @@
-//! The icons of the buttons and links, drawn in the colour of their text. They are hidden from
-//! screen readers: the button's or link's text names what it does.
+//! The icons of the buttons and links, drawn in the colour of their text unless they say
+//! otherwise. They are hidden from screen readers: the button's or link's text names what it does.
 
 use dioxus::prelude::*;
 
@@ -370,6 +370,27 @@ pub fn List() -> Element {
             path { d: "M3 6h.01" }
             path { d: "M3 12h.01" }
             path { d: "M3 18h.01" }
+        }
+    }
+}
+
+/// The side of a match that has a role of its own, e.g. white in chess, if `first`, or else the
+/// other one: a light square and a dark one, in these colours whatever that of the text.
+#[component]
+pub fn RoleOfSide(first: bool) -> Element {
+    rsx! {
+        svg {
+            class: "role-mark",
+            class: if first { "first" } else { "second" },
+            view_box: "0 0 12 12",
+            "aria-hidden": "true",
+            rect {
+                x: "1",
+                y: "1",
+                width: "10",
+                height: "10",
+                rx: "1.5",
+            }
         }
     }
 }

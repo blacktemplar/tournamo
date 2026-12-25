@@ -1,6 +1,6 @@
 use plugin_factory::{config::Value, schema::Level};
 use tournament_engine::plugins::{
-    phase_format::{Dutch, Length},
+    phase_format::{Dutch, Length, MonsterDyp},
     seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder},
     teams::RandomPairs,
     template::{
@@ -137,6 +137,28 @@ fn the_settings_of_the_whole_competition_are_set_on_the_forms() {
         form.draft().answers().get(PhasePlugins::MATCH_FORMAT),
         best_of.draft().answers().get(PhasePlugins::MATCH_FORMAT)
     );
+}
+
+/// Drawn pairs that no longer fit, as a Monster DYP draws pairs of its own, are still offered to
+/// be taken back, and only then no longer offered.
+#[test]
+fn drawn_pairs_that_do_not_fit_are_taken_back() {
+    let mut template = with_entrants(&["Alice", "Bob", "Carol", "Dave"])
+        .template_form(GroupsAndKnockout::ID, &english())
+        .unwrap();
+    template.set_dyp(true).unwrap();
+    let mut groups = template.forms()[0].clone();
+    groups
+        .choose(&"format".parse().unwrap(), Some(MonsterDyp::ID))
+        .unwrap();
+    template.replace(0, groups);
+    assert!(!template.forms()[0].view().complete);
+    assert_eq!(template.dyp(), Some(Dyp::On));
+
+    assert!(template.set_dyp(false).unwrap());
+
+    assert!(template.forms()[0].view().complete);
+    assert_eq!(template.dyp(), None);
 }
 
 /// A phase that cannot be played as its form stands keeps the template from being added, e.g. a

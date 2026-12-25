@@ -15,7 +15,7 @@ use super::{
     HiddenIssues, HiddenSettings, PhaseScale, ScaleOf,
     fields::{EditedForm, Fields, Issues, MarkDot, OfTemplate},
 };
-use crate::{competition::Ctx, i18n::t, phases::phase_id_text};
+use crate::{competition::Ctx, focus::focus_later_if_lost, i18n::t, phases::phase_id_text};
 
 /// The settings of the whole competition, then the phases, each as the basic view shows it.
 #[component]
@@ -112,6 +112,8 @@ impl Phases {
             Self::Template(mut template) => {
                 let set = template.write().set_dyp(on);
                 error.set(set.err().map(|refused| refused.text()));
+                // pairs that did not fit are no longer offered once taken back
+                focus_later_if_lost(&["#dyp", "#field-match_format", "#add-template-phases"]);
             }
         }
     }

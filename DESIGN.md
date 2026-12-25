@@ -3404,8 +3404,10 @@ rather than snapshotting fields before they have been chosen.
   see the advanced settings"; and drawn pairs (`Session::dyp`), `RandomPairs`
   as the teams of the phases taking the registration, offered where each of
   their drafts with it builds, the generic form of "the format takes pairs",
-  so not for a Monster DYP. A match format that does not fit a phase is
-  refused naming the phase, rather than leaving that phase at another one.
+  so not for a Monster DYP. In the forms of a template, which take a format
+  that does not fit yet, pairs drawn already stay offered, to take them back.
+  A match format that does not fit a phase is refused naming the phase, rather
+  than leaving that phase at another one.
 - **Visibility does not change what follows**. The levels expose different
   fields without changing what they hold or follow. Suggestion outputs are
   ranking, metrics and `across`; other basic settings remain inputs, the match

@@ -355,6 +355,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   other was closed, and its next change replaced the results saved there. Now
   it stays read-only and asks to reload the page.
 
+- **Drawn pairs that no longer fit can be taken back where they were chosen.**
+  In the basic settings of a template, choosing a Monster DYP hid the checkbox
+  *Draw your partner (DYP)* although it was ticked and was what did not fit. Now
+  it stays until it is unticked.
+
 - **Starting a Swiss says to pair round 1.** The message of the start said
   "0 matches to play". It now says to pair round 1 to get the first matches,
   and the phase no longer counts "0/0" matches before that.

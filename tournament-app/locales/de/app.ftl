@@ -189,6 +189,7 @@ error-absence-depended-on-by = { $count ->
     }
 error-place-without-name = ein Platz oder Tisch braucht einen Namen
 error-place-twice = der Name „{ $place }“ kommt zweimal vor
+error-place-count = die Anzahl ist eine Zahl von 1 bis { $most } oder bleibt leer für einen mit genau diesem Namen
 error-started-match-gone = dieses Spiel gibt es nicht mehr
 error-no-such-place = „{ $place }“ ist nicht offen
 error-matches-started = { $count ->

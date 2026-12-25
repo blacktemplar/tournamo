@@ -39,6 +39,9 @@ pub const UNNAMED: &str = "Competition";
 /// or cut where a file brings it, see [`tidied`].
 pub const MAX_NAME: usize = 100;
 
+/// The most places [`Session::add_places`] opens at once.
+pub const MAX_PLACES_ADDED: usize = 100;
+
 /// `name` as it is kept: without the whitespace around it, each run of whitespace in it one
 /// space, so that names that look alike are alike.
 pub fn tidied(name: &str) -> String {

@@ -8,7 +8,9 @@ use tournament_engine::{
     SetPlaces, StartMatch, Timestamp,
 };
 
-use super::{MAX_NAME, Session, entrants::folded, floor::entrants, tidied, views::number};
+use super::{
+    MAX_NAME, MAX_PLACES_ADDED, Session, entrants::folded, floor::entrants, tidied, views::number,
+};
 use crate::{
     error::{PlacesError, StartMatchError},
     view::MatchRow,
@@ -70,6 +72,47 @@ impl Session {
         }
         self.apply_checked(SetPlaces::new(places));
         Ok(true)
+    }
+
+    /// Opens as many more places as `count` says, as typed, named `name` and a number, e.g. "Court
+    /// 1" and "Court 2", the lowest no open place has; or one named `name` alone if `count` is
+    /// blank. Returns their names, at least one.
+    ///
+    /// # Errors
+    /// Returns an error if `name` is empty, a name too long or that of an open place, or `count`
+    /// not a number from 1 to [`MAX_PLACES_ADDED`].
+    pub fn add_places(&mut self, name: &str, count: &str) -> Result<Vec<String>, PlacesError> {
+        let name = tidied(name);
+        if name.is_empty() {
+            return Err(PlacesError::EmptyName);
+        }
+        let mut places = self.places();
+        let added: Vec<_> = if count.trim().is_empty() {
+            vec![name]
+        } else {
+            let count = count
+                .trim()
+                .parse()
+                .ok()
+                .filter(|count| (1..=MAX_PLACES_ADDED).contains(count))
+                .ok_or(PlacesError::Count)?;
+            let open: HashSet<_> = places.iter().map(|place| folded(place)).collect();
+            (1_usize..)
+                .map(|number| format!("{name} {number}"))
+                .filter(|place| !open.contains(&folded(place)))
+                .take(count)
+                .collect()
+        };
+        places.extend(added.iter().cloned());
+        self.set_places(&places)?;
+        Ok(added)
+    }
+
+    /// Closes the place named `place`, see [`Self::set_places`].
+    pub fn remove_place(&mut self, place: &str) -> Result<bool, PlacesError> {
+        let mut places = self.places();
+        places.retain(|open| open != place);
+        self.set_places(&places)
     }
 
     /// Starts the match `id` of the phase `phase`, at the place named `place` if one is given, or

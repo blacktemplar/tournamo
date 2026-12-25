@@ -232,6 +232,7 @@ error-absence-depended-on-by = { $count ->
 # places: courts, tables or boards, named by the operator, e.g. “Court 3”
 error-place-without-name = a court or table needs a name
 error-place-twice = the name “{ $place }” is given twice
+error-place-count = how many is a number from 1 to { $most }, or left empty for one with the name as it is
 error-started-match-gone = there is no such match anymore
 error-no-such-place = “{ $place }” is not open
 # $count: how many matches started are in the way of a change, $numbers: their numbers, e.g. "5, 7"

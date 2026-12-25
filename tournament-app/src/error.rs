@@ -671,6 +671,9 @@ pub enum PlacesError {
     NameTooLong,
     /// Two places have this name.
     Twice(String),
+    /// The number of places to open is none from 1 to
+    /// [`MAX_PLACES_ADDED`](crate::session::MAX_PLACES_ADDED).
+    Count,
 }
 
 /// Why a match was not started, see [`Session::start_match`](crate::session::Session::start_match).
@@ -1585,6 +1588,9 @@ impl Message for PlacesError {
             Self::EmptyName => Text::new("error-place-without-name"),
             Self::NameTooLong => name_too_long(),
             Self::Twice(name) => Text::new("error-place-twice").with("place", name.as_str()),
+            Self::Count => {
+                Text::new("error-place-count").with("most", crate::session::MAX_PLACES_ADDED)
+            }
         }
     }
 }

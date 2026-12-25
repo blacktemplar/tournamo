@@ -498,6 +498,53 @@ fn the_matches_started_are_saved_and_shown_by_group() {
     assert_eq!(numbers, [b]);
 }
 
+#[test]
+fn places_are_added_by_a_word_and_a_number_filling_gaps() {
+    let mut session = Given::new().started();
+
+    let added = session.add_places(" Court ", "3").unwrap();
+    assert_eq!(added, ["Court 1", "Court 2", "Court 3"]);
+    assert!(session.remove_place("Court 2").unwrap());
+    assert_eq!(
+        session.add_places("court", "2").unwrap(),
+        ["court 2", "court 4"]
+    );
+    assert_eq!(
+        session.add_places("Centre Court", " ").unwrap(),
+        ["Centre Court"]
+    );
+
+    let places = ["Court 1", "Court 3", "court 2", "court 4", "Centre Court"];
+    assert_eq!(session.places(), places);
+    session.undo().unwrap();
+    assert_eq!(
+        session.places(),
+        places[..4],
+        "each time is an action of its own"
+    );
+}
+
+#[test]
+fn places_are_not_added_without_a_name_or_a_number_that_fits() {
+    let mut session = on_courts(Given::new());
+
+    assert!(matches!(
+        session.add_places(" ", "2"),
+        Err(PlacesError::EmptyName)
+    ));
+    for count in ["0", "101", "-1", "two"] {
+        assert!(matches!(
+            session.add_places("Court", count),
+            Err(PlacesError::Count)
+        ));
+    }
+    assert!(matches!(
+        session.add_places("COURT 1", ""),
+        Err(PlacesError::Twice(_))
+    ));
+    assert_eq!(session.places(), ["Court 1", "Court 2"]);
+}
+
 /// Every list naming a match names its place, a finished match none.
 #[test]
 fn the_rows_of_a_match_name_its_place_until_it_has_a_result() {

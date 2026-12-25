@@ -13,9 +13,9 @@ use tournament_app::{
     i18n::{Message as _, MetricText, PluginText, Text, Translator, capitalized},
     session::Session,
     view::{
-        Advancing, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, MatchRow,
-        MatchesOf, Medal, PhaseOverview, PhaseState, RecordedRound, RoundSummary, RoundToPair,
-        RoundsView, Scope, StandingCell, TypedEntry, division_letter,
+        Advancing, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, LostBy,
+        MatchRow, MatchesOf, Medal, PhaseOverview, PhaseState, RecordedRound, RoundSummary,
+        RoundToPair, RoundsView, Scope, StandingCell, TypedEntry, division_letter,
     },
 };
 use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
@@ -1119,6 +1119,7 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
     // not read the mark; a draw has no such mark
     let shown = row.result == Some(MatchResult::Draw);
     let scored = row.parts_won.is_some() || !row.scores.is_empty();
+    let decided_by = row.lost_by_either();
     // the games won, then the scores of the games, as `Translator::match_scores` writes them, the
     // latter giving way where the list is narrow
     let (won, games) = match row.parts_won {
@@ -1156,33 +1157,39 @@ fn ReportedResult(row: MatchRow, draws: bool, focus: Signal<Option<Focus>>) -> E
         if row.details {
             ResultDetails { row: row.clone() }
         }
-        if let Some(lost_by) = row.lost_by_either() {
-            // goes with the absence, which is taken back or changed in its dialog, or with the
-            // withdrawal, taken back under the entrants
+        // decided by an absence or a withdrawal, nothing was reported: the result goes with it, and
+        // the one is taken back in the phase's players, the other under the entrants
+        if let Some(lost_by) = decided_by {
             span { class: "by-absence", {lost_by_text(&tr, lost_by)} }
-        } else {
-            div { class: "finished-actions",
-                EnterResult {
-                row: row.clone(),
-                focus,
-                after_report: Focus::Edit(id),
-                edit: true,
-            }
-            button {
-                class: "small quiet icon-only reopen",
-                disabled,
-                aria_label: t!(tr, "reopen-match", number = row.number),
-                title: t!(tr, "reopen-match", number = row.number),
-                onclick: move |_| {
-                    if let Some(reopened) = ctx.act(move |session| session.undo_report(phase, id)) {
-                        ctx.announce(Announcement::Reopened(reopened));
-                        move_focus(focus, Focus::Report(id));
-                    }
-                },
-                // as in the bracket
-                icons::Undo {}
-            }
         }
+        if decided_by != Some(LostBy::Withdrawal) {
+            div { class: "finished-actions",
+                // a result entered for a match an absence decided replaces what that decided
+                EnterResult {
+                    row: row.clone(),
+                    focus,
+                    after_report: Focus::Edit(id),
+                    edit: true,
+                }
+                if decided_by.is_none() {
+                    button {
+                        class: "small quiet icon-only reopen",
+                        disabled,
+                        aria_label: t!(tr, "reopen-match", number = row.number),
+                        title: t!(tr, "reopen-match", number = row.number),
+                        onclick: move |_| {
+                            if let Some(reopened) = ctx
+                                .act(move |session| session.undo_report(phase, id))
+                            {
+                                ctx.announce(Announcement::Reopened(reopened));
+                                move_focus(focus, Focus::Report(id));
+                            }
+                        },
+                        // as in the bracket
+                        icons::Undo {}
+                    }
+                }
+            }
         }
     }
 }

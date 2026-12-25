@@ -509,6 +509,13 @@ pub enum EditReportError {
         rounds: RoundsInTheWay,
         unpair: bool,
     },
+    /// An absence decided the match, and the round after it is paired; unpairing it allows the
+    /// edit.
+    PairedAfter(RoundsInTheWay),
+    /// An absence decided the match of this number (see
+    /// [`MatchRow::number`](crate::view::MatchRow::number)), and an entrant of it has withdrawn;
+    /// the withdrawal has to be taken back first.
+    Withdrawn(usize),
     /// The format of the match keeps who won it, e.g. who moved on in a knockout, so it cannot be
     /// corrected in place to another winner.
     NotAccepted,
@@ -531,6 +538,14 @@ pub enum AbsenceError {
     AlreadyAbsent(NonZeroU32),
     /// The team has a result in this round.
     Played(NonZeroU32),
+    /// The team won a match by the absence of its opponent, which both would lose now, and the
+    /// matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, have a result that came after it; they have to be undone first.
+    PlayedSince(Vec<usize>),
+    /// The team won the match of this number (see
+    /// [`MatchRow::number`](crate::view::MatchRow::number)) by forfeit, and an entrant of it has
+    /// withdrawn; the withdrawal has to be taken back before both can lose it.
+    Withdrawn(usize),
     /// A bye was asked for a round paired for the team already.
     Paired(NonZeroU32),
     /// The format may still pair the team in this round, possibly with another absent team, and
@@ -1399,6 +1414,10 @@ impl Message for EditReportError {
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
             }
+            Self::PairedAfter(paired) => paired_after(paired),
+            Self::Withdrawn(number) => {
+                Text::new("error-match-of-withdrawn").with("number", *number)
+            }
             Self::NotAccepted => Text::new("error-correction-not-accepted"),
             Self::Rejected(error) => rejected(error),
         }
@@ -1415,6 +1434,12 @@ impl Message for AbsenceError {
                 Text::new("error-absent-already").with("round", round.get())
             }
             Self::Played(round) => Text::new("error-absent-played").with("round", round.get()),
+            Self::PlayedSince(numbers) => Text::new("error-absent-played-since")
+                .with("count", numbers.len())
+                .with("numbers", listed(numbers)),
+            Self::Withdrawn(number) => {
+                Text::new("error-match-of-withdrawn").with("number", *number)
+            }
             Self::Paired(round) => Text::new("error-absent-paired").with("round", round.get()),
             Self::NotPaired(round) => {
                 Text::new("error-absent-not-paired").with("round", round.get())

@@ -599,11 +599,11 @@ details.round[open] .pairings {
   grid-area: end;
 }
 
-/* in place of the buttons of a match lost by forfeit since a side is absent: it goes with the
- * absence, changed in the dialog of the absences, or the withdrawal, taken back under the entrants */
+/* that a match was lost by forfeit since a side is absent or withdrew, where a result is said */
 .by-absence {
   color: var(--text-muted);
-  grid-area: end;
+  grid-area: result;
+  justify-self: end;
 }
 
 /* On a phone only the button of its win is beside a name: any other result is beside the number, or

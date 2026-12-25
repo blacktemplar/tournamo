@@ -327,6 +327,16 @@ later one: a file whose `"format"` changes is migrated, not refused.
   Reopening it was refused, since the result goes with the absence. The
   bracket now says *Absent* instead, on the line of whoever was absent.
 
+- **Both sides of a knockout match can be missing.** Marking the second of them
+  absent was refused, since the first absence had sent them on, and in a final
+  even the button was gone. Now both lose the match, and whoever comes next
+  goes on. The dialog proposes the round of that match. Matches played since
+  are named, to be reopened first.
+
+- **A match won by an absence can be edited.** Its pencil opens the result as
+  for any other match, e.g. to choose *Neither turned up*. The absence stays for
+  the other rounds.
+
 - **An absent entrant of a knockout is no longer listed with a bye as well.**
   They could have a bye for their absence and a match lost by forfeit in the
   same round, and byes in rounds after they were out, each counted as an

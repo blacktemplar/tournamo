@@ -21,7 +21,8 @@ begonnen), lehnt Tournamo ab und nennt die Spiele, die im Weg sind. Dann:
   korrigieren.
 
 Der Pfeil zurück daneben (**Spiel wieder öffnen**) nimmt das Ergebnis zurück, um es neu einzutragen; das Spiel ist
-wieder offen.
+wieder offen. Ein Spiel, das eine [Abwesenheit](absences.md) entschieden hat, hat
+keinen Pfeil: Sein Ergebnis hängt an der Abwesenheit, bis du es änderst.
 
 ## Rückgängig und Wiederherstellen
 

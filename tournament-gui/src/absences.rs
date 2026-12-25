@@ -23,8 +23,8 @@ use crate::{
 
 /// The dialog marking a team absent while `open`: of one of `phases`, chosen where there are
 /// several, the team of `entrant` chosen first, if given. Closing it moves the focus to
-/// `opener`, a CSS selector, or to the heading above it where the absence finished the phase and
-/// with that removed the opener.
+/// `opener`, a CSS selector, or to the heading above it where nobody else can be marked absent any
+/// more, which removes the opener.
 #[component]
 pub fn MarkAbsentDialog(
     open: Signal<bool>,
@@ -72,13 +72,9 @@ fn MarkAbsentForm(
     let Some(phase) = phase else {
         return rsx! {};
     };
-    let (teams, kinds, first_open) = {
+    let (teams, kinds) = {
         let session = ctx.session.read();
-        (
-            session.phase_teams(phase),
-            session.absence_kinds(phase),
-            session.first_open_round(phase),
-        )
+        (session.phase_teams(phase), session.absence_kinds(phase))
     };
     // the team of the entrant, else the first
     let team_of_entrant = teams
@@ -93,7 +89,9 @@ fn MarkAbsentForm(
     let mut kind = use_signal(|| AbsenceKind::Absent);
     let team_index = team().unwrap_or(team_of_entrant);
     let from_typed = from().unwrap_or_else(|| {
-        first_open
+        let first = teams.get(team_index).and_then(|team| team.first());
+        first
+            .and_then(|entrant| ctx.session.read().absent_from(phase, entrant.id))
             .map(|round| round.to_string())
             .unwrap_or_default()
     });
@@ -254,19 +252,20 @@ fn MarkAbsentForm(
 }
 
 /// The absences of the phase `phase`, each taken back or ended earlier in place, with the button
-/// marking another unless the phase is `finished`.
+/// marking another while the phase takes one.
 #[component]
-pub fn Absences(phase: PhaseId, finished: bool) -> Element {
+pub fn Absences(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
     let open = use_signal(|| false);
     let absences = ctx.session.read().absences(phase);
+    let takes_absences = ctx.session.read().takes_absences(phase);
     let disabled = !ctx.changes();
     let tr = ctx.translator.read();
     rsx! {
         section { class: "card absences", aria_labelledby: "absences",
             div { class: "card-heading",
                 h2 { id: "absences", tabindex: "-1", {tr.get("absences")} }
-                if !finished {
+                if takes_absences {
                     MarkAbsentButton { open }
                 }
             }

@@ -209,6 +209,14 @@ error-absent-unknown-entrant = the entrant plays in no team of this phase
 error-absent-no-rounds = the last round comes before the first
 error-absent-already = absent from round { $round } already
 error-absent-played = round { $round } has a result of this entrant already
+# $count: how many matches were played since the team won by the absence of its opponent, which
+# both would lose now; $numbers: their numbers, e.g. "5, 7, 9"
+error-absent-played-since = { $count ->
+        [one] both would lose the match won by forfeit, and match { $numbers } was played after it; reopen that match first
+       *[other] both would lose the match won by forfeit, and matches { $numbers } were played after it; reopen those matches first
+    }
+# $number: the number of a match won by forfeit, which an entrant of it withdrawing decides
+error-match-of-withdrawn = an entrant of match { $number } has withdrawn; take the withdrawal back first, enter the result of the match, then withdraw them again
 error-absent-paired = round { $round } is paired already, so no bye can be asked for it; mark the entrant absent instead
 error-absent-not-paired = round { $round } is not paired yet, and this format might pair two absent entrants, which it does not take
 error-absent-no-byes = this format pairs every round at the start, so no bye can be asked for; mark the entrant absent instead

@@ -1109,6 +1109,43 @@ async fn an_absent_entrant_loses_by_forfeit_until_the_absence_is_taken_back() {
     .await;
 }
 
+/// The final of a knockout won by the absence of the opponent is edited to neither turned up, as
+/// one action, and marking the winner absent as well does the same.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_final_won_by_an_absence_is_lost_by_both() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Players").await?;
+        gui.mark_absent("Alice", "1", None, "absent").await?;
+
+        gui.show_view("Rounds").await?;
+        gui.expect_results(&["Bob won by forfeit"]).await?;
+        gui.expect_decided_by_absence(&["Absent"]).await?;
+        gui.page.check_accessibility().await?;
+        gui.click_labelled("Edit result of match 1").await?;
+        gui.choose_forfeit("Neither turned up").await?;
+        gui.save_in_dialog().await?;
+        gui.expect_no_dialog().await?;
+        gui.expect_results(&["Both forfeited"]).await?;
+        gui.expect_decided_by_absence(&[]).await?;
+
+        gui.click("Undo").await?;
+        gui.expect_decided_by_absence(&["Absent"]).await?;
+        gui.show_view("Players").await?;
+        gui.mark_absent("Bob", "1", None, "absent").await?;
+        gui.show_view("Rounds").await?;
+        gui.expect_results(&["Both forfeited"]).await?;
+        gui.expect_decided_by_absence(&[]).await
+    })
+    .await;
+}
+
 /// A match of a knockout decided by an absence says so in the bracket on the line of each side
 /// absent, and is not offered to be reopened, until the absence is taken back.
 #[tokio::test]

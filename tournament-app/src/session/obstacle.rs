@@ -2,7 +2,7 @@
 
 use tournament_engine::{
     CompetitionStateMachineExt as _, CompetitionTransition, PhaseId,
-    transitions::{Change, Conflict, Conflicting, ConflictsError},
+    transitions::{Change, Conflict, Conflicting, ConflictsError, OverAbsenceError},
     undoable_state_machine::{TransitionError, TransitionId},
 };
 
@@ -29,19 +29,36 @@ pub(super) enum Obstacle {
     Other(Option<TransitionError>),
 }
 
+/// Why a match was not reported over the absences that decided it, see
+/// [`Session::over_absence_refusal`].
+pub(super) enum OverAbsenceRefusal {
+    /// The engine did not take the result or the absence.
+    Refused(TransitionError),
+    /// An entrant of the match of this number has withdrawn.
+    Withdrawn(usize),
+    InTheWay(Obstacle),
+}
+
 impl Session {
     /// What is in the way of `change`, which was refused; `None` for a change whose entry was not
     /// found. Replays the log once, see
     /// [`conflicts_of`](tournament_engine::CompetitionStateMachineExt::conflicts_of).
     pub(super) fn obstacle(&self, change: Option<Change<'_>>) -> Obstacle {
-        let conflicts = match change.map(|change| self.machine.conflicts_of(change)) {
-            Some(Ok(conflicts)) => conflicts,
-            Some(Err(ConflictsError::Other(entry, error))) => {
+        change.map_or(Obstacle::Other(None), |change| {
+            self.obstacle_of(self.machine.conflicts_of(change))
+        })
+    }
+
+    /// What is in the way of a change with these conflicts.
+    fn obstacle_of(&self, conflicts: Result<Vec<Conflict>, ConflictsError>) -> Obstacle {
+        let conflicts = match conflicts {
+            Ok(conflicts) => conflicts,
+            Err(ConflictsError::Other(entry, error)) => {
                 return self
                     .started_by(entry)
                     .map_or(Obstacle::Other(Some(error)), Obstacle::PhaseStarted);
             }
-            Some(Err(ConflictsError::NotInEffect)) | None => return Obstacle::Other(None),
+            Err(ConflictsError::NotInEffect) => return Obstacle::Other(None),
         };
         let mut results: Vec<_> = conflicts
             .iter()
@@ -61,6 +78,27 @@ impl Session {
         }
         results.sort_unstable_by_key(|&(_, number)| number);
         Obstacle::Results(results)
+    }
+
+    /// Why a match of the phase `phase` was not reported over the absences that decided it.
+    pub(super) fn over_absence_refusal(
+        &self,
+        phase: PhaseId,
+        error: OverAbsenceError,
+    ) -> OverAbsenceRefusal {
+        let conflicts = match error {
+            OverAbsenceError::Refused(error) => return OverAbsenceRefusal::Refused(error),
+            OverAbsenceError::Withdrawn(id) => {
+                let (_, _, r#match) = self.match_of(phase, id).expect("a match of the phase");
+                return OverAbsenceRefusal::Withdrawn(views::number(r#match));
+            }
+            OverAbsenceError::Conflicts(conflicts) => Ok(conflicts),
+            OverAbsenceError::Rejected(error) => Err(error),
+            OverAbsenceError::NotDecidedByAbsence | OverAbsenceError::StateMachine(_) => {
+                return OverAbsenceRefusal::InTheWay(Obstacle::Other(None));
+            }
+        };
+        OverAbsenceRefusal::InTheWay(self.obstacle_of(conflicts))
     }
 
     /// The pairings among `conflicts`, if there are any.

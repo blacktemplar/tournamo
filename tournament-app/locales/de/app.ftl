@@ -172,6 +172,11 @@ error-absent-unknown-entrant = der Teilnehmer spielt in keinem Team dieser Phase
 error-absent-no-rounds = die letzte Runde liegt vor der ersten
 error-absent-already = bereits abwesend in Runde { $round }
 error-absent-played = Runde { $round } hat bereits ein Ergebnis dieses Teilnehmers
+error-absent-played-since = { $count ->
+        [one] beide würden das kampflos gewonnene Spiel verlieren, und Spiel { $numbers } wurde danach gespielt; zuerst muss jenes Spiel wieder geöffnet werden
+       *[other] beide würden das kampflos gewonnene Spiel verlieren, und die Spiele { $numbers } wurden danach gespielt; zuerst müssen jene Spiele wieder geöffnet werden
+    }
+error-match-of-withdrawn = ein Teilnehmer von Spiel { $number } hat zurückgezogen; zuerst den Rückzug zurücknehmen, dann das Ergebnis des Spiels eintragen und den Teilnehmer erneut zurückziehen
 error-absent-paired = Runde { $round } ist bereits ausgelost, daher kann kein Freilos beantragt werden; stattdessen als abwesend eintragen
 error-absent-not-paired = Runde { $round } ist noch nicht ausgelost, und dieser Modus könnte zwei Abwesende gegeneinander auslosen, was er nicht zulässt
 error-absent-no-byes = dieser Modus lost alle Runden zu Beginn aus, daher kann kein Freilos beantragt werden; stattdessen als abwesend eintragen

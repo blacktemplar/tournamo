@@ -1488,6 +1488,47 @@ async fn a_small_bracket_keeps_its_size_on_paper() {
     .await;
 }
 
+/// Printed standings and entrants of more than a sheet start below the heading on the first, rather
+/// than leaving it all but empty.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_long_card_starts_on_the_first_sheet() {
+    run_in_new_competition(async |gui| {
+        let names: Vec<String> = (1..=40).map(|number| format!("Player {number}")).collect();
+        gui.paste_entrant_names(&names.join("\n")).await?;
+        gui.expect_entrants(&names.iter().map(String::as_str).collect::<Vec<_>>())
+            .await?;
+        assert_eq!(gui.page.printed_sheets().await?, 2, "the entrants");
+
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Standings").await?;
+        gui.expect_view("Standings").await?;
+        assert_eq!(gui.page.printed_sheets().await?, 2, "the standings");
+        Ok(())
+    })
+    .await;
+}
+
+/// Each of several groups is printed whole on a sheet, though they would take fewer if split.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn printed_groups_are_not_split_over_sheets() {
+    run_in_new_competition(async |gui| {
+        let names: Vec<String> = (1..=48).map(|number| format!("Player {number}")).collect();
+        gui.paste_entrant_names(&names.join("\n")).await?;
+        gui.choose_format("Round robin").await?;
+        gui.enter("divisions", "4").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_view("Standings").await?;
+        gui.expect_view("Standings").await?;
+        assert_eq!(gui.page.printed_sheets().await?, 4);
+        Ok(())
+    })
+    .await;
+}
+
 /// On a phone held sideways, only the bar stays on top, the view switch scrolling away with the
 /// page, so that the page keeps most of the low screen.
 #[tokio::test]

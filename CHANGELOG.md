@@ -433,6 +433,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   rounds have a sheet of their own. Each group starts a sheet of its own, unless
   all of them fit on one. It is printed smaller, down to three quarters, only where
   that saves sheets.
+- **Long printed lists start on the first sheet.** Standings, a cross table, the
+  ranking, the entrants or the matches of a round longer than a page start below
+  the heading and go on over further sheets, rather than leaving the first with
+  only the heading. Each of several groups still stays whole on a sheet where it
+  fits.
 - **Copied standings name their group and who goes on.** The text *Copy* takes
   of a group's standings starts with the group's name, and where teams go on to
   another phase, its last column names that phase in their rows.

@@ -967,6 +967,26 @@ impl Page {
         self.emulate_media("").await
     }
 
+    /// How many sheets of upright A4 the page takes when printed.
+    pub async fn printed_sheets(&self) -> WebDriverResult<u64> {
+        let pdf = self
+            .driver
+            .cdp()
+            .send_raw(
+                "Page.printToPDF",
+                // in inches
+                serde_json::json!({ "paperWidth": 8.27, "paperHeight": 11.69 }),
+            )
+            .await?;
+        self.driver
+            .execute(
+                r"return atob(arguments[0]).match(/\/Type\s*\/Page\b/g).length;",
+                vec![pdf["data"].clone()],
+            )
+            .await?
+            .convert()
+    }
+
     async fn emulate_media(&self, media: &str) -> WebDriverResult<()> {
         self.driver
             .cdp()

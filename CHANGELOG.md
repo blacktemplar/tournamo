@@ -276,7 +276,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the first one opened, e.g. the criteria of a ranking, showed without its style
   and then moved from under the pointer; a page used offline before any was
   shown lacked the style altogether.
-- **After *Correct anyway*, places and medals go by who played on.** A
+- **Editing asks before it redraws what came after.** Saving another result of
+  an earlier match could pair a Swiss round anew
+  that was already paired, or start a later phase again with other teams, without
+  a word. Now it is asked first, naming the rounds or the phase.
+  *Keep the matches* (before: *Correct anyway*) changes it alone and leaves
+  everything after it; *Pair again* or *Start again* draws it anew, as long as no
+  result is in the way. An edit that changes nothing later is saved at once.
+- **After *Keep the matches*, places and medals go by who played on.** A
   corrected group result that moved an entrant into a qualifying place, after
   the knockout had started without them, ranked them among those who played it:
   they could get a medal, even win. Now they are placed by the group phase,

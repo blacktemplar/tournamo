@@ -1,13 +1,13 @@
-//! What is in the way of a change that was refused.
+//! What is in the way of a change, and what the change would draw anew.
 
 use tournament_engine::{
     CompetitionStateMachineExt as _, CompetitionTransition, PhaseId,
-    transitions::{Change, Conflict, Conflicting, ConflictsError, OverAbsenceError},
+    transitions::{Change, Conflict, Conflicting, Effects, EffectsError, Gone, OverAbsenceError},
     undoable_state_machine::{TransitionError, TransitionId},
 };
 
 use super::{Session, rounds::round_changed, views};
-use crate::view::{DivisionRef, PhaseName, RoundOf, RoundsInTheWay};
+use crate::view::{DivisionRef, PhaseName, Redraw, RoundOf, RoundsInTheWay};
 
 /// What is in the way of a change, see [`Session::obstacle`].
 pub(super) enum Obstacle {
@@ -42,24 +42,41 @@ pub(super) enum OverAbsenceRefusal {
 impl Session {
     /// What is in the way of `change`, which was refused; `None` for a change whose entry was not
     /// found. Replays the log once, see
-    /// [`conflicts_of`](tournament_engine::CompetitionStateMachineExt::conflicts_of).
+    /// [`effects_of`](tournament_engine::CompetitionStateMachineExt::effects_of).
     pub(super) fn obstacle(&self, change: Option<Change<'_>>) -> Obstacle {
         change.map_or(Obstacle::Other(None), |change| {
-            self.obstacle_of(self.machine.conflicts_of(change))
+            self.obstacle_among(self.machine.effects_of(change))
         })
     }
 
+    /// What is in the way of a change of these `effects`, which was refused.
+    pub(super) fn obstacle_among(&self, effects: Result<Effects, EffectsError>) -> Obstacle {
+        self.obstacle_of(effects.map(|effects| effects.conflicts))
+    }
+
     /// What is in the way of a change with these conflicts.
-    fn obstacle_of(&self, conflicts: Result<Vec<Conflict>, ConflictsError>) -> Obstacle {
+    fn obstacle_of(&self, conflicts: Result<Vec<Conflict>, EffectsError>) -> Obstacle {
         let conflicts = match conflicts {
             Ok(conflicts) => conflicts,
-            Err(ConflictsError::Other(entry, error)) => {
+            Err(EffectsError::Other(entry, error)) => {
                 return self
                     .started_by(entry)
                     .map_or(Obstacle::Other(Some(error)), Obstacle::PhaseStarted);
             }
-            Err(ConflictsError::NotInEffect) => return Obstacle::Other(None),
+            Err(EffectsError::NotInEffect) => return Obstacle::Other(None),
         };
+        let results = self.results_among(&conflicts);
+        if results.is_empty() {
+            return self
+                .paired(&conflicts)
+                .or_else(|| self.changed_by_hand(&conflicts))
+                .unwrap_or(Obstacle::Other(None));
+        }
+        Obstacle::Results(results)
+    }
+
+    /// The matches whose results are among `conflicts`, by phase and number, ascending by number.
+    pub(super) fn results_among(&self, conflicts: &[Conflict]) -> Vec<(PhaseId, usize)> {
         let mut results: Vec<_> = conflicts
             .iter()
             .filter_map(|conflict| {
@@ -70,14 +87,44 @@ impl Session {
                 Some((conflict.phase_id, views::number(r#match)))
             })
             .collect();
-        if results.is_empty() {
-            return self
-                .paired(&conflicts)
-                .or_else(|| self.changed_by_hand(&conflicts))
-                .unwrap_or(Obstacle::Other(None));
-        }
         results.sort_unstable_by_key(|&(_, number)| number);
-        Obstacle::Results(results)
+        results
+    }
+
+    /// What of `gone` another result in the phase `of` would draw anew, to be asked about before:
+    /// the rounds of `of` paired when asked and the later phases. `None` if there is nothing,
+    /// though matches the format of `of` scheduled on its own may be gone, e.g. the next one of a
+    /// knockout.
+    pub(super) fn redraw(&self, gone: &[Gone], of: PhaseId) -> Option<Redraw> {
+        let mut rounds: Vec<_> = gone
+            .iter()
+            .filter(|gone| gone.phase_id == of)
+            .flat_map(|gone| &gone.matches)
+            .filter_map(|id| {
+                let (index, division, r#match) = self.match_of(of, *id)?;
+                division.format().pairs_when_asked().then_some(RoundOf {
+                    division: DivisionRef {
+                        phase: of,
+                        division: index,
+                    },
+                    round: r#match.round(),
+                })
+            })
+            .collect();
+        rounds.dedup();
+        let redraw = Redraw {
+            rounds: self.rounds_in_the_way(&rounds),
+            phases: self.phases_redrawn(gone, of),
+        };
+        (redraw.rounds.is_some() || !redraw.phases.is_empty()).then_some(redraw)
+    }
+
+    /// The phases of `gone` but `of`, the one changed: those started that would start otherwise.
+    pub(super) fn phases_redrawn(&self, gone: &[Gone], of: PhaseId) -> Vec<PhaseName> {
+        gone.iter()
+            .filter(|gone| gone.phase_id != of)
+            .filter_map(|gone| self.name_of_phase(gone.phase_id))
+            .collect()
     }
 
     /// Why a match of the phase `phase` was not reported over the absences that decided it.

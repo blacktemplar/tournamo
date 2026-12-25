@@ -6,17 +6,25 @@ The pencil by the match (*Edit result*) opens its result, so that only what was 
 changing. The results reported after it stay as long as they still fit, e.g. in
 a knockout as long as the same side won.
 
-Where a later result would no longer fit (e.g. a knockout's next match was
-played by the other side, or the next phase has started), Tournamo refuses and
-names the matches in the way. Then:
+An open match of a knockout that this one leads to simply gets the other winner.
+Where a round paired since would be paired differently, or a phase started
+since would start with other teams, matches or sides, Tournamo asks first and
+names them:
 
-- **Correct anyway** changes this match alone: everything after it stays as it
+- **Keep the matches** changes this result alone: everything after it stays as it
   is, even where it would have come out otherwise, and the standings count the
   corrected result. A knockout takes this only with the same winner, e.g. to
   correct a score. If the next phase has started, it keeps its entrants, and
   the ranking and the medals go by who plays there: an entrant only now in a
   qualifying place is ranked first of those who did not go on.
-- Or take back the results in the way first, then correct this one.
+- **Pair again** or **Start again** changes the result and draws those rounds or
+  phases anew, as if it had been entered so from the start.
+- **Cancel** changes nothing.
+
+Where a later result would no longer fit (e.g. a knockout's next match was
+played by the other side), Tournamo names the matches in the way, and nothing is
+drawn anew: keep the matches, where that is offered, or reopen those first, then
+change this one.
 
 The arrow back by it (**Reopen match**) takes the result back, to be entered anew; the match is open again.
 A match decided by an [absence](absences.md) has no arrow: its result goes with

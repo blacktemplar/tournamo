@@ -64,7 +64,7 @@ help-running-start = Start. The matches are scheduled and the draw is shown, and
 help-running-results = Report the results under “Matches”, which lists the matches that can be played now, those whose players have the most matches left first: by each match, in the field above the matches (on a phone under “Type in results”), e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
-help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where later results are in the way, Correct anyway changes this match alone; the arrow back beside the pencil reopens the match.
+help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where that would change later matches, Tournamo asks first: Keep the matches changes this result alone; the arrow back beside the pencil reopens the match.
 help-trouble-undo = Undo takes back what was done since the competition was opened, the start too. Starting again draws the same: what is drawn is fixed when the competition is created.
 help-trouble-people = Someone missing rounds is marked absent under the phase's “Players”, or with “Mark absent” by their name under “Entrants”; someone leaving for good is withdrawn under “Entrants”; someone arriving after the start is added under “Entrants”, where a phase takes them.
 help-formats = Formats and standings
@@ -631,8 +631,11 @@ forfeit-both = Neither turned up
 edit-result-of = Edit result of match { $number }
 # the button of that dialog replacing the result
 save-result = Save
-correct-result = Correct anyway
-correct-result-hint = Or correct this match alone: everything after it stays as it is, even where it would have come out otherwise, and the standings count the result entered.
+# the buttons going on with an edit that would draw later rounds or phases anew, asked about above them
+keep-matches = Keep the matches
+keep-matches-hint = Keeping the matches changes this result alone: everything after it stays as it is, and the standings count the result entered.
+pair-again = Pair again
+start-again = Start again
 # the button opening the dialog of a result entered in the row of its match, for more than the row enters
 result-details = Details
 # what screen readers say of it

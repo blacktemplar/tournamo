@@ -57,5 +57,5 @@ no late entrant can join.
 
 ## Correcting a result
 
-Any result can be corrected in place (*Correct anyway*): rounds drawn stay as
+Any result can be corrected in place (*Keep the matches*): rounds drawn stay as
 they are, also when drawn by points.

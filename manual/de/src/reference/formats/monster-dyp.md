@@ -65,5 +65,5 @@ dazukommen.
 
 ## Ein Ergebnis korrigieren
 
-Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Trotzdem
-korrigieren*): Geloste Runden bleiben, wie sie sind, auch nach Punkten gelost.
+Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Spiele
+behalten*): Geloste Runden bleiben, wie sie sind, auch nach Punkten gelost.

@@ -21,7 +21,7 @@ use tournament_engine::{
         teams::{BestWithWorst, RandomPairs, Split},
     },
     transitions::{
-        AddPhaseError, Change, ConflictsError, RemovePhaseError, ReplaceMatchResultError,
+        AddPhaseError, Change, EffectsError, RemovePhaseError, ReplaceMatchResultError,
         StartCompetitionError, StartPhaseError, UndoMatchResultError, UnstartPhaseError,
     },
     undoable_state_machine::{SessionHistory, Transition, TransitionId},
@@ -744,8 +744,8 @@ fn a_result_of_a_source_is_not_undone_once_the_next_phase_started() {
         assert!(matches!(error, Err(UndoMatchResultError::Rejected(_))));
         assert_eq!(machine.log().len(), log_len);
         assert!(matches!(
-            machine.conflicts_of(Change::Undo(reported)),
-            Err(ConflictsError::Other(entry, _)) if entry == started
+            machine.effects_of(Change::Undo(reported)),
+            Err(EffectsError::Other(entry, _)) if entry == started
         ));
     }
 }
@@ -822,6 +822,37 @@ fn a_result_of_a_source_is_corrected_in_place_once_the_next_phase_started() {
     assert_eq!(corrected[7..9], [qualified[8], qualified[7]]);
     assert_eq!(seeding(&machine, phase(UPPER)), field);
     assert!(machine.current().phases()[&phase(UPPER)].is_finished());
+}
+
+/// Only the matches of a phase started since are gone where the first two of its source change
+/// places, since the same entrants start it, seeded otherwise; the log stays as it is.
+#[test]
+fn a_replaced_result_tells_which_matches_of_a_started_phase_would_be_gone() {
+    let mut machine = qualification_then_knockouts();
+    play_out(&mut machine, phase(QUALIFICATION));
+    start(&mut machine, phase(UPPER));
+    let ranked = standings(&machine, phase(QUALIFICATION));
+    let report = reversed(&machine, phase(QUALIFICATION), [ranked[0], ranked[1]]);
+    let target = machine
+        .reported_by(report.phase_id(), report.match_id())
+        .unwrap();
+    let log_len = machine.log().len();
+
+    let effects = machine
+        .effects_of(Change::Replace {
+            target,
+            with: &report.into(),
+        })
+        .unwrap();
+
+    assert_eq!(effects.conflicts, []);
+    let [gone] = &effects.gone[..] else {
+        panic!("one phase has started since: {:?}", effects.gone);
+    };
+    assert_eq!(gone.phase_id, phase(UPPER));
+    assert_eq!(gone.teams, []);
+    assert!(!gone.matches.is_empty());
+    assert_eq!(machine.log().len(), log_len);
 }
 
 /// Whoever a correction moves into the places a started knockout took is placed by the groups,

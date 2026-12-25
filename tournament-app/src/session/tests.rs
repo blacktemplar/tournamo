@@ -44,8 +44,8 @@ use crate::{
     view::{
         Action, BracketColumn, BracketEntry, BracketLine, BracketPart, BracketSection,
         BracketSource, Chart, Column, DivisionRef, Edited, EntrantRow, MatchRow, MatchesOf, Medal,
-        NameSearch, Outcome, Plugin, RoundSummary, RoundsView, Scale, StageName, StandingCell,
-        Unplayed,
+        NameSearch, Outcome, Plugin, Redraw, RoundSummary, RoundsView, Scale, StageName,
+        StandingCell, Unplayed,
     },
 };
 

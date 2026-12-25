@@ -47,5 +47,5 @@ erste mit einem offenen Spiel ist: Vor dem ersten Ergebnis läuft also Runde 1.
 
 ## Ein Ergebnis korrigieren
 
-Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Trotzdem
-korrigieren*): Die Runden hängen nicht von den Ergebnissen ab.
+Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Spiele
+behalten*): Die Runden hängen nicht von den Ergebnissen ab.

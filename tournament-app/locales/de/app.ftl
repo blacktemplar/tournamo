@@ -198,6 +198,19 @@ error-withdrawal-depended-on-by = { $count ->
     }
 error-match-not-reported-to-edit = das Spiel hat kein Ergebnis, das geändert werden könnte
 error-edit-depended-on = so geändert passt ein späteres Ergebnis nicht mehr; zuerst muss jenes Spiel wieder geöffnet werden
+error-redraws-rounds = { $count ->
+        [one] so geändert würde { $rounds } anders ausgelost
+       *[other] so geändert würden { $rounds } anders ausgelost
+    }
+error-redraws-phases = { $count ->
+        [one] so geändert würde { $phases } mit anderen Teams, Spielen oder Seiten beginnen
+       *[other] so geändert würden { $phases } mit anderen Teams, Spielen oder Seiten beginnen
+    }
+error-redraws-rounds-and-phases = so geändert ergäben sich eine andere Auslosung ({ $rounds }) und ein Beginn mit anderen Teams, Spielen oder Seiten ({ $phases })
+error-redraws-played = { $count ->
+        [one] { $redraw }, aber das Ergebnis von Spiel { $numbers } passt nicht dazu; zuerst muss Spiel { $numbers } wieder geöffnet werden
+       *[other] { $redraw }, aber die Ergebnisse der Spiele { $numbers } passen nicht dazu; zuerst müssen die Spiele { $numbers } wieder geöffnet werden
+    }
 error-edit-does-not-fit = { $count ->
         [one] so geändert passt das Ergebnis von Spiel { $numbers } nicht mehr; zuerst muss Spiel { $numbers } wieder geöffnet werden
        *[other] so geändert passen die Ergebnisse der Spiele { $numbers } nicht mehr; zuerst müssen die Spiele { $numbers } wieder geöffnet werden

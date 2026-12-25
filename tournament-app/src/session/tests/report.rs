@@ -320,6 +320,25 @@ fn an_edit_later_results_no_longer_fit_names_them() {
     assert_eq!(session.changes(), changes, "nothing changed");
 }
 
+/// While the final is open, it only gets the other winner, without asking.
+#[test]
+fn an_open_match_of_a_knockout_gets_the_other_winner_of_an_edited_one() {
+    let mut session = Given::new().format(SingleElimination::ID).started();
+    let phase = session.first();
+    for number in [1, 2] {
+        let id = numbered(&session, number);
+        session.report(phase, id, MatchResult::AWins).unwrap();
+    }
+    let edited = numbered(&session, 1);
+    let r#final = numbered(&session, 3);
+    let mut form = session.edit_form(phase, edited).unwrap();
+    form.choose(&[], Some(MatchResult::BWins));
+
+    session.edit_report(&form).unwrap();
+
+    assert_ne!(numbered(&session, 3), r#final);
+}
+
 /// A knockout keeps who moved on, so another winner of a semifinal is not corrected in place
 /// either.
 #[test]

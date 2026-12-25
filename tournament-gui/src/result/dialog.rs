@@ -1,22 +1,25 @@
 //! The dialog entering a result, or editing one reported: every part with the values of each side
 //! and its result, the one the values suggest. Overriding it is rare, so a result is chosen only
 //! after asking to override, except for a part that only a choice decides, and the dialog opens
-//! overriding where a result is chosen already, e.g. that of a result edited. An edit refused for
-//! what came after the match is offered as a correction of the match alone, keeping the rest.
+//! overriding where a result is chosen already, e.g. that of a result edited. An edit that what
+//! came after the match does not allow, or that would draw it anew, is offered as a correction of
+//! the match alone, keeping the rest, and where nothing is in the way as one drawing it anew.
 //! Below the parts, the match may be decided by a forfeit instead, which hides them.
 
 use dioxus::prelude::*;
 use tournament_app::{
+    error::EditReportError,
     i18n::{PluginText, Text, capitalized},
     result_form::{FieldView, Forfeit, PartView, ResultForm},
-    view::MatchRow,
+    session::Session,
+    view::{Edited, MatchRow, Redraw},
 };
 use tournament_engine::{FieldKey, MatchResult, Team};
 
 use super::{value::ValueInput, with_parts_won};
 use crate::{
     announcement::Announcement,
-    competition::{Ctx, use_just_reported},
+    competition::{Ctx, is_repeated, use_just_reported},
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
@@ -24,6 +27,17 @@ use crate::{
     play::Focus,
     team_name,
 };
+
+/// How to go on with an edit that was not made as it was entered.
+#[derive(Clone)]
+struct Options {
+    /// What was entered, which they are for.
+    form: ResultForm,
+    /// Whether the match can be corrected alone, keeping what came after it.
+    keep: bool,
+    /// What would be drawn anew, if nothing is in the way of that.
+    redraw: Option<Redraw>,
+}
 
 /// The button entering the result of the match `row` in a dialog, and the dialog; once reported,
 /// the focus moves to `after_report`. Beside the values of a [`QuickResult`], it opens with them,
@@ -44,8 +58,8 @@ pub fn EnterResult(
     // the form while the dialog is open
     let mut entering = use_signal(|| None::<ResultForm>);
     let mut error = use_signal(|| None::<Text>);
-    // what was entered when the edit was refused, if the match can be corrected in place to it
-    let mut correctable = use_signal(|| None::<ResultForm>);
+    // once an edit was not made
+    let mut options = use_signal(|| None::<Options>);
     // whether results may be chosen against those the values suggest
     let mut overriding = use_signal(|| false);
     let tr = ctx.translator.read();
@@ -94,6 +108,50 @@ pub fn EnterResult(
     let view = entering.read().as_ref().map(ResultForm::view);
     let needs_choice = view.as_ref().is_some_and(|view| view.root.needs_choice);
     let forfeited = view.as_ref().is_some_and(|view| view.forfeit.is_some());
+    // only for the result they are for, not one changed since
+    let offered = options
+        .read()
+        .clone()
+        .zip(entering.read().as_ref())
+        .and_then(|(options, form)| options.form.enters_as(form).then_some(options));
+    // makes the edit of what is entered by `action`, or offers how to go on
+    let mut make_edit =
+        move |action: &dyn Fn(&mut Session, &ResultForm) -> Result<Edited, EditReportError>| {
+            let Some(form) = entering.peek().clone() else {
+                return;
+            };
+            let mut redraw = None;
+            let done = ctx.try_act(|session| {
+                action(session, &form).inspect_err(|refused| {
+                    if let EditReportError::Redraws {
+                        redraw: asked,
+                        in_the_way,
+                    } = refused
+                        && in_the_way.is_empty()
+                    {
+                        redraw = Some(Redraw::clone(asked));
+                    }
+                })
+            });
+            match done {
+                Ok(edited) => {
+                    entering.set(None);
+                    ctx.announce(Announcement::Edited(edited));
+                    move_focus(focus, after_report);
+                }
+                Err(refused) => {
+                    error.set(Some(refused));
+                    let keep = ctx.session.peek().correctable(&form);
+                    if keep || redraw.is_some() {
+                        options.set(Some(Options { form, keep, redraw }));
+                        // the button that had it is gone
+                        focus_later(&["#result-form .go-on"]);
+                    } else {
+                        options.set(None);
+                    }
+                }
+            }
+        };
     rsx! {
         button {
             class: "{class}",
@@ -121,7 +179,7 @@ pub fn EnterResult(
                 };
                 if let Ok(form) = form {
                     error.set(None);
-                    correctable.set(None);
+                    options.set(None);
                     // a result chosen already, e.g. that of a result edited, shows as chosen
                     overriding.set(form.is_chosen());
                     entering.set(Some(form));
@@ -155,29 +213,20 @@ pub fn EnterResult(
                     class: "dialog-form",
                     onsubmit: move |event| {
                         event.prevent_default();
+                        if edit {
+                            make_edit(&Session::edit_report);
+                            return;
+                        }
                         let Some(form) = entering.read().clone() else {
                             return;
                         };
-                        let done = if edit {
-                            ctx.try_act(|session| session.edit_report(&form))
-                                .map(|edited| ctx.announce(Announcement::Edited(edited)))
-                        } else {
-                            ctx.try_act(|session| session.report_form(&form))
-                                .map(|reported| ctx.announce_reported(reported))
-                        };
-                        match done {
-                            Ok(()) => {
+                        match ctx.try_act(|session| session.report_form(&form)) {
+                            Ok(reported) => {
+                                ctx.announce_reported(reported);
                                 entering.set(None);
                                 move_focus(focus, after_report);
                             }
-                            Err(refused) => {
-                                error.set(Some(refused));
-                                correctable
-                                    .set(
-                                        (edit && ctx.session.peek().correctable(&form))
-                                            .then(|| form.clone()),
-                                    );
-                            }
+                            Err(refused) => error.set(Some(refused)),
                         }
                     },
                     if !forfeited {
@@ -204,37 +253,8 @@ pub fn EnterResult(
                             {tr.sentence(&error)}
                         }
                     }
-                    // only for the result the edit was refused for, not one changed since
-                    if correctable
-                        .read()
-                        .as_ref()
-                        .zip(entering.read().as_ref())
-                        .is_some_and(|(refused, form)| refused.enters_as(form))
-                    {
-                        div { class: "correct-in-place",
-                            p { id: "correct-in-place-hint", {tr.get("correct-result-hint")} }
-                            button {
-                                r#type: "button",
-                                aria_describedby: "correct-in-place-hint",
-                                onclick: move |_| {
-                                    let Some(form) = entering.read().clone() else {
-                                        return;
-                                    };
-                                    match ctx.try_act(|session| session.correct_report(&form)) {
-                                        Ok(edited) => {
-                                            entering.set(None);
-                                            ctx.announce(Announcement::Edited(edited));
-                                            move_focus(focus, after_report);
-                                        }
-                                        Err(refused) => {
-                                            error.set(Some(refused));
-                                            correctable.set(None);
-                                        }
-                                    }
-                                },
-                                {tr.get("correct-result")}
-                            }
-                        }
+                    if offered.as_ref().is_some_and(|options| options.keep) {
+                        p { id: "keep-matches-hint", class: "hint", {tr.get("keep-matches-hint")} }
                     }
                     div { class: "dialog-buttons",
                         if !needs_choice && !forfeited {
@@ -259,11 +279,50 @@ pub fn EnterResult(
                                 }
                             }
                         }
-                        button { class: "primary", r#type: "submit",
-                            if edit {
-                                {tr.get("save-result")}
-                            } else {
-                                {tr.get("report")}
+                        if let Some(Options { keep, redraw, .. }) = offered {
+                            if keep {
+                                button {
+                                    class: "primary go-on",
+                                    r#type: "button",
+                                    aria_describedby: "keep-matches-hint",
+                                    onclick: move |click| {
+                                        if !is_repeated(&click) {
+                                            make_edit(&Session::correct_report);
+                                        }
+                                    },
+                                    {tr.get("keep-matches")}
+                                }
+                            }
+                            if let Some(redraw) = redraw {
+                                button {
+                                    class: "go-on",
+                                    r#type: "button",
+                                    onclick: {
+                                        let redraw = redraw.clone();
+                                        move |click| {
+                                            if !is_repeated(&click) {
+                                                make_edit(
+                                                    &|session, form| {
+                                                        session.edit_report_redrawing(form, &redraw)
+                                                    },
+                                                );
+                                            }
+                                        }
+                                    },
+                                    if redraw.rounds.is_some() {
+                                        {tr.get("pair-again")}
+                                    } else {
+                                        {tr.get("start-again")}
+                                    }
+                                }
+                            }
+                        } else {
+                            button { class: "primary", r#type: "submit",
+                                if edit {
+                                    {tr.get("save-result")}
+                                } else {
+                                    {tr.get("report")}
+                                }
                             }
                         }
                         button {

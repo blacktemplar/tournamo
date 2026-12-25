@@ -242,6 +242,16 @@ error-withdrawal-depended-on-by = { $count ->
     }
 error-match-not-reported-to-edit = the match has no result that could be edited
 error-edit-depended-on = changed this way, a later result no longer fits; reopen that match first
+# a question, with buttons below it to go on or not; $rounds: the rounds as the waiting-round…
+# messages name them; $phases: the later phases, started; $count: how many of $rounds, else of $phases
+error-redraws-rounds = changed this way, { $rounds } would be paired differently
+error-redraws-phases = changed this way, { $phases } would start with other teams, matches or sides
+error-redraws-rounds-and-phases = changed this way, { $rounds } would be paired differently, and { $phases } would start with other teams, matches or sides
+# $redraw: one of the three messages above; $numbers: the matches whose results no longer fit then
+error-redraws-played = { $count ->
+        [one] { $redraw }, but the result of match { $numbers } does not fit that; reopen that match first
+       *[other] { $redraw }, but the results of matches { $numbers } do not fit that; reopen those matches first
+    }
 # $count: how many matches have a result that no longer fits the one edited; $numbers: their
 # numbers, e.g. "5, 7, 9"
 error-edit-does-not-fit = { $count ->

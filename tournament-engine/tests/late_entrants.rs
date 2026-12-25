@@ -295,7 +295,7 @@ fn a_late_entrant_who_played_is_not_taken_back() {
     play(&mut machine, 0);
     play(&mut machine, 0);
 
-    let conflicts = machine.conflicts_of(Change::Undo(joined)).unwrap();
+    let conflicts = machine.effects_of(Change::Undo(joined)).unwrap().conflicts;
 
     assert!(!conflicts.is_empty());
 }

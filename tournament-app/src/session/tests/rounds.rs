@@ -1,6 +1,7 @@
 use tournament_engine::{
     AbsenceKind, Team,
     plugins::{
+        match_format::Scored,
         metrics_calculator::{
             MorePoints, PointsByRoundCalculator, PointsCalculator, WinsDrawsLossesCalculator,
         },
@@ -868,6 +869,121 @@ fn other_winner(session: &Session, id: MatchId) -> ResultForm {
 /// Whether `rounds` are the round `number` of the only division of a phase alone.
 fn is_round(rounds: &RoundsInTheWay, number: u32) -> bool {
     rounds.rounds == [(0, round(number))]
+}
+
+/// The question of `refused`: what would be drawn anew, with nothing in the way.
+fn question(refused: EditReportError) -> Redraw {
+    match refused {
+        EditReportError::Redraws { redraw, in_the_way } if in_the_way.is_empty() => *redraw,
+        refused => panic!("no question: {refused:?}"),
+    }
+}
+
+/// A Swiss with round 1 played and round 2 paired on it, and the form editing the first match so
+/// that round 2 would be paired otherwise.
+fn paired_on_a_wrong_result() -> (Session, ResultForm) {
+    let mut session = swiss();
+    pair(&mut session);
+    play_round(&mut session);
+    pair(&mut session);
+    let form = other_winner(&session, matches(&session)[0].id);
+    (session, form)
+}
+
+#[test]
+fn an_edit_that_would_pair_a_later_round_otherwise_is_asked_about() {
+    let (mut session, form) = paired_on_a_wrong_result();
+    let (before, changes, undo) = (matches(&session), session.changes(), session.next_undo());
+
+    let refused = session.edit_report(&form).unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        "changed this way, round 2 would be paired differently"
+    );
+    assert_eq!(matches(&session), before);
+    assert_eq!(session.changes(), changes);
+    assert_eq!(session.next_undo(), undo);
+    assert!(session.correctable(&form));
+}
+
+#[test]
+fn a_round_is_paired_anew_once_agreed_to() {
+    let (mut session, form) = paired_on_a_wrong_result();
+    let before = matches(&session);
+    let agreed = question(session.edit_report(&form).unwrap_err());
+
+    let edited = session.edit_report_redrawing(&form, &agreed).unwrap();
+
+    assert_eq!(edited.row.result, form.view().root.result);
+    let ids = |rows: &[MatchRow]| rows.iter().map(|row| row.id).collect::<Vec<_>>();
+    let after = matches(&session);
+    assert_eq!(ids(&after[..2]), ids(&before[..2]));
+    assert_ne!(ids(&after[2..]), ids(&before[2..]));
+    session.undo().unwrap();
+    assert_eq!(matches(&session), before);
+}
+
+/// What was agreed to is compared with the competition as it is by then.
+#[test]
+fn an_edit_agreed_to_is_made_once_nothing_would_be_paired_anew() {
+    let (mut session, form) = paired_on_a_wrong_result();
+    let agreed = question(session.edit_report(&form).unwrap_err());
+    session
+        .unpair_round(DivisionRef::first(session.first()))
+        .unwrap();
+
+    session.edit_report_redrawing(&form, &agreed).unwrap();
+
+    assert_eq!(matches(&session).len(), 2);
+}
+
+/// With results in the round it is not paired anew, agreed to or not; its matches can be kept.
+#[test]
+fn a_round_with_results_in_the_way_is_only_kept() {
+    let (mut session, form) = paired_on_a_wrong_result();
+    let agreed = question(session.edit_report(&form).unwrap_err());
+    play_round(&mut session);
+    // every other match; the points before round 2 follow the correction
+    let kept = |session: &Session| {
+        let rows = matches(session).into_iter().skip(1);
+        rows.map(|row| (row.id, row.result)).collect::<Vec<_>>()
+    };
+    let before = kept(&session);
+
+    let refused = session.edit_report_redrawing(&form, &agreed).unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        "changed this way, round 2 would be paired differently, but the results of matches 3, \
+         4 do not fit that; reopen those matches first"
+    );
+    session.correct_report(&form).unwrap();
+    assert_eq!(kept(&session), before);
+}
+
+/// A score corrected without another winner leaves the points, and so the round paired on them.
+#[test]
+fn an_edit_that_pairs_a_later_round_alike_is_made() {
+    let mut session = Given::new()
+        .format(Dutch::ID)
+        .match_format(PluginConfig::of::<Scored>())
+        .started();
+    pair(&mut session);
+    for number in 1..=2 {
+        session
+            .report_entered(session.all(), &format!("{number} 3-1"))
+            .unwrap();
+    }
+    pair(&mut session);
+    let before = matches(&session);
+    let mut form = session.edit_form(session.first(), before[0].id).unwrap();
+    form.enter_scores(&scores([(3, 2)])).unwrap();
+
+    let edited = session.edit_report(&form).unwrap();
+
+    assert_eq!(edited.row.scores, scores([(3, 2)]));
+    assert_eq!(matches(&session)[1..], before[1..]);
 }
 
 #[test]

@@ -55,5 +55,5 @@ a match to play.
 
 ## Correcting a result
 
-Any result can be corrected in place (*Correct anyway*): the rounds do not
+Any result can be corrected in place (*Keep the matches*): the rounds do not
 depend on the results.

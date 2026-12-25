@@ -142,11 +142,12 @@ async fn a_result_is_corrected_in_place_once_the_next_phase_started() {
         gui.choose_result("Result: Match", "Carol wins").await?;
         gui.save_in_dialog().await?;
         gui.expect_dialog_error(
-            "Changed this way, the result of match 4 no longer fits; reopen that match first.",
+            "Changed this way, Final would start with other teams, matches or sides, but the \
+             result of match 4 does not fit that; reopen that match first.",
         )
         .await?;
         gui.page.check_accessibility().await?;
-        gui.correct_in_dialog().await?;
+        gui.keep_matches_in_dialog().await?;
 
         gui.expect_no_dialog().await?;
         gui.expect_standings(&["Alice", "Carol", "Bob"]).await?;

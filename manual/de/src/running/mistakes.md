@@ -6,19 +6,26 @@ Der Stift beim Spiel (*Ergebnis ändern*) öffnet sein Ergebnis, sodass nur zu �
 war. Die danach gemeldeten Ergebnisse bleiben, solange sie noch passen, z. B. im
 K.-o.-System, solange dieselbe Seite gewonnen hat.
 
-Wo ein späteres Ergebnis nicht mehr passen würde (z. B. wurde das nächste Spiel
-eines K.-o.-Systems von der anderen Seite gespielt, oder die nächste Phase hat
-begonnen), lehnt Tournamo ab und nennt die Spiele, die im Weg sind. Dann:
+Ein noch offenes Spiel eines K.-o.-Systems, zu dem dieses führt, bekommt einfach
+den anderen Sieger. Wo eine seither ausgeloste Runde anders ausgelost würde oder
+eine seither begonnene Phase mit anderen Teams, Spielen oder Seiten begänne,
+fragt Tournamo vorher und nennt sie:
 
-- **Trotzdem korrigieren** ändert nur dieses Spiel: Alles danach bleibt, wie es
+- **Spiele behalten** ändert nur dieses Ergebnis: Alles danach bleibt, wie es
   ist, auch wo es anders gekommen wäre, und die Tabelle zählt das korrigierte
   Ergebnis. Ein K.-o.-System nimmt das nur bei gleichem Sieger an, z. B. um einen
   Spielstand zu berichtigen. Hat die nächste Phase begonnen, behält sie ihre
   Teilnehmer, und Rangliste und Medaillen richten sich danach, wer dort spielt:
   Wer erst jetzt auf einem Qualifikationsplatz steht, ist der Erste von denen,
   die nicht weitergekommen sind.
-- Oder zuerst die Ergebnisse zurücknehmen, die im Weg sind, und dann dieses
-  korrigieren.
+- **Neu auslosen** oder **Neu beginnen** ändert das Ergebnis und lost diese Runden
+  oder Phasen neu aus, als wäre es von Anfang an so eingetragen worden.
+- **Abbrechen** ändert nichts.
+
+Wo ein späteres Ergebnis nicht mehr passen würde (z. B. wurde das nächste Spiel
+eines K.-o.-Systems von der anderen Seite gespielt), nennt Tournamo die Spiele,
+die im Weg sind, und lost nichts neu aus: Behalte die Spiele, wo das angeboten
+wird, oder öffne zuerst jene wieder und ändere dann dieses.
 
 Der Pfeil zurück daneben (**Spiel wieder öffnen**) nimmt das Ergebnis zurück, um es neu einzutragen; das Spiel ist
 wieder offen. Ein Spiel, das eine [Abwesenheit](absences.md) entschieden hat, hat

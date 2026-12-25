@@ -688,7 +688,7 @@ fn a_result_of_a_match_added_depends_on_the_change() {
         .unwrap();
 
     assert_eq!(
-        machine.conflicts_of(Change::Undo(changed)).unwrap(),
+        machine.effects_of(Change::Undo(changed)).unwrap().conflicts,
         [Conflict {
             entry: reported,
             phase_id: phase_id(),
@@ -711,7 +711,7 @@ fn a_change_depends_on_the_pairing_of_its_round() {
     let (paired, _) = machine.paired_by(phase_id(), 0).unwrap();
 
     assert_eq!(
-        machine.conflicts_of(Change::Undo(paired)).unwrap(),
+        machine.effects_of(Change::Undo(paired)).unwrap().conflicts,
         [Conflict {
             entry: changed,
             phase_id: phase_id(),

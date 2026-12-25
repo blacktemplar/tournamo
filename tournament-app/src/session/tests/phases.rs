@@ -127,23 +127,139 @@ fn bob_beaten_after_the_final() -> (Session, ResultForm) {
 
 /// The form editing the result of Bob against Carol in the first phase, entered as won by Carol.
 fn bob_beaten_by_carol(session: &Session) -> ResultForm {
-    let bob_carol = matches(session)
+    beaten_by(session, "Bob", "Carol")
+}
+
+/// The form editing the result of `loser` against `winner`, registered in this order, in the first
+/// phase, entered as won by `winner`.
+fn beaten_by(session: &Session, loser: &str, winner: &str) -> ResultForm {
+    let played = matches(session)
         .into_iter()
         .find(|row| {
             let mut both = names(&row.a);
             both.extend(names(&row.b));
             both.sort_unstable();
-            both == ["Bob", "Carol"]
+            both == [loser, winner]
         })
         .unwrap();
-    let carol = if names(&bob_carol.a) == ["Carol"] {
+    let result = if names(&played.a) == [winner] {
         MatchResult::AWins
     } else {
         MatchResult::BWins
     };
-    let mut form = session.edit_form(session.first(), bob_carol.id).unwrap();
-    form.choose(&[], Some(carol));
+    let mut form = session.edit_form(session.first(), played.id).unwrap();
+    form.choose(&[], Some(result));
     form
+}
+
+/// [`qualification_and_final`] with the qualification played by name and the final started, Alice
+/// against Bob, not played yet.
+fn final_started() -> Session {
+    let mut session = qualification_and_final();
+    session.start().unwrap();
+    let qualification = session.first();
+    play_out_by_name(&mut session, qualification);
+    session.start_phase(phase(&session, 2)).unwrap();
+    session
+}
+
+/// The entrants of the matches of the phase `phase`, each match by its sides in order.
+fn who_plays(session: &Session, phase: PhaseId) -> Vec<Vec<String>> {
+    session
+        .playable(MatchesOf::phase(phase))
+        .iter()
+        .map(|row| {
+            let sides = names(&row.a).into_iter().chain(names(&row.b));
+            sides.map(str::to_owned).collect()
+        })
+        .collect()
+}
+
+#[test]
+fn an_edit_that_would_start_a_later_phase_with_others_is_asked_about() {
+    let mut session = final_started();
+    let r#final = phase(&session, 2);
+    let form = bob_beaten_by_carol(&session);
+    let changes = session.changes();
+
+    let refused = session.edit_report(&form).unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        "changed this way, Final would start with other teams, matches or sides"
+    );
+    assert_eq!(session.changes(), changes);
+    let EditReportError::Redraws { redraw, .. } = refused else {
+        unreachable!("just said so");
+    };
+    session.edit_report_redrawing(&form, &redraw).unwrap();
+    let mut finalists = who_plays(&session, r#final).remove(0);
+    finalists.sort_unstable();
+    assert_eq!(finalists, ["Alice", "Carol"]);
+}
+
+/// Seeded the other way round, the same two meet on swapped sides, e.g. with the other colours in
+/// chess: another match.
+#[test]
+fn an_edit_that_would_swap_the_sides_of_a_final_is_asked_about() {
+    let mut session = final_started();
+    let form = beaten_by(&session, "Alice", "Bob");
+
+    let refused = session.edit_report(&form).unwrap_err();
+
+    assert!(
+        matches!(&refused, EditReportError::Redraws { in_the_way, .. } if in_the_way.is_empty()),
+        "{refused:?}"
+    );
+}
+
+/// The places 1 and 2 change, but whoever plays third and fourth does not.
+#[test]
+fn an_edit_that_starts_a_later_phase_alike_is_made() {
+    let mut session = Given::new().added();
+    let qualification = session.first();
+    let last = add_phase_of(
+        &mut session,
+        vec![places(SourceOf::Phase(qualification), 3, 4)],
+    );
+    session.start().unwrap();
+    play_out_by_name(&mut session, qualification);
+    session.start_phase(last).unwrap();
+    let before = who_plays(&session, last);
+
+    session
+        .edit_report(&beaten_by(&session, "Alice", "Bob"))
+        .unwrap();
+
+    assert_eq!(who_plays(&session, last), before);
+}
+
+/// A phase started while the question is open would start anew too, which nobody agreed to.
+#[test]
+fn an_edit_is_asked_about_again_once_it_would_redraw_something_else() {
+    let mut session = with_final(qualification_and_final());
+    let mut third = session.phase_form_to_edit(phase(&session, 3)).unwrap();
+    third.choose_source(0, Some(session.first()));
+    third.enter_place(0, End::From, "3");
+    third.enter_place(0, End::To, "4");
+    session.edit_phase(phase(&session, 3), &third).unwrap();
+    session.start().unwrap();
+    let qualification = session.first();
+    play_out_by_name(&mut session, qualification);
+    session.start_phase(phase(&session, 2)).unwrap();
+    let form = bob_beaten_by_carol(&session);
+    let asked = |refused| match refused {
+        EditReportError::Redraws { redraw, .. } => redraw,
+        refused => panic!("no question: {refused:?}"),
+    };
+    let agreed = asked(session.edit_report(&form).unwrap_err());
+    session.start_phase(phase(&session, 3)).unwrap();
+
+    let again = asked(session.edit_report_redrawing(&form, &agreed).unwrap_err());
+
+    let numbers = |redraw: &Redraw| redraw.phases.iter().map(|p| p.number).collect::<Vec<_>>();
+    assert_eq!((numbers(&agreed), numbers(&again)), (vec![2], vec![2, 3]));
+    session.edit_report_redrawing(&form, &again).unwrap();
 }
 
 /// A result of a phase whose next phase has started is corrected in place: the standings count

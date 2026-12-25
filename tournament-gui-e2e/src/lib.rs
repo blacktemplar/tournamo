@@ -2463,16 +2463,31 @@ impl Gui {
             .await
     }
 
+    /// Opens the floor's matches waiting, where they are folded.
+    async fn open_waiting(&self) -> WebDriverResult<()> {
+        let folded = By::Css("details.waiting:not([open]) > summary");
+        if let Some(summary) = self.driver.find_all(folded).await?.into_iter().next() {
+            self.click_in_sight(&summary).await?;
+        }
+        Ok(())
+    }
+
     /// Opens the floor's matches waiting, and waits until each says what it comes after, e.g.
     /// `"after match 1"`, by number.
     ///
     /// # Panics
     /// Panics if they do not in time, with what they say instead.
     pub async fn expect_waiting(&self, notes: &[&str]) -> WebDriverResult<()> {
-        let folded = By::Css("details.waiting:not([open]) > summary");
-        if let Some(summary) = self.driver.find_all(folded).await?.into_iter().next() {
-            self.click_in_sight(&summary).await?;
-        }
+        self.open_waiting().await?;
+        self.expect_waiting_shown(notes).await
+    }
+
+    /// Waits until the floor's matches waiting that are on the page say what they come after, as
+    /// [`Self::expect_waiting`] does, but without opening them: none while they are folded.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they say instead.
+    pub async fn expect_waiting_shown(&self, notes: &[&str]) -> WebDriverResult<()> {
         self.page
             .expect_texts(By::Css("#waiting-list .note"), notes)
             .await
@@ -2481,10 +2496,7 @@ impl Gui {
     /// Opens the floor's matches waiting and reports the first as won by its first side, whoever
     /// the draw put there.
     pub async fn win_first_waiting(&self) -> WebDriverResult<()> {
-        let folded = By::Css("details.waiting:not([open]) > summary");
-        if let Some(summary) = self.driver.find_all(folded).await?.into_iter().next() {
-            self.click_in_sight(&summary).await?;
-        }
+        self.open_waiting().await?;
         let button = self
             .page
             .query(By::Css(

@@ -1,6 +1,9 @@
 //! The floor: the matches to play now of every running phase, the most urgent first.
 
-use tournament_gui_e2e::{Gui, run_in_new_competition, thirtyfour::error::WebDriverResult};
+use tournament_gui_e2e::{
+    Gui, run_in_new_competition,
+    thirtyfour::{Key, error::WebDriverResult},
+};
 
 const SEVEN: [&str; 7] = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace"];
 
@@ -63,6 +66,42 @@ async fn a_match_waiting_is_reported_too() {
         gui.expect_floor_headings(&["Ready (3)", "Waiting (5)"])
             .await?;
         gui.page.check_accessibility().await
+    })
+    .await;
+}
+
+/// The matches waiting are on the page only while their fold is open, which the keyboard opens and
+/// closes, keeping the focus, and which stays open once one of them is reported.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_matches_waiting_are_on_the_page_only_while_unfolded() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Round robin").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_floor().await?;
+        gui.expect_floor_headings(&["Ready (1)", "Waiting (2)"])
+            .await?;
+        gui.expect_waiting_shown(&[]).await?;
+
+        gui.expect_waiting(&["after match 1", "after matches 1, 2"])
+            .await?;
+        gui.expect_focus("Waiting (2)").await?;
+        gui.press(Key::Enter).await?;
+        gui.expect_waiting_shown(&[]).await?;
+        gui.expect_focus("Waiting (2)").await?;
+        gui.press(Key::Enter).await?;
+        gui.expect_waiting_shown(&["after match 1", "after matches 1, 2"])
+            .await?;
+        gui.expect_focus("Waiting (2)").await?;
+
+        gui.win_first_waiting().await?;
+        gui.expect_floor_headings(&["Ready (1)", "Waiting (1)"])
+            .await?;
+        gui.expect_waiting_shown(&["after match 1"]).await
     })
     .await;
 }

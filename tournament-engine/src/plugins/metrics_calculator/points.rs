@@ -176,8 +176,7 @@ pub struct PointsCalculator {
         min = 0,
         max = 1000,
         default = Score::ZERO,
-        level = expert,
-        irrelevant_with = NoAbsenceByes
+        level = expert
     )]
     points_for_absence: Score,
 }

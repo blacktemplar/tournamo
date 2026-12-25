@@ -73,10 +73,9 @@ pub struct NoDraws;
 
 impl Fact for NoDraws {}
 
-/// No ranking of the phase gets a bye for a round it is [absent](crate::Absence) from, since every
+/// No ranking of the phase can ask for a bye for a round it is [absent](crate::Absence) from: every
 /// round is paired for it before it can be marked absent, as for a format scheduling every match
-/// when the phase starts or a knockout, which takes absences only from rounds with a match of the
-/// ranking.
+/// when the phase starts, or the format is a knockout, whose bracket gives byes of its own.
 ///
 /// Provided by such a [`PhaseFormat`], which then takes no bye asked for
 /// ([`MarkAbsent`](crate::MarkAbsent)); a field that only matters for those byes, such as the

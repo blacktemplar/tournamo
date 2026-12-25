@@ -217,7 +217,7 @@ fn who_withdrew_plays_none_of_the_matches_to_come() {
 
     let last = *division.data().rankings().keys().last().unwrap();
     let calculators = division.plugins().metrics().clone();
-    division.withdraw(last, calculators, &mut 3);
+    division.withdraw(last, true, calculators, &mut 3);
 
     assert_eq!(division.matches_to_come(), 4);
 }

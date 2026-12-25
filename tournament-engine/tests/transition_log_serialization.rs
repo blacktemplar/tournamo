@@ -502,7 +502,7 @@ fn places_and_the_matches_started_are_saved_under_their_pinned_tags() {
     assert_current_is(&binary_round_trip(&machine), machine.current());
 }
 
-/// A withdrawal is saved with the entrant under its pinned tag.
+/// A withdrawal is saved with the entrant, and that it voids their byes, under its pinned tag.
 #[test]
 fn a_withdrawal_is_saved_under_its_pinned_tag() {
     let mut machine = played_competition();
@@ -522,7 +522,7 @@ fn a_withdrawal_is_saved_under_its_pinned_tag() {
         .unwrap();
     assert_eq!(
         entry["kind"]["Apply"],
-        json!({ "WithdrawEntrant": { "entrant_id": entrant_id(0) } })
+        json!({ "WithdrawEntrant": { "entrant_id": entrant_id(0), "voids_byes": true } })
     );
     assert_current_is(&round_trip(&machine), machine.current());
     assert_current_is(&binary_round_trip(&machine), machine.current());

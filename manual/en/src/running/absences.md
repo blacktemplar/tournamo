@@ -25,6 +25,8 @@ from a round, until a round or to the end, and *As* what:
   withdrawn, take the withdrawal back first, enter the result, then withdraw
   them again.
 - A match already played stays as it is: a round played cannot be covered.
+- A bye they already have in one of those rounds becomes an absence, worth the
+  points for an absence. In a knockout they keep it, and move on by it.
 - A round not drawn yet is drawn without them, where the format draws round by
   round; they get the bye asked for, or are marked absent in it. Such a format
   draws a round when you ask for it, so an absence from round 1 is marked after

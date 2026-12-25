@@ -24,7 +24,7 @@ pub struct Bye {
     pub(super) reached: bool,
     annotations: TypeMap,
     #[serde(default)]
-    kind: ByeKind,
+    pub(super) kind: ByeKind,
 }
 
 /// Why a ranking has a [`Bye`].

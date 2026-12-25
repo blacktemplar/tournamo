@@ -53,7 +53,8 @@ const CONVERTERS: &[Converter] = &[
         person: |_| {},
     },
     // format 6 to 7 (unreleased): the log may set places and start matches, which no entry did
-    // before; a competition without either reads as one that has none
+    // before; a competition without either reads as one that has none. A withdrawal says whether it
+    // voids byes; one that does not say leaves them, as before
     Converter {
         log_entry: |_| {},
         competition: |_| {},

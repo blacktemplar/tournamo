@@ -19,15 +19,15 @@ use crate::{
 /// Every match of the ranking without a result in those rounds is lost by forfeit, by both sides
 /// where the other is absent too (a match its opponent's absence lost already is corrected to a
 /// double forfeit), and every round paired without a match for it gives it a bye of the absence's
-/// kind, as does every round paired later, but in a bracket, which gives byes of its own. Taken
-/// back by undoing the entry, or changed by replacing it, see
-/// [`CompetitionStateMachineExt::take_back_absence`].
+/// kind, also in place of one the format gave it, which counts no more, as does every round paired
+/// later, but in a bracket, which gives byes of its own. Taken back by undoing the entry, or
+/// changed by replacing it, see [`CompetitionStateMachineExt::take_back_absence`].
 ///
 /// Applying it fails with a [`MarkAbsentError`]: a round already played or, for a bye asked for,
 /// already paired for the ranking cannot be covered, nor one the ranking is absent from already,
-/// nor, where the format takes no double forfeit, one without a match of the ranking yet, since
-/// it may pair it with another absent ranking; and a bye is asked for only where the format gives
-/// one.
+/// nor, where the format takes no double forfeit, one without a match or bye of the ranking yet,
+/// since it may pair it with another absent ranking; and a bye is asked for only where the format
+/// gives one.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MarkAbsent {
     phase_id: PhaseId,
@@ -71,8 +71,7 @@ pub enum MarkAbsentError {
     /// format takes as a double forfeit in its place.
     #[error("round {0} is played")]
     Played(NonZeroU32),
-    /// A bye was asked for, but the ranking has a match or a bye in this round already; or it is
-    /// absent from it, but has a bye in it.
+    /// A bye was asked for, but the ranking has a match or a bye in this round already.
     #[error("round {0} is paired")]
     Paired(NonZeroU32),
     /// The format may pair the ranking in this round, or in every round from it on, possibly with
@@ -116,7 +115,7 @@ impl MarkAbsent {
             })
             .collect();
         matches.sort_by_key(|r#match| r#match.round());
-        for r#match in &matches {
+        for r#match in matches {
             let round = r#match.round();
             let absent = Sides::from_fn(|team| {
                 r#match.rankings_of(team).iter().any(|r| {
@@ -143,11 +142,12 @@ impl MarkAbsent {
             ReportMatchResult::new(self.phase_id, r#match.id(), decision)
                 .check_fits(division, r#match)?;
         }
-        if let Some(bye) = data
-            .byes()
-            .values()
-            .filter(|bye| bye.ranking() == ranking && absence.covers(bye.round()))
-            .min_by_key(|bye| bye.round())
+        if absence.kind().is_bye()
+            && let Some(bye) = data
+                .byes()
+                .values()
+                .filter(|bye| bye.ranking() == ranking && absence.covers(bye.round()))
+                .min_by_key(|bye| bye.round())
         {
             return Err(MarkAbsentError::Paired(bye.round()));
         }
@@ -158,7 +158,7 @@ impl MarkAbsent {
             };
             for round in absence.from().get()..=until.get() {
                 let round = NonZeroU32::new(round).expect("from a round on");
-                if !matches.iter().any(|r#match| r#match.round() == round) {
+                if !data.has_slot(ranking, round) {
                     return Err(MarkAbsentError::NotPaired(round));
                 }
             }

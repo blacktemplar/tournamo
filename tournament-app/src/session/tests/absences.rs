@@ -245,6 +245,45 @@ fn knockout(entrants: &'static [&'static str]) -> Session {
         .started()
 }
 
+#[test]
+fn whoever_has_a_bye_is_marked_absent_from_its_round_on() {
+    let mut session = knockout(&["Alice", "Bob", "Carol"]);
+    let phase = session.first();
+    let byes = |session: &Session| session.round(session.all(), round(1)).unwrap().byes;
+    let before = byes(&session);
+    let name = names(&before[0].entrants)[0].to_owned();
+    let from = session.absent_from(phase, id_of(&session, &name)).unwrap();
+    assert_eq!(from, round(1));
+
+    let row = absent(&mut session, &name, from.get(), None, AbsenceKind::Absent).unwrap();
+    assert_eq!(session.absences(phase), std::slice::from_ref(&row));
+    assert_eq!(byes(&session), before);
+
+    session.take_back_absence(phase, &row.absence).unwrap();
+    assert!(session.absences(phase).is_empty());
+    assert_eq!(byes(&session), before);
+}
+
+#[test]
+fn a_bye_turns_into_the_absence_until_it_is_taken_back() {
+    let mut session = monster_dyp();
+    let phase = session.first();
+    let bye = |session: &Session| {
+        let mut byes = session.round(session.all(), round(1)).unwrap().byes;
+        assert_eq!(byes.len(), 1);
+        byes.remove(0)
+    };
+    let before = bye(&session);
+    assert_eq!(before.absence, None);
+    let name = names(&before.entrants)[0].to_owned();
+
+    let row = absent(&mut session, &name, 1, None, AbsenceKind::Absent).unwrap();
+    assert_eq!(bye(&session).absence, Some(AbsenceKind::Absent));
+
+    session.take_back_absence(phase, &row.absence).unwrap();
+    assert_eq!(bye(&session), before);
+}
+
 /// The names of both sides of the first match: of the one who is absent, and of the opponent.
 fn first_pair(session: &Session) -> (String, String) {
     let first = &matches(session)[0];

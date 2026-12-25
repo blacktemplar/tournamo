@@ -2,11 +2,13 @@
 
 use std::num::NonZeroU32;
 
+use serde_json::json;
 use tournament_engine::{
-    AddEntrant, AddPhase, CompetitionStateMachine, CompetitionStateMachineExt,
-    CompetitionTransition, Entrant, EntrantId, EntryMeta, Match, MatchId, MatchResult, PhaseId,
-    PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult, Score, Seed,
-    SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase, WithdrawEntrant,
+    AbsenceKind, AddEntrant, AddPhase, ByeKind, CompetitionStateMachine,
+    CompetitionStateMachineExt, CompetitionTransition, Entrant, EntrantId, EntryMeta, Match,
+    MatchId, MatchResult, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult,
+    Score, Seed, SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase,
+    WithdrawEntrant,
     plugins::{
         metrics_calculator::{
             LaterFirstLoss, MorePoints, RoundOfFirstLossCalculator, WinsDrawsLosses,
@@ -189,6 +191,53 @@ fn withdraw(machine: &mut CompetitionStateMachine, of: EntrantId) {
     machine
         .apply_new(WithdrawEntrant::new(of).into(), EntryMeta::default())
         .unwrap();
+}
+
+/// A round robin of five, the phase `1`, and the entrant with the bye in its last round.
+fn round_robin_of_five() -> (CompetitionStateMachine, EntrantId) {
+    let machine = started(
+        5,
+        vec![AddPhase::new(phase(1), round_robin().build().unwrap())],
+    );
+    let data = machine.current().phases()[&phase(1)].divisions()[0].data();
+    let mut byes = data.byes().values();
+    let last = byes.find(|bye| bye.round() == round(5)).unwrap();
+    let entrant = data.rankings()[&last.ranking()].entrants()[0];
+    (machine, entrant)
+}
+
+/// What the byes of `of` in the phase `1` are.
+fn byes_of(machine: &CompetitionStateMachine, of: EntrantId) -> Vec<ByeKind> {
+    let ranking = ranking_of(machine, phase(1), of);
+    let divisions = machine.current().phases()[&phase(1)].divisions();
+    let byes = divisions[0].data().byes().values();
+    byes.filter(|bye| bye.ranking() == ranking)
+        .map(|bye| bye.kind())
+        .collect()
+}
+
+#[test]
+fn a_withdrawal_takes_the_place_of_a_bye_to_come() {
+    let (mut machine, withdrawn) = round_robin_of_five();
+
+    withdraw(&mut machine, withdrawn);
+
+    assert_eq!(
+        byes_of(&machine, withdrawn),
+        [ByeKind::Absence(AbsenceKind::Absent)]
+    );
+}
+
+/// 0.6.0 saved a withdrawal without saying what becomes of the byes, which stayed.
+#[test]
+fn a_withdrawal_saved_before_leaves_the_byes_as_they_were() {
+    let (mut machine, withdrawn) = round_robin_of_five();
+    let saved = json!({ "WithdrawEntrant": { "entrant_id": withdrawn } });
+    let saved: CompetitionTransition = serde_json::from_value(saved).unwrap();
+
+    machine.apply_new(saved, EntryMeta::default()).unwrap();
+
+    assert_eq!(byes_of(&machine, withdrawn), [ByeKind::Allocated]);
 }
 
 #[track_caller]

@@ -214,8 +214,8 @@ impl Competition {
 
     /// Withdraws `entrant`: their ranking of the latest started phase they play in withdraws from
     /// the rest of it, see [`Phase::withdraw`], and a phase not started yet takes no place of the
-    /// registration with them.
-    pub(crate) fn withdraw(&mut self, entrant: EntrantId) {
+    /// registration with them. `voids_byes` as [`Division::withdraw`] takes it.
+    pub(crate) fn withdraw(&mut self, entrant: EntrantId, voids_byes: bool) {
         self.withdrawn.push(entrant);
         let latest = self
             .latest_phase_of(&entrant)
@@ -230,7 +230,7 @@ impl Competition {
             self.phases
                 .get_mut(&phase)
                 .expect("the phase exists")
-                .withdraw(index, ranking, held, &mut self.highest_number);
+                .withdraw(index, ranking, held, voids_byes, &mut self.highest_number);
         }
     }
 

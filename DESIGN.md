@@ -550,6 +550,22 @@ enum of round kinds (closed); a format-defined round type (unrelated types to
 order, virtual calls on the hot path); consumers interpreting the round number
 (cannot tell stages sharing a round).
 
+### The order of the rounds of a round robin
+
+The circle method gives the rounds, not their order. A round robin plays them in
+steps of half the circle: the top seed meets the others from the last seed up to
+the second, so the top two meet in the last round, and round 1 pairs as a
+knockout's first round does, which lets a knockout with its first results be
+changed to a round robin. The first version of the format goes step by step
+around the circle, where the top two meet halfway. Random rounds draw their
+rounds by lot. The rounds added for a late entrant come last whatever the order.
+Rejected: the order of FIDE's Berger tables (the same steps the other way round,
+so that the top two meet in round 2); starting step by step right after the
+round of the top two (another round 1, and the top seed's opponents in no
+order); a setting choosing the order, off for saved phases by a converter,
+instead of a second version (far less code than the frozen copy, but an option
+hardly anyone needs).
+
 ## Byes
 
 A ranking without a match in a round (odd field, a bracket not full, sitting a

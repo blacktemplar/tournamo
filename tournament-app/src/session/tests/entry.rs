@@ -654,7 +654,7 @@ fn the_matches_of_a_name_playable_now_come_first() {
         .started();
     // two of the three matches of the first round
     session.report_entered(session.all(), "1 1").unwrap();
-    session.report_entered(session.all(), "3 1").unwrap();
+    session.report_entered(session.all(), "2 1").unwrap();
     let floor = session.floor(Scope::Competition, "");
     let playable_first: Vec<usize> = floor
         .ready

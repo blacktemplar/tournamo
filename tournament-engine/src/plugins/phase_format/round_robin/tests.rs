@@ -113,3 +113,42 @@ fn fewer_than_two_schedule_nothing() {
         assert!(!phase.data().has_schedule());
     }
 }
+
+/// The numbers of the players of each match of `format` for `players`, by round.
+pub(in crate::plugins) fn meetings(
+    format: impl PhaseFormat,
+    players: u32,
+) -> Vec<Vec<(usize, usize)>> {
+    let mut phase = DivisionBuilder::new()
+        .format(format)
+        .add_players(players)
+        .build();
+    phase.create_new_matches();
+    let data = phase.data();
+    let seed = |ranking| data.rankings().get_index_of(&ranking).unwrap() + 1;
+    let mut rounds = vec![Vec::new(); full_rounds(players as usize)];
+    for r#match in data.matches().values() {
+        let (a, b) = (seed(r#match.team_a()[0]), seed(r#match.team_b()[0]));
+        rounds[r#match.round().get() as usize - 1].push((a.min(b), a.max(b)));
+    }
+    for round in &mut rounds {
+        round.sort_unstable();
+    }
+    rounds
+}
+
+#[test]
+fn the_top_seed_meets_the_others_from_the_last_up_to_the_second() {
+    for players in 2..=13 {
+        let rounds = meetings(RoundRobin, players);
+
+        let players = players as usize;
+        assert!(rounds.last().unwrap().contains(&(1, 2)), "{players}");
+        let of_top_seed = rounds
+            .iter()
+            .flatten()
+            .filter_map(|&(a, b)| (a == 1).then_some(b))
+            .collect_vec();
+        assert_eq!(of_top_seed, (2..=players).rev().collect_vec());
+    }
+}

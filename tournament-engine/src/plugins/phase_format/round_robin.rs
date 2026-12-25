@@ -38,11 +38,13 @@ pub(super) const fn full_rounds(teams: usize) -> usize {
 /// Everyone plays everyone once. With an odd number of rankings, every ranking has a bye in one of
 /// the rounds.
 ///
-/// All rounds are scheduled at once, when the phase starts. A ranking joining late is fitted into
-/// them, see [`PhaseFormat::take_late_entrant`].
+/// All rounds are scheduled at once, when the phase starts. The top seed meets the others from the
+/// last seed up to the second, so the top two meet in the last round. A ranking joining late is
+/// fitted into them, see [`PhaseFormat::take_late_entrant`].
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::round_robin",
+    version = 2,
     label = "round robin",
     description = "everyone plays everyone",
     declare_static = provide_no_absence_byes
@@ -85,7 +87,11 @@ impl PhaseFormat for RoundRobin {
         }
         let circle = Circle::new(phase_data);
         let mut schedule = Schedule::default();
-        for (rotation, round) in (0..circle.rotations()).zip(NonZeroU32::MIN..) {
+        let rotations = circle.rotations();
+        // in steps of half the circle, the rotation in the middle, in which the top two seeds meet,
+        // is the last
+        let order = (0..rotations).map(|round| round * rotations.div_ceil(2) % rotations);
+        for (rotation, round) in order.zip(NonZeroU32::MIN..) {
             circle.schedule_round(rotation, round, &mut schedule);
         }
         schedule
@@ -129,4 +135,4 @@ impl PhaseFormat for RoundRobin {
 }
 
 #[cfg(test)]
-mod tests;
+pub(in crate::plugins) mod tests;

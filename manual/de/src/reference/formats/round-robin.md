@@ -5,6 +5,11 @@ nach dem Rutschsystem: bei `n` Teilnehmern `n − 1` Runden, wenn `n` gerade ist
 und `n` Runden, wenn es ungerade ist, wobei dann jeder in einer davon ein
 Freilos hat.
 
+Der Bestgesetzte spielt gegen die anderen vom Letztgesetzten aufwärts bis zum
+Zweiten, sodass die ersten zwei in der letzten Runde aufeinandertreffen. Wo die
+Setzung einer Wertungszahl folgt, z. B. in Gruppen, kommt das Spiel, auf das
+alle warten, damit zuletzt.
+
 ## Die Tabelle
 
 Vorgeschlagen: **mehr Punkte**, dann
@@ -44,6 +49,9 @@ Ein Nachzügler spielt gegen alle, in die Runden eingepasst:
   oder laufenden Runde, als „Nachholspiel“ gekennzeichnet, das sein Gegner neben
   seinem Spiel dieser Runde spielt. Unter *Spiele* ist von jedem Teilnehmer ein
   Spiel zugleich bereit.
+
+Hinzugefügte Runden kommen nach den anderen, die ersten zwei treffen dann also
+womöglich vor der letzten Runde aufeinander.
 
 Nachholspiele werden so wenige wie möglich, um den Preis von mehr Freilosen
 später; es bleibt bei so vielen Runden, wie die Gruppe braucht, außer die

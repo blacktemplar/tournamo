@@ -130,6 +130,54 @@ async fn the_groups_of_a_template_follow_the_entrants() {
     .await;
 }
 
+/// Each phase of a template says how many rounds and matches it takes before it is added, at every
+/// level, and in the basic view once added; a change of the groups changes, and has a screen
+/// reader say, the line of the group phase alone.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_phases_of_a_template_say_how_long_they_take() {
+    run_in_competition_to_set_up(async |gui| {
+        let names: Vec<_> = (1..=16).map(|number| format!("Player {number}")).collect();
+        gui.paste_entrant_names(&names.join("\n")).await?;
+        gui.choose_how_played("Groups and knockout").await?;
+        let knockout = "With 8 entrants, the phase takes 3 rounds and 8 matches.";
+        gui.expect_phase_scales(&[
+            "With 16 entrants, the phase takes 3 rounds and 24 matches.",
+            knockout,
+        ])
+        .await?;
+
+        gui.watch_phase_scales().await?;
+        gui.enter_in_phase("Group phase", "divisions", "2").await?;
+        let groups = "With 16 entrants, the phase takes 7 rounds and 56 matches.";
+        gui.expect_phase_scales(&[groups, knockout]).await?;
+        gui.expect_changed_phase_scales(&[0]).await?;
+        gui.enter_in_phase("Group phase", "divisions", "20").await?;
+        gui.expect_phase_scales(&[
+            "20 groups need at least 40 entrants; 16 entrants make at most 8 groups.",
+            knockout,
+        ])
+        .await?;
+        gui.page.check_accessibility().await?;
+        gui.enter_in_phase("Group phase", "divisions", "2").await?;
+        gui.expect_phase_scales(&[groups, knockout]).await?;
+
+        gui.choose_level("Advanced").await?;
+        gui.expect_phase_scales(&[groups, knockout]).await?;
+        gui.choose_level("Basic").await?;
+        gui.click("Add phases").await?;
+        gui.expect_announcement("2 phases are added.").await?;
+        gui.expect_phase_scales(&[groups, knockout]).await?;
+        gui.enter_in_phase("Group phase", "divisions", "4").await?;
+        gui.expect_phase_scales(&[
+            "With 16 entrants, the phase takes 3 rounds and 24 matches.",
+            knockout,
+        ])
+        .await
+    })
+    .await;
+}
+
 /// A new format of a phase of a template moves what followed it; the basic view says only that
 /// the advanced settings did, and shows them on request.
 #[tokio::test]

@@ -110,11 +110,11 @@ fn the_scale_of_a_phase_of_pairs_counts_the_pairs() {
         .added();
     let form = session.phase_form_to_edit(session.first()).unwrap();
 
-    let scale = session.scale(&form).unwrap();
+    let scale = session.scale(&form, None).unwrap();
 
     assert_eq!((scale.entrants, scale.teams), (8, 4));
     assert_eq!(scale.length, Length::exactly(3, 6));
-    assert_eq!(session.unfit(&form), None);
+    assert_eq!(session.unfit(&form, None), None);
 }
 
 #[test]
@@ -125,10 +125,10 @@ fn a_phase_says_while_configured_that_its_pairs_cannot_be_formed() {
         .added();
     let form = session.phase_form_to_edit(session.first()).unwrap();
 
-    let unfit = session.unfit(&form).unwrap();
+    let unfit = session.unfit(&form, None).unwrap();
 
     assert_eq!(unfit.key(), "warning-teams-unfit");
-    assert_eq!(session.scale(&form), None);
+    assert_eq!(session.scale(&form, None), None);
 }
 
 /// A phase of pairs, then a Monster DYP of them split up: the form of the Monster DYP follows its

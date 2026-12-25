@@ -70,6 +70,12 @@ impl TemplateForm {
         &self.forms
     }
 
+    /// The form of the phase added with the id `id`, if it is one of these.
+    pub(crate) fn form(&self, id: PhaseId) -> Option<&PhaseForm> {
+        let index = self.ids.iter().position(|of| *of == id)?;
+        Some(&self.forms[index])
+    }
+
     /// How many entrants the phases are proposed for, see [`Self::set_entrants`].
     pub fn entrants(&self) -> usize {
         self.entrants

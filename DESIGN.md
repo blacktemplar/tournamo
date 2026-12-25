@@ -3236,8 +3236,13 @@ rather than snapshotting fields before they have been chosen.
   most entrants are entered; it is not refused, as ending early may be fine, and
   fewer rounds can be set later. While the phase runs, its settings warn of it
   (`Session::may_end_early`) as long as a round is left to pair, going by the
-  entrants not withdrawn. Rejected: warning in the form, where it says nothing
-  while the entrants are missing.
+  entrants not withdrawn. Every phase shown in the setup says it, those of a
+  template before they are added too: a template is chosen by how long it
+  takes. Its later phases take places of phases that are only forms, so the
+  calculation is handed the template's forms and looks a source up there first
+  (`Session::field_taken`). Each line is a live region of its own, so that only
+  the lines a change alters are said. Rejected: warning in the form, where it
+  says nothing while the entrants are missing.
 - **Widgets from the Dioxus team's components** (`select`, `dialog`), copied
   into `src/components/` and changed there: a plugin's option shows its
   description, which a native `option` cannot.

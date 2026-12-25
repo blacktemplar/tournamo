@@ -52,6 +52,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the best 16 from 32. Until its phases are added, the proposal follows the
   entrants added and removed, and drawn pairs, unless it was changed; the phases
   added stay as they are, and a dot marks where the template would now differ.
+- **Each phase of a template says how long it takes before it is added.** Below
+  its settings stands how many rounds and matches it takes with the entrants
+  entered, or why it cannot start with them, e.g. too few for its groups, and
+  a warning above 50 rounds; it changes as the settings do. The phases of the
+  basic view say the same once added.
 - **A draw in a best of 3 is questioned.** Where a draw is typed (`1 x`) or
   chosen for a match of an odd number of games, Tournamo points out that such a
   match seldom ends in one, but takes it. A draw that a drawn game leads to is

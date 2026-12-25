@@ -9,7 +9,7 @@ use tournament_engine::{
 
 use super::{Session, phase::completed, teams_formed, teams_plugin, views};
 use crate::{
-    form::PhaseForm,
+    form::{PhaseForm, TemplateForm},
     i18n::Text,
     view::{PhaseName, Scale},
 };
@@ -19,18 +19,20 @@ impl Session {
     /// now: those registered for the first phase, else those of the places of the phases before
     /// it, as many as their sources take in turn until they start. Each member of a team counts.
     pub fn entrants_taken(&self, form: &PhaseForm) -> usize {
-        self.field_taken(form.sources()).entrants
+        self.field_taken(form.sources(), None).entrants
     }
 
     /// What keeps the phase `form` configures from starting with the places its sources take, as
     /// many as there are now: its teams cannot be formed of them, e.g. an odd number of them into
     /// pairs, or they are too few for its groups, saying how many groups they make at most;
     /// `None` if neither, or if the form is not complete or holds what a field did not take.
-    pub fn unfit(&self, form: &PhaseForm) -> Option<Text> {
+    ///
+    /// A form of the template `unadded` takes places of the forms before it as they stand.
+    pub fn unfit(&self, form: &PhaseForm, unadded: Option<&TemplateForm>) -> Option<Text> {
         if !form.all_taken() {
             return None;
         }
-        let taken = self.field_taken(form.sources());
+        let taken = self.field_taken(form.sources(), unadded);
         let configured = completed(form.draft()).ok()?;
         let teams = configured.teams();
         if !teams.fits(taken.qualifiers) {
@@ -40,7 +42,7 @@ impl Session {
                     .with("teams", teams_plugin(teams)),
             );
         }
-        let formed = teams_formed(teams, taken, form.entrants_per_qualifier());
+        let formed = teams_formed(taken, form.teams_of_one_size());
         let per_division = configured.format().min_entrants().max(1);
         let divisions = configured.divisions().get() as usize;
         // too few for the format alone is said once the start is refused
@@ -57,15 +59,15 @@ impl Session {
     /// take, as many as there are now, formed into its teams and dealt evenly to its divisions, as
     /// its format says (see [`PhaseFormat::length`]); `None` if the format does not say, if the
     /// phase does not start with them, or if the form holds what a field did not take, since its
-    /// draft is then not what it shows.
-    pub fn scale(&self, form: &PhaseForm) -> Option<Scale> {
+    /// draft is then not what it shows. For a form of the template `unadded` see [`Self::unfit`].
+    pub fn scale(&self, form: &PhaseForm, unadded: Option<&TemplateForm>) -> Option<Scale> {
         if !form.all_taken() {
             return None;
         }
-        let taken = self.field_taken(form.sources());
+        let taken = self.field_taken(form.sources(), unadded);
         let configured = completed(form.draft()).ok()?;
         let (teams, format) = (configured.teams(), configured.format());
-        let formed = teams_formed(teams, taken, form.entrants_per_qualifier());
+        let formed = teams_formed(taken, form.teams_of_one_size());
         let divisions = configured.divisions().get() as usize;
         let needed = format.min_entrants().max(1).saturating_mul(divisions);
         if !teams.fits(taken.qualifiers) || formed < needed {
@@ -136,7 +138,7 @@ impl Session {
         }
         self.phase_form_to_edit(phase)
             .ok()
-            .and_then(|form| self.scale(&form))
+            .and_then(|form| self.scale(&form, None))
             .is_some_and(|scale| scale.length.may_end_early)
     }
 }

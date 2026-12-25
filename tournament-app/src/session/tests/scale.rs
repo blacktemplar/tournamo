@@ -23,15 +23,16 @@ fn length(format: &'static str, entrants: usize, divisions: u32, rounds: &str) -
     let mut form = session.phase_form_to_edit(session.first()).unwrap();
     let path = ConfigPath::ROOT.field("format").field("rounds");
     form.enter(&path, rounds).unwrap();
-    session.scale(&form).map(|scale| scale.length)
+    session.scale(&form, None).map(|scale| scale.length)
 }
 
 /// How long a phase takes shows before the start, and nothing of a phase that does not start with
 /// the entrants entered.
 #[test]
 fn the_scale_of_a_phase_is_known_before_the_start() {
-    let scale =
-        |session: &Session| session.scale(&form(session.phase_draft(RoundRobin::ID).unwrap()));
+    let scale = |session: &Session| {
+        session.scale(&form(session.phase_draft(RoundRobin::ID).unwrap()), None)
+    };
 
     assert_eq!(scale(&Session::new("cup")), None, "nobody entered");
     assert_eq!(
@@ -181,7 +182,7 @@ fn a_phase_says_while_configured_that_it_has_too_many_groups() {
     let names = numbered_names(11);
     let unfit = |divisions| {
         let session = Given::new().entrants(&names).divisions(divisions).added();
-        session.unfit(&session.phase_form_to_edit(session.first()).unwrap())
+        session.unfit(&session.phase_form_to_edit(session.first()).unwrap(), None)
     };
 
     assert_eq!(unfit(5), None);
@@ -190,8 +191,8 @@ fn a_phase_says_while_configured_that_it_has_too_many_groups() {
     let mut form = session.phase_form_to_edit(session.first()).unwrap();
     form.enter(&ConfigPath::ROOT.field("divisions"), "abc")
         .unwrap();
-    assert_eq!(session.unfit(&form), None);
-    assert_eq!(session.scale(&form), None);
+    assert_eq!(session.unfit(&form, None), None);
+    assert_eq!(session.scale(&form, None), None);
     assert_eq!(
         unfit(20),
         Some(

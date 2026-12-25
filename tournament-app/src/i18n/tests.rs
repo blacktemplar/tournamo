@@ -381,7 +381,7 @@ fn translatable(entry: &PluginEntry) -> BTreeSet<String> {
     if let Ok(template) = entry.default_config().build::<dyn Template>() {
         attributes.extend(
             template
-                .phases()
+                .phases(0)
                 .iter()
                 .filter_map(|phase| phase.name.as_ref())
                 .map(|name| PluginText::Phase(name.key()).attribute()),

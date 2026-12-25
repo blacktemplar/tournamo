@@ -1,4 +1,4 @@
-use plugin_factory::schema::Level;
+use plugin_factory::{config::Value, schema::Level};
 use tournament_engine::plugins::{
     phase_format::Dutch,
     seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder},
@@ -13,7 +13,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     error::AddTemplateError,
-    form::{Editable, End, Mark},
+    form::{Editable, End, Mark, TemplateForm},
     i18n::{Language, Translator},
     session::{Dyp, MatchFormats},
 };
@@ -181,6 +181,113 @@ fn a_template_with_a_number_not_taken_is_not_added() {
     knockout.enter(&divisions, "1").unwrap();
     template.replace(1, knockout);
     assert_eq!(session.add_template_form(&template).unwrap().len(), 2);
+}
+
+/// The groups of the forms of a template and the last place its knockout takes.
+fn groups_and_last_place(template: &TemplateForm) -> (Option<u64>, String) {
+    let groups = template.forms()[0]
+        .draft()
+        .answers()
+        .get(PhasePlugins::DIVISIONS)
+        .and_then(Value::as_u64);
+    (groups, template.forms()[1].entry_view().rows[0].to.clone())
+}
+
+/// Before they are added, the phases of a template follow the entrants, and drawn pairs, which are
+/// half as many teams.
+#[test]
+fn the_forms_of_a_template_follow_the_entrants() {
+    let mut template = Session::new("cup")
+        .template_form(GroupsAndKnockout::ID, &english())
+        .unwrap();
+    assert_eq!(groups_and_last_place(&template), (Some(2), "4".to_owned()));
+    let revision = template.revision(0);
+
+    template.set_entrants(16);
+    assert_eq!(groups_and_last_place(&template), (Some(4), "8".to_owned()));
+    assert!(template.revision(0) > revision, "a copy is taken anew");
+    assert!(template.complete());
+    assert!(template.forms().iter().all(|form| !form.view().marked));
+
+    template.set_dyp(true).unwrap();
+    assert_eq!(groups_and_last_place(&template), (Some(2), "4".to_owned()));
+    template.set_dyp(false).unwrap();
+    assert_eq!(groups_and_last_place(&template), (Some(4), "8".to_owned()));
+
+    template.set_entrants(15);
+    assert_eq!(groups_and_last_place(&template), (Some(2), "4".to_owned()));
+}
+
+/// What the operator changed of the phases of a template stays as entrants are added, also text a
+/// field does not take, while the rest follows.
+#[test]
+fn what_was_changed_in_the_forms_of_a_template_does_not_follow_the_entrants() {
+    let form = || {
+        with_entrants(&["Alice", "Bob"])
+            .template_form(GroupsAndKnockout::ID, &english())
+            .unwrap()
+    };
+    let divisions = "divisions".parse().unwrap();
+    let mut template = form();
+    let mut groups = template.forms()[0].clone();
+    groups.enter(&divisions, "3").unwrap();
+    template.replace(0, groups);
+    template.set_entrants(32);
+    assert_eq!(groups_and_last_place(&template), (Some(3), "16".to_owned()));
+
+    let mut template = form();
+    let mut knockout = template.forms()[1].clone();
+    knockout.enter_place(0, End::To, "6");
+    template.replace(1, knockout);
+    template.set_entrants(32);
+    assert_eq!(groups_and_last_place(&template), (Some(8), "6".to_owned()));
+
+    let mut template = form();
+    let mut groups = template.forms()[0].clone();
+    groups.enter(&divisions, "x").unwrap();
+    template.replace(0, groups);
+    template.set_entrants(32);
+    assert!(!template.complete(), "the text stays shown");
+}
+
+/// The phases added stay as they are when entrants are added, and are marked where the template
+/// proposes something else now.
+#[test]
+fn the_phases_added_by_a_template_stay_as_entrants_are_added() {
+    let mut session = with_entrants(&["Alice", "Bob", "Carol", "Dave"]);
+    let ids = session
+        .add_template(GroupsAndKnockout::ID, &english())
+        .unwrap();
+    let marks = |session: &Session| {
+        let [groups, knockout] =
+            [0, 1].map(|index| session.phase_form_to_edit(ids[index]).unwrap());
+        let of_groups = groups
+            .view()
+            .fields
+            .into_iter()
+            .find(|field| field.name == PhasePlugins::DIVISIONS)
+            .and_then(|field| field.mark);
+        [of_groups, knockout.entry_view().rows[0].mark.clone()]
+            .map(|mark| mark.map(|mark| mark.said()))
+    };
+    assert_eq!(marks(&session), [None, None]);
+
+    let more: Vec<_> = (0..12).map(|number| format!("Player {number}")).collect();
+    let more: Vec<_> = more.iter().map(String::as_str).collect();
+    session.add_named_entrants(&more).unwrap();
+    let groups = &session.competition().phases()[&ids[0]];
+    assert_eq!(groups.plugins().divisions().get(), 2);
+    assert_eq!(
+        marks(&session),
+        [
+            Some("differs: 4".to_owned()),
+            Some("differs: places 1–8 of Group phase".to_owned())
+        ]
+    );
+
+    // eight pairs, for which it proposes two groups
+    session.set_dyp(true).unwrap();
+    assert_eq!(marks(&session), [None, None]);
 }
 
 /// The phase of the Swiss system is called so, not by its format, the Dutch system.

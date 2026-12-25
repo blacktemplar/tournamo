@@ -761,6 +761,33 @@ impl PhaseForm {
         self
     }
 
+    /// Expects of this form, of a phase of a template, `answers` and `sources` instead of what
+    /// [`Self::compared_with`] and [`Self::expecting_entry`] said: what the template proposes
+    /// changed. The fields and the sources holding what was expected of them follow; one changed,
+    /// or showing text it did not take, stays.
+    pub(crate) fn expect_instead(&mut self, answers: &Config, sources: Vec<Source>) {
+        let mut holding = self.holding(None);
+        holding.retain(|field| self.rejected.get(&Path::ROOT.field(*field)).is_none());
+        self.overrides = Some(expected::overrides(&self.draft, answers));
+        if let Some(expected) = &mut self.expected_entry {
+            let before = std::mem::replace(&mut expected.sources, sources.clone());
+            if self.entry.sources == before && self.entry.rejected.is_empty() {
+                self.set_sources(sources);
+            }
+        }
+        let mut followed = self.draft.clone();
+        let moved = self
+            .follow(&mut followed, &holding)
+            .expect("a field takes what it is expected to hold");
+        if !moved.is_empty() {
+            self.change(&Path::ROOT, |draft| {
+                *draft = followed;
+                Ok(())
+            })
+            .expect("a draft takes what its fields are expected to hold");
+        }
+    }
+
     /// Whether the form is of a phase of a template, see [`Self::compared_with`].
     pub fn of_template(&self) -> bool {
         self.overrides.is_some()

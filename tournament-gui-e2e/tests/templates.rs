@@ -91,6 +91,45 @@ async fn the_phases_of_a_template_are_changed_before_they_are_added() {
     .await;
 }
 
+/// Entrants entered once a template is chosen, and drawn pairs, move its groups and how many go on,
+/// on coming back to it as well as while it is shown.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_groups_of_a_template_follow_the_entrants() {
+    run_in_competition_to_set_up(async |gui| {
+        let expect = async |groups, best| {
+            gui.expect_in_phase("Group phase", "divisions", groups)
+                .await?;
+            gui.expect_last_place_in_phase("Knockout", best).await
+        };
+        gui.choose_how_played("Groups and knockout").await?;
+        expect("2", "4").await?;
+
+        let names: Vec<_> = (1..=16).map(|number| format!("Player {number}")).collect();
+        gui.paste_entrant_names(&names.join("\n")).await?;
+        gui.go_to_how_played().await?;
+        expect("4", "8").await?;
+        gui.expect_marks(&[]).await?;
+
+        gui.click("Undo").await?;
+        expect("2", "4").await?;
+        gui.click("Redo").await?;
+        expect("4", "8").await?;
+
+        const DYP: &str = "Draw your partner (DYP): the entrants play in pairs drawn by lot";
+        gui.toggle(DYP).await?;
+        expect("2", "4").await?;
+        gui.toggle(DYP).await?;
+        expect("4", "8").await?;
+
+        gui.click("Add phases").await?;
+        gui.expect_announcement("2 phases are added.").await?;
+        expect("4", "8").await?;
+        gui.expect_marks(&[]).await
+    })
+    .await;
+}
+
 /// A new format of a phase of a template moves what followed it; the basic view says only that
 /// the advanced settings did, and shows them on request.
 #[tokio::test]

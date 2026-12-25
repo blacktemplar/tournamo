@@ -4,7 +4,7 @@ use plugin_factory::{catalog::AnyAxis, config::Config, schema::Level};
 use tournament_engine::{
     AddPhase, Columns, Phase, PhaseId, Source, SourceOf,
     plugins::template::{
-        Template, TemplateError, TemplateOrigin, TemplateProblem, TemplateSourceOf,
+        Template, TemplateError, TemplateOrigin, TemplatePhase, TemplateProblem, TemplateSourceOf,
     },
     undoable_state_machine::{LogEntry, LogEntryKind, TransitionId},
     uuid::Uuid,
@@ -43,6 +43,22 @@ pub struct RemovedPhase {
     pub name: Option<String>,
 }
 
+/// The sources of the phase `phase` of a template, taking places of the phases `id_of` gives for
+/// their positions among those of the template.
+pub(crate) fn sources_of(phase: &TemplatePhase, id_of: impl Fn(usize) -> PhaseId) -> Vec<Source> {
+    phase
+        .sources
+        .iter()
+        .map(|source| {
+            let of = match source.of {
+                TemplateSourceOf::Registration => SourceOf::Registration,
+                TemplateSourceOf::Phase(index) => SourceOf::Phase(id_of(index)),
+            };
+            Source::new(of, source.from, source.to)
+        })
+        .collect()
+}
+
 /// The template `id`.
 fn template(id: &str) -> Result<Box<dyn Template>, AddTemplateError> {
     <dyn Template>::of(id).ok_or_else(|| AddTemplateError::UnknownTemplate(id.to_owned()))
@@ -63,7 +79,7 @@ impl Session {
         let template = Self::templates()
             .into_iter()
             .find(|template| template.id == id)?;
-        let of_template = <dyn Template>::of(&id)?.phases();
+        let of_template = <dyn Template>::of(&id)?.phases(self.teams_registered());
         let position = |phase: &Phase| {
             phase
                 .template()
@@ -102,24 +118,42 @@ impl Session {
         }
     }
 
+    /// How many teams the first phase taking places of the registration forms of all entrants, as
+    /// many as there are now; as many as entrants while there is no such phase.
+    fn teams_registered(&self) -> usize {
+        let competition = self.competition();
+        let per_team = competition
+            .phases()
+            .values()
+            .find(|phase| {
+                let mut sources = phase.sources().iter();
+                sources.any(|source| source.of() == SourceOf::Registration)
+            })
+            .and_then(|phase| competition.entrants_per_ranking(&phase.id()))
+            .map_or(1, |size| size.get() as usize);
+        competition.entrants().len() / per_team
+    }
+
     /// The answers of the phase of a template the phase `phase` was added as, as the template
-    /// gives them now; `None` if it was not added by a template, or by none this version knows.
-    pub(super) fn template_answers(phase: &Phase) -> Option<Config> {
+    /// gives them now for the entrants there are now; `None` if it was not added by a template, or
+    /// by none this version knows.
+    pub(super) fn template_answers(&self, phase: &Phase) -> Option<Config> {
         let origin = phase.template()?;
         <dyn Template>::of(&origin.template)?
-            .phases()
+            .phases(self.teams_registered())
             .into_iter()
             .nth(origin.phase)
             .map(|phase| phase.answers)
     }
 
     /// The name, empty for none, and the sources of the phase of a template the phase `phase` was
-    /// added as, as the template gives them now, named in the language of the session, its
-    /// sources taking places of the phases added as those of the template it takes places of;
-    /// `None` if it was not added by a template, or by none this version knows.
+    /// added as, as the template gives them now for the entrants there are now, named in the
+    /// language of the session, its sources taking places of the phases added as those of the
+    /// template it takes places of; `None` if it was not added by a template, or by none this
+    /// version knows.
     pub(super) fn template_entry(&self, phase: &Phase) -> Option<(String, Vec<Source>)> {
         let origin = phase.template()?;
-        let of_template = <dyn Template>::of(&origin.template)?.phases();
+        let of_template = <dyn Template>::of(&origin.template)?.phases(self.teams_registered());
         let of = of_template.get(origin.phase)?;
         let tr = Translator::new(self.language, &[]);
         let name = of
@@ -139,18 +173,7 @@ impl Session {
                 })
                 .map_or(PhaseId::new(Uuid::nil()), Phase::id)
         };
-        let sources = of
-            .sources
-            .iter()
-            .map(|source| {
-                let of = match source.of {
-                    TemplateSourceOf::Registration => SourceOf::Registration,
-                    TemplateSourceOf::Phase(index) => SourceOf::Phase(added_as(index)),
-                };
-                Source::new(of, source.from, source.to)
-            })
-            .collect();
-        Some((name, sources))
+        Some((name, sources_of(of, added_as)))
     }
 
     /// Every template a competition can be set up by, in the order of their ids.
@@ -158,7 +181,8 @@ impl Session {
         plugins(AnyAxis::of::<dyn Template>())
     }
 
-    /// The phases of the template `id`, a [`Plugin::id`], as forms to be refined before
+    /// The phases of the template `id`, a [`Plugin::id`], for the entrants there are now (see
+    /// [`TemplateForm::set_entrants`] for others later), as forms to be refined before
     /// [`Self::add_template_form`] adds them, named in the language of `tr`, each compared with
     /// the template (see [`PhaseForm::compared_with`]).
     ///
@@ -173,7 +197,8 @@ impl Session {
         if !self.competition().phases().is_empty() {
             return Err(AddTemplateError::HasPhases);
         }
-        let of_template = template(id)?.phases();
+        let entrants = self.competition().entrants().len();
+        let of_template = template(id)?.phases(entrants);
         let phases = self
             .competition()
             .expand(
@@ -214,7 +239,7 @@ impl Session {
                     ))
             })
             .collect::<Result<_, AddTemplateError>>()?;
-        Ok(TemplateForm::new(id, ids, forms))
+        Ok(TemplateForm::new(id, ids, forms, entrants))
     }
 
     /// Adds the phases of `form`, as their forms stand, as one action, which one [`Self::undo`]

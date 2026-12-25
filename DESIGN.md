@@ -1803,15 +1803,33 @@ completed by the format's suggestions and the implied plugins, and built. A
 phase that does not expand is a bug of the template (`TemplateError`); a test
 over the catalog expands every template registered and adds its phases.
 
+- **For the teams there are**: a template is asked for its phases for a number
+  of teams (`Template::phases(teams)`): the entrants registered, or half as many
+  where they play in drawn pairs. Groups and knockout plays as many groups as
+  leave each at least four teams, but only 2, 4, 8, ..., and the best two of
+  each go on: that fills a bracket, takes no thirds of some groups and not of
+  others, and seldom changes as entrants arrive late. The price is groups of up
+  to eight just below a step. Until the phases are added, their forms follow the
+  number of teams where they hold what the template proposed
+  (`TemplateForm::set_entrants`, as any expected value is followed while held),
+  since entrants are often entered after the template was chosen. The phases
+  added stay as the operator confirmed them, and are marked where the template
+  now proposes something else. Rejected: the app setting the groups (it would
+  have to know the template); phases added following too (adding an entrant would
+  then rewrite phases in the log); groups of about five, any number of them (the
+  best of some thirds or seconds would go on, compared across groups of
+  different sizes); a number of groups resolved at the start (a new kind of
+  answer, saved and read everywhere, for one template).
 - **Data, not a calculation**: a template has no fields of its own that are
   translated into phases and then lost, as presets had ("groups", "advancing
   per group"). What a template sets up is said in the configuration of its
   phases, so that templates made from a past competition, or shared, can be
-  data too: `expand` takes the phases, not the template. A knockout after
-  groups takes how many go on **in total** (places 1..=N of the group phase),
-  not per group: a total fills a bracket, which is what matters, and stays
-  right when the number of groups changes; where it does not divide by the
-  groups, the best of the next place go on, compared across the groups.
+  data too: `expand` takes the phases, not the template, whatever number of
+  teams they were asked for. A knockout after groups takes how many go on **in
+  total** (places 1..=N of the group phase), not per group: a total fills a
+  bracket, which is what matters, and stays right when the number of groups
+  changes; where it does not divide by the groups, the best of the next place go
+  on, compared across the groups.
 - **Only while the competition has no phase** (D19): a template sets up a
   competition, its first phase taking the registration. A template of one
   phase (a round robin, a single elimination, ...) leaves the phase unnamed,
@@ -1827,11 +1845,11 @@ over the catalog expands every template registered and adds its phases.
   what is expected of them: the overrides of its phase of the template
   that still fit, else the defaults (`PhaseForm::compared_with`, see
   *Expected values, followed while held*). The template is compared **as it is
-  now**: its name is what the operator sees, so what is expected of it is
-  what it says now, and a template changed for a good reason makes the
-  phases it set up earlier differ where they no longer match. Its phases
-  follow the rule of what the standings show; a template says nothing about
-  columns.
+  now**, for the entrants there are now: its name is what the operator sees, so
+  what is expected of it is what it says now, and a template changed for a good
+  reason makes the phases it set up earlier differ where they no longer match.
+  Its phases follow the rule of what the standings show; a template says nothing
+  about columns.
 - **One undo step** (D20): the session adds its phases with
   `SessionHistory::apply_all`, so one undo takes all of them back.
 - **Names in the operator's language**: the app expands with the names its

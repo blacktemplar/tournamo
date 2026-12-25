@@ -315,9 +315,18 @@ details.round[open] .pairings {
 }
 
 .change-matches .swap {
-  flex-wrap: wrap;
   align-items: end;
   margin-top: var(--space-3);
+}
+
+/* the label above its select, whose bottom the button beside it lines up with; a long name is cut
+ * rather than wider than the dialog */
+.change-matches .swap .field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
 }
 
 /* the columns of a match on one line, shared by every such match of the list, so that their

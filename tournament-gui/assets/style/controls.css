@@ -287,3 +287,17 @@ input[type="checkbox"][role="switch"]:checked::before {
     background: Highlight;
   }
 }
+
+/* a button within a line of text, e.g. opening the help at a section: it reads as a link rather
+ * than as high as a control */
+button.text-link,
+button.text-link:hover:not(:disabled, [aria-disabled="true"]) {
+  display: inline;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: inherit;
+  text-decoration: underline;
+}

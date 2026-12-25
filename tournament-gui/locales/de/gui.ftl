@@ -298,6 +298,10 @@ hidden-settings = { $count ->
        *[advanced] Einstellungen für Fortgeschrittene
     }.
 }
+hidden-issues = { $level ->
+    [expert] In den Experteneinstellungen gibt es Fehler.
+   *[advanced] In den Einstellungen für Fortgeschrittene gibt es Fehler.
+}
 followed-hint = Einstellungen, die du nicht geändert hast, passen sich daran an.
 show-level = { $level ->
     [expert] Experteneinstellungen anzeigen

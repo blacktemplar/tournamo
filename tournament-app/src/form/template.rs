@@ -1,6 +1,9 @@
 //! The phases of a template as forms, refined before they are added, as the form of a phase is.
 
-use plugin_factory::config::{Path, PluginConfig, Value};
+use plugin_factory::{
+    config::{Path, PluginConfig, Value},
+    schema::Level,
+};
 use tournament_engine::{
     PhaseId, PhasePlugins, SourceOf,
     plugins::{
@@ -104,6 +107,19 @@ impl TemplateForm {
     /// Whether every phase can be added as its form stands.
     pub fn complete(&self) -> bool {
         self.forms.iter().all(|form| form.view().complete)
+    }
+
+    /// The lowest level showing everything that is wrong with settings of the phases that `level`
+    /// hides, if anything is, see [`FormView::hidden_issues`](super::FormView::hidden_issues); at
+    /// the basic level those the basic view hides.
+    pub fn hidden_issues(&self, level: Level) -> Option<Level> {
+        self.forms
+            .iter()
+            .filter_map(|form| match level {
+                Level::Basic => form.view_basic(form.basic_fields()).hidden_issues,
+                _ => form.view_at(level).hidden_issues,
+            })
+            .max()
     }
 
     /// Replaces the form at `index` with `form`, a changed copy of it, and lets the other forms

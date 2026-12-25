@@ -157,6 +157,12 @@ fieldset.field.choice legend {
   color: var(--error);
 }
 
+/* the link to errors in settings not shown: an error rather than a link in its colour */
+.hidden-issues button.text-link,
+.hidden-issues button.text-link:hover:not(:disabled, [aria-disabled="true"]) {
+  color: inherit;
+}
+
 /* what the phase can be played with, but the operator may not want */
 .warnings {
   margin: var(--space-1) 0;

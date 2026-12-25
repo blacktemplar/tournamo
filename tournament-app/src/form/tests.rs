@@ -1546,6 +1546,86 @@ fn a_phase_of_a_template_counts_what_differs_from_the_template() {
     assert_eq!(hidden(&form), 1, "the template says nothing of the draw");
 }
 
+/// What was not taken is said at its field; where the level hides that, the form says only which
+/// level shows it, until it is corrected.
+#[test]
+fn a_number_not_taken_of_a_hidden_field_is_told_by_its_level_alone() {
+    let mut form = new_form();
+    let loss = path("metrics[1].points_for_loss");
+    form.enter(&loss, "x").unwrap();
+
+    for level in [Level::Basic, Level::Advanced] {
+        let view = form.view_at(level);
+        assert!(!view.complete);
+        assert_eq!(view.hidden_issues, Some(Level::Expert), "{level:?}");
+        assert!(view.issues.is_empty());
+    }
+    let advanced = form.view_at(Level::Advanced);
+    assert!(list(&advanced, "metrics").items[1].issues.is_empty());
+    let view = form.view();
+    assert_eq!(view.hidden_issues, None);
+    assert_eq!(field(&view, "metrics[1].points_for_loss").issues.len(), 1);
+
+    form.enter(&loss, "0").unwrap();
+    assert_eq!(form.view_at(Level::Basic).hidden_issues, None);
+}
+
+/// The level told shows everything that is wrong, not only some of it.
+#[test]
+fn the_level_told_of_hidden_errors_shows_all_of_them() {
+    let mut form = new_form();
+    form.enter(&path("metrics[1].points_for_win"), "x").unwrap();
+    let hidden = |form: &PhaseForm| form.view_at(Level::Basic).hidden_issues;
+    assert_eq!(hidden(&form), Some(Level::Advanced));
+
+    form.enter(&path("metrics[1].points_for_loss"), "x")
+        .unwrap();
+    assert_eq!(hidden(&form), Some(Level::Expert));
+}
+
+/// An error at a field shown is said there only if the level shows everything it names.
+#[test]
+fn an_error_naming_a_hidden_field_is_told_by_its_level_alone() {
+    // the format does not take the teams, which are advanced
+    let mut teams = new_form();
+    teams.choose(&path("teams"), Some(RandomPairs::ID)).unwrap();
+    teams.choose(&path("format"), Some(MonsterDyp::ID)).unwrap();
+    // the format gives no eliminations, which a criterion of the expert list needs
+    let mut across = new_form();
+    across.add(&path("across"), LaterElimination::ID).unwrap();
+
+    let told = |form: &PhaseForm, level| {
+        let view = form.view_at(level);
+        assert!(!view.complete);
+        (
+            !field(&view, "format").issues.is_empty(),
+            view.hidden_issues,
+        )
+    };
+    assert_eq!(told(&teams, Level::Basic), (false, Some(Level::Advanced)));
+    assert_eq!(told(&teams, Level::Advanced), (true, None));
+    assert_eq!(told(&across, Level::Basic), (false, Some(Level::Expert)));
+    assert_eq!(told(&across, Level::Advanced), (false, Some(Level::Expert)));
+    assert_eq!(told(&across, Level::Expert), (true, None));
+}
+
+/// The basic view has no input for the first place of a source, nor to add one; the whole form
+/// says at every level what is wrong with them.
+#[test]
+fn what_is_wrong_with_the_sources_is_told_by_the_basic_view() {
+    let mut form = new_form();
+    form.take_some_places();
+    let hidden = |form: &PhaseForm| form.view_basic(form.basic_fields()).hidden_issues;
+    form.enter_place(0, End::To, "y");
+    assert_eq!(hidden(&form), None, "the last place has an input");
+    form.enter_place(0, End::From, "x");
+    assert_eq!(hidden(&form), Some(Level::Advanced));
+    assert_eq!(form.view_at(Level::Basic).hidden_issues, None);
+
+    form.set_sources(Vec::new());
+    assert_eq!(hidden(&form), Some(Level::Advanced));
+}
+
 mod columns;
 mod metrics;
 mod optional;

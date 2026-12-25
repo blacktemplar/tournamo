@@ -8,12 +8,12 @@ use tournament_app::{
     },
     i18n::{Arg, MetricText, PluginText, Text, Translator, capitalized, sentence},
 };
-use tournament_engine::{
-    PhaseId, PhasePlugins,
-    plugin_factory::{config::ConfigError, schema::Level},
-};
+use tournament_engine::{PhaseId, PhasePlugins, plugin_factory::config::ConfigError};
 
-use super::lists::{MetricsList, OrderedList, UnorderedList};
+use super::{
+    level_name,
+    lists::{MetricsList, OrderedList, UnorderedList},
+};
 use crate::{
     announcement::Announcement,
     competition::Ctx,
@@ -140,12 +140,7 @@ fn FollowedNote(followed: Followed) -> Element {
                 button {
                     r#type: "button",
                     onclick: move |_| ctx.choose_level(level),
-                    {
-                        t!(
-                            tr, "show-level", level = if level == Level::Expert { "expert" } else {
-                            "advanced" }
-                        )
-                    }
+                    {t!(tr, "show-level", level = level_name(level))}
                 }
             }
         }

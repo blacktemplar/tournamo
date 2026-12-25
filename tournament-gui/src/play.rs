@@ -25,6 +25,7 @@ use crate::{
     announcement::Announcement,
     competition::{Ctx, use_just_reported},
     copy::CopyTable,
+    courts::{StartButtons, StartFrom, where_played},
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
     icons, lost_by_text,
@@ -904,6 +905,9 @@ pub fn MatchLine(
     /// What else is said of the match after its round, e.g. why it comes where it comes.
     #[props(default)]
     note: Option<String>,
+    /// How the row starts the match, if it does.
+    #[props(default)]
+    start: Option<StartFrom>,
     focus: Signal<Option<Focus>>,
     /// What gets the focus once a result of the match is reported by its buttons.
     after_report: Focus,
@@ -913,6 +917,8 @@ pub fn MatchLine(
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let draws = row.draws;
+    let with_meta =
+        with_round || with_stage || !context.is_empty() || note.is_some() || row.playing;
     // a result this tab just reported settles into its line; only the match whose row changed
     // renders anew then
     let settling =
@@ -928,8 +934,9 @@ pub fn MatchLine(
             ""
         }
     };
-    // its number with where it is played, its sides, then what reports its result or what there is
-    // of one; matches.css lays them out by the room of the list
+    // its number with where it is played and what starts it, its sides, then what reports its
+    // result or what there is of one; matches.css and courts.css lay them out by the room of the
+    // list
     rsx! {
         li {
             class: "match",
@@ -937,38 +944,46 @@ pub fn MatchLine(
             class: if to_report { "to-report" },
             class: if settling { "settling" },
             div { class: "match-heading",
-                span { class: "match-label",
-                    {tr.get("match")}
-                    " "
-                    span { class: "number", "{row.number}" }
-                    if let Some(division) = division {
-                        span { class: "division-tag",
-                            span { aria_hidden: "true", {division_letter(row.division)} }
-                            span { class: "visually-hidden", "{division}" }
-                        }
-                    }
-                    if row.catch_up {
-                        span { class: "catch-up", {tr.get("catch-up")} }
-                    }
-                }
-                if with_round || with_stage || !context.is_empty() || note.is_some() {
-                    span { class: "meta",
-                        for (index , part) in context.into_iter().enumerate() {
-                            span { key: "{index}", class: "context", {part} }
-                        }
-                        // a stage names the round already
-                        if with_round && row.stage.is_none() {
-                            span { class: "round", {t!(tr, "round", round = row.round)} }
-                        }
-                        if with_stage {
-                            span { class: "stage",
-                                {row.stage.as_ref().map(|stage| tr.stage(stage))}
+                div { class: "match-where",
+                    span { class: "match-label",
+                        {tr.get("match")}
+                        " "
+                        span { class: "number", "{row.number}" }
+                        if let Some(division) = division {
+                            span { class: "division-tag",
+                                span { aria_hidden: "true", {division_letter(row.division)} }
+                                span { class: "visually-hidden", "{division}" }
                             }
                         }
-                        if let Some(note) = note {
-                            span { class: "note", {note} }
+                        if row.catch_up {
+                            span { class: "catch-up", {tr.get("catch-up")} }
                         }
                     }
+                    if with_meta {
+                        span { class: "meta",
+                            if let Some(place) = where_played(&tr, &row) {
+                                span { class: "court", "{place}" }
+                            }
+                            for (index , part) in context.into_iter().enumerate() {
+                                span { key: "{index}", class: "context", {part} }
+                            }
+                            // a stage names the round already
+                            if with_round && row.stage.is_none() {
+                                span { class: "round", {t!(tr, "round", round = row.round)} }
+                            }
+                            if with_stage {
+                                span { class: "stage",
+                                    {row.stage.as_ref().map(|stage| tr.stage(stage))}
+                                }
+                            }
+                            if let Some(note) = note {
+                                span { class: "note", {note} }
+                            }
+                        }
+                    }
+                }
+                if let Some(from) = start {
+                    StartButtons { row: row.clone(), from }
                 }
             }
             span { class: "side a {winner(Side::A)}", {side_of(&tr, &row, Side::A)} }

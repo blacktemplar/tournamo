@@ -11,6 +11,18 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 ### Added
 
+- **Matches are started, at courts and tables too.** *Start* in the row of a
+  match lists it as being played, first in *Matches* and since when. *Courts and
+  tables*, in the heading of *Matches*, lists where the matches are played, by a
+  word and how many ("Court" and 6) or one by one ("Centre Court"). Each match
+  ready then has a button sending it to the first one free instead, any other a
+  click away; a result frees the court, and a match can be moved. A phase's
+  *Rounds* and its *Bracket* name the court of a match being played. A result
+  needs no start. What a match started depends on stays as it is: unpairing its
+  round, e.g., is refused, naming the match, until its start is taken back. Files
+  are now saved in format 7: older versions refuse them as too new, and older
+  files open as they did.
+
 - **A competition played otherwise than stored says so.** Should a newer
   version play a stored or imported competition through into other matches,
   results or ranks than it was stored with, it names the phases that differ on

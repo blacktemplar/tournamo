@@ -75,6 +75,15 @@ pub enum Announcement {
     /// [`Session::change_round`](tournament_app::session::Session::change_round), with the heading
     /// of its division where the phase has several.
     ChangedRound(RoundOf, Option<String>),
+    /// Courts or tables listed, at least one, by their names.
+    AddedPlaces(Vec<String>),
+    /// A court or table removed from the list.
+    RemovedPlace(String),
+    /// The match of this number started or moved, to the court or table of this name if it is at
+    /// one.
+    StartedMatch(usize, Option<String>),
+    /// The start of the match of this number taken back.
+    TookBackStart(usize),
     Undone(Action),
     Redone(Action),
     /// A table copied as text.
@@ -305,6 +314,30 @@ impl Announcement {
                 round = changed.round.get(),
                 division = division.as_str()
             ),
+            Self::AddedPlaces(places) => match places.as_slice() {
+                [first, .., last] => t!(
+                    tr,
+                    "announce-added-courts",
+                    first = first.as_str(),
+                    last = last.as_str()
+                ),
+                places => t!(tr, "announce-added-court", place = places.concat()),
+            },
+            Self::RemovedPlace(place) => {
+                t!(tr, "announce-removed-court", place = place.as_str())
+            }
+            Self::StartedMatch(number, Some(place)) => t!(
+                tr,
+                "announce-sent-match",
+                number = *number,
+                place = place.as_str()
+            ),
+            Self::StartedMatch(number, None) => {
+                t!(tr, "announce-started-match", number = *number)
+            }
+            Self::TookBackStart(number) => {
+                t!(tr, "announce-took-back-start", number = *number)
+            }
             Self::Undone(action) => t!(tr, "announce-undone", action = action_text(tr, action)),
             Self::Redone(action) => t!(tr, "announce-redone", action = action_text(tr, action)),
             Self::Copied => tr.get("announce-copied"),

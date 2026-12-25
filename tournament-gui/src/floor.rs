@@ -1,7 +1,8 @@
 //! The floor: the matches to play now of every running phase, or of one, or of a group of one, the
 //! most urgent first (see [`Session::floor`](tournament_app::session::Session::floor)), what the
 //! phases need of the operator to go on, and the matches waiting for others, folded, which can be
-//! reported as well.
+//! reported as well. The matches started come first; the others are started from their rows, at a
+//! court or table that is free where they are listed.
 
 use std::{collections::HashMap, num::NonZeroUsize};
 
@@ -14,6 +15,7 @@ use tournament_engine::{MatchId, PhaseId};
 
 use crate::{
     competition::{Ctx, Finished},
+    courts::{CourtsButton, SendDialog, StartButton, StartFrom, clock_time},
     focus::use_focus,
     i18n::t,
     phases::StartPhaseButton,
@@ -40,6 +42,8 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     let typing = use_signal(|| remembered(RESULT_ENTRY_OPEN));
     let entry = use_signal(String::new);
     let mut waiting_open = use_signal(|| false);
+    // the match the dialog sending it to a court or table is open for
+    let asked = use_signal(|| None);
     let typed = entry.read().clone();
     let session = ctx.session.read();
     let tr = ctx.translator.read();
@@ -69,6 +73,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     };
     let floor = session.floor(scope, &typed);
     let winners = session.competition_winners();
+    let with_courts = !session.places().is_empty();
     // what the filter offers: every phase played now, and the one shown alone
     let filters: Vec<(String, String)> = phases
         .iter()
@@ -92,6 +97,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             std::iter::once((number.to_string(), name.clone())).chain(groups)
         })
         .collect();
+    let finished = winners.is_some();
     drop(session);
     // the value of the option chosen: the number of the phase, and the index of its division
     let number = phase.map_or(1, NonZeroUsize::get);
@@ -100,7 +106,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
         Scope::Phase(_) => number.to_string(),
         Scope::Division(division) => format!("{number}/{}", division.division),
     };
-    let open = !floor.ready.is_empty() || !floor.waiting.is_empty();
+    let open = !floor.playing.is_empty() || !floor.ready.is_empty() || !floor.waiting.is_empty();
     let (entered, preview, warnings) = match floor.entry {
         Some(entry) => (
             Some(entry.text),
@@ -147,6 +153,26 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             numbers = numbers.join(", ")
         )
     };
+    let start = |first: Option<StartButton>, elsewhere: bool| {
+        Some(StartFrom {
+            first,
+            elsewhere,
+            asked,
+        })
+    };
+    // without courts listed a match is started at none; with them at one that is free, those
+    // waiting by the dialog, since their turn has not come
+    let (start_ready, start_waiting) = match floor.free.as_slice() {
+        [] if !with_courts => {
+            let start = start(Some(StartButton::Start), false);
+            (start.clone(), start)
+        }
+        [] => (None, None),
+        [first, others @ ..] => (
+            start(Some(StartButton::SendTo(first.clone())), !others.is_empty()),
+            start(None, true),
+        ),
+    };
     // where the focus goes once a result is reported by the buttons of a match
     let after = |next: Option<MatchId>| next.map_or(Focus::Heading, Focus::Report);
     let left = |left: &MatchesLeft| match &left.team {
@@ -166,6 +192,9 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             div { class: "card-heading",
                 // focused at the start
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
+                if !finished {
+                    CourtsButton {}
+                }
                 if open {
                     ResultEntryToggle { open: typing, entry }
                 }
@@ -227,6 +256,34 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                     }
                 }
             }
+            // while a result is typed, those being played are among the matches it fits
+            if entered.is_none() && !floor.playing.is_empty() {
+                h3 { id: "playing", {t!(tr, "playing-heading", count = floor.playing.len())} }
+                MatchList { id: "playing-list",
+                    for playing in floor.playing {
+                        MatchLine {
+                            key: "{playing.listed.row.id:?}",
+                            division: None,
+                            with_round: true,
+                            with_stage: playing.listed.row.stage.is_some(),
+                            context: context(playing.listed.row.phase, playing.listed.row.division),
+                            note: playing
+                                .since
+                                .map(|since| t!(tr, "playing-since", time = clock_time(since))),
+                            // by the dialog, which offers the courts, where there are any
+                            start: if with_courts || playing.listed.row.place.is_some() {
+                                start(None, true)
+                            } else {
+                                start(Some(StartButton::TakeBack), false)
+                            },
+                            focus,
+                            after_report: after(playing.listed.next_open),
+                            to_report: false,
+                            row: playing.listed.row,
+                        }
+                    }
+                }
+            }
             // focused once no match shown is left without a result, so that the focus is not lost
             h3 { id: "ready", tabindex: "-1", onmounted: on_heading_mounted,
                 match &entered {
@@ -273,6 +330,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                                 with_stage: ready.listed.row.stage.is_some(),
                                 context: context(ready.listed.row.phase, ready.listed.row.division),
                                 note: ready.left.as_ref().map(left),
+                                start: start_ready.clone(),
                                 focus,
                                 after_report: after(ready.listed.next_open),
                                 to_report: false,
@@ -303,6 +361,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                                         with_stage: waiting.row.stage.is_some(),
                                         context: context(waiting.row.phase, waiting.row.division),
                                         note: waits_for(&waiting.after),
+                                        start: start_waiting.clone(),
                                         focus,
                                         after_report: Focus::Heading,
                                         to_report: false,
@@ -314,6 +373,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                     }
                 }
             }
+            SendDialog { asked }
         }
     }
 }

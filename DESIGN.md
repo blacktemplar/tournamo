@@ -984,6 +984,21 @@ A start is an offer: a result is reported without one just the same.
   plays, their other matches wait, also where the one played is ahead of its
   turn. A name typed finds the matches played first, since a result coming in is
   mostly of one of them; the number of matches ready leaves them out.
+- **The screen** calls them *Courts and tables*, since a place is a rank
+  elsewhere (`tournament-gui/src/courts.rs`). They are listed in a dialog from
+  the heading of *Matches*, where they are used and change while playing;
+  before the start there is no such page, and the setup does not mention what
+  few need. The floor lists the matches played first, by court, since the next
+  result is mostly one of theirs, then those ready and those waiting. A row says
+  the court and since when with its round; one ready has a button naming the
+  first court free, the others a step away in the dialog that also moves a match
+  and takes its start back; one waiting has only the way to the dialog, since its
+  turn has not come. Without courts listed, the row has a quiet *Start*, and once
+  started *Take back*; with them, no start without a court is offered. The
+  buttons stand beside the match's number, where they widen no column of the
+  names. Starting moves the focus to the next match to start, and like a report
+  it ignores the second click of a double click, under which the next match has
+  moved.
 
 Rejected: a start that always applies and stands in the way of nothing (a round
 is then unpaired under the people playing it); adding, closing and renaming a

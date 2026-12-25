@@ -514,6 +514,43 @@ ready-count = { $count } ready
 # the choice of the phase or group whose matches are shown, and the choice of all of them
 matches-of = Phase
 all-phases = All phases
+# the matches started
+playing-heading = Playing ({ $count })
+# where a match is played that was started at no court or table
+playing-now = playing
+# $time: when the match was started, e.g. 14:05
+playing-since = since { $time }
+# the courts, tables or boards the matches are played at, a button and the dialog it opens
+courts = Courts and tables
+courts-description = List them, and a match can be sent to one that is free. One removed keeps its match until that has a result.
+court-name = Name
+court-count = How many
+court-hint = e.g. “Court” and 6 for Court 1 to Court 6. Leave the number empty for one with just its name, e.g. “Centre Court”.
+add-courts = Add
+remove-court = Remove { $place }
+# sending a match to a court or table; $place: its name, e.g. Court 3
+send-match = Send match { $number } to { $place }
+send-match-title = Send match { $number } to
+send-match-elsewhere = Send match { $number } to another court or table
+move-match = Move match { $number } from { $place }
+# the buttons opening the dialog of the two above; each must begin as they do
+send-short = Send…
+move-short = Move…
+# starting a match where no courts or tables are listed, and a button of that; it must begin alike
+start-match = Start match { $number }
+start-match-short = Start
+# taking back that a match was started, in the dialog of the courts, and as a button in the row of
+# the match, each of whose texts must begin alike
+take-back-start = Take back the start
+take-back-start-of = Take back the start of match { $number }
+take-back-start-short = Take back
+no-court-free = No other court or table is free.
+announce-added-court = { $place } is added.
+announce-added-courts = { $first } to { $last } are added.
+announce-removed-court = { $place } is removed.
+announce-sent-match = Match { $number }: { $place }.
+announce-started-match = Match { $number } is started.
+announce-took-back-start = The start of match { $number } is taken back.
 # the matches each of whose entrants has no other match to play first
 ready-heading = Ready ({ $count })
 nothing-ready = No match can be played now.

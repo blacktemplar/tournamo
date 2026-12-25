@@ -2570,15 +2570,83 @@ impl Gui {
             .await
     }
 
-    /// Waits until the floor's heading of the matches ready and, if any wait, its fold of those
-    /// read `headings`, e.g. `["Ready (3)", "Waiting (6)"]`.
+    /// Waits until the floor's heading of the matches played on a court or table, if any are, that
+    /// of those ready and, if any wait, its fold of those read `headings`, e.g. `["Ready (3)",
+    /// "Waiting (6)"]`.
     ///
     /// # Panics
     /// Panics if they do not in time, with what they read instead.
     pub async fn expect_floor_headings(&self, headings: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css("#ready, details.waiting > summary"), headings)
+            .expect_texts(
+                By::Css("#playing, #ready, details.waiting > summary"),
+                headings,
+            )
             .await
+    }
+
+    /// Lists the courts named `name` and a number, as many as `count` says, or one named `name` if
+    /// it is empty, in the dialog of the floor, which it closes again.
+    pub async fn list_courts(&self, name: &str, count: &str) -> WebDriverResult<()> {
+        self.show_floor().await?;
+        self.click("Courts and tables").await?;
+        self.type_court(name, count).await?;
+        self.click_in_dialog("Add").await?;
+        self.click_in_dialog("Close").await?;
+        self.expect_no_dialog().await
+    }
+
+    /// Types `name` and `count` into the dialog of the courts open, without adding them.
+    pub async fn type_court(&self, name: &str, count: &str) -> WebDriverResult<()> {
+        for (field, text) in [("court-name", name), ("court-count", count)] {
+            let input = self.page.query(By::Id(field)).first().await?;
+            input.clear().await?;
+            input.send_keys(text).await?;
+        }
+        Page::pause().await;
+        Ok(())
+    }
+
+    /// Waits until the courts listed in the dialog open are `names`, in order.
+    ///
+    /// # Panics
+    /// Panics if they are not in time, with those listed instead.
+    pub async fn expect_courts(&self, names: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#court-list .court-name"), names)
+            .await
+    }
+
+    /// Waits until the floor lists a match being played on each of `courts`, in order.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with the courts of those listed instead.
+    pub async fn expect_playing(&self, courts: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#playing-list .court"), courts)
+            .await
+    }
+
+    /// Waits until the floor's matches ready offer to be sent to `courts`, a button each, in order.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with those they offer instead.
+    pub async fn expect_send_buttons(&self, courts: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#match-list .send"), courts)
+            .await
+    }
+
+    /// Reports the first match played on a court as won by its first side, whoever the draw put
+    /// there.
+    pub async fn win_first_playing(&self) -> WebDriverResult<()> {
+        let button = self
+            .page
+            .query(By::Css("#playing-list .win.a"))
+            .and_displayed()
+            .first()
+            .await?;
+        self.click_in_sight(&button).await
     }
 
     /// Waits until the floor's matches ready say why they come first, e.g. `"3 matches left
@@ -2593,7 +2661,7 @@ impl Gui {
     }
 
     /// Opens the floor's matches waiting, where they are folded.
-    async fn open_waiting(&self) -> WebDriverResult<()> {
+    pub async fn open_waiting(&self) -> WebDriverResult<()> {
         let folded = By::Css("details.waiting:not([open]) > summary");
         if let Some(summary) = self.driver.find_all(folded).await?.into_iter().next() {
             self.click_in_sight(&summary).await?;

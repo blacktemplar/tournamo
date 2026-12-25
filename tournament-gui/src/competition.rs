@@ -343,7 +343,11 @@ impl Ctx {
 
     /// Tells the operator what the action just done did, until the next action or view.
     pub fn announce(mut self, announcement: Announcement) {
-        if matches!(announcement, Announcement::Reported(..)) {
+        // the next match moves under the pointer after either
+        if matches!(
+            announcement,
+            Announcement::Reported(..) | Announcement::StartedMatch(..)
+        ) {
             self.wait_after_report();
         }
         self.announcement.set(Some(announcement));

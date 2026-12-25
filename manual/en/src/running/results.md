@@ -30,6 +30,42 @@ final, the match for third place); once a round or a group has every result,
 that it is finished, and which round to pair next where the phase pairs each
 round when asked; once the phase is finished, who won it.
 
+## Starting a match
+
+*Start* in the row of a match says that it is being played: *Matches* lists it
+first, under *Playing*, with the time it started, and the other matches of its
+players wait. Starting is optional; a result can be reported for any match.
+
+If a match was started by mistake or is called off, *Take back* in its row makes
+it open again. Until then, nothing the match depends on can be changed: its round
+cannot be unpaired, for example, nor the result reopened that decided who plays
+it. Tournamo then names the matches whose starts to take back first.
+
+## Courts and tables
+
+Where matches are played on a few courts, tables or boards, Tournamo can keep
+track of what is played where. Once the competition has started, choose *Courts
+and tables* in the heading of *Matches* and list them: a name and how many, e.g.
+`Court` and 6 for Court 1 to Court 6, or a name alone, e.g. `Centre Court`. The
+bin beside one removes it, e.g. when a court closes early; a match on it stays
+there until it has a result.
+
+A match is then started by sending it to a court, in the three lists of
+*Matches*:
+
+- **Playing**: the matches on a court, and since when. Report their results
+  there as anywhere else; the court is free again with the result. *Move…*
+  sends a match to another court, or takes its start back.
+- **Ready**: the matches to play next, the most urgent first. The button with an
+  arrow, e.g. *→ Court 2*, sends the match to the first free court, the one
+  beside it to any other free one. There are no such buttons while every court is taken.
+- **Waiting**: the matches that wait for others. *Send…* lets one go ahead of its
+  turn, unless a player of it is still playing.
+
+A phase's *Rounds* and its *Bracket* name the court of a match being played too.
+*Undo* takes back sending a match like anything else, and a match reopened is on
+its court again, even if another is played there by now; then move one of them.
+
 ## Scores and what they decide
 
 A [match format](../reference/match-formats.md) that enters scores suggests the
@@ -68,7 +104,7 @@ pairing with *Unpair round N*, in the menu of the last round.
 
 *Unpair round N*, in the *Round* menu above the matches in the phase's
 *Rounds* (with groups, the *…* of the group's card), takes the pairing back while none of the round's matches has a
-result, e.g. to mark someone absent from it who left in the meantime; then pair
+result or is started, e.g. to mark someone absent from it who left in the meantime; then pair
 it again. A result of the round before can be reopened only once the round
 after it is unpaired, since that round was paired on it;
 [changing it](mistakes.md#a-result-entered-wrongly) needs no unpairing.

@@ -1022,6 +1022,16 @@ fn the_monster_dyp_is_serialized_under_its_id_and_version() {
 }
 
 #[test]
+fn the_round_robin_is_serialized_under_its_id_and_version() {
+    let format: Box<dyn PhaseFormat> = Box::new(RoundRobin);
+
+    assert_eq!(
+        serde_json::to_value(format).unwrap()["type"],
+        "tournament_engine::round_robin@2"
+    );
+}
+
+#[test]
 fn the_dutch_system_is_serialized_under_its_id_and_version() {
     let format: Box<dyn PhaseFormat> = Box::new(Dutch::new(7, None));
 

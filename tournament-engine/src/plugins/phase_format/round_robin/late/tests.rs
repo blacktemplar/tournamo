@@ -243,31 +243,35 @@ fn a_newcomer_to_a_finished_group_plays_in_new_rounds() {
 #[test]
 fn a_bye_whose_earlier_open_match_moves_is_reached() {
     let mut division = group(4);
-    let first = *division.data().rankings().keys().next().unwrap();
-    let absent_from = |division: &mut Division, index: usize, round: u32| {
-        let ranking = *division.data().rankings().keys().nth(index).unwrap();
+    let ranking = *division.data().rankings().keys().nth(1).unwrap();
+    let absent_in = |division: &mut Division, round: u32| {
         let round = NonZeroU32::new(round).unwrap();
         let absence = Absence::new(ranking, round, Some(round), AbsenceKind::Absent);
         let calculators = division.plugins().metrics().clone();
         division.mark_absent(absence, calculators, &mut 100);
     };
-    absent_from(&mut division, 0, 4);
+    absent_in(&mut division, 5);
     join(&mut division, 100);
-    absent_from(&mut division, 1, 2);
+    absent_in(&mut division, 2);
     join(&mut division, 101);
     let open_before_bye = |division: &Division| {
         let data = division.data();
-        let bye = data.byes().values().find(|bye| bye.ranking() == first);
+        let bye = data
+            .byes()
+            .values()
+            .find(|bye| bye.ranking() == ranking && bye.round().get() == 5);
         let bye = bye.expect("the absence is a bye");
         let open = data.matches().values().filter(|r#match| {
             !r#match.is_finished()
                 && r#match.round() < bye.round()
-                && r#match.rankings().contains(&first)
+                && r#match.rankings().contains(&ranking)
         });
         (open.map(Match::id).collect_vec(), bye.is_reached())
     };
     let (open, _) = open_before_bye(&division);
-    division.report_match_result(open[0], MatchResult::AWins);
+    for r#match in &open[..2] {
+        division.report_match_result(*r#match, MatchResult::AWins);
+    }
     let (open, reached) = open_before_bye(&division);
     assert_eq!((open.len(), reached), (1, false), "one match holds it back");
 

@@ -4,6 +4,10 @@ Everyone plays everyone else once. All rounds are scheduled at the start, by the
 circle method: with `n` entrants, `n − 1` rounds where `n` is even, and `n`
 rounds where it is odd, each entrant then having a bye in one of them.
 
+The best seed plays the others from the last seed up to the second, so the top
+two meet in the last round. Where entrants are seeded by a rating, e.g. in
+groups, the match everyone waits for comes last.
+
 ## The standings
 
 Suggested: **more points**, then [the score](../match-formats.md#the-score-in-the-standings),
@@ -40,6 +44,9 @@ A late entrant plays everyone, fitted into the rounds:
 - Where neither fits, they play a *catch-up* in a round already played or under
   way, marked “catch-up”, which their opponent plays besides their match of that
   round. *Matches* has one match of each entrant ready at a time.
+
+Rounds added come after the others, so the top two may then meet before the last
+round.
 
 Catch-ups are kept as few as possible, at the price of more byes later; the
 rounds stay as many as the group needs, unless the catch-ups do not fit. A round

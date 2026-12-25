@@ -1311,8 +1311,18 @@ pub struct RoundToPair {
     pub withdrawn: Vec<Vec<EntrantRow>>,
 }
 
+/// What an edited result would draw anew: at least one round or phase. See
+/// [`EditReportError::Redraws`](crate::error::EditReportError::Redraws).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Redraw {
+    /// The rounds of the phase of the match, paired when asked, that would be paired otherwise.
+    pub rounds: Option<RoundsInTheWay>,
+    /// The later phases, started, that would start with other teams or matches, in order.
+    pub phases: Vec<PhaseName>,
+}
+
 /// Rounds of one phase that are in the way of a change, e.g. the round paired after a result to
-/// undo.
+/// undo, or that a change would pair anew.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RoundsInTheWay {
     pub phase: PhaseName,

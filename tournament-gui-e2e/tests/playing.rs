@@ -1381,6 +1381,63 @@ async fn a_swiss_without_a_pairing_left_says_so_until_the_round_is_unpaired() {
     .await;
 }
 
+/// A result that would have paired the next round otherwise is asked about: the round is kept as it
+/// is, or, the result edited once more, paired again.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn an_edited_result_keeps_the_round_paired_after_it_or_pairs_it_again() {
+    run_in_new_competition(async |gui| {
+        // rated, so that it is known who meets
+        let ratings = [
+            ("Alice", "2000"),
+            ("Bob", "1900"),
+            ("Carol", "1800"),
+            ("Dave", "1700"),
+        ];
+        for (name, _) in ratings {
+            gui.add_entrant(name).await?;
+        }
+        gui.show_ratings().await?;
+        for (name, rating) in ratings {
+            gui.rate_entrant(name, rating).await?;
+        }
+        gui.choose_format("Dutch system").await?;
+        gui.enter("format.rounds", "2").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.click("Pair round 1").await?;
+        gui.win_playable_in_order(&["Alice", "Bob"]).await?;
+        gui.click("Pair round 2").await?;
+        let second = [("Alice", "Bob"), ("Carol", "Dave")];
+        gui.expect_pairings(&second).await?;
+        let edit = async || {
+            gui.go_to_phase("1 · Dutch system").await?;
+            gui.click_in_match_between("Alice", "Carol", "Edit result of match")
+                .await?;
+            gui.choose_result("Result: Match", "Carol wins").await?;
+            gui.save_in_dialog().await?;
+            gui.expect_dialog_error("Changed this way, round 2 would be paired differently.")
+                .await
+        };
+
+        edit().await?;
+        gui.page.check_accessibility().await?;
+        gui.keep_matches_in_dialog().await?;
+        gui.expect_no_dialog().await?;
+        gui.show_floor().await?;
+        gui.expect_pairings(&second).await?;
+
+        gui.click("Undo").await?;
+        edit().await?;
+        gui.pair_again_in_dialog().await?;
+        gui.expect_no_dialog().await?;
+        gui.show_floor().await?;
+        gui.expect_pairings(&[("Bob", "Carol"), ("Alice", "Dave")])
+            .await
+    })
+    .await;
+}
+
 /// The matches of a round are changed by swapping two teams in the round's menu, and undo
 /// changes them back.
 #[tokio::test]

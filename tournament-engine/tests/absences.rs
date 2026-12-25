@@ -688,7 +688,10 @@ fn a_result_is_not_undone_while_the_round_after_it_is_paired() {
             .is_err()
     );
     assert_eq!(
-        machine.conflicts_of(Change::Undo(reported)).unwrap(),
+        machine
+            .effects_of(Change::Undo(reported))
+            .unwrap()
+            .conflicts,
         [Conflict {
             entry: paired,
             phase_id: phase_id(),

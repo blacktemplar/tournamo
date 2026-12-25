@@ -19,7 +19,7 @@ use crate::{
     file::Format,
     i18n::{Arg, Message, Text, english},
     result_form::ScoresRefused,
-    view::{EntrantRow, Left, Open, PhaseName, Plugin, RoundsInTheWay, division_letter},
+    view::{EntrantRow, Left, Open, PhaseName, Plugin, Redraw, RoundsInTheWay, division_letter},
 };
 
 /// Why an entrant was not added.
@@ -201,6 +201,10 @@ pub enum EditPhaseError {
         rounds: RoundsInTheWay,
         unpair: bool,
     },
+    /// Nothing is in the way, but these later phases, started, at least one, would start with other
+    /// teams or matches, which was not agreed to: a question rather than a refusal, see
+    /// [`Session::edit_phase_redrawing`](crate::session::Session::edit_phase_redrawing).
+    Redraws(Vec<PhaseName>),
     /// The edited phase does not fit another change made after the phase was added.
     DoesNotFit(TransitionError),
 }
@@ -500,8 +504,18 @@ pub enum EditReportError {
     /// apply with the result entered, e.g. that of the final the winner of the edited semifinal
     /// played; they have to be undone first.
     DoesNotFit(Vec<usize>),
-    /// A phase taking entrants from the phase of the match has started, and would take others
-    /// with the result entered; undoing its start allows the edit.
+    /// The result entered would draw rounds or phases anew, which was not agreed to. With no
+    /// result `in_the_way`, a question rather than a refusal, see
+    /// [`Session::edit_report_redrawing`](crate::session::Session::edit_report_redrawing).
+    Redraws {
+        redraw: Box<Redraw>,
+        /// The numbers of the matches whose results no longer apply then, ascending; they have to
+        /// be undone first.
+        in_the_way: Vec<usize>,
+    },
+    /// A phase taking entrants from the phase of the match has started, and could not start with
+    /// the result entered, e.g. as results in the phase of the match no longer apply; undoing its
+    /// start comes first.
     PhaseStarted(PhaseName),
     /// The matches of these rounds were changed by hand since, which does not fit
     /// the result entered; if `unpair`, unpairing them allows it.
@@ -1246,6 +1260,7 @@ impl Message for EditPhaseError {
                     .with("source", PhaseName::clone(unfinished))
             }
             Self::PairedAfter(paired) => paired_after(paired),
+            Self::Redraws(phases) => phases_redrawn(phases),
             Self::DoesNotFit(error) => {
                 Text::new("error-phase-change-does-not-fit").with("reason", error.to_string())
             }
@@ -1410,6 +1425,11 @@ impl Message for EditReportError {
             Self::DoesNotFit(numbers) => Text::new("error-edit-does-not-fit")
                 .with("count", numbers.len())
                 .with("numbers", listed(numbers)),
+            Self::Redraws { redraw, in_the_way } if in_the_way.is_empty() => redraw.text(),
+            Self::Redraws { redraw, in_the_way } => Text::new("error-redraws-played")
+                .with("redraw", Arg::Text(Box::new(redraw.text())))
+                .with("count", in_the_way.len())
+                .with("numbers", listed(in_the_way)),
             Self::ChangedByHand { rounds, unpair } => changed_by_hand(rounds, *unpair),
             Self::PhaseStarted(phase) => {
                 Text::new("error-later-phase-started").with("phase", phase.clone())
@@ -1502,6 +1522,30 @@ impl Message for UnpairError {
             Self::DependedOn => Text::new("error-pairing-depended-on"),
         }
     }
+}
+
+impl Message for Redraw {
+    fn text(&self) -> Text {
+        let Some(rounds) = &self.rounds else {
+            return phases_redrawn(&self.phases);
+        };
+        let key = if self.phases.is_empty() {
+            "error-redraws-rounds"
+        } else {
+            "error-redraws-rounds-and-phases"
+        };
+        Text::new(key)
+            .with("count", rounds.rounds.len())
+            .with("rounds", listed_rounds(rounds))
+            .with("phases", Arg::Phases(self.phases.clone()))
+    }
+}
+
+/// What a change drawing the started phases `phases` anew says.
+fn phases_redrawn(phases: &[PhaseName]) -> Text {
+    Text::new("error-redraws-phases")
+        .with("count", phases.len())
+        .with("phases", Arg::Phases(phases.to_vec()))
 }
 
 /// What a refusal for `paired` says: which rounds are paired, to be unpaired first.

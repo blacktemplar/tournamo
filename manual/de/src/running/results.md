@@ -76,7 +76,8 @@ zurücknehmen* im Menü der letzten Runde zurück.
 Ergebnis hat, z. B. um jemanden, der inzwischen gegangen
 ist, als abwesend einzutragen; danach wird die Runde neu ausgelost. Ein
 Ergebnis der Runde davor lässt sich erst wieder öffnen, wenn die Runde danach
-nicht mehr ausgelost ist, da sie auf ihm beruht.
+nicht mehr ausgelost ist, da sie auf ihm beruht;
+[ändern](mistakes.md#ein-falsch-eingetragenes-ergebnis) lässt es sich auch so.
 
 ## Die Spiele einer Runde ändern
 

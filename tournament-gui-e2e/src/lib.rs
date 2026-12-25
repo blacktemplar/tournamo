@@ -1054,7 +1054,7 @@ impl Gui {
     ) -> WebDriverResult<()> {
         let side = |name: &str| {
             format!(
-                "span[contains(@class, 'side')][{}='{name}']",
+                "span[contains(@class, 'side')]/span[@class = 'team-name'][{}='{name}']",
                 without_isolation_marks("normalize-space()")
             )
         };
@@ -1102,9 +1102,19 @@ impl Gui {
         panic!("no round has a match between {a} and {b} with a button labelled {label:?}");
     }
 
-    /// Clicks "Correct anyway" in the dialog of a result whose edit was refused.
-    pub async fn correct_in_dialog(&self) -> WebDriverResult<()> {
-        self.click_in_dialog_button("Correct anyway").await
+    /// Clicks "Keep the matches" in the dialog of a result whose edit was asked about or refused.
+    pub async fn keep_matches_in_dialog(&self) -> WebDriverResult<()> {
+        self.click_in_dialog_button("Keep the matches").await
+    }
+
+    /// Clicks "Pair again" in the dialog of a result whose edit was asked about.
+    pub async fn pair_again_in_dialog(&self) -> WebDriverResult<()> {
+        self.click_in_dialog_button("Pair again").await
+    }
+
+    /// Clicks "Start again" in the dialog of an edit that was asked about.
+    pub async fn start_again_in_dialog(&self) -> WebDriverResult<()> {
+        self.click_in_dialog_button("Start again").await
     }
 
     /// Shows the matches ready to play and reports each, as it comes up, won by whichever of its

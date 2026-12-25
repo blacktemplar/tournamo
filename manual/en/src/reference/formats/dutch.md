@@ -92,5 +92,6 @@ before *Pair round* plays the round it pairs.
 
 ## Correcting a result
 
-Any result can be corrected in place (*Correct anyway*): the rounds paired
-after it stay as they are, as FIDE's rules keep them.
+Any result can be corrected in place (*Keep the matches*): the rounds paired
+after it stay as they are, as FIDE's rules keep them. *Pair again* pairs a later
+round anew instead, while it has no results that no longer fit.

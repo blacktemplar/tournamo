@@ -70,7 +70,8 @@ pairing with *Unpair round N*, in the menu of the last round.
 *Rounds* (with groups, the *…* of the group's card), takes the pairing back while none of the round's matches has a
 result, e.g. to mark someone absent from it who left in the meantime; then pair
 it again. A result of the round before can be reopened only once the round
-after it is unpaired, since that round was paired on it.
+after it is unpaired, since that round was paired on it;
+[changing it](mistakes.md#a-result-entered-wrongly) needs no unpairing.
 
 ## Changing the matches of a round
 

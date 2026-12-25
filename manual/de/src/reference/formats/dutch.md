@@ -104,6 +104,7 @@ mit.
 
 ## Ein Ergebnis korrigieren
 
-Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Trotzdem
-korrigieren*): Die danach gepaarten Runden bleiben, wie sie sind, wie die
-FIDE-Regeln es vorsehen.
+Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Spiele
+behalten*): Die danach gepaarten Runden bleiben, wie sie sind, wie die
+FIDE-Regeln es vorsehen. *Neu auslosen* lost eine spätere Runde stattdessen neu
+aus, solange sie keine Ergebnisse hat, die nicht mehr passen.

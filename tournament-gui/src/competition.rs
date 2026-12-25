@@ -133,6 +133,15 @@ pub struct Ctx {
     pub unadded: Unadded,
 }
 
+/// Whether `click` is the second one of a double click, which was meant for what was there before
+/// the first, not for a button of a question that came up under the pointer.
+pub fn is_repeated(click: &MouseEvent) -> bool {
+    click
+        .data()
+        .downcast::<web_sys::MouseEvent>()
+        .is_some_and(|click| click.detail() > 1)
+}
+
 impl Ctx {
     /// Shows the settings of `level` in every form of the competition from now on.
     pub fn choose_level(&self, level: Level) {

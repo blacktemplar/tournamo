@@ -60,5 +60,5 @@ Ergebnis hat, oder solange sie die erste mit einem offenen Spiel ist.
 
 ## Ein Ergebnis korrigieren
 
-Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Trotzdem
-korrigieren*): Die Runden hängen nicht von den Ergebnissen ab.
+Jedes Ergebnis lässt sich an Ort und Stelle korrigieren (*Spiele
+behalten*): Die Runden hängen nicht von den Ergebnissen ab.

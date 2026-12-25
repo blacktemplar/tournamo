@@ -812,8 +812,10 @@ settings; the round is unpaired from the last one.
 pairing in the log on another round is refused, as one leaving a result
 without its match is: a result of the round before a round paired is not
 undone, nor an absence or withdrawal taken back that it was paired on, until
-the round is unpaired. The dry run of a change names the pairings in its way
-next to the results (`Conflicting::Pairing`, see
+the round is unpaired. A result replaced by another leaves that round complete,
+so the `PairRound` still applies, but may pair other matches, which is asked
+about (see [Correcting a result](#correcting-a-result)). The dry run of a change
+names the pairings in its way next to the results (`Conflicting::Pairing`, see
 [Undoing a change by what it did](#undoing-a-change-by-what-it-did)).
 Unpairing is an action of its own, not only undo
 (`CompetitionStateMachineExt::unpair_round`, the app's `unpair_round`, the
@@ -1369,7 +1371,8 @@ order of the new list: `PhasePlugins::teams`).
 - **Undo across phases needs no mechanism of its own.** Undoing a result of a
   finished phase leaves it unfinished, so a `StartPhase` after it no longer
   applies and the undo is refused; the app names the phase started. Editing
-  a phase replays the starts after it with the field they have then. A phase
+  a phase replays the starts after it with the field they have then, asking first
+  where that is another. A phase
   is removed by a targeted undo of its `AddPhase`, refused while it has
   started or another phase takes entrants from it.
 
@@ -2270,7 +2273,37 @@ since `MatchId`s come from content. No new transition and nothing new saved.
 - **Refused, not cascaded,** like an undo: a replacement that does not apply
   itself (a draw where the format allows none) or that a later entry does not
   apply after (another winner of a semifinal whose final is played);
-  `conflicts_of(Change::Replace { .. })` names the results in the way.
+  `effects_of(Change::Replace { .. })` names the results in the way.
+- **Asked before anything is drawn anew.** A `PairRound` and a `StartPhase` hold
+  no pairing and no field, so replaying them on another result can pair a round
+  or start a phase otherwise although every entry still applies. One query of
+  the engine, `effects_of`, tells from a single replay both what is in the way
+  of a change (`Effects::conflicts`) and which matches and teams of the started
+  phases would no longer exist (`Effects::gone`); the state machine itself makes
+  the change by a plain replay, as it does any. The app makes the query before
+  the edit (`Session::edit_report`). Of the phase of the match it asks about the
+  matches of rounds paired when asked only, so that the open match of a knockout
+  gets its other winner without a question; of later phases about anything gone.
+  With nothing to ask and nothing in the way, the edit is made at once; else the
+  dialog names the rounds and phases (`EditReportError::Redraws`) and offers to
+  keep the matches (correcting in place, where the format takes it) and, with
+  nothing in the way, to pair or start again.
+- **The answer is checked against the log as it is then**
+  (`Session::edit_report_redrawing`): another tab, later a server, may have
+  appended entries while the dialog was open. The query is made anew, and the
+  edit only if what would be drawn anew is what was agreed to, or nothing; else
+  it is asked again.
+- **What exists is told by ids**: a match by its teams, their sides and its round,
+  a team by its entrants and its division. So another order of the matches or of
+  the seeding alone is no question, but swapped sides are, e.g. the colours in
+  chess; a result reported for such a match would not apply either. The earlier
+  versions of the Dutch system and the Monster DYP, which pair on their own, pair
+  anew without a question.
+- Rejected: refusing instead of asking (the operator would have to unpair the
+  round or undo the start, then edit, then pair or start again); asking whenever
+  a round is paired or a phase started since (every correction of a score would
+  be); keeping the matches without asking (the operator would not learn that a
+  round was paired on a wrong result while it could still be paired again).
 
 **Correcting in place** (`CompetitionStateMachineExt::correct_match_result`,
 the transition `CorrectMatchResult`, saved as the `ReportMatchResult` it
@@ -2280,8 +2313,8 @@ where the format would have scheduled otherwise, and so does a phase started
 from its phase, with the field it started with; the competition's ranking,
 the medals and the lines of who goes on follow that field
 (`Competition::takers_of`). Offered only once a
-replacement was refused (`Session::correctable`), e.g. for a result of a phase
-whose next phase has started.
+replacement was refused or asked about (`Session::correctable`), e.g. for a
+result of a phase whose next phase has started.
 
 - **The metrics are calculated anew** (`Division::recount`): every calculator,
   a fresh copy of the phase's as configured, starts from its default and counts
@@ -2297,7 +2330,7 @@ whose next phase has started.
   log without it. Reopening a corrected match undoes its corrections with its
   report, as one action; replacing its report is refused, since the
   corrections would replay after it, so a corrected match is corrected in place
-  again. A dry run (`conflicts_of`) treats a correction that no longer applies
+  again. A dry run (`effects_of`) treats a correction that no longer applies
   like a report.
 - Rejected: storing the order results and byes counted in, to count them again
   in it (a change of what is saved, for what the order independence of the
@@ -2317,6 +2350,12 @@ lets the operator change it, and hands the built plugins to
   metrics recalculated rather than patched. A change a later entry does not fit
   is refused. Changing in place would make every plugin migrate state from
   another configuration.
+- **Later phases are asked about**, as for a result (see
+  [Correcting a result](#correcting-a-result)): an edit after which a later
+  phase would start with other teams or matches is made only once that is agreed
+  to (`Session::edit_phase_redrawing`). There is nothing to correct in place, so
+  the choice is to start it again or to cancel. What the edit draws anew in the
+  phase itself is what it is for, and not asked about.
 - **The config is serialized from the state, not stored**: a plugin serializes
   as its answers plus skipped state fields, which `Config::of` drops by the
   schema. So snapshots can be reconfigured too. Rejected: `AddPhase` holding the

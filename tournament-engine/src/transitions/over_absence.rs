@@ -11,7 +11,7 @@ use undoable_state_machine::{
 
 use super::{
     Change, CompetitionStateMachine, CompetitionStateMachineExt, CompetitionTransition, Conflict,
-    ConflictsError, EntryMeta, MarkAbsent, ReportMatchResult, replayed_with,
+    EffectsError, EntryMeta, MarkAbsent, ReportMatchResult, replayed_with,
 };
 use crate::{
     Decision, Part,
@@ -29,12 +29,12 @@ pub enum OverAbsenceError {
     #[error("an entrant of the match has withdrawn")]
     Withdrawn(MatchId),
     /// These changes made since, at least one, would no longer apply with the match open, see
-    /// [`CompetitionStateMachineExt::conflicts_of`].
+    /// [`CompetitionStateMachineExt::effects_of`].
     #[error("later changes depend on the result of the match")]
     Conflicts(Vec<Conflict>),
     /// As [`Self::Conflicts`], where the changes in the way cannot be listed.
     #[error(transparent)]
-    Rejected(#[from] ConflictsError),
+    Rejected(#[from] EffectsError),
     /// The report, or an absence to mark, does not apply, e.g. since a round is played.
     #[error(transparent)]
     Refused(TransitionError),

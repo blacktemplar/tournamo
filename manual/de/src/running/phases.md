@@ -74,4 +74,6 @@ oder speichern.
 Eine Phase lässt sich nach dem Hinzufügen ändern, auch nach dem Start: *Phase
 bearbeiten*. Die bisher gemeldeten Ergebnisse bleiben; eine Änderung, die nicht
 zu ihnen passt, wird abgelehnt, und die Ablehnung nennt die Spiele, die im Weg
-sind.
+sind. Wo eine spätere Phase schon begonnen hat und mit anderen Teams, Spielen
+oder Seiten begänne, fragt Tournamo vorher: *Neu beginnen* macht die Änderung und
+beginnt jene Phase neu, *Abbrechen* ändert nichts.

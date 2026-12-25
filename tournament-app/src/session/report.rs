@@ -1,8 +1,8 @@
 //! Reporting results and taking them back.
 
 use tournament_engine::{
-    CompetitionStateMachineExt as _, CompetitionTransition, CorrectMatchResult, Division, Match,
-    MatchId, MatchResult, Part, PhaseId, ReportMatchResult,
+    CompetitionStateMachineExt as _, CorrectMatchResult, Division, Match, MatchId, MatchResult,
+    Part, PhaseId, ReportMatchResult,
     plugins::match_format::Template,
     transitions::{
         Change, CorrectMatchResultError, CorrectionError, ReplaceMatchResultError,
@@ -20,7 +20,7 @@ use super::{
 use crate::{
     error::{EditReportError, Refusal, ReportError, UndoReportError},
     result_form::{ResultForm, ResultView},
-    view::{DivisionRef, Edited, Finished, Reopened, Reported},
+    view::{DivisionRef, Edited, Finished, Redraw, Reopened, Reported},
 };
 
 impl Session {
@@ -274,26 +274,54 @@ impl Session {
 
     /// Replaces the result of the finished match of `form`, see [`Self::edit_form`], by the one
     /// entered into it, as one action: undoing it brings the result before back. Every later
-    /// result stays as long as it still applies, e.g. with the winner of the match unchanged. A
-    /// result entered as it was reported changes nothing, and is no action. A match corrected in
-    /// place before ([`Self::correct_report`]) is corrected in place again. A match an absence
-    /// decided is reported instead: the absence is kept for the other rounds alone (see
-    /// [`CompetitionStateMachineExt::report_over_absence`]).
+    /// result stays as long as it still applies, e.g. with the winner of the match unchanged. An
+    /// edit that would draw rounds paired when asked or phases started since anew is not made but
+    /// asked about ([`EditReportError::Redraws`]); a match that a knockout scheduled and that is
+    /// still open changes without asking. A result entered as it was reported changes nothing, and
+    /// is no action. A match corrected in place before ([`Self::correct_report`]) is corrected in
+    /// place again. A match an absence decided is reported instead: the absence is kept for the
+    /// other rounds alone (see [`CompetitionStateMachineExt::report_over_absence`]).
     ///
     /// # Errors
     /// Returns an error if the phase has not started, has no such match, the match has no result,
     /// anything typed into the form was not taken ([`ResultForm::enter`]), the result neither says
-    /// nor suggests who won or is a draw the format does not take, later results no longer apply
-    /// with it ([`EditReportError::DoesNotFit`], naming every one), a later change of matches by
-    /// hand does not ([`EditReportError::ChangedByHand`]), or a phase taking entrants from its
-    /// phase has started and would no longer take the same ([`EditReportError::PhaseStarted`]). For
-    /// a match an absence decided, anything played after it is in the way, whatever is entered, as
-    /// is a round paired after it ([`EditReportError::PairedAfter`]) and the withdrawal of an
-    /// entrant of it ([`EditReportError::Withdrawn`]).
+    /// nor suggests who won or is a draw the format does not take, or, with nothing changed, if
+    /// rounds or later phases would be drawn anew ([`EditReportError::Redraws`]), later results no
+    /// longer apply with it ([`EditReportError::DoesNotFit`], naming every one), a later change of
+    /// matches by hand does not ([`EditReportError::ChangedByHand`]), or a phase taking entrants
+    /// from its phase has started and could not start any more
+    /// ([`EditReportError::PhaseStarted`]). For a match an absence decided, anything played after
+    /// it is in the way, whatever is entered, as is a round paired after it
+    /// ([`EditReportError::PairedAfter`]) and the withdrawal of an entrant of it
+    /// ([`EditReportError::Withdrawn`]).
     ///
     /// [`CompetitionStateMachineExt::report_over_absence`]:
     ///     tournament_engine::CompetitionStateMachineExt::report_over_absence
     pub fn edit_report(&mut self, form: &ResultForm) -> Result<Edited, EditReportError> {
+        self.replace_report(form, None)
+    }
+
+    /// Edits as [`Self::edit_report`] does, but draws anew what `agreed` names, as the question
+    /// before did ([`EditReportError::Redraws`]). What would be drawn anew is worked out again,
+    /// since the competition may have changed since the question: if that is something else by
+    /// now, it is asked again.
+    ///
+    /// # Errors
+    /// Returns an error as [`Self::edit_report`] does.
+    pub fn edit_report_redrawing(
+        &mut self,
+        form: &ResultForm,
+        agreed: &Redraw,
+    ) -> Result<Edited, EditReportError> {
+        self.replace_report(form, Some(agreed))
+    }
+
+    /// See [`Self::edit_report`] and [`Self::edit_report_redrawing`].
+    fn replace_report(
+        &mut self,
+        form: &ResultForm,
+        agreed: Option<&Redraw>,
+    ) -> Result<Edited, EditReportError> {
         let (phase, id) = (form.phase(), form.match_id());
         self.finished_match(phase, id)?;
         if form.has_rejected() {
@@ -307,6 +335,26 @@ impl Session {
         }
         let report = || ReportMatchResult::of(phase, id, form.report());
         let replacement = report().ok_or(EditReportError::Undecided)?;
+        let target = self
+            .machine
+            .reported_by(phase, id)
+            .ok_or(EditReportError::NotReported)?;
+        let effects = self.machine.effects_of(Change::Replace {
+            target,
+            with: &report().expect("decided").into(),
+        });
+        if let Ok(effects) = &effects
+            && let Some(redraw) = self.redraw(&effects.gone, phase)
+        {
+            let in_the_way = numbers(self.results_among(&effects.conflicts));
+            let asked = effects.conflicts.is_empty() && agreed != Some(&redraw);
+            if asked || !in_the_way.is_empty() {
+                return Err(EditReportError::Redraws {
+                    redraw: Box::new(redraw),
+                    in_the_way,
+                });
+            }
+        }
         let meta = self.meta();
         self.machine
             .replace_match_result(&mut self.history, replacement, meta)
@@ -317,15 +365,7 @@ impl Session {
                     Some(Refusal::DrawNotAllowed) => EditReportError::DrawNotAllowed,
                     _ => EditReportError::Rejected(error),
                 },
-                ReplaceMatchResultError::Rejected(_) => {
-                    let with: CompetitionTransition = report().expect("decided").into();
-                    let reported = self.machine.reported_by(phase, id);
-                    let change = reported.map(|target| Change::Replace {
-                        target,
-                        with: &with,
-                    });
-                    in_the_way(self.obstacle(change))
-                }
+                ReplaceMatchResultError::Rejected(_) => in_the_way(self.obstacle_among(effects)),
             })?;
         let (index, division, r#match) = self.match_of(phase, id).expect("still scheduled");
         Ok(Edited {
@@ -361,7 +401,8 @@ impl Session {
     /// [`Self::edit_report`], everything after the match stays as it is, even where it would not
     /// have been with the result entered, e.g. the matches scheduled and played, or a phase taking
     /// entrants from its phase, started with the field it had; the standings count the result
-    /// entered. Meant for a result whose edit was refused, see [`Self::correctable`]. A result
+    /// entered. Meant for a result whose edit was refused or asked about, see
+    /// [`Self::correctable`]. A result
     /// entered as it is changes nothing, and is no action.
     ///
     /// # Errors
@@ -397,7 +438,8 @@ impl Session {
     }
 
     /// Whether the result entered into `form` would be taken by [`Self::correct_report`], i.e.
-    /// whether to offer correcting the match in place once [`Self::edit_report`] refused it.
+    /// whether to offer correcting the match in place once [`Self::edit_report`] refused it or
+    /// asked.
     pub fn correctable(&self, form: &ResultForm) -> bool {
         let (phase, id) = (form.phase(), form.match_id());
         if form.has_rejected()

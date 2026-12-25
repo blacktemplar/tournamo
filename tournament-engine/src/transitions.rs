@@ -12,7 +12,9 @@ use undoable_state_machine::{
 
 use crate::{
     SourceOf,
-    entities::{Absence, Competition, EntrantId, MatchId, PhaseId},
+    entities::{
+        Absence, Competition, Division, DivisionData, EntrantId, MatchId, Phase, PhaseId, RankingId,
+    },
 };
 
 pub mod add_entrant;
@@ -297,7 +299,7 @@ pub enum ReinstateError {
     Rejected(#[from] StateMachineError),
 }
 
-/// A change to the log that is not made, for [`CompetitionStateMachineExt::conflicts_of`].
+/// A change to the log that is not made, for [`CompetitionStateMachineExt::effects_of`].
 #[derive(Debug, Clone, Copy)]
 pub enum Change<'a> {
     /// Undoing the [`LogEntryKind::Apply`] with this id; for a [`ReportMatchResult`], with every
@@ -317,6 +319,30 @@ impl Change<'_> {
         let (Self::Undo(target) | Self::Replace { target, .. }) = self;
         *target
     }
+}
+
+/// What a [`Change`] would do to what came after the entry it changes, see
+/// [`CompetitionStateMachineExt::effects_of`].
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Effects {
+    /// What is in the way of the change: every result, pairing of a round and change of matches
+    /// that would no longer apply, in the order of the log. Empty if the change would be accepted.
+    pub conflicts: Vec<Conflict>,
+    /// What would no longer exist, by phase, in the order of the phases; none of a phase that keeps
+    /// everything.
+    pub gone: Vec<Gone>,
+}
+
+/// What of a started phase would no longer exist after a [`Change`], since other teams or matches
+/// would be there instead. What is only in another order is not listed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Gone {
+    pub phase_id: PhaseId,
+    /// Its teams that would not be in their division.
+    pub teams: Vec<RankingId>,
+    /// Its matches, finished or not, whether paired when asked ([`PairRound`]) or scheduled by the
+    /// format on its own, e.g. the next one of a knockout whose winner changes.
+    pub matches: Vec<MatchId>,
 }
 
 /// A reported result, a pairing of a round or a change of matches that would no longer apply after
@@ -339,9 +365,9 @@ pub enum Conflicting {
     Change { division: usize },
 }
 
-/// Why the conflicts of a [`Change`] cannot be listed.
+/// Why the effects of a [`Change`] cannot be told.
 #[derive(Debug, Error)]
-pub enum ConflictsError {
+pub enum EffectsError {
     /// The change targets no [`LogEntryKind::Apply`] in effect.
     #[error("the entry to change is not in effect")]
     NotInEffect,
@@ -449,7 +475,7 @@ pub trait CompetitionStateMachineExt {
     /// [`ReplaceMatchResultError::Corrected`] if a [`CorrectMatchResult`] of it is in effect,
     /// [`ReplaceMatchResultError::Refused`] if `report` does not apply in its place, and
     /// [`ReplaceMatchResultError::Rejected`] if a later change in the log does not apply after it
-    /// ([`Self::conflicts_of`] names the results among those). In either case neither the log nor
+    /// ([`Self::effects_of`] names the results among those). In either case neither the log nor
     /// `history` changes.
     ///
     /// # Examples
@@ -808,7 +834,7 @@ pub trait CompetitionStateMachineExt {
     /// # Errors
     /// Returns [`UnpairRoundError::NotPaired`] if no pairing of the division is in effect, and
     /// [`UnpairRoundError::Rejected`] if a later change in the log depends on it, e.g. a result of
-    /// the round ([`Self::conflicts_of`] names them). In either case neither the log nor `history`
+    /// the round ([`Self::effects_of`] names them). In either case neither the log nor `history`
     /// changes.
     fn unpair_round(
         &mut self,
@@ -831,20 +857,20 @@ pub trait CompetitionStateMachineExt {
     /// [`Self::reconfigure_phase`] replaces. `None` if there is none.
     fn added_by(&self, phase_id: PhaseId) -> Option<TransitionId>;
 
-    /// The reported results, pairings of rounds and changes of matches that would no longer apply
-    /// if `change` were made, in log order: each result whose match the changed competition does
-    /// not schedule, has finished already or does not accept the result for, each pairing of a
-    /// round that is not the round to pair then (see [`PairRound`]), each change of matches
-    /// ([`ChangeMatches`]) that does not fit them then, and every one of those that depends on
-    /// another. Empty if the change would be accepted. The log and the competition are not
-    /// changed.
+    /// What `change` would do to what came after the entry it changes, from a single replay of the
+    /// log: what is in its way, and what would no longer exist. In the way is each result whose
+    /// match the changed competition does not schedule, has finished already or does not accept the
+    /// result for, each pairing of a round that is not the round to pair then (see [`PairRound`])
+    /// and each change of matches ([`ChangeMatches`]) that does not fit them then. These are
+    /// skipped, so that every one depending on another is listed too, and what they did counts as
+    /// gone. The log and the competition are not changed.
     ///
-    /// Listing them replays the log, as making the change does, so it is meant for after a change
-    /// was refused, e.g. by [`Self::undo_match_result`], to name every result in its way.
+    /// It replays the log as making the change does, so it is meant for asking before a change what
+    /// it would redraw, and for naming what is in the way of one refused.
     ///
     /// # Errors
-    /// Returns [`ConflictsError::NotInEffect`] if `change` targets no [`LogEntryKind::Apply`] in
-    /// effect, and [`ConflictsError::Other`] if a transition reporting no result, pairing no round
+    /// Returns [`EffectsError::NotInEffect`] if `change` targets no [`LogEntryKind::Apply`] in
+    /// effect, and [`EffectsError::Other`] if a transition reporting no result, pairing no round
     /// and changing no matches would not apply, such as the one `change` replaces with.
     ///
     /// # Examples
@@ -885,7 +911,7 @@ pub trait CompetitionStateMachineExt {
     ///
     /// // without the first semifinal, the final is not played
     /// assert_eq!(
-    ///     machine.conflicts_of(Change::Undo(first))?,
+    ///     machine.effects_of(Change::Undo(first))?.conflicts,
     ///     [Conflict {
     ///         entry: final_reported,
     ///         phase_id,
@@ -894,7 +920,7 @@ pub trait CompetitionStateMachineExt {
     /// );
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    fn conflicts_of(&self, change: Change<'_>) -> Result<Vec<Conflict>, ConflictsError>;
+    fn effects_of(&self, change: Change<'_>) -> Result<Effects, EffectsError>;
 }
 
 impl CompetitionStateMachineExt for CompetitionStateMachine {
@@ -1315,24 +1341,28 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
         })
     }
 
-    fn conflicts_of(&self, change: Change<'_>) -> Result<Vec<Conflict>, ConflictsError> {
-        replayed_with(self, &[change]).map(|(_, conflicts)| conflicts)
+    fn effects_of(&self, change: Change<'_>) -> Result<Effects, EffectsError> {
+        let (competition, conflicts) = replayed_with(self, &[change])?;
+        Ok(Effects {
+            conflicts,
+            gone: gone(self.current(), &competition),
+        })
     }
 }
 
 /// The competition the log of `machine` replays into with `changes` made, each of another entry,
 /// but without the changes that would not apply then, which are returned too, see
-/// [`CompetitionStateMachineExt::conflicts_of`].
+/// [`CompetitionStateMachineExt::effects_of`].
 fn replayed_with(
     machine: &CompetitionStateMachine,
     changes: &[Change<'_>],
-) -> Result<(Competition, Vec<Conflict>), ConflictsError> {
+) -> Result<(Competition, Vec<Conflict>), EffectsError> {
     // undoing a report undoes the corrections of its match with it
     let mut reopened = Vec::new();
     for change in changes {
         let changed = machine
             .effective_transition(change.target())
-            .ok_or(ConflictsError::NotInEffect)?;
+            .ok_or(EffectsError::NotInEffect)?;
         if let (Change::Undo(_), CompetitionTransition::ReportMatchResult(report)) =
             (change, changed)
         {
@@ -1350,7 +1380,8 @@ fn replayed_with(
         let Some(transition) = machine.effective_transition(entry.id()) else {
             continue;
         };
-        let transition = match changes.iter().find(|change| change.target() == entry.id()) {
+        let change = changes.iter().find(|change| change.target() == entry.id());
+        let transition = match change {
             Some(Change::Undo(_)) => continue,
             Some(Change::Replace { with, .. }) => with,
             None => transition,
@@ -1364,6 +1395,9 @@ fn replayed_with(
             continue;
         }
         if let Err(error) = transition.check_applicable(&competition) {
+            if change.is_some() {
+                return Err(EffectsError::Other(entry.id(), error));
+            }
             let (phase_id, what) = match transition {
                 CompetitionTransition::ReportMatchResult(report)
                 | CompetitionTransition::CorrectMatchResult(CorrectMatchResult(report)) => {
@@ -1382,7 +1416,7 @@ fn replayed_with(
                         division: change.division(),
                     },
                 ),
-                _ => return Err(ConflictsError::Other(entry.id(), error)),
+                _ => return Err(EffectsError::Other(entry.id(), error)),
             };
             conflicts.push(Conflict {
                 entry: entry.id(),
@@ -1394,6 +1428,35 @@ fn replayed_with(
         transition.apply(&mut competition);
     }
     Ok((competition, conflicts))
+}
+
+/// What of `played` is not in `replayed`, the same competition with a change made.
+fn gone(played: &Competition, replayed: &Competition) -> Vec<Gone> {
+    let gone_of = |(phase_id, phase): (&PhaseId, &Phase)| {
+        let mut gone = Gone {
+            phase_id: *phase_id,
+            teams: Vec::new(),
+            matches: Vec::new(),
+        };
+        for (index, division) in phase.divisions().iter().enumerate() {
+            let before = division.data();
+            let after = replayed
+                .phase(phase_id)
+                .and_then(|phase| phase.divisions().get(index))
+                .map(Division::data);
+            let kept = |has: &dyn Fn(&DivisionData) -> bool| after.is_some_and(has);
+            gone.teams.extend(
+                (before.rankings().keys())
+                    .filter(|id| !kept(&|after| after.rankings().contains_key(*id))),
+            );
+            gone.matches.extend(
+                (before.matches().keys())
+                    .filter(|id| !kept(&|after| after.matches().contains_key(*id))),
+            );
+        }
+        (!gone.teams.is_empty() || !gone.matches.is_empty()).then_some(gone)
+    };
+    played.phases().iter().filter_map(gone_of).collect()
 }
 
 #[cfg(test)]
@@ -1814,11 +1877,12 @@ mod tests {
         let with = scored(first, 1, 3).into();
         assert_eq!(
             machine
-                .conflicts_of(Change::Replace {
+                .effects_of(Change::Replace {
                     target,
                     with: &with
                 })
-                .unwrap(),
+                .unwrap()
+                .conflicts,
             [conflict(final_reported, r#final)]
         );
     }
@@ -2025,7 +2089,10 @@ mod tests {
             )
             .unwrap();
         let report = machine.reported_by(phase_id(), opener).unwrap();
-        assert_eq!(machine.conflicts_of(Change::Undo(report)).unwrap(), []);
+        assert_eq!(
+            machine.effects_of(Change::Undo(report)).unwrap().conflicts,
+            []
+        );
 
         machine
             .undo_match_result(&mut history, phase_id(), opener, EntryMeta::default())
@@ -2223,7 +2290,10 @@ mod tests {
         let first = report(&mut machine, semifinals[0]);
         report(&mut machine, semifinals[1]);
 
-        assert_eq!(machine.conflicts_of(Change::Undo(first)).unwrap(), []);
+        assert_eq!(
+            machine.effects_of(Change::Undo(first)).unwrap().conflicts,
+            []
+        );
         machine
             .undo_match_result(
                 &mut SessionHistory::new(),
@@ -2244,7 +2314,7 @@ mod tests {
         let final_reported = report(&mut machine, r#final);
         let log_len = machine.log().len();
 
-        let conflicts = machine.conflicts_of(Change::Undo(first)).unwrap();
+        let conflicts = machine.effects_of(Change::Undo(first)).unwrap().conflicts;
 
         assert_eq!(conflicts, [conflict(final_reported, r#final)]);
         assert_eq!(machine.log().len(), log_len, "the log must stay unchanged");
@@ -2288,8 +2358,9 @@ mod tests {
         };
 
         let conflicts = machine
-            .conflicts_of(Change::Undo(reports[&quarterfinal]))
-            .unwrap();
+            .effects_of(Change::Undo(reports[&quarterfinal]))
+            .unwrap()
+            .conflicts;
 
         assert_eq!(
             conflicts,
@@ -2313,7 +2384,7 @@ mod tests {
         undo(&mut machine, reported);
         let reported_again = report(&mut machine, r#final);
 
-        let conflicts = machine.conflicts_of(Change::Undo(first)).unwrap();
+        let conflicts = machine.effects_of(Change::Undo(first)).unwrap().conflicts;
 
         assert_eq!(conflicts, [conflict(reported_again, r#final)]);
     }
@@ -2334,11 +2405,12 @@ mod tests {
         let target = machine.added_by(phase_id()).unwrap();
 
         let conflicts = machine
-            .conflicts_of(Change::Replace {
+            .effects_of(Change::Replace {
                 target,
                 with: &monster_dyp.into(),
             })
-            .unwrap();
+            .unwrap()
+            .conflicts;
 
         let reported: Vec<_> = matches(&machine)
             .into_iter()
@@ -2348,7 +2420,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_change_of_an_entry_in_effect_has_conflicts() {
+    fn only_a_change_of_an_entry_in_effect_has_effects() {
         let mut machine = knockout();
         let first = matches(&machine)[0];
         let reported = report(&mut machine, first);
@@ -2365,10 +2437,7 @@ mod tests {
             },
         ] {
             assert!(
-                matches!(
-                    machine.conflicts_of(change),
-                    Err(ConflictsError::NotInEffect)
-                ),
+                matches!(machine.effects_of(change), Err(EffectsError::NotInEffect)),
                 "{change:?}"
             );
         }

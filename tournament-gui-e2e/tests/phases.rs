@@ -142,16 +142,58 @@ async fn a_result_is_corrected_in_place_once_the_next_phase_started() {
         gui.choose_result("Result: Match", "Carol wins").await?;
         gui.save_in_dialog().await?;
         gui.expect_dialog_error(
-            "Changed this way, the result of match 4 no longer fits; reopen that match first.",
+            "Changed this way, Final would start with other teams, matches or sides, but the \
+             result of match 4 does not fit that; reopen that match first.",
         )
         .await?;
         gui.page.check_accessibility().await?;
-        gui.correct_in_dialog().await?;
+        gui.keep_matches_in_dialog().await?;
 
         gui.expect_no_dialog().await?;
         gui.expect_standings(&["Alice", "Carol", "Bob"]).await?;
         gui.go_to_phase("Final").await?;
         gui.expect_standings(&["Alice", "Bob"]).await
+    })
+    .await;
+}
+
+/// Another ranking of the first phase would send others to the final, started but not played: asked
+/// about, it starts again only once that is agreed to.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn an_edited_phase_asks_before_a_later_one_starts_again() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Round robin").await?;
+        gui.add_phase().await?;
+        gui.open_new_phase("Final").await?;
+        gui.choose_format("Single elimination").await?;
+        gui.enter_place(0, "to", "2").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.win_playable_in_order(&["Alice", "Bob", "Carol"])
+            .await?;
+        gui.click("Start Final").await?;
+        gui.expect_pairings(&[("Alice", "Bob")]).await?;
+        gui.go_to_phase("1 · Round robin").await?;
+        gui.show_view("Settings").await?;
+        gui.click("Edit phase").await?;
+        // who lost most is first then
+        gui.choose_level("Expert").await?;
+        gui.enter("metrics[1].points_for_loss", "5").await?;
+        gui.click("Save changes").await?;
+        gui.expect_dialog_error(
+            "Changed this way, Final would start with other teams, matches or sides.",
+        )
+        .await?;
+        gui.page.check_accessibility().await?;
+        gui.start_again_in_dialog().await?;
+
+        gui.expect_no_dialog().await?;
+        gui.show_floor().await?;
+        gui.expect_pairings(&[("Bob", "Carol")]).await
     })
     .await;
 }

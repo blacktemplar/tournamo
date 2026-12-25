@@ -42,5 +42,5 @@ first with a match to play: so before any result, round 1 is under way.
 
 ## Correcting a result
 
-Any result can be corrected in place (*Correct anyway*): the rounds do not
+Any result can be corrected in place (*Keep the matches*): the rounds do not
 depend on the results.

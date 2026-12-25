@@ -71,6 +71,10 @@ upright A4 sheet, 128 on five. The preview of the browser shows whether upright
 or sideways takes fewer sheets. The sheets are made for A4; on larger paper,
 enlarge them with the scale in the print dialog.
 
+A table wider than the paper, e.g. the cross table of a large group, is printed
+smaller, so that all its columns fit: that of 40 entrants at about half its size
+on upright A4. Sideways or on larger paper it is easier to read.
+
 ## Rounds
 
 Every match of the phase, round by round, the finished ones too: the place to

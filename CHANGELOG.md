@@ -495,6 +495,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   the heading and go on over further sheets, rather than leaving the first with
   only the heading. Each of several groups still stays whole on a sheet where it
   fits.
+- **A printed table shows every column.** One wider than the paper, e.g. the
+  cross table of 40 entrants, is printed smaller, as wide as the page, rather
+  than cut off at its edge.
 - **Copied standings name their group and who goes on.** The text *Copy* takes
   of a group's standings starts with the group's name, and where teams go on to
   another phase, its last column names that phase in their rows.

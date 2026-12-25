@@ -87,9 +87,12 @@
   z-index: 30;
   bottom: var(--space-4);
   left: 50%;
+  /* rather than fitted into the half of the window right of `left` */
+  width: max-content;
   max-width: min(32rem, calc(100vw - 2 * var(--space-4)));
   box-sizing: border-box;
   padding: var(--space-2) var(--space-4);
+  overflow-wrap: anywhere;
   border-radius: var(--radius);
   animation: toast 4s ease-in forwards;
   background: var(--text);

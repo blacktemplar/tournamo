@@ -1371,7 +1371,8 @@ order of the new list: `PhasePlugins::teams`).
 - **Undo across phases needs no mechanism of its own.** Undoing a result of a
   finished phase leaves it unfinished, so a `StartPhase` after it no longer
   applies and the undo is refused; the app names the phase started. Editing
-  a phase replays the starts after it with the field they have then. A phase
+  a phase replays the starts after it with the field they have then, asking first
+  where that is another. A phase
   is removed by a targeted undo of its `AddPhase`, refused while it has
   started or another phase takes entrants from it.
 
@@ -2349,6 +2350,12 @@ lets the operator change it, and hands the built plugins to
   metrics recalculated rather than patched. A change a later entry does not fit
   is refused. Changing in place would make every plugin migrate state from
   another configuration.
+- **Later phases are asked about**, as for a result (see
+  [Correcting a result](#correcting-a-result)): an edit after which a later
+  phase would start with other teams or matches is made only once that is agreed
+  to (`Session::edit_phase_redrawing`). There is nothing to correct in place, so
+  the choice is to start it again or to cancel. What the edit draws anew in the
+  phase itself is what it is for, and not asked about.
 - **The config is serialized from the state, not stored**: a plugin serializes
   as its answers plus skipped state fields, which `Config::of` drops by the
   schema. So snapshots can be reconfigured too. Rejected: `AddPhase` holding the

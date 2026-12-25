@@ -1,6 +1,9 @@
 use tournament_engine::{
     Source, SourceOf,
-    plugins::{phase_format::Length, template::GroupsAndKnockout},
+    plugins::{
+        phase_format::{Dutch, Length},
+        template::GroupsAndKnockout,
+    },
 };
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
@@ -260,6 +263,58 @@ fn an_edit_is_asked_about_again_once_it_would_redraw_something_else() {
     let numbers = |redraw: &Redraw| redraw.phases.iter().map(|p| p.number).collect::<Vec<_>>();
     assert_eq!((numbers(&agreed), numbers(&again)), (vec![2], vec![2, 3]));
     session.edit_report_redrawing(&form, &again).unwrap();
+}
+
+/// A later phase is asked about, but not what the edit draws anew in the phase edited.
+#[test]
+fn an_edited_phase_asks_before_starting_a_later_one_with_others() {
+    let mut session = final_started();
+    let (qualification, r#final) = (session.first(), phase(&session, 2));
+    let mut draft = session.phase_draft_to_edit(qualification).unwrap();
+    draft
+        .set(
+            &ConfigPath::ROOT.field("ranking"),
+            vec![
+                PluginConfig::of::<MoreBuchholz>()
+                    .with("lowest", 0)
+                    .with("highest", 0),
+            ],
+        )
+        .unwrap();
+    let edited = form(draft);
+    let (before, changes) = (who_plays(&session, r#final), session.changes());
+
+    let refused = session.edit_phase(qualification, &edited).unwrap_err();
+
+    assert_eq!(
+        refused.to_string(),
+        "changed this way, Final would start with other teams, matches or sides"
+    );
+    assert_eq!(who_plays(&session, r#final), before);
+    assert_eq!(session.changes(), changes);
+    let EditPhaseError::Redraws(agreed) = refused else {
+        unreachable!("just said so");
+    };
+    assert!(
+        session
+            .edit_phase_redrawing(qualification, &edited, &agreed)
+            .unwrap()
+    );
+    let mut finalists = who_plays(&session, r#final).remove(0);
+    finalists.sort_unstable();
+    assert_eq!(finalists, ["Carol", "Dave"]);
+}
+
+#[test]
+fn an_edited_phase_draws_itself_anew_without_asking() {
+    let mut session = final_started();
+    let r#final = phase(&session, 2);
+    let mut edited = session.phase_form_to_edit(r#final).unwrap();
+    edited
+        .choose(&ConfigPath::ROOT.field("format"), Some(Dutch::ID))
+        .unwrap();
+
+    assert!(session.edit_phase(r#final, &edited).unwrap());
 }
 
 /// A result of a phase whose next phase has started is corrected in place: the standings count

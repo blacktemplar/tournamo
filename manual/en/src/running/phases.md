@@ -68,4 +68,6 @@ such a problem cannot be added or saved.
 
 A phase can be changed after it was added, also after the start: *Edit phase*.
 The results reported so far stay; a change that does not fit them is refused,
-and the refusal names the matches in the way.
+and the refusal names the matches in the way. Where a later phase has started and
+would start with other teams, matches or sides, Tournamo asks first: *Start
+again* makes the change and starts that phase anew, *Cancel* changes nothing.

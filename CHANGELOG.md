@@ -277,9 +277,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
   and then moved from under the pointer; a page used offline before any was
   shown lacked the style altogether.
 - **Editing asks before it redraws what came after.** Saving another result of
-  an earlier match could pair a Swiss round anew
+  an earlier match, or other settings of a phase, could pair a Swiss round anew
   that was already paired, or start a later phase again with other teams, without
-  a word. Now it is asked first, naming the rounds or the phase.
+  a word. Now it is asked first, naming the rounds or the phase. For a result,
   *Keep the matches* (before: *Correct anyway*) changes it alone and leaves
   everything after it; *Pair again* or *Start again* draws it anew, as long as no
   result is in the way. An edit that changes nothing later is saved at once.

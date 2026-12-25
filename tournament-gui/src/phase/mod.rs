@@ -10,10 +10,10 @@ mod template;
 
 use dioxus::prelude::*;
 use tournament_app::{
-    error::PhaseDraftError,
+    error::{EditPhaseError, PhaseDraftError},
     form::{FormView, Hidden, Path, PhaseForm, Section, TemplateForm, by_section},
     i18n::{Arg, Message as _, Text},
-    view::MatchesOf,
+    view::{MatchesOf, PhaseName},
 };
 use tournament_engine::{
     PhaseId, PhasePlugins,
@@ -33,7 +33,7 @@ use self::{
 };
 use crate::{
     announcement::Announcement,
-    competition::Ctx,
+    competition::{Ctx, is_repeated},
     components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::focus_later,
     go_to,
@@ -442,6 +442,8 @@ fn EditPhase(phase: PhaseId) -> Element {
         Some((Signal::new(form), opened))
     });
     let mut error = use_signal(|| None::<Text>);
+    // the later phases the edit would start anew, asked about, and the form it was asked for
+    let mut asked = use_signal(|| None::<(Vec<PhaseName>, PhaseForm)>);
     let discarding = use_discarding();
     let mut close = move || {
         editing.set(None);
@@ -449,6 +451,12 @@ fn EditPhase(phase: PhaseId) -> Element {
     };
     let tr = ctx.translator.read();
     let edited = editing.read().as_ref().map(|(form, _)| *form);
+    // only while the form is as it was asked for
+    let agreeing = asked.read().as_ref().and_then(|(phases, of)| {
+        let form = edited?;
+        (!form.read().changed_since(of)).then(|| phases.clone())
+    });
+    let asking = agreeing.is_some();
     let name = ctx.session.read().name_of_phase(phase);
     let several = ctx.session.read().phases().len() > 1;
     rsx! {
@@ -462,6 +470,7 @@ fn EditPhase(phase: PhaseId) -> Element {
             onclick: move |_| {
                 if let Ok(form) = ctx.session.peek().phase_form_to_edit(phase) {
                     error.set(None);
+                    asked.set(None);
                     editing.set(Some((Signal::new(form.clone()), form)));
                     // the first field, rather than the first button, what is said about it,
                     // whose text would cover the field
@@ -495,7 +504,18 @@ fn EditPhase(phase: PhaseId) -> Element {
                             focus_first_issue("edit-phase");
                             return;
                         }
-                        match ctx.try_act(|session| session.edit_phase(phase, &form.read())) {
+                        let agreed = agreeing.clone().unwrap_or_default();
+                        asked.set(None);
+                        let done = ctx.try_act(|session| {
+                            session
+                                .edit_phase_redrawing(phase, &form.read(), &agreed)
+                                .inspect_err(|refused| {
+                                    if let EditPhaseError::Redraws(phases) = refused {
+                                        asked.set(Some((phases.clone(), form.peek().clone())));
+                                    }
+                                })
+                        });
+                        match done {
                             Ok(edited) => {
                                 close();
                                 if edited {
@@ -520,7 +540,21 @@ fn EditPhase(phase: PhaseId) -> Element {
                                 {tr.sentence(&error)}
                             }
                         }
-                        button { class: "primary", r#type: "submit", {tr.get("save-changes")} }
+                        // the same button, so that it keeps the focus
+                        button {
+                            class: "primary",
+                            r#type: "submit",
+                            onclick: move |click| {
+                                if asking && is_repeated(&click) {
+                                    click.prevent_default();
+                                }
+                            },
+                            if asking {
+                                {tr.get("start-again")}
+                            } else {
+                                {tr.get("save-changes")}
+                            }
+                        }
                         button {
                             r#type: "button",
                             onclick: move |_| close(),

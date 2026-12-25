@@ -13,7 +13,7 @@ use tournament_engine::{
         draw::DivisionOrder, match_format::MatchFormat, metrics_calculator::MetricsCalculator,
         phase_format::PhaseFormat, ranker::SliceRanker,
     },
-    transitions::{Change, ReconfigurePhaseError},
+    transitions::{Change, Effects, EffectsError, ReconfigurePhaseError},
     undoable_state_machine::StateMachineError,
     uuid::Uuid,
 };
@@ -29,7 +29,7 @@ use crate::{
     },
     form::{Context, Groups, PhaseForm},
     i18n::Text,
-    view::{Glossary, Plugin},
+    view::{Glossary, PhaseName, Plugin},
 };
 
 impl Session {
@@ -365,8 +365,26 @@ impl Session {
     /// every one), the start of the phase itself, whose entrants its teams cannot be formed of
     /// ([`EditPhaseError::FieldDoesNotFit`]) or which came before a phase it now takes entrants
     /// from was finished ([`EditPhaseError::SourceNotFinished`]), or the start of a phase taking
-    /// entrants from it ([`EditPhaseError::PhaseStarted`]), does not fit the edited phase.
+    /// entrants from it ([`EditPhaseError::PhaseStarted`]), does not fit the edited phase; or, with
+    /// nothing changed, if later phases, started, would start with other teams or matches
+    /// ([`EditPhaseError::Redraws`]). What the edit redraws in the phase itself is not asked about.
     pub fn edit_phase(&mut self, id: PhaseId, form: &PhaseForm) -> Result<bool, EditPhaseError> {
+        self.edit_phase_redrawing(id, form, &[])
+    }
+
+    /// Edits as [`Self::edit_phase`] does, but starts the later phases `agreed` anew, as the
+    /// question before named them ([`EditPhaseError::Redraws`]). Which would start anew is worked
+    /// out again, since the competition may have changed since the question: if it is others by
+    /// now, it is asked again.
+    ///
+    /// # Errors
+    /// Returns an error as [`Self::edit_phase`] does.
+    pub fn edit_phase_redrawing(
+        &mut self,
+        id: PhaseId,
+        form: &PhaseForm,
+        agreed: &[PhaseName],
+    ) -> Result<bool, EditPhaseError> {
         self.phase(id).ok_or(NoPhase)?;
         let (name, sources) = form.entry()?;
         if !form.all_taken() {
@@ -377,12 +395,27 @@ impl Session {
             .with_name(name)
             .with_sources(sources)
             .with_columns(form.columns().clone());
+        let target = self.machine.added_by(id).ok_or(NoPhase)?;
+        let effects = self.machine.effects_of(Change::Replace {
+            target,
+            with: &edited.clone().into(),
+        });
+        if let Ok(effects) = &effects
+            && effects.conflicts.is_empty()
+        {
+            let phases = self.phases_redrawn(&effects.gone, id);
+            if !phases.is_empty() && phases != agreed {
+                return Err(EditPhaseError::Redraws(phases));
+            }
+        }
         let meta = self.meta();
         let changed = self
             .machine
             .reconfigure_phase(&mut self.history, edited.clone(), meta)
             .map_err(|error| match error {
-                ReconfigurePhaseError::Rejected(error) => self.edit_refusal(edited, error),
+                ReconfigurePhaseError::Rejected(error) => {
+                    self.edit_refusal(&edited, error, effects)
+                }
                 ReconfigurePhaseError::NotAdded => {
                     unreachable!("the phase of a session is added by an `AddPhase` in effect")
                 }
@@ -393,8 +426,13 @@ impl Session {
     /// Why the edit of a phase to `edited` was rejected as `rejected`: that it could not have
     /// started so, since its teams cannot be formed of the entrants it started with or a phase it
     /// takes entrants from was not finished, or else the reported results that do not fit the
-    /// edited phase, if any do.
-    fn edit_refusal(&self, edited: AddPhase, rejected: StateMachineError) -> EditPhaseError {
+    /// edited phase, if any do, by the `effects` of the edit.
+    fn edit_refusal(
+        &self,
+        edited: &AddPhase,
+        rejected: StateMachineError,
+        effects: Result<Effects, EffectsError>,
+    ) -> EditPhaseError {
         let id = edited.id();
         let rejected = rejection(rejected);
         // before asking what is in the way, which would name the start of this very phase
@@ -420,12 +458,7 @@ impl Session {
             }
             _ => {}
         }
-        let edited = edited.into();
-        let change = self.machine.added_by(id).map(|target| Change::Replace {
-            target,
-            with: &edited,
-        });
-        let error = match self.obstacle(change) {
+        let error = match self.obstacle_among(effects) {
             Obstacle::Results(results) => {
                 return EditPhaseError::ResultDoesNotFit(self.by_phase(&results, id));
             }

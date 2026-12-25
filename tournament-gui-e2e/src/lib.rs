@@ -1112,6 +1112,11 @@ impl Gui {
         self.click_in_dialog_button("Pair again").await
     }
 
+    /// Clicks "Start again" in the dialog of an edit that was asked about.
+    pub async fn start_again_in_dialog(&self) -> WebDriverResult<()> {
+        self.click_in_dialog_button("Start again").await
+    }
+
     /// Shows the matches ready to play and reports each, as it comes up, won by whichever of its
     /// sides `order` names first, until none is ready: results decided by who plays, whatever
     /// pairings, sides and numbers the draw gave the matches.

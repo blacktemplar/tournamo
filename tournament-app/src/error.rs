@@ -201,6 +201,10 @@ pub enum EditPhaseError {
         rounds: RoundsInTheWay,
         unpair: bool,
     },
+    /// Nothing is in the way, but these later phases, started, at least one, would start with other
+    /// teams or matches, which was not agreed to: a question rather than a refusal, see
+    /// [`Session::edit_phase_redrawing`](crate::session::Session::edit_phase_redrawing).
+    Redraws(Vec<PhaseName>),
     /// The edited phase does not fit another change made after the phase was added.
     DoesNotFit(TransitionError),
 }
@@ -1256,6 +1260,7 @@ impl Message for EditPhaseError {
                     .with("source", PhaseName::clone(unfinished))
             }
             Self::PairedAfter(paired) => paired_after(paired),
+            Self::Redraws(phases) => phases_redrawn(phases),
             Self::DoesNotFit(error) => {
                 Text::new("error-phase-change-does-not-fit").with("reason", error.to_string())
             }

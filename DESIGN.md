@@ -603,7 +603,9 @@ whether it was played does:
   without a match for the ranking gives it a `Bye` of `ByeKind::Absence(kind)`
   (its id as any bye's, so a ranking has one per round), when marked and when
   the format schedules the round, so every ranking has a match or a bye in
-  every round paired; the format leaves it out.
+  every round paired; the format leaves it out. Not in a bracket: it schedules
+  a round match by match, so it may still pair the ranking in a round others
+  are paired in already, and a ranking knocked out misses nothing.
 - **New matches never include a ranking absent from their round, where the
   format can help it.** A format pairing round by round leaves it out (the
   Monster DYP draws among those not absent); one scheduling everything when the

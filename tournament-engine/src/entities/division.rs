@@ -582,13 +582,21 @@ impl Division {
     }
 
     /// Adds the matches and byes the format schedules next, as [`Self::schedule`] does, and the
-    /// byes of the rankings absent from a round it schedules for the first time, and returns the
-    /// ids of the new matches. Nothing for a format pairing when asked.
+    /// byes of the rankings absent from a round it schedules for the first time (see
+    /// [`Self::gives_absence_byes`]), and returns the ids of the new matches. Nothing for a format
+    /// pairing when asked.
     fn schedule_once(&mut self, highest: &mut u32) -> Vec<MatchId> {
         if self.format().pairs_when_asked() {
             return Vec::new();
         }
         self.schedule_asked(highest)
+    }
+
+    /// Whether a ranking absent from a round paired without it gets a bye of its absence: not in a
+    /// bracket, which schedules a round match by match, so that it may still pair the ranking in
+    /// it.
+    fn gives_absence_byes(&self) -> bool {
+        self.format().bracket().is_none()
     }
 
     /// Adds what the format schedules next, as [`Self::schedule_once`] does, also for a format
@@ -597,7 +605,7 @@ impl Division {
         let Schedule { matches, mut byes } = self.plugins.schedule(&self.data);
         let matches = self.number(matches, highest);
         self.data.debug_check(&matches, &byes);
-        if self.data.has_absences() {
+        if self.gives_absence_byes() && self.data.has_absences() {
             let rounds = matches
                 .iter()
                 .map(Match::round)
@@ -695,11 +703,11 @@ impl Division {
     }
 
     /// Marks `absence` and gives its ranking the bye of it for every round already paired without
-    /// it, and loses by forfeit every match of the ranking without a result in a round it covers,
-    /// scheduling what follows, numbered after `highest` (see [`Self::start`]). A match of such a
-    /// round lost by forfeit since its other side is absent is corrected in place to a double
-    /// forfeit, the metrics calculated anew by `calculators`, as configured for the phase (see
-    /// [`Self::correct`]).
+    /// it (see [`Self::gives_absence_byes`]), and loses by forfeit every match of the ranking
+    /// without a result in a round it covers, scheduling what follows, numbered after `highest`
+    /// (see [`Self::start`]). A match of such a round lost by forfeit since its other side is
+    /// absent is corrected in place to a double forfeit, the metrics calculated anew by
+    /// `calculators`, as configured for the phase (see [`Self::correct`]).
     ///
     /// # Panics
     /// Panics if the ranking is not one of this division, or with debug assertions if it is
@@ -912,10 +920,13 @@ impl Division {
             Marked::Withdrawal => self.data.withdrawals.push(absence),
             Marked::Missed => self.data.missed.push(absence),
         }
+        let gives_byes = self.gives_absence_byes();
         let rounds = self
             .data
             .paired_rounds()
-            .filter(|round| absence.covers(*round) && !self.data.has_slot(ranking, *round))
+            .filter(|round| {
+                gives_byes && absence.covers(*round) && !self.data.has_slot(ranking, *round)
+            })
             .collect_vec();
         let byes = rounds
             .into_iter()

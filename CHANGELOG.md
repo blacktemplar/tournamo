@@ -327,6 +327,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   Reopening it was refused, since the result goes with the absence. The
   bracket now says *Absent* instead, on the line of whoever was absent.
 
+- **An absent entrant of a knockout is no longer listed with a bye as well.**
+  They could have a bye for their absence and a match lost by forfeit in the
+  same round, and byes in rounds after they were out, each counted as an
+  absence. Only where a knockout was ranked by points, with points set for an
+  absence, can the points of a competition saved before change by this.
+
 - **A match lost by a withdrawal says so.** In the list of matches it was
   noted *Absent*, though it goes with the withdrawal, which is taken back
   under *Entrants*. Now it says *Withdrawn*, there and in the bracket. Where

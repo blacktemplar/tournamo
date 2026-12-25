@@ -15,7 +15,9 @@ use tournament_engine::{
             PointsByRoundCalculator, WinsDrawsLosses, WinsDrawsLossesCalculator,
             points::{Points, PointsCalculator},
         },
-        phase_format::{Dutch, MonsterDyp, PhaseFormat, Schedule, SingleElimination},
+        phase_format::{
+            DoubleElimination, Dutch, MonsterDyp, PhaseFormat, Schedule, SingleElimination,
+        },
     },
     transitions::{
         Change, ChangeAbsenceError, Conflict, Conflicting, MarkAbsentError, PairRoundError,
@@ -723,4 +725,65 @@ fn a_round_is_unpaired_until_it_has_a_result() {
         machine.unpair_round(&mut history, phase_id(), 1, EntryMeta::default()),
         Err(UnpairRoundError::NotPaired)
     ));
+}
+
+/// A started competition of `entrants` entrants playing the knockout `format`, counting wins and
+/// losses.
+fn knockout(entrants: u128, format: impl PhaseFormat) -> CompetitionStateMachine {
+    started(
+        entrants,
+        PhasePluginsBuilder::new()
+            .format(format)
+            .add_metric(WinsDrawsLossesCalculator),
+    )
+}
+
+/// `ranking` absent from round 1 to the end.
+fn from_the_start(ranking: RankingId) -> Absence {
+    absence(ranking, 1, None, AbsenceKind::Absent)
+}
+
+/// Reports the match of `ranking` in `round` as won by it.
+fn win(machine: &mut CompetitionStateMachine, ranking: RankingId, round: u32) -> MatchId {
+    let r#match = match_of(machine, ranking, round);
+    let result = match r#match.team_of(&ranking).unwrap() {
+        Team::A => MatchResult::AWins,
+        Team::B => MatchResult::BWins,
+    };
+    let id = r#match.id();
+    report(machine, id, result);
+    id
+}
+
+/// A bracket schedules a round match by match, so it may still pair an absent ranking in a round
+/// that others are paired in already.
+#[test]
+fn a_knockout_gives_no_bye_of_an_absence() {
+    let mut machine = knockout(8, SingleElimination::new());
+    let [first, second, third, fourth] = [0, 1, 2, 3].map(|index| ranking(&machine, index));
+    mark(&mut machine, absence(first, 2, None, AbsenceKind::Absent));
+    for others in [second, third] {
+        win(&mut machine, others, 1);
+    }
+    win(&mut machine, first, 1);
+    win(&mut machine, fourth, 1);
+
+    assert!(match_of(&machine, first, 2).is_finished());
+    assert!(division(&machine).data().byes().is_empty());
+}
+
+#[test]
+fn a_ranking_marked_absent_in_a_round_under_way_drops_into_the_loser_bracket() {
+    let mut machine = knockout(8, DoubleElimination::new());
+    let [first, second, third] = [0, 1, 2].map(|index| ranking(&machine, index));
+    for others in [second, third] {
+        win(&mut machine, others, 1);
+    }
+
+    mark(&mut machine, from_the_start(first));
+    let fourth = ranking(&machine, 3);
+    win(&mut machine, fourth, 1);
+
+    assert!(match_of(&machine, first, 2).is_finished());
+    assert!(division(&machine).data().byes().is_empty());
 }

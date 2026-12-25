@@ -19,8 +19,9 @@ use crate::{
 /// Every match of the ranking without a result in those rounds is lost by forfeit, by both sides
 /// where the other is absent too (a match its opponent's absence lost already is corrected to a
 /// double forfeit), and every round paired without a match for it gives it a bye of the absence's
-/// kind, as does every round paired later. Taken back by undoing the entry, or changed by
-/// replacing it, see [`CompetitionStateMachineExt::take_back_absence`].
+/// kind, as does every round paired later, but in a bracket, which gives byes of its own. Taken
+/// back by undoing the entry, or changed by replacing it, see
+/// [`CompetitionStateMachineExt::take_back_absence`].
 ///
 /// Applying it fails with a [`MarkAbsentError`]: a round already played or, for a bye asked for,
 /// already paired for the ranking cannot be covered, nor one the ranking is absent from already,

@@ -357,8 +357,9 @@ group-places-between = places { $first }–{ $last } of those in place { $rank }
 list = { $first } and { $last }
 # what looks like a typo in a result entered, though it is taken
 # $winning: the score a winner usually has
-# $name: an entrant of the match entered, $earlier: a match of theirs of an earlier round, open
-warning-earlier-round = { $name } still has match { $earlier } of an earlier round to play
+# $name: a player of the match entered, $number: the match they play first, or now
+warning-out-of-turn = { $name } still has match { $number } to play first
+warning-playing = { $name } is playing in match { $number }
 warning-below-winning-score = neither side has { $winning }, which a winner usually has
 warning-winning-lead = at { $winning } or more, a winner usually leads by one or two
 warning-result-disagrees = this is not the result the score suggests

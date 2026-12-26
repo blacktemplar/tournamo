@@ -972,7 +972,8 @@ A start is an offer: a result is reported without one just the same.
   free place on the list, and no entrant of the match playing another. Checked by
   the engine, starts at one place, or a start and a change of the list, would
   stand in each other's way on replay, e.g. once a result between them is
-  undone. Being ready is not asked for, since the order of play is a suggestion.
+  undone. Whether another match of a player comes first is not asked, since the
+  order of play is a suggestion.
 - **A place is its name**, as the signs in the hall have it (*Centre Court*,
   courts 5 to 8), so renaming one closes it and opens another. A place closed
   keeps its match until that is finished.
@@ -980,21 +981,22 @@ A start is an offer: a result is reported without one just the same.
   (`PlayingMatch::since`), wherever it moved, so nothing about it is stored, and
   how long matches took can be told from any saved log.
 - **The app** (`session/places.rs`) lists the matches played apart from those
-  ready (`Floor::playing`) and the places free (`Floor::free`). While an entrant
-  plays, their other matches wait, also where the one played is ahead of its
-  turn. A name typed finds the matches played first, since a result coming in is
-  mostly of one of them; the number of matches ready leaves them out.
+  to play next (`Floor::playing`, `Floor::upcoming`) and the places free
+  (`Floor::free`). A name typed finds the matches played first, since a result
+  coming in is mostly of one of them; the number of matches ready leaves them
+  out.
 - **The screen** calls them *Courts and tables*, since a place is a rank
   elsewhere (`tournament-gui/src/courts.rs`). They are listed in a dialog from
   the heading of *Matches*, where they are used and change while playing;
   before the start there is no such page, and the setup does not mention what
   few need. The floor lists the matches played first, by court, since the next
-  result is mostly one of theirs, then those ready and those waiting. A row says
-  the court and since when with its round; one ready has a button naming the
+  result is mostly one of theirs, then those to play next. A row says
+  the court and since when with its round; one upcoming has a button naming the
   first court free, the others a step away in the dialog that also moves a match
-  and takes its start back; one waiting has only the way to the dialog, since its
-  turn has not come. Without courts listed, the row has a quiet *Start*, and once
-  started *Take back*; with them, no start without a court is offered. The
+  and takes its start back. One out of turn has the same buttons, only quieter,
+  and one a player of which plays has none. Without courts listed, the row has a
+  quiet *Start*, and once started *Take back*; with them, no start without a
+  court is offered. The
   buttons stand beside the match's number, where they widen no column of the
   names. Starting moves the focus to the next match to start, and like a report
   it ignores the second click of a double click, under which the next match has
@@ -3516,13 +3518,12 @@ The home of a competition, what an organiser looks at first: what is left to do.
 - **The floor is the competition's, a phase's rounds its record.** *Matches*
   (`Session::floor`, of a `Scope`: the competition, a phase or a division) lists
   the open matches of every started phase: what the phases need first (`Due`:
-  a round to pair, a phase that can start), then those **ready**, the next
-  match of each of their entrants in their division (`Session::playable`:
-  entrants rather than rankings, for Monster DYP's teams; a catch-up after the
-  match of its round), then those **waiting**, folded, each naming the matches
-  of its entrants it comes after. Rounds are a division's (a group of five plays
+  a round to pair, a phase that can start), the matches **playing**, then those
+  **upcoming**, one list in the order of play (*What to play next* below), whose
+  heading says how many are ready. Rounds are a division's (a group of five plays
   five rounds, one of four three), so the floor has none: each line names its
-  phase (where several run), its group and its round. A phase's *Rounds* keep
+  phase (where several run), its group and its round. Finished matches are in
+  the phase's rounds only. A phase's *Rounds* keep
   every match, round by round, with pairing and unpairing a round. They open at the current round and keep it as results
   come in, so that the last result of a round stays where it was reported, to
   be reopened at once, rather than the next round taking its place; a result
@@ -3550,17 +3551,39 @@ The home of a competition, what an organiser looks at first: what is left to do.
   (`Session::late_entries`: the phases taking one, chosen where several do), a
   person joining the competition rather than a phase's business. Names and
   ratings stay the entrants'; *Players* only show them.
-- **Ready matches by urgency, a suggestion never logged**, so that no group
-  holds up the end: (1) the most matches a side has left in its division, since
-  a side plays one at a time and its division cannot finish before its busiest
-  side has played them all; (2) of equals, those whose sides rested longest,
-  counted by the results reported in effect since an entrant last played (the
-  log's order, so that saves without times rank too); (3) the division's order,
-  round then number, which keeps it stable. A line says the matches left only
-  where they put it first (`ReadyMatch::left`: another ready match has fewer).
-  The rule is the app's, free to change; later perhaps an axis, if hosts want
-  others. A round at once (chess, every board starting together) needs no rule:
-  a Swiss system's floor is its round, by board.
+- **What to play next is one list, a suggestion never logged**
+  (`session/upcoming.rs`), the same for every competition, so that no group
+  holds up the end and the operator also sees an important match that cannot
+  start yet, to prepare it and to call its players. Its terms are per player
+  rather than per team, since partners change in a Monster DYP, and within a
+  division:
+  - An *open match* has no result and is not started.
+  - The *next round* of a player is the lowest they have an open match in, their
+    *next match* the first scheduled open one in it, so only one; a catch-up
+    comes after the match of its round.
+  - The *matches left* of a player are their open ones and one for each round
+    their division has not scheduled yet (`Division::last_round` less the
+    highest round scheduled, 0 where the last is not known). A Swiss system or a
+    knockout schedules only what comes next, so beside a round robin its matches
+    would always come last, although its next round waits for them. A knockout's
+    loser plays fewer, so a line says "up to" then.
+  - A match is *blocked* if one of its players plays now, *out of turn* for each
+    player whose next match is another one, and *ready* if it is neither.
+
+  Matches come by (1) urgency, the most matches left of a player whose next match
+  it is, 0 if it is nobody's: a player plays one at a time, so that a division
+  cannot finish before its busiest player has played them all; (2) not blocked
+  before blocked; (3) the fewest players it is out of turn for; (4) the lowest
+  round; (5) the longest rest, counted by the results reported in effect since a
+  player of it last played (the log's order, so that saves without times rank
+  too); (6) the most matches left of any player of it; (7) the lowest number.
+  Urgency comes before being blocked on purpose: a blocked match may be at the
+  very top. A ready line says the matches left only where another ready match has
+  fewer. The rule is the app's, free to change; later perhaps an axis, if hosts
+  want others. Rejected: a view of the round at once with its number in the
+  heading (groups are in different rounds, and what comes next is the same
+  question everywhere); the matches not ready folded apart (the one to prepare
+  is among them); a minimum rest between matches.
 - **Results by keyboard, two ways.** A typed result (`Session::report_entered`):
   the match number and `1`/`X`/`2` (football pools' notation, no language
   needed; `3 1`, `3-1`, `3x`), or part of the winner's name, with the number
@@ -3885,9 +3908,12 @@ the same overview as a large one.
 - **Rounds are stepped through** (a select between previous/next), since a round
   robin of 40 has 39 rounds; a division's card among several lists them, since a
   group is small.
-- **The matches waiting are folded below those ready**, each saying what it
-  comes after and reported there too, since the order is only a suggestion. They
-  are rendered only while unfolded: a round robin of 100 has nearly 5,000.
+- **A match upcoming that is not ready recedes**, and says why in words, not by
+  colour alone: one out of turn is a little muted, names the matches it comes
+  after and has a quieter *Start*; a blocked one is greyed, says who plays in
+  which match and has none. Neither has the quick buttons of a result, which is
+  rare there and entered behind the ellipsis or typed. The first 50 are shown,
+  more when asked, since a round robin of 100 has nearly 5,000.
 - **Standings** scroll sideways with the names sticky, and a long table scrolls
   within a box as high as the screen below the tabs, its header row sticky (a
   header cannot stick to the page from within a box scrolling sideways, so a

@@ -1,6 +1,6 @@
 # Entering results
 
-*Matches* lists the matches to play now, and each phase its matches round by
+*Matches* lists the matches to play next, and each phase its matches round by
 round under *Rounds* (see [What a phase shows](views.md)). There are several
 ways to report a result:
 
@@ -34,7 +34,7 @@ round when asked; once the phase is finished, who won it.
 
 *Start* in the row of a match says that it is being played: *Matches* lists it
 first, under *Playing*, with the time it started, and the other matches of its
-players wait. Starting is optional; a result can be reported for any match.
+players cannot start until it has a result. Starting is optional; a result can be reported for any match.
 
 If a match was started by mistake or is called off, *Take back* in its row makes
 it open again. Until then, nothing the match depends on can be changed: its round
@@ -50,17 +50,17 @@ and tables* in the heading of *Matches* and list them: a name and how many, e.g.
 bin beside one removes it, e.g. when a court closes early; a match on it stays
 there until it has a result.
 
-A match is then started by sending it to a court, in the three lists of
+A match is then started by sending it to a court, in the two lists of
 *Matches*:
 
 - **Playing**: the matches on a court, and since when. Report their results
   there as anywhere else; the court is free again with the result. *Move…*
   sends a match to another court, or takes its start back.
-- **Ready**: the matches to play next, the most urgent first. The button with an
-  arrow, e.g. *→ Court 2*, sends the match to the first free court, the one
-  beside it to any other free one. There are no such buttons while every court is taken.
-- **Waiting**: the matches that wait for others. *Send…* lets one go ahead of its
-  turn, unless a player of it is still playing.
+- **Upcoming**: the matches to play next, the most urgent first. The button with
+  an arrow, e.g. *→ Court 2*, sends the match to the first free court, the one
+  beside it to any other free one. It is quieter where another match should be
+  played first. There are no such buttons while every court is taken, nor for a
+  match a player of which is still playing.
 
 A phase's *Rounds* and its *Bracket* name the court of a match being played too.
 *Undo* takes back sending a match like anything else, and a match reopened is on

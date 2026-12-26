@@ -1,62 +1,60 @@
-//! The floor: what can be played now in a part of the competition, the most urgent first, see
+//! The floor: what is played now in a part of the competition, and what to play next, see
 //! [`Session::floor`].
 
-use std::{
-    cmp::{Ordering, Reverse},
-    collections::{HashMap, HashSet},
-    num::NonZeroU32,
-};
+use std::collections::HashSet;
 
-use tournament_engine::{CompetitionTransition, Division, EntrantId, Match, PhaseId};
+use tournament_engine::PhaseId;
 
 use super::{
     Session,
-    places::Occupied,
-    views::{self, listed},
+    upcoming::Open,
+    views::{listed, next_after},
 };
-use crate::view::{
-    Due, Entered, EntrantRow, Floor, MatchRow, MatchesLeft, PlayingMatch, ReadyMatch, Scope,
-    TypedEntry, WaitingMatch,
-};
+use crate::view::{Due, Entered, Floor, PlayingMatch, Scope, Turn, TypedEntry, UpcomingMatch};
 
 impl Session {
     /// The matches without a result of the started phases in `scope`, and what those phases need
     /// of the operator, or else the matches a result typed in `entry` fits, see
-    /// [`Self::read_entered`]: nothing typed, or only spaces, shows the floor.
+    /// [`Self::read_entered`]: nothing typed, or only spaces, shows the floor. Of those upcoming
+    /// only the first `shown`, since a large round robin has thousands.
     ///
-    /// A match started ([`Self::start_match`]) is played until it has a result. Any other is ready
-    /// if it is the next of each of its entrants in its division, as [`Self::playable`] has it, and
-    /// none of them is playing, else waiting; the order is a suggestion, waiting
-    /// matches can be reported too. The ready matches are in the order of urgency:
+    /// A match started ([`Self::start_match`]) is played until it has a result; any other without
+    /// one is open, and upcoming. What comes first of those goes by their players, not their teams,
+    /// as partners may change, each within the division:
     ///
-    /// 1. the most matches a side of it has left to play in its division (a side plays one match
-    ///    at a time, so that its division cannot finish before its busiest side has played them
-    ///    all);
-    /// 2. then those whose sides rested longest, counted by the results reported since an entrant
-    ///    of it played (the side that played last counts; never is longest);
-    /// 3. then by round and by number, the order its division plays them in.
-    pub fn floor(&self, scope: Scope, entry: &str) -> Floor {
+    /// - The next match of a player is the first scheduled of the lowest round they have an open
+    ///   match in.
+    /// - The matches left of a player are their open ones, and a match for each round the division
+    ///   has not scheduled yet, as far as it can tell (its
+    ///   [`last_round`](tournament_engine::Division::last_round)).
+    /// - A match is blocked if a player of it plays now.
+    /// - It is out of turn for each player of it whose next match is another one.
+    /// - It is ready if it is neither.
+    ///
+    /// The order is a suggestion: any match can be reported, and any not blocked started. Matches
+    /// come by
+    ///
+    /// 1. urgency, the highest first: the most matches left of a player whose next match it is,
+    ///    since a player plays one at a time, so that a division cannot finish before its busiest
+    ///    player has played them all; 0 if it is the next of none;
+    /// 2. those not blocked before those blocked;
+    /// 3. for how many players it is out of turn, the fewest first;
+    /// 4. the lowest round;
+    /// 5. the longest rest, counted by the results reported since a player of it played (the one
+    ///    who played last counts; never is longest);
+    /// 6. the most matches left of any player of it;
+    /// 7. the lowest number.
+    pub fn floor(&self, scope: Scope, entry: &str, shown: usize) -> Floor {
         let divisions = self.divisions_in(scope);
         let playing = self.matches_playing(&divisions);
-        let (ready, waiting) = self.open_by_urgency(&divisions);
-        // any of them can be reported, also those waiting
-        let rows = playing
-            .iter()
-            .chain(ready.iter().map(|(row, _)| row))
-            .chain(waiting.iter().map(|waiting| &waiting.row));
+        let open = self.upcoming(&divisions);
+        // any of them can be reported, also those not shown: the matches of a division are alike
+        let mut seen = HashSet::new();
+        let alike = open.iter().filter(|open| seen.insert(open.division_key()));
+        let rows: Vec<_> = alike.map(|open| open.row(self)).collect();
+        let mut rows = playing.iter().chain(&rows);
         let draws = rows.clone().any(|row| row.draws);
-        let scores = rows.clone().any(|row| row.details);
-        // the matches left lead only where some have more than others
-        let fewest = ready.iter().map(|(_, left)| left.matches).min();
-        let listed_ready = listed(ready.iter().map(|(row, _)| row.clone()).collect());
-        let ready = listed_ready
-            .into_iter()
-            .zip(ready)
-            .map(|(listed, (_, left))| ReadyMatch {
-                listed,
-                left: (Some(left.matches) > fewest).then_some(left),
-            })
-            .collect();
+        let scores = rows.any(|row| row.details);
         let started_at = self.started_at();
         let playing = listed(playing)
             .into_iter()
@@ -95,8 +93,9 @@ impl Session {
             due: self.due(scope),
             playing,
             free: self.free_places(),
-            ready,
-            waiting,
+            upcoming: self.upcoming_rows(&open, shown),
+            open_count: open.len(),
+            ready_count: open.iter().filter(|open| open.is_ready()).count(),
             entry,
             found,
             draws,
@@ -105,61 +104,53 @@ impl Session {
         }
     }
 
-    /// The matches without a result of `divisions` not started: those ready, in the order of
-    /// urgency, with the most matches a side of each has left, and those waiting, by number, see
-    /// [`Self::floor`].
-    pub(super) fn open_by_urgency(
-        &self,
-        divisions: &[(PhaseId, usize, &Division)],
-    ) -> (Vec<(MatchRow, MatchesLeft)>, Vec<WaitingMatch>) {
-        let occupied = self.occupied();
-        let mut ready = Vec::new();
-        let mut waiting = Vec::new();
-        for &(phase, index, division) in divisions {
-            let (division_ready, division_waiting) =
-                self.open_in(phase, index, division, &occupied);
-            ready.extend(division_ready);
-            waiting.extend(division_waiting);
-        }
-        let rested = self.rested();
-        let rest_of = |row: &MatchRow| {
-            row.a
-                .iter()
-                .chain(&row.b)
-                .map(|entrant| rested.get(&entrant.id).copied().unwrap_or(usize::MAX))
-                .min()
-                .unwrap_or(usize::MAX)
-        };
-        ready.sort_by_cached_key(|(row, left)| {
-            (
-                Reverse(left.matches),
-                Reverse(rest_of(row)),
-                row.round,
-                row.number,
-            )
-        });
-        waiting.sort_by_key(|waiting: &WaitingMatch| waiting.row.number);
-        (ready, waiting)
+    /// The first `shown` of the open matches `open` as rows.
+    fn upcoming_rows(&self, open: &[Open], shown: usize) -> Vec<UpcomingMatch> {
+        // the matches left lead only where some have more than others
+        let fewest = open
+            .iter()
+            .filter(|open| open.is_ready())
+            .map(Open::most_left)
+            .min();
+        let shown = &open[..open.len().min(shown)];
+        let ready: Vec<_> = shown
+            .iter()
+            .filter(|open| open.is_ready())
+            .map(Open::id)
+            .collect();
+        shown
+            .iter()
+            .map(|open| {
+                let row = open.row(self);
+                let turn = if !open.blocked_by.is_empty() {
+                    let by = open.blocked_by.iter();
+                    Turn::Blocked(
+                        by.map(|(player, number)| (self.entrant_row(player), *number))
+                            .collect(),
+                    )
+                } else if open.out_of_turn.is_empty() {
+                    Turn::Ready {
+                        left: (Some(open.most_left()) > fewest).then(|| open.matches_left(&row)),
+                        next_ready: next_after(&ready, row.id),
+                    }
+                } else {
+                    let mut after: Vec<_> =
+                        open.out_of_turn.iter().map(|&(_, number)| number).collect();
+                    after.sort_unstable();
+                    after.dedup();
+                    Turn::OutOfTurn { after }
+                };
+                UpcomingMatch { row, turn }
+            })
+            .collect()
     }
 
     /// How many matches of the competition are ready, see [`Self::floor`].
     pub fn ready_count(&self) -> usize {
-        let playing = self.occupied().entrants;
-        self.divisions_in(Scope::Competition)
-            .into_iter()
-            .map(|(_, _, division)| {
-                let next = next_matches(division);
-                division
-                    .data()
-                    .matches()
-                    .values()
-                    .filter(|r#match| {
-                        is_next(division, &next, r#match)
-                            && !entrants(division, r#match).any(|id| playing.contains_key(&id))
-                    })
-                    .count()
-            })
-            .sum()
+        self.open_matches(&self.divisions_in(Scope::Competition))
+            .iter()
+            .filter(|open| open.is_ready())
+            .count()
     }
 
     /// What the phases in `scope` need of the operator before their matches go on: the rounds to
@@ -185,143 +176,4 @@ impl Session {
             })
             .collect()
     }
-
-    /// The matches without a result of `division`, the division `index` of the phase `phase`, but
-    /// for those played now, which `occupied` says: those ready, with the most matches a side of
-    /// each has left, and those waiting, see [`Self::floor`].
-    fn open_in(
-        &self,
-        phase: PhaseId,
-        index: usize,
-        division: &Division,
-        occupied: &Occupied,
-    ) -> (Vec<(MatchRow, MatchesLeft)>, Vec<WaitingMatch>) {
-        let data = division.data();
-        let open: Vec<&Match> = data
-            .matches()
-            .values()
-            .filter(|r#match| !r#match.is_finished())
-            .collect();
-        let next = next_matches(division);
-        let mut left: HashMap<EntrantId, usize> = HashMap::new();
-        for r#match in &open {
-            for entrant in entrants(division, r#match) {
-                *left.entry(entrant).or_default() += 1;
-            }
-        }
-        let mut ready = Vec::new();
-        let mut waiting = Vec::new();
-        for r#match in open {
-            let number = views::number(r#match);
-            if occupied.matches.contains(&number) {
-                continue;
-            }
-            let row = self.match_row(phase, index, division, r#match);
-            let mut after: Vec<usize> = entrants(division, r#match)
-                .flat_map(|entrant| {
-                    let next = next.get(&entrant).map(|(_, number)| *number);
-                    let playing = occupied.entrants.get(&entrant).copied();
-                    next.into_iter().chain(playing)
-                })
-                .filter(|other| *other != number)
-                .collect();
-            if after.is_empty() {
-                let left_of = |team: &[EntrantRow]| {
-                    team.iter()
-                        .map(|entrant| left.get(&entrant.id).copied().unwrap_or(0))
-                        .max()
-                        .unwrap_or(0)
-                };
-                let (a, b) = (left_of(&row.a), left_of(&row.b));
-                let most = MatchesLeft {
-                    team: match a.cmp(&b) {
-                        Ordering::Equal => None,
-                        Ordering::Greater => Some(row.a.clone()),
-                        Ordering::Less => Some(row.b.clone()),
-                    },
-                    matches: a.max(b),
-                };
-                ready.push((row, most));
-            } else {
-                after.sort_unstable();
-                after.dedup();
-                waiting.push(WaitingMatch { row, after });
-            }
-        }
-        (ready, waiting)
-    }
-
-    /// For each entrant who played a match whose result is in effect, how many results were
-    /// reported after their latest: 0 for those of the latest.
-    fn rested(&self) -> HashMap<EntrantId, usize> {
-        let mut rested = HashMap::new();
-        let reported = self
-            .machine
-            .rev_in_effect_applied()
-            .filter_map(|(_, transition)| match transition {
-                CompetitionTransition::ReportMatchResult(report) => {
-                    Some((report.phase_id(), report.match_id()))
-                }
-                _ => None,
-            });
-        for (since, (phase, id)) in reported.enumerate() {
-            let Some((_, division, r#match)) = self.match_of(phase, id) else {
-                continue;
-            };
-            for entrant in entrants(division, r#match) {
-                rested.entry(entrant).or_insert(since);
-            }
-        }
-        rested
-    }
-}
-
-/// The entrants of `r#match`, a match of `division`.
-pub(super) fn entrants<'a>(
-    division: &'a Division,
-    r#match: &'a Match,
-) -> impl Iterator<Item = EntrantId> + 'a {
-    let rankings = division.data().rankings();
-    r#match
-        .team_a()
-        .iter()
-        .chain(r#match.team_b())
-        .flat_map(move |ranking| rankings[ranking].entrants().iter().copied())
-}
-
-/// Whether `r#match`, a match of `division`, has no result and is the next match of each of its
-/// entrants, as `next` (see [`next_matches`]) has them: it can be played now.
-pub(super) fn is_next(division: &Division, next: &Next, r#match: &Match) -> bool {
-    !r#match.is_finished()
-        && entrants(division, r#match).all(|entrant| {
-            next.get(&entrant).map(|(_, number)| *number) == Some(views::number(r#match))
-        })
-}
-
-/// The round and number of the match each entrant plays next, see [`next_matches`].
-pub(super) type Next = HashMap<EntrantId, (NonZeroU32, usize)>;
-
-/// The match each entrant of `division` with a match without a result plays next: of the earliest
-/// round they still have to play in, the first scheduled, so that a catch-up waits for the match
-/// of its round.
-pub(super) fn next_matches(division: &Division) -> Next {
-    let mut next = HashMap::new();
-    for r#match in division
-        .data()
-        .matches()
-        .values()
-        .filter(|r#match| !r#match.is_finished())
-    {
-        let mine = (r#match.round(), views::number(r#match));
-        for entrant in entrants(division, r#match) {
-            next.entry(entrant)
-                .and_modify(|next: &mut (NonZeroU32, usize)| {
-                    if mine.0 < next.0 {
-                        *next = mine;
-                    }
-                })
-                .or_insert(mine);
-        }
-    }
-    next
 }

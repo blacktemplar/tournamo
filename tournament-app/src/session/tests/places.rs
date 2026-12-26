@@ -8,7 +8,7 @@ use crate::{
         ChangeRoundError, EditPhaseError, EditReportError, PlacesError, StartMatchError,
         UndoReportError, UnpairError, UnstartPhaseError, WithdrawError,
     },
-    view::{Floor, RoundOf},
+    view::{Floor, RoundOf, Turn},
 };
 
 const NOON: Timestamp = Timestamp::from_unix_millis(1_764_000_000_000);
@@ -34,7 +34,7 @@ fn take_back(session: &mut Session, number: usize) -> bool {
 }
 
 fn floor(session: &Session) -> Floor {
-    session.floor(Scope::Competition, "")
+    session.floor(Scope::Competition, "", usize::MAX)
 }
 
 /// The matches played, each by its place, empty for none, and its number.
@@ -51,10 +51,18 @@ fn on(place: &str, number: usize) -> (String, usize) {
     (place.to_owned(), number)
 }
 
-/// The numbers of the matches ready.
+/// The matches ready, in the order listed.
+fn ready_rows(session: &Session) -> Vec<MatchRow> {
+    let upcoming = floor(session).upcoming.into_iter();
+    upcoming
+        .filter(|next| matches!(next.turn, Turn::Ready { .. }))
+        .map(|next| next.row)
+        .collect()
+}
+
+/// Their numbers.
 fn ready(session: &Session) -> Vec<usize> {
-    let ready = floor(session).ready.into_iter();
-    ready.map(|ready| ready.listed.row.number).collect()
+    ready_rows(session).iter().map(|row| row.number).collect()
 }
 
 fn report(session: &mut Session, number: usize, result: MatchResult) {
@@ -76,11 +84,10 @@ fn a_match_started_leaves_the_ready_and_its_result_frees_the_place() {
     assert_eq!(floor(&session).free, ["Court 1"]);
     assert_eq!(ready(&session), [2]);
     assert_eq!(session.ready_count(), 1);
-    let waiting = &floor(&session).waiting[0];
-    assert_eq!(
-        (waiting.row.number, &waiting.after[..]),
-        (3, &[1, 2][..]),
-        "the matches after the one played still wait for it"
+    let upcoming = floor(&session).upcoming;
+    assert!(
+        matches!(&upcoming[1].turn, Turn::Blocked(by) if by.len() == 1 && by[0].1 == 1),
+        "a player of the matches after it plays"
     );
 
     report(&mut session, 1, MatchResult::AWins);
@@ -224,7 +231,7 @@ fn what_scheduled_a_match_started_is_not_changed() {
     ));
     report(&mut session, 1, MatchResult::AWins);
     report(&mut session, 2, MatchResult::AWins);
-    let r#final = floor(&session).ready[0].listed.row.clone();
+    let r#final = ready_rows(&session)[0].clone();
     session.start_match(phase, r#final.id, None).unwrap();
 
     assert!(matches!(
@@ -250,11 +257,11 @@ fn a_withdrawal_and_a_phase_a_match_started_depends_on_are_kept() {
     let phase = session.first();
     let alice = id_of(&session, "Alice");
     session.withdraw(alice).unwrap();
-    let semifinal = floor(&session).ready[0].listed.row.clone();
+    let semifinal = ready_rows(&session)[0].clone();
     session
         .report(phase, semifinal.id, MatchResult::AWins)
         .unwrap();
-    let r#final = floor(&session).ready[0].listed.row.clone();
+    let r#final = ready_rows(&session)[0].clone();
     session.start_match(phase, r#final.id, None).unwrap();
     assert!(matches!(
         session.reinstate(alice),
@@ -398,13 +405,13 @@ fn a_match_is_not_started_where_it_cannot_be_played() {
     assert_eq!(playing(&session), [on("Court 1", 1)]);
 }
 
-/// The order of play is a suggestion: a match of a later round may go on first. Those its entrants
-/// would play next wait for it then.
+/// The order of play is a suggestion: a match of a later round may go on first. It blocks the
+/// others of its players then, until its start is taken back.
 #[test]
-fn a_match_goes_on_ahead_of_its_turn_and_the_others_of_its_entrants_wait() {
+fn a_match_goes_on_ahead_of_its_turn_and_blocks_the_others_of_its_players() {
     let mut session = on_courts(Given::new().entrants(&["A", "B", "C", "D", "E", "F"]));
     let before = ready(&session);
-    let last = floor(&session).waiting.pop().unwrap().row;
+    let last = matches(&session).pop().unwrap();
     let of_last = |row: &MatchRow| {
         let mut entrants = row.a.iter().chain(&row.b);
         entrants.any(|entrant| last.a.contains(entrant) || last.b.contains(entrant))
@@ -414,17 +421,17 @@ fn a_match_goes_on_ahead_of_its_turn_and_the_others_of_its_entrants_wait() {
 
     assert_eq!(playing(&session), [on("Court 1", last.number)]);
     let after = floor(&session);
-    let still: Vec<_> = after
-        .ready
-        .iter()
-        .map(|ready| ready.listed.row.number)
-        .collect();
-    assert_eq!(session.ready_count(), still.len());
-    assert!(still.len() < before.len());
-    assert!(after.ready.iter().all(|ready| !of_last(&ready.listed.row)));
-    for waiting in after.waiting.iter().filter(|waiting| of_last(&waiting.row)) {
-        assert!(waiting.after.contains(&last.number));
+    assert!(after.ready_count < before.len());
+    assert_eq!(session.ready_count(), after.ready_count);
+    for next in &after.upcoming {
+        let blocked = matches!(
+            &next.turn,
+            Turn::Blocked(by) if by.iter().all(|(_, number)| *number == last.number)
+        );
+        assert_eq!(blocked, of_last(&next.row), "{:?}", next.turn);
     }
+    take_back(&mut session, last.number);
+    assert_eq!(ready(&session), before);
 }
 
 #[test]
@@ -473,9 +480,9 @@ fn the_matches_started_are_saved_and_shown_by_group() {
         ])
         .divisions(2);
     let mut session = on_courts(given);
-    let rows: Vec<_> = floor(&session).ready;
+    let rows = ready_rows(&session);
     let of = |division| {
-        let mut rows = rows.iter().map(|ready| &ready.listed.row);
+        let mut rows = rows.iter();
         rows.find(|row| row.division == division).unwrap().number
     };
     let (a, b) = (of(0), of(1));
@@ -490,7 +497,7 @@ fn the_matches_started_are_saved_and_shown_by_group() {
         division: 1,
     });
     let numbers: Vec<_> = session
-        .floor(second, "")
+        .floor(second, "", 0)
         .playing
         .iter()
         .map(|playing| playing.listed.row.number)

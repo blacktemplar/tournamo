@@ -28,25 +28,40 @@ and the podium.
 
 ## Matches
 
-The matches to play now, of every phase under way: the start, and starting a
-phase, open it. On top, what a phase needs before its matches go on: *Pair
-round N* where a round is to be paired, a phase that can start. Below, the
-matches *Ready* to be played: each is the next match of each of its entrants.
-They come in the order they are best played in, so that no group holds up the
-end:
+What is being played and what to play next, of every phase under way: the start,
+and starting a phase, open it. On top, what a phase needs before its matches go
+on: *Pair round N* where a round is to be paired, a phase that can start. Below,
+the matches being played (*Playing*, see [Starting a
+match](results.md#starting-a-match)), then *Upcoming*, all other matches without
+a result, with how many of them are ready. They come in the order they are best
+played in, so that no group holds up the end:
 
-1. first those whose players have the most matches left in their group, since a
-   player plays one match at a time and the group cannot finish before they have
-   played them all, e.g. those of a group of five before those of a group of
-   four, said by the match (“3 matches left each”);
-2. of those, the ones whose players rested longest, i.e. played longest ago;
-3. then by round and number.
+1. first the next match of the players with the most matches left in their group,
+   since a player plays one match at a time and the group cannot finish before
+   they have played them all, e.g. those of a group of five before those of a
+   group of four, said by the match (“3 matches left each”). Rounds still to be
+   paired count too, so that a Swiss system keeps up with a round robin beside
+   it;
+2. of those, the ones that can be played now, then those with the fewest players
+   who should play another match first;
+3. then by round, then those whose players rested longest, i.e. played longest
+   ago.
 
-Any of them can be played, whatever its place. Each match names its group and
-round, and its phase where several are under way. The matches *Waiting* for
-others are folded below, each saying the matches it comes after; the order is
-only a suggestion, so they are reported the same way where they are played
-earlier. Where there
+A match is in one of three states:
+
+- **Ready**: it is the next match of each of its players, and none of them is
+  playing. It is started and reported in its row.
+- **Another match comes first**: the row, a little muted, says which (“after
+  match 3”). It can be started all the same; the order is only a suggestion.
+- **A player is playing**: the row is grey and says who, and in which match
+  (“playing now: Alice (match 2)”). It cannot start yet, but may be at the very
+  top: then prepare it and call its players.
+
+The results of the last two are entered behind *…*, or typed in. A player's next
+match is in the lowest round they have a match left in. The first 50 matches are
+shown; *Show more* shows more. Each match names its group and round, and its
+phase where several are under way. Finished matches are in the *Rounds* of their
+phase. Where there
 is more than one phase or group, *Phase* shows those of one alone, e.g. for a
 helper looking after some of the hall.
 

@@ -30,26 +30,42 @@ Siegertreppchen.
 
 ## Spiele
 
-Die Spiele, die jetzt zu spielen sind, aus jeder laufenden Phase: Der Start und
-der Start einer Phase öffnen sie. Oben, was eine Phase braucht, bevor ihre
-Spiele weitergehen: *Runde N auslosen*, wo eine Runde auszulosen ist, eine
-Phase, die beginnen kann. Darunter die Spiele, die *Bereit* sind: Jedes ist das
-nächste Spiel jedes seiner Teilnehmer. Sie stehen in der Reihenfolge, in der
-sie am besten gespielt werden, damit keine Gruppe das Ende aufhält:
+Was gerade läuft und was als Nächstes zu spielen ist, aus jeder laufenden Phase:
+Der Start und der Start einer Phase öffnen es. Oben, was eine Phase braucht,
+bevor ihre Spiele weitergehen: *Runde N auslosen*, wo eine Runde auszulosen ist,
+eine Phase, die beginnen kann. Darunter die laufenden Spiele (*Laufend*, siehe
+[Ein Spiel starten](results.md#ein-spiel-starten)), dann *Anstehend*, alle
+anderen Spiele ohne Ergebnis, mit der Zahl derer, die bereit sind. Sie stehen in
+der Reihenfolge, in der sie am besten gespielt werden, damit keine Gruppe das
+Ende aufhält:
 
-1. zuerst die, deren Spieler in ihrer Gruppe die meisten Spiele vor sich haben,
-   denn ein Spieler spielt ein Spiel nach dem anderen, und die Gruppe kann nicht
-   enden, bevor er sie alle gespielt hat, z. B. die einer Fünfergruppe vor denen
-   einer Vierergruppe, beim Spiel gesagt („noch je 3 Spiele“);
-2. von diesen die, deren Spieler am längsten pausiert haben, also am längsten
-   nicht gespielt;
-3. dann nach Runde und Nummer.
+1. zuerst das nächste Spiel der Spieler, die in ihrer Gruppe die meisten Spiele
+   vor sich haben, denn ein Spieler spielt ein Spiel nach dem anderen, und die
+   Gruppe kann nicht enden, bevor er sie alle gespielt hat, z. B. die einer
+   Fünfergruppe vor denen einer Vierergruppe, beim Spiel gesagt („noch je 3
+   Spiele“). Auch Runden, die noch auszulosen sind, zählen, damit ein Schweizer
+   System mit Jeder gegen jeden daneben mithält;
+2. von diesen die, die jetzt gespielt werden können, dann die, von denen am
+   wenigsten Spieler zuerst ein anderes Spiel spielen sollten;
+3. dann nach Runde, dann die, deren Spieler am längsten pausiert haben, also am
+   längsten nicht gespielt.
 
-Jedes davon kann gespielt werden, egal an welcher Stelle. Jedes Spiel nennt
-seine Gruppe und Runde und seine Phase, wo mehrere laufen. Die Spiele, die auf
-andere *Warten*, sind darunter eingeklappt, jedes mit den Spielen, nach denen
-es kommt; die Reihenfolge ist nur ein Vorschlag, also werden sie genauso
-eingetragen, wo sie früher gespielt werden. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
+Ein Spiel ist in einem von drei Zuständen:
+
+- **Bereit**: Es ist das nächste Spiel jedes seiner Spieler, und keiner von ihnen
+  spielt gerade. Es wird in seiner Zeile gestartet und eingetragen.
+- **Ein anderes Spiel kommt zuerst**: Die Zeile, etwas blasser, sagt, welches
+  („nach Spiel 3“). Es lässt sich trotzdem starten; die Reihenfolge ist nur ein
+  Vorschlag.
+- **Ein Spieler spielt gerade**: Die Zeile ist grau und sagt, wer und in welchem
+  Spiel („spielt gerade: Alice (Spiel 2)“). Es kann noch nicht beginnen, steht
+  aber vielleicht ganz oben: Dann bereite es vor und rufe seine Spieler auf.
+
+Die Ergebnisse der letzten beiden werden hinter *…* eingetragen oder eingetippt.
+Das nächste Spiel eines Spielers ist in der niedrigsten Runde, in der er noch ein
+Spiel offen hat. Gezeigt werden die ersten 50 Spiele, mit *Mehr anzeigen* mehr.
+Jedes Spiel nennt seine Gruppe und Runde und seine Phase, wo mehrere laufen.
+Beendete Spiele stehen in den *Runden* ihrer Phase. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
 einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert.
 
 Eine begonnene Phase zeigt ihre Ansichten als Reiter: *Tabelle*, ihren

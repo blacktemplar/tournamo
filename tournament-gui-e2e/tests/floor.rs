@@ -1,9 +1,6 @@
-//! The floor: the matches to play now of every running phase, the most urgent first.
+//! The floor: the matches to play next of every running phase, in the order of play.
 
-use tournament_gui_e2e::{
-    Gui, run_in_new_competition,
-    thirtyfour::{Key, error::WebDriverResult},
-};
+use tournament_gui_e2e::{Gui, run_in_new_competition, thirtyfour::error::WebDriverResult};
 
 const SEVEN: [&str; 7] = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace"];
 
@@ -18,63 +15,44 @@ async fn two_groups(gui: &Gui) -> WebDriverResult<()> {
     gui.expect_announcement("The phase is added.").await
 }
 
-/// The matches lists those to play first: those of the group of four (B, dealt back and forth),
-/// whose players have three matches each to play, before the one of the group of three, whose
-/// players have two, and the later rounds folded below, waiting.
+/// The matches are one list: those to play first of the group of four (B, dealt back and forth),
+/// whose players have three matches each to play, then those of the group of three, whose players
+/// have two, then the later rounds, each saying what it comes after.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_matches_ready_come_most_urgent_first() {
+async fn the_matches_to_play_next_come_most_urgent_first() {
     run_in_new_competition(async |gui| {
         two_groups(&gui).await?;
         gui.start().await?;
         gui.show_floor().await?;
-        gui.expect_floor_headings(&["Ready (3)", "Waiting (6)"])
+        gui.expect_floor_headings(&["Upcoming (9) · 3 ready"])
+            .await?;
+        gui.expect_upcoming(&["4", "5", "1", "2", "6", "7", "8", "9", "3"])
             .await?;
         gui.expect_ready_notes(&["3 matches left each", "3 matches left each"])
             .await?;
-        gui.page.check_accessibility().await?;
-        gui.expect_waiting(&[
+        gui.expect_out_of_turn(&[
             "after match 1",
+            "after matches 4, 5",
+            "after matches 4, 5",
+            "after matches 4, 5",
+            "after matches 4, 5",
             "after matches 1, 2",
-            "after matches 4, 5",
-            "after matches 4, 5",
-            "after matches 4, 5",
-            "after matches 4, 5",
         ])
         .await?;
         gui.page.check_accessibility().await?;
 
         gui.win_playable_in_order(&SEVEN).await?;
-        gui.expect_floor_headings(&["Ready (0)"]).await
+        gui.expect_floor_headings(&["Upcoming (0)"]).await
     })
     .await;
 }
 
-/// A match waiting for others can be reported all the same: the order is only a suggestion.
+/// A match out of turn can be started and reported, as the order is only a suggestion; one a player
+/// of which plays cannot be started, says who plays, and is reported by its dialog all the same.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn a_match_waiting_is_reported_too() {
-    run_in_new_competition(async |gui| {
-        two_groups(&gui).await?;
-        gui.start().await?;
-        gui.show_floor().await?;
-        gui.expect_floor_headings(&["Ready (3)", "Waiting (6)"])
-            .await?;
-
-        gui.win_first_waiting().await?;
-
-        gui.expect_floor_headings(&["Ready (3)", "Waiting (5)"])
-            .await?;
-        gui.page.check_accessibility().await
-    })
-    .await;
-}
-
-/// The matches waiting are on the page only while their fold is open, which the keyboard opens and
-/// closes, keeping the focus, and which stays open once one of them is reported.
-#[tokio::test]
-#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_matches_waiting_are_on_the_page_only_while_unfolded() {
+async fn a_match_that_is_not_ready_is_reported_by_its_dialog() {
     run_in_new_competition(async |gui| {
         for name in ["Alice", "Bob", "Carol"] {
             gui.add_entrant(name).await?;
@@ -83,25 +61,54 @@ async fn the_matches_waiting_are_on_the_page_only_while_unfolded() {
         gui.add_phase().await?;
         gui.start().await?;
         gui.show_floor().await?;
-        gui.expect_floor_headings(&["Ready (1)", "Waiting (2)"])
+        gui.expect_out_of_turn(&["after match 1", "after matches 1, 2"])
             .await?;
-        gui.expect_waiting_shown(&[]).await?;
 
-        gui.expect_waiting(&["after match 1", "after matches 1, 2"])
+        gui.click_labelled("Enter result of match 3").await?;
+        gui.choose_forfeit("Neither turned up").await?;
+        gui.report_in_dialog().await?;
+        gui.expect_floor_headings(&["Upcoming (2) · 1 ready"])
             .await?;
-        gui.expect_focus("Waiting (2)").await?;
-        gui.press(Key::Enter).await?;
-        gui.expect_waiting_shown(&[]).await?;
-        gui.expect_focus("Waiting (2)").await?;
-        gui.press(Key::Enter).await?;
-        gui.expect_waiting_shown(&["after match 1", "after matches 1, 2"])
-            .await?;
-        gui.expect_focus("Waiting (2)").await?;
+        gui.expect_focus_on("#upcoming").await?;
 
-        gui.win_first_waiting().await?;
-        gui.expect_floor_headings(&["Ready (1)", "Waiting (1)"])
+        gui.click_labelled("Start match 2").await?;
+        gui.expect_floor_headings(&["Playing (1)", "Upcoming (1) · 0 ready"])
             .await?;
-        gui.expect_waiting_shown(&["after match 1"]).await
+        gui.expect_out_of_turn(&[]).await?;
+        gui.expect_blocked_by(&["Alice", "Bob", "Carol"], 2).await?;
+        gui.page.check_accessibility().await?;
+
+        gui.click_labelled("Enter result of match 1").await?;
+        gui.choose_forfeit("Neither turned up").await?;
+        gui.report_in_dialog().await?;
+        gui.expect_floor_headings(&["Playing (1)", "Upcoming (0)"])
+            .await
+    })
+    .await;
+}
+
+/// A long list shows its first 50 matches, and more when asked, going on at the first of those.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn more_of_the_matches_to_play_next_are_shown_when_asked() {
+    run_in_new_competition(async |gui| {
+        gui.paste_entrant_names("A\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK")
+            .await?;
+        gui.choose_format("Round robin").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_floor().await?;
+        gui.expect_floor_headings(&["Upcoming (55) · 5 ready"])
+            .await?;
+        assert_eq!(gui.page.rects_of("#match-list > li").await?.len(), 50);
+
+        gui.click("Show more").await?;
+
+        gui.expect_focus_on("#match-list > li:nth-child(51) button")
+            .await?;
+        assert_eq!(gui.page.rects_of("#match-list > li").await?.len(), 55);
+        assert_eq!(gui.page.rects_of("#show-more").await?.len(), 0);
+        Ok(())
     })
     .await;
 }
@@ -120,15 +127,14 @@ async fn the_matches_of_one_group_are_shown_alone() {
         gui.show_matches_of("1 · Round robin · Group A").await?;
 
         assert!(gui.page.fragment().await?.ends_with("/matches/1/a"));
-        gui.expect_floor_headings(&["Ready (1)", "Waiting (2)"])
+        gui.expect_floor_headings(&["Upcoming (3) · 1 ready"])
             .await?;
         gui.expect_ready_places(&[]).await?;
         gui.page.reload().await?;
-        gui.expect_floor_headings(&["Ready (1)", "Waiting (2)"])
+        gui.expect_floor_headings(&["Upcoming (3) · 1 ready"])
             .await?;
         gui.show_matches_of("All phases").await?;
-        gui.expect_floor_headings(&["Ready (3)", "Waiting (6)"])
-            .await
+        gui.expect_floor_headings(&["Upcoming (9) · 3 ready"]).await
     })
     .await;
 }

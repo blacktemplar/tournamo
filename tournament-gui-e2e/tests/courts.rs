@@ -6,7 +6,7 @@ use tournament_gui_e2e::{
     thirtyfour::{By, error::WebDriverResult},
 };
 
-/// Starts a round robin of four, whose matches 1 and 2 are ready and the other four wait.
+/// Starts a round robin of four, whose matches 1 and 2 are ready, the other four coming after them.
 async fn four_playing(gui: &Gui) -> WebDriverResult<()> {
     for name in ["Alice", "Bob", "Carol", "Dave"] {
         gui.add_entrant(name).await?;
@@ -16,8 +16,7 @@ async fn four_playing(gui: &Gui) -> WebDriverResult<()> {
     gui.expect_announcement("The phase is added.").await?;
     gui.start().await?;
     gui.show_floor().await?;
-    gui.expect_floor_headings(&["Ready (2)", "Waiting (4)"])
-        .await
+    gui.expect_floor_headings(&["Upcoming (6) · 2 ready"]).await
 }
 
 #[tokio::test]
@@ -63,7 +62,7 @@ async fn a_match_is_played_on_a_court_until_it_has_a_result() {
         gui.click_labelled("Send match 1 to Court 1").await?;
 
         gui.expect_announcement("Match 1: Court 1.").await?;
-        gui.expect_floor_headings(&["Playing (1)", "Ready (1)", "Waiting (4)"])
+        gui.expect_floor_headings(&["Playing (1)", "Upcoming (5) · 1 ready"])
             .await?;
         gui.expect_playing(&["Court 1"]).await?;
         gui.expect_send_buttons(&["Court 2"]).await?;
@@ -72,7 +71,7 @@ async fn a_match_is_played_on_a_court_until_it_has_a_result() {
 
         gui.click_labelled("Send match 2 to Court 2").await?;
         gui.expect_playing(&["Court 1", "Court 2"]).await?;
-        gui.expect_focus_on("#ready").await?;
+        gui.expect_focus_on("#upcoming").await?;
 
         gui.win_first_playing().await?;
         gui.expect_playing(&["Court 2"]).await?;
@@ -124,31 +123,31 @@ async fn a_match_is_moved_and_its_start_taken_back_on_a_phone() {
         gui.click_in_dialog("Take back the start").await?;
         gui.expect_announcement("The start of match 2 is taken back.")
             .await?;
-        gui.expect_floor_headings(&["Ready (2)", "Waiting (4)"])
-            .await
+        gui.expect_floor_headings(&["Upcoming (6) · 2 ready"]).await
     })
     .await;
 }
 
-/// A match ahead of its turn is sent by the dialog, unless a player of it still plays.
+/// A match ahead of its turn is started at a court too, unless a player of it still plays.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn a_match_waiting_is_not_sent_while_a_player_of_it_plays() {
+async fn a_match_is_started_ahead_of_its_turn_unless_a_player_plays() {
     run_in_new_competition(async |gui| {
         four_playing(&gui).await?;
         gui.list_courts("Court", "2").await?;
-        gui.click_labelled("Send match 1 to Court 1").await?;
+
+        gui.expect_out_of_turn(&["after matches 1, 2"; 4]).await?;
+        gui.page
+            .expect_texts(By::Css("#match-list .out-of-turn .send"), &["Court 1"; 4])
+            .await?;
+
+        gui.click_labelled("Send match 3 to Court 1").await?;
+
         gui.expect_playing(&["Court 1"]).await?;
-        gui.open_waiting().await?;
-
-        gui.click_labelled("Send match 3 to another court or table")
+        gui.page
+            .expect_texts(By::Css("#match-list .blocked .send-buttons"), &[])
             .await?;
-        gui.click_in_dialog("Court 2").await?;
-
-        gui.expect_dialog_error("An entrant of this match is still playing match 1.")
-            .await?;
-        gui.click_in_dialog("Cancel").await?;
-        gui.expect_focus_on("#elsewhere-3").await
+        gui.page.check_accessibility().await
     })
     .await;
 }
@@ -166,7 +165,7 @@ async fn a_match_is_started_without_courts() {
         gui.click_labelled("Start match 1").await?;
 
         gui.expect_announcement("Match 1 is started.").await?;
-        gui.expect_floor_headings(&["Playing (1)", "Ready (1)", "Waiting (4)"])
+        gui.expect_floor_headings(&["Playing (1)", "Upcoming (5) · 1 ready"])
             .await?;
         gui.expect_playing(&["playing"]).await?;
         gui.expect_focus_on("#send-2").await?;
@@ -177,14 +176,13 @@ async fn a_match_is_started_without_courts() {
         gui.expect_announcement("The start of match 1 is taken back.")
             .await?;
         gui.expect_focus_on("#send-1").await?;
-        gui.expect_floor_headings(&["Ready (2)", "Waiting (4)"])
+        gui.expect_floor_headings(&["Upcoming (6) · 2 ready"])
             .await?;
         gui.click_labelled("Undo").await?;
         gui.expect_announcement("Undone: taking back the start of match 1.")
             .await?;
         gui.win_first_playing().await?;
-        gui.expect_floor_headings(&["Ready (1)", "Waiting (4)"])
-            .await
+        gui.expect_floor_headings(&["Upcoming (5) · 1 ready"]).await
     })
     .await;
 }

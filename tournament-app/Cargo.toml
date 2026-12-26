@@ -31,6 +31,7 @@ uuid = { workspace = true, features = ["v4"] }
 js-sys.workspace = true
 
 [dev-dependencies]
+itertools.workspace = true
 # plugins of the tests are registered as any plugin is
 typetag.workspace = true
 

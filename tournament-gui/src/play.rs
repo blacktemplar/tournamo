@@ -15,7 +15,7 @@ use tournament_app::{
     view::{
         Advancing, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, LostBy,
         MatchRow, MatchesOf, Medal, PhaseOverview, PhaseState, RecordedRound, RoundSummary,
-        RoundToPair, RoundsView, Scope, StandingCell, TypedEntry, division_letter,
+        RoundToPair, RoundsView, Scope, StandingCell, Turn, TypedEntry, division_letter,
     },
 };
 use tournament_engine::{AbsenceKind, MatchId, MatchResult, PhaseId, plugins::draw::DivisionOrder};
@@ -749,11 +749,8 @@ pub fn ResultEntry(
                             remember(RESULT_ENTRY_USED, true);
                         }
                         // the entry is gone with the last result, and the focus with it
-                        let floor = ctx.session.peek().floor(scope, "");
-                        if floor.playing.is_empty()
-                            && floor.ready.is_empty()
-                            && floor.waiting.is_empty()
-                        {
+                        let floor = ctx.session.peek().floor(scope, "", 0);
+                        if floor.playing.is_empty() && floor.open_count == 0 {
                             focus.set(Some(Focus::Heading));
                         }
                     }
@@ -908,6 +905,10 @@ pub fn MatchLine(
     /// How the row starts the match, if it does.
     #[props(default)]
     start: Option<StartFrom>,
+    /// Whether it can be played now, where the list tells: where it cannot, it recedes, and its
+    /// result is entered in the dialog alone.
+    #[props(default)]
+    turn: Option<Turn>,
     focus: Signal<Option<Focus>>,
     /// What gets the focus once a result of the match is reported by its buttons.
     after_report: Focus,
@@ -917,6 +918,8 @@ pub fn MatchLine(
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let draws = row.draws;
+    let out_of_turn = matches!(turn, Some(Turn::OutOfTurn { .. }));
+    let blocked = matches!(turn, Some(Turn::Blocked(_)));
     let with_meta =
         with_round || with_stage || !context.is_empty() || note.is_some() || row.playing;
     // a result this tab just reported settles into its line; only the match whose row changed
@@ -943,6 +946,8 @@ pub fn MatchLine(
             class: if row.result.is_some() { "finished" },
             class: if to_report { "to-report" },
             class: if settling { "settling" },
+            class: if out_of_turn { "out-of-turn" },
+            class: if blocked { "blocked" },
             div { class: "match-heading",
                 div { class: "match-where",
                     span { class: "match-label",
@@ -993,6 +998,13 @@ pub fn MatchLine(
             div { class: "report",
                 if row.result.is_some() {
                     ReportedResult { row: row.clone(), draws, focus }
+                } else if out_of_turn || blocked {
+                    EnterResult {
+                        row: row.clone(),
+                        focus,
+                        after_report,
+                        other: t!(tr, "open-result-of", number = row.number),
+                    }
                 } else if row.details {
                     ResultOf { row: row.clone(), focus, after_report }
                 } else {
@@ -1060,7 +1072,7 @@ fn ReportButtons(
     after_report: Focus,
 ) -> Element {
     let ctx = use_context::<Ctx>();
-    let (phase, id) = (row.phase, row.id);
+    let (phase, id, number) = (row.phase, row.id, row.number);
     let on_mounted = use_focus(focus, Focus::Report(id));
     // only reported by the tab that changes the competition
     let disabled = !ctx.changes();
@@ -1113,7 +1125,7 @@ fn ReportButtons(
             row,
             focus,
             after_report,
-            other: true,
+            other: t!(tr, "other-result-of", number = number),
         }
     }
 }

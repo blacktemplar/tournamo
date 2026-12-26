@@ -15,7 +15,7 @@ later one: a file whose `"format"` changes is migrated, not refused.
   match lists it as being played, first in *Matches* and since when. *Courts and
   tables*, in the heading of *Matches*, lists where the matches are played, by a
   word and how many ("Court" and 6) or one by one ("Centre Court"). Each match
-  ready then has a button sending it to the first one free instead, any other a
+  then has a button sending it to the first one free instead, any other a
   click away; a result frees the court, and a match can be moved. A phase's
   *Rounds* and its *Bracket* name the court of a match being played. A result
   needs no start. What a match started depends on stays as it is: unpairing its
@@ -133,7 +133,7 @@ later one: a file whose `"format"` changes is migrated, not refused.
   ascending order, "matches 1, 2" where it said "matches 2, 1", and each once.
 - **A typed name lists the matches playable now first.** Where part of a
   name fits several open matches, *Matches fitting …* lists those ready in the
-  order of *Matches*, then those waiting, and the message asking for the
+  order of *Matches*, then the others, and the message asking for the
   number names the first of them. The hint under the field and the manual say
   that in a round robin, which schedules every round at once, a name needs the
   number of its match.
@@ -192,21 +192,24 @@ later one: a file whose `"format"` changes is migrated, not refused.
   view seen last. After the start the entrants are corrected and withdrawn on
   their page rather than in a dialog. Cards lift off the page by a shadow
   rather than a border, and joined buttons, e.g. the groups, are rounded off.
-- **The matches to play, in the order they are best played in.** *Matches*
-  (in the sidebar, and on a phone in the bar at the bottom with how many are
-  ready) lists the matches of every phase under way that can be played now,
-  those whose players have the most matches left first, so that no group holds
-  up the end (e.g. a group of five before one of four), then those whose
-  players rested longest; a line says the matches left where they put it first.
-  Each names its group and round, and its phase where several are under way;
-  *Phase* narrows the list to a phase or one of its groups. *Pair round N* and
-  starting the next phase stand above the matches, and the matches waiting for
-  others are folded below them, each saying what it comes after; the order is
-  only a suggestion, so they are reported there as well. They are put on the
-  page only while unfolded, so that *Matches* opens fast in a round robin with
-  thousands of matches too. The start, and starting a phase, lead there, and
-  results typed in find the matches of every phase. A phase's *Rounds* now show
-  every match round by round, without *Playable now*.
+- **What to play next, in one list.** *Matches* (in the sidebar, and on a phone
+  in the bar at the bottom with how many are ready) lists the matches being
+  played and below them *Upcoming*, every other match without a result of every
+  phase under way, in the order they are best played in: those of the players
+  with the most matches left first, so that no group holds up the end (e.g. a
+  group of five before one of four), then those that can be played now, then
+  those whose players rested longest. A match that is ready can be started and
+  reported in its row; one a player of which should play another match first
+  says which, and one a player of which is playing says who and in which match,
+  so that an important match is seen, and its players called, before it can
+  start. The order is only a suggestion: any match can be reported, and any
+  started unless a player of it is playing. The first 50 are shown, more with
+  *Show more*. Each names its group and round, and its phase where several are
+  under way; *Phase* narrows the list to a phase or one of its groups. *Pair
+  round N* and starting the next phase stand above the matches. The start, and
+  starting a phase, lead there, and results typed in find the matches of every
+  phase. A phase's *Rounds* now show every match round by round, without
+  *Playable now*.
 - **The overview says what is left to do.** Before the start it is a checklist:
   *Entrants*, *How it is played*, each a page of its own and ticked once done,
   and *Start*, which says why the competition cannot start yet, or how long its

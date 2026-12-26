@@ -231,7 +231,7 @@ async fn a_double_tap_reporting_the_values_of_a_row_reports_no_other_match() {
 
         gui.double_tap_labelled("Report match 1").await?;
 
-        gui.expect_floor_headings(&["Ready (2)", "Waiting (12)"])
+        gui.expect_floor_headings(&["Upcoming (14) · 2 ready"])
             .await?;
         gui.expect_no_error().await?;
         gui.click_labelled("Report match 2").await?;

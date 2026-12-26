@@ -4202,6 +4202,7 @@ dependencies = [
  "fluent-syntax",
  "getrandom 0.4.4",
  "indexmap",
+ "itertools 0.15.0",
  "js-sys",
  "plugin-factory",
  "serde",

@@ -1,6 +1,6 @@
 # Ergebnisse eintragen
 
-*Spiele* listet die Spiele, die jetzt zu spielen sind, und jede Phase ihre
+*Spiele* listet die Spiele, die als Nächstes zu spielen sind, und jede Phase ihre
 Spiele Runde für Runde unter *Runden* (siehe [Was eine Phase zeigt](views.md)).
 Ein Ergebnis lässt sich auf mehrere Arten melden:
 
@@ -35,7 +35,7 @@ beendet, wer sie gewonnen hat.
 
 *Starten* in der Zeile eines Spiels sagt, dass es läuft: *Spiele* führt es
 zuerst auf, unter *Laufend* und mit der Zeit, zu der es begonnen hat, und die
-anderen Spiele der Beteiligten warten. Das Starten ist freiwillig; ein Ergebnis
+anderen Spiele der Beteiligten können erst beginnen, wenn es ein Ergebnis hat. Das Starten ist freiwillig; ein Ergebnis
 lässt sich für jedes Spiel melden.
 
 Wurde ein Spiel versehentlich gestartet oder abgebrochen, ist es nach
@@ -53,19 +53,19 @@ Anzahl, z. B. `Platz` und 6 für Platz 1 bis Platz 6, oder nur einen Namen, z. B
 `Centre-Court`. Der Papierkorb daneben entfernt einen, z. B. wenn ein Platz
 früher schließt; ein Spiel darauf bleibt dort, bis es ein Ergebnis hat.
 
-Ein Spiel wird dann gestartet, indem du es auf einen Platz schickst, in den drei
+Ein Spiel wird dann gestartet, indem du es auf einen Platz schickst, in den zwei
 Listen von *Spiele*:
 
 - **Laufend**: die Spiele auf einem Platz, und seit wann. Ihre Ergebnisse werden
   dort wie überall gemeldet; mit dem Ergebnis ist der Platz wieder frei.
   *Verlegen…* schickt ein Spiel auf einen anderen Platz oder nimmt seinen Start
   zurück.
-- **Bereit**: die Spiele, die als Nächstes zu spielen sind, die dringendsten
+- **Anstehend**: die Spiele, die als Nächstes zu spielen sind, die dringendsten
   zuerst. Der Knopf mit dem Pfeil, z. B. *→ Platz 2*, schickt das Spiel auf den
-  ersten freien Platz, der daneben auf jeden anderen freien. Sind alle Plätze
-  belegt, gibt es diese Knöpfe nicht.
-- **Wartend**: die Spiele, die auf andere warten. *Schicken…* zieht eines vor,
-  außer jemand davon spielt noch.
+  ersten freien Platz, der daneben auf jeden anderen freien. Er ist blasser, wo
+  ein anderes Spiel zuerst gespielt werden sollte. Diese Knöpfe gibt es nicht,
+  solange alle Plätze belegt sind, und nicht bei einem Spiel, von dem jemand noch
+  spielt.
 
 Auch die *Runden* einer Phase und ihr *Turnierbaum* nennen den Platz eines
 laufenden Spiels. *Rückgängig* nimmt auch das Schicken eines Spiels zurück, und
@@ -100,7 +100,7 @@ da nichts gespielt wurde. Ist eine Seite in einer Runde
 Ein Schweizer System (das [Holländische System](../reference/formats/dutch.md),
 ein [Monster DYP](../reference/formats/monster-dyp.md) nach Punkten) lost jede
 Runde nach den Ergebnissen der Runden davor aus, also erst, wenn du es
-verlangst: *Runde N auslosen* über den Spielen, die jetzt zu spielen sind, und
+verlangst: *Runde N auslosen* über den Spielen, die als Nächstes zu spielen sind, und
 unter der Runde davor, sobald jedes Spiel der Runde davor ein Ergebnis hat, und
 für Runde 1 gleich nach dem Start. Bis dahin lässt
 sich die Runde noch vorbereiten: [Abwesenheiten](absences.md) und beantragte

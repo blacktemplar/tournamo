@@ -9,7 +9,8 @@ use tournament_engine::{
 };
 
 use super::{
-    MAX_NAME, MAX_PLACES_ADDED, Session, entrants::folded, floor::entrants, tidied, views::number,
+    MAX_NAME, MAX_PLACES_ADDED, Session, entrants::folded, tidied, upcoming::entrants,
+    views::number,
 };
 use crate::{
     error::{PlacesError, StartMatchError},

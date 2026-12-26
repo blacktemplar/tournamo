@@ -6,8 +6,8 @@ use std::{
 };
 
 use tournament_engine::{
-    Annotated as _, Bye, ByeKind, Decision, Division, DivisionData, EntrantId, Match, PhaseId,
-    Ranking, RankingId, Score, Sides, Standing, Table, TypeMap,
+    Annotated as _, Bye, ByeKind, Decision, Division, DivisionData, EntrantId, Match, MatchId,
+    PhaseId, Ranking, RankingId, Score, Sides, Standing, Table, TypeMap,
     entities::columns::{Rule, ShownColumn},
     plugins::{
         match_format::Parts,
@@ -18,7 +18,6 @@ use tournament_engine::{
 
 use super::{
     Session,
-    floor::{is_next, next_matches},
     phases::{medals_by_place, side_by_side},
 };
 use crate::{
@@ -404,32 +403,18 @@ impl Session {
         })
     }
 
-    /// The matches of `of` that can be played now, in the order they were scheduled: those without
-    /// a result that are the next match of each of their entrants, the first scheduled of the
-    /// earliest round they still have to play in, so that one with a catch-up besides its match of
-    /// a round plays one after the other. None before the start of the phase.
+    /// The matches of `of` that are ready, see [`Self::floor`], in the order they were scheduled.
+    /// None before the start of the phase.
     pub fn playable(&self, of: MatchesOf) -> Vec<MatchRow> {
-        self.divisions_of(of)
+        let divisions: Vec<_> = self
+            .divisions_of(of)
             .into_iter()
-            .flat_map(|(index, division)| self.playable_in(of.phase, index, division))
-            .collect()
-    }
-
-    /// The matches of `division`, the division `index` of the phase `phase`, that can be played
-    /// now, see [`Self::playable`].
-    pub(super) fn playable_in(
-        &self,
-        phase: PhaseId,
-        index: usize,
-        division: &Division,
-    ) -> Vec<MatchRow> {
-        let next = next_matches(division);
-        division
-            .data()
-            .matches()
-            .values()
-            .filter(|r#match| is_next(division, &next, r#match))
-            .map(|r#match| self.match_row(phase, index, division, r#match))
+            .map(|(index, division)| (of.phase, index, division))
+            .collect();
+        self.open_matches(&divisions)
+            .iter()
+            .filter(|open| open.is_ready())
+            .map(|open| open.row(self))
             .collect()
     }
 
@@ -714,20 +699,23 @@ pub(super) fn listed(rows: Vec<MatchRow>) -> Vec<ListedMatch> {
         .filter(|row| row.result.is_none())
         .map(|row| row.id)
         .collect();
-    let next_open = |row: &MatchRow| {
-        let position = open.iter().position(|open| *open == row.id)?;
-        open[position + 1..]
-            .iter()
-            .chain(&open[..position])
-            .next()
-            .copied()
-    };
     rows.into_iter()
         .map(|row| ListedMatch {
-            next_open: next_open(&row),
+            next_open: next_after(&open, row.id),
             row,
         })
         .collect()
+}
+
+/// The one of `matches` after `id`, or else the first; `None` if `id` is the only one or not one of
+/// them.
+pub(super) fn next_after(matches: &[MatchId], id: MatchId) -> Option<MatchId> {
+    let position = matches.iter().position(|other| *other == id)?;
+    matches[position + 1..]
+        .iter()
+        .chain(&matches[..position])
+        .next()
+        .copied()
 }
 
 /// The number of `r#match`, as [`MatchRow::number`] shows it.

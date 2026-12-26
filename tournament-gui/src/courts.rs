@@ -155,7 +155,7 @@ fn CourtsForm(close: EventHandler<()>) -> Element {
 
 /// Where the focus goes once a match was started: to starting the first one ready, while a court or
 /// table is free.
-const NEXT_TO_START: [&str; 2] = ["#match-list .send", "#ready"];
+const NEXT_TO_START: [&str; 2] = ["#match-list .match:not(.out-of-turn) .send", "#upcoming"];
 
 /// How the row of a match starts it, see [`StartButtons`].
 #[derive(Clone, PartialEq)]
@@ -275,10 +275,8 @@ pub fn StartButtons(row: MatchRow, from: StartFrom) -> Element {
                     // in words where it stands alone: the ellipsis is that of any other result
                     if beside_first {
                         icons::ChevronDown {}
-                    } else if row.playing {
-                        {tr.get("move-short")}
                     } else {
-                        {tr.get("send-short")}
+                        {tr.get("move-short")}
                     }
                 }
             }
@@ -403,7 +401,7 @@ fn focus_match(number: usize) {
     focus_later(&[
         &format!("#elsewhere-{number}"),
         &format!("#send-{number}"),
-        "#ready",
+        "#upcoming",
     ]);
 }
 

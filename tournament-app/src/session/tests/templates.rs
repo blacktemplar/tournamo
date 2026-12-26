@@ -154,11 +154,59 @@ fn drawn_pairs_that_do_not_fit_are_taken_back() {
     template.replace(0, groups);
     assert!(!template.forms()[0].view().complete);
     assert_eq!(template.dyp(), Some(Dyp::On));
+    let groups = &template.forms()[0];
+    let view = groups.view_basic(groups.basic_fields(), template.dyp());
+    let format = view.fields.iter().find(|field| field.name == "format");
+    assert_eq!(
+        format
+            .unwrap()
+            .issues
+            .iter()
+            .map(|issue| english().sentence(issue))
+            .collect::<Vec<_>>(),
+        [
+            "\u{2068}Monster DYP\u{2069} draws partners itself, so untick \
+             “Draw your partner (DYP)” above."
+        ]
+    );
+    assert_eq!(template.hidden_issues(Level::Basic), None);
+    assert_eq!(template.hidden_issues(Level::Advanced), None);
 
     assert!(template.set_dyp(false).unwrap());
 
     assert!(template.forms()[0].view().complete);
     assert_eq!(template.dyp(), None);
+}
+
+/// A Monster DYP after a phase of drawn pairs says both ways to resolve that, and nothing else
+/// does.
+#[test]
+fn a_monster_dyp_after_drawn_pairs_says_to_untick_or_split_them() {
+    let mut template = with_entrants(&["Alice", "Bob", "Carol", "Dave"])
+        .template_form(GroupsAndKnockout::ID, &english())
+        .unwrap();
+    template.set_dyp(true).unwrap();
+    let mut knockout = template.forms()[1].clone();
+    knockout
+        .choose(&"format".parse().unwrap(), Some(MonsterDyp::ID))
+        .unwrap();
+    template.replace(1, knockout);
+
+    let knockout = &template.forms()[1];
+    let view = knockout.view_basic(knockout.basic_fields(), template.dyp());
+    let format = view.fields.iter().find(|field| field.name == "format");
+    let issues = &format.unwrap().issues;
+    assert_eq!(issues.len(), 1);
+    assert_eq!(
+        english().sentence(&issues[0]),
+        "\u{2068}Monster DYP\u{2069} draws partners itself: untick “Draw your partner (DYP)” for \
+         all phases, or split the pairs for this phase in the advanced settings."
+    );
+    assert_eq!(template.hidden_issues(Level::Basic), None);
+
+    template.set_dyp(false).unwrap();
+
+    assert!(template.complete());
 }
 
 /// A phase that cannot be played as its form stands keeps the template from being added, e.g. a

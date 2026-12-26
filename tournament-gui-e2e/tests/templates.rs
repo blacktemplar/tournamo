@@ -217,13 +217,16 @@ async fn drawn_pairs_that_do_not_fit_a_new_format_are_taken_back() {
         gui.toggle(DYP).await?;
         gui.choose_in_phase("Group phase", "format", "Monster DYP")
             .await?;
-        gui.expect_hidden_issues(&["There are errors in the advanced settings."])
-            .await?;
+        gui.expect_issues(&[
+            "Monster DYP draws partners itself, so untick “Draw your partner (DYP)” above.",
+        ])
+        .await?;
+        gui.expect_hidden_issues(&[]).await?;
         gui.expect_ticked(DYP, true).await?;
         gui.page.check_accessibility().await?;
 
         gui.toggle(DYP).await?;
-        gui.expect_hidden_issues(&[]).await?;
+        gui.expect_issues(&[]).await?;
         gui.expect_focus_on_choice("match_format").await
     })
     .await;

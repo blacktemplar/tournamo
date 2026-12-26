@@ -35,7 +35,7 @@ use tournament_engine::{
     entities::columns::{self, Rule},
     plugins::{
         metrics_calculator::{MetricEntry, MetricsCalculator},
-        phase_format::PhaseFormat,
+        phase_format::{MonsterDyp, PhaseFormat},
         seeding::SeededInOrder,
         teams::Keep,
     },
@@ -45,6 +45,7 @@ use crate::{
     error::SourcesError,
     i18n::{Arg, Language, Text},
     rejected::Rejections,
+    session::Dyp,
 };
 
 mod edit;
@@ -1046,9 +1047,11 @@ impl PhaseForm {
     /// last place of each source: what is wrong with the others is among
     /// [`FormView::hidden_issues`]. The match format, and the teams of a phase taking places of
     /// the registration, are neither shown nor counted as hidden: the basic view shows them for
-    /// every phase at once.
-    pub fn view_basic(&self, basic: BasicFields) -> FormView {
-        let mut view = self.view_at_basic(basic);
+    /// every phase at once. With `dyp`, that of the competition, [`Dyp::On`], a Monster DYP that
+    /// does not take the drawn pairs says at the format to take those back, or, where they come in
+    /// from an earlier phase, to split them; that is no hidden issue then.
+    pub fn view_basic(&self, basic: BasicFields, dyp: Option<Dyp>) -> FormView {
+        let mut view = self.view_at_basic(basic, dyp);
         let entry = &view.entry;
         if !entry.issues.is_empty() || entry.rows.iter().any(|row| row.from_rejected.is_some()) {
             view.hidden_issues = view.hidden_issues.max(Some(Level::Advanced));
@@ -1057,7 +1060,7 @@ impl PhaseForm {
     }
 
     /// [`Self::view_basic`] for a screen showing the whole of [`FormView::entry`].
-    fn view_at_basic(&self, basic: BasicFields) -> FormView {
+    fn view_at_basic(&self, basic: BasicFields, dyp: Option<Dyp>) -> FormView {
         let divisions = [Path::ROOT.field(PhasePlugins::DIVISIONS)];
         let anyway: &[Path] = if basic.divisions { &divisions } else { &[] };
         let mut elsewhere = vec![Path::ROOT.field(PhasePlugins::MATCH_FORMAT)];
@@ -1068,14 +1071,46 @@ impl PhaseForm {
         {
             elsewhere.push(Path::ROOT.field(PhasePlugins::TEAMS));
         }
-        self.view_showing(Level::Basic, anyway, &elsewhere, false)
+        let draws_partners = (dyp == Some(Dyp::On))
+            .then(|| self.draws_partners())
+            .flatten();
+        self.view_showing(Level::Basic, anyway, &elsewhere, false, draws_partners)
+    }
+
+    /// What a Monster DYP says of the drawn pairs of the competition, which it does not take as it
+    /// draws partners itself: to take them back, or else, where they come in from an earlier
+    /// phase, to split them. `None` for another format, and where the teams make pairs themselves.
+    fn draws_partners(&self) -> Option<Text> {
+        let of_registration = self
+            .sources()
+            .iter()
+            .any(|source| source.of() == SourceOf::Registration);
+        let format = self
+            .draft
+            .plugin_at(&Path::ROOT.field(PhasePlugins::FORMAT))?
+            .entry;
+        if format.id() != MonsterDyp::ID {
+            return None;
+        }
+        let teams = self
+            .draft
+            .plugin_at(&Path::ROOT.field(PhasePlugins::TEAMS))?
+            .entry;
+        let key = if of_registration {
+            "issue-draws-partners"
+        } else if teams.id() == Keep::ID {
+            "issue-draws-partners-later"
+        } else {
+            return None;
+        };
+        Some(Text::new(key).with("plugin", plugin_arg(format)))
     }
 
     /// The field of the match format, with the fields of its plugin up to `level`, as the view
     /// at `level` would show it if it showed the field, with what is wrong with it.
     pub fn match_format_field(&self, level: Level) -> Option<FormField> {
         let path = Path::ROOT.field(PhasePlugins::MATCH_FORMAT);
-        self.view_showing(level, std::slice::from_ref(&path), &[], false)
+        self.view_showing(level, std::slice::from_ref(&path), &[], false, None)
             .fields
             .into_iter()
             .find(|field| field.path == path)
@@ -1109,7 +1144,7 @@ impl PhaseForm {
     /// e.g. in its summary or beside a column of its standings: the fields the form shows at
     /// `level`, and those it hides that differ from what is expected of them.
     pub fn view_told(&self, level: Level) -> FormView {
-        self.view_showing(level, &[], &[], true)
+        self.view_showing(level, &[], &[], true, None)
     }
 
     /// What the form shows now to an operator of `level`: the fields up to it, of the plugins
@@ -1120,20 +1155,22 @@ impl PhaseForm {
     /// suggestions.
     pub fn view_at(&self, level: Level) -> FormView {
         if level == Level::Basic {
-            return self.view_at_basic(self.basic_fields());
+            return self.view_at_basic(self.basic_fields(), None);
         }
-        self.view_showing(level, &[], &[], false)
+        self.view_showing(level, &[], &[], false, None)
     }
 
     /// What the form shows to an operator of `level`, and the fields of `anyway` whatever their
     /// level, and if `differing` those hidden that differ from what is expected of them, without
-    /// those of `elsewhere`.
+    /// those of `elsewhere`. `teams_unfit` is what the format says, if given, where it does not
+    /// take the teams, instead of the text of the issue, which names them.
     fn view_showing(
         &self,
         level: Level,
         anyway: &[Path],
         elsewhere: &[Path],
         differing: bool,
+        teams_unfit: Option<Text>,
     ) -> FormView {
         let completed = self.completed();
         let issues = completed.build().err().unwrap_or_default();
@@ -1170,6 +1207,17 @@ impl PhaseForm {
         let mut unplaced = Vec::new();
         let mut hidden_issues = None;
         for issue in &issues {
+            if let Some(text) = &teams_unfit
+                && let Problem::Unmet {
+                    provider: Some(provider),
+                    ..
+                } = issue.problem()
+                && *provider == Path::ROOT.field(PhasePlugins::TEAMS)
+                && *issue.path() == Path::ROOT.field(PhasePlugins::FORMAT)
+            {
+                _ = place(&mut fields, issue.path(), text);
+                continue;
+            }
             let needer = match issue.problem() {
                 Problem::Unprovided { required_by, .. } => self.root_needer(required_by),
                 _ => None,

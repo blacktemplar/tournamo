@@ -113,10 +113,11 @@ impl TemplateForm {
     /// hides, if anything is, see [`FormView::hidden_issues`](super::FormView::hidden_issues); at
     /// the basic level those the basic view hides.
     pub fn hidden_issues(&self, level: Level) -> Option<Level> {
+        let dyp = self.dyp();
         self.forms
             .iter()
             .filter_map(|form| match level {
-                Level::Basic => form.view_basic(form.basic_fields()).hidden_issues,
+                Level::Basic => form.view_basic(form.basic_fields(), dyp).hidden_issues,
                 _ => form.view_at(level).hidden_issues,
             })
             .max()

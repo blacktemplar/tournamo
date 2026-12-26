@@ -1395,7 +1395,7 @@ fn a_form_shows_the_fields_up_to_a_level() {
 fn the_basic_view_shows_the_groups_decided_as_it_opens() {
     let mut form = new_form();
     let shows_groups = |form: &PhaseForm, basic| {
-        find(&form.view_basic(basic).fields, &path("divisions")).is_some()
+        find(&form.view_basic(basic, None).fields, &path("divisions")).is_some()
     };
     assert!(
         form.basic_fields().divisions,
@@ -1615,7 +1615,7 @@ fn an_error_naming_a_hidden_field_is_told_by_its_level_alone() {
 fn what_is_wrong_with_the_sources_is_told_by_the_basic_view() {
     let mut form = new_form();
     form.take_some_places();
-    let hidden = |form: &PhaseForm| form.view_basic(form.basic_fields()).hidden_issues;
+    let hidden = |form: &PhaseForm| form.view_basic(form.basic_fields(), None).hidden_issues;
     form.enter_place(0, End::To, "y");
     assert_eq!(hidden(&form), None, "the last place has an input");
     form.enter_place(0, End::From, "x");

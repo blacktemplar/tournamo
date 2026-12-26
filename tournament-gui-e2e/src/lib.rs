@@ -633,7 +633,10 @@ impl Gui {
     /// Panics if it is not in time, with what is shown instead.
     pub async fn expect_issues(&self, issues: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css(".phase-form .issues li"), issues)
+            .expect_texts(
+                By::Css(".phase-form .issues li, .phases.basic .issues li"),
+                issues,
+            )
             .await
     }
 

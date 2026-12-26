@@ -360,7 +360,7 @@ fn TemplatePhase(
     rsx! {
         h4 { {tr.phase_name(&name)} }
         if basic {
-            BasicFieldsOf { form, of: id, disabled }
+            BasicFieldsOf { form, of: id, dyp: template.read().dyp(), disabled }
         } else {
             Form {
                 form,

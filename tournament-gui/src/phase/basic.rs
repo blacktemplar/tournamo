@@ -305,6 +305,7 @@ fn BasicPhase(phase: PhaseId) -> Element {
         BasicFieldsOf {
             form,
             of: phase,
+            dyp: ctx.session.read().dyp(),
             disabled: !actions.edit_phase,
             // what is wrong was not made, so it shows only where it is edited
             on_show_issues: move |()| ctx.unadded.keep_edited(phase, form.peek().clone()),
@@ -315,13 +316,15 @@ fn BasicPhase(phase: PhaseId) -> Element {
 
 /// The phase `form` configures as the basic view shows it: where its entrants come from, its
 /// fields, what is wrong with it, and the settings it hides that differ. What it shows is decided
-/// as it opens, see [`PhaseForm::basic_fields`]. The ids of its elements name the phase `of`. With
+/// as it opens, see [`PhaseForm::basic_fields`]. The ids of its elements name the phase `of`; `dyp`
+/// is that of [`CompetitionSettings`]. With
 /// `on_show_issues` it says that there are errors in the settings it hides, and links to them,
 /// which then runs.
 #[component]
 pub(super) fn BasicFieldsOf(
     form: Signal<PhaseForm>,
     of: PhaseId,
+    dyp: Option<Dyp>,
     disabled: bool,
     on_show_issues: Option<EventHandler<()>>,
 ) -> Element {
@@ -330,7 +333,7 @@ pub(super) fn BasicFieldsOf(
     use_context_provider(|| OfTemplate(form.peek().of_template()));
     let tr = ctx.translator.read();
     let phase = of;
-    let view = form.read().view_basic(basic);
+    let view = form.read().view_basic(basic, dyp);
     let entry = view.entry.clone();
     let name_of = |id: Option<PhaseId>| -> Option<PhaseName> {
         entry

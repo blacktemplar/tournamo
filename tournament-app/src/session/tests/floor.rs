@@ -6,7 +6,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     form::End,
-    view::{Due, Floor, MatchesLeft, Scope, Turn},
+    view::{Due, Floor, MatchToCome, MatchesLeft, Scope, Turn},
 };
 
 /// The floor of the whole competition, with every match upcoming.
@@ -446,4 +446,217 @@ fn a_swiss_is_as_urgent_as_a_round_robin_of_as_many_rounds() {
         Turn::Ready { left: Some(left), .. }
             if *left == MatchesLeft { team: None, matches: 7, at_most: true }
     ));
+}
+
+/// The matches of `floor` still to come, each with the numbers of those it waits for.
+fn waiting(floor: &Floor) -> Vec<(usize, Vec<usize>)> {
+    floor
+        .to_come
+        .iter()
+        .map(|to_come| (to_come.number, to_come.after.clone()))
+        .collect()
+}
+
+/// The matches of `floor` still to come, each as its number, its stage and its sides, a side to
+/// come as "winner of 1".
+fn said(floor: &Floor) -> Vec<(usize, String, [String; 2])> {
+    let side = |side: &BracketEntry| match side {
+        BracketEntry::Team(team) => names(team).join(" & "),
+        BracketEntry::Bye => panic!("nobody plays a bye"),
+        BracketEntry::WinnerOf(number) => format!("winner of {number}"),
+        BracketEntry::LoserOf(number) => format!("loser of {number}"),
+    };
+    floor
+        .to_come
+        .iter()
+        .map(|to_come| {
+            (
+                to_come.number,
+                english(to_come.stage.clone()).unwrap(),
+                to_come.sides.each_ref().map(side),
+            )
+        })
+        .collect()
+}
+
+/// The final and the match for third place wait for the semifinals, and take the entrants as those
+/// are decided; once both sides are known, they are matches as any other.
+#[test]
+fn the_matches_of_a_bracket_to_come_come_last_and_say_who_plays_them() {
+    let mut session = Given::new().format(SingleElimination::ID).started();
+    let first = matches(&session)[0].clone();
+    let expected = |number, stage: &str, sides: [&str; 2]| {
+        (number, stage.to_owned(), sides.map(str::to_owned))
+    };
+
+    let floor = session.floor(Scope::Competition, "", usize::MAX);
+
+    assert_eq!(ready(&floor), [1, 2]);
+    assert_eq!(waiting(&floor), [(3, vec![1, 2]), (4, vec![1, 2])]);
+    assert_eq!(
+        said(&floor),
+        [
+            expected(3, "Final", ["winner of 1", "winner of 2"]),
+            expected(4, "Third place", ["loser of 2", "loser of 1"]),
+        ]
+    );
+    assert_eq!(session.ready_count(), 2, "only what can be played");
+
+    win(&mut session, 1);
+    let floor = session.floor(Scope::Competition, "", usize::MAX);
+    assert_eq!(waiting(&floor), [(3, vec![2]), (4, vec![2])]);
+    assert_eq!(
+        said(&floor)[0].2,
+        [names(&first.a)[0].to_owned(), "winner of 2".to_owned()]
+    );
+
+    win(&mut session, 2);
+    let floor = session.floor(Scope::Competition, "", usize::MAX);
+    assert_eq!(ready(&floor), [3, 4]);
+    assert!(floor.to_come.is_empty());
+}
+
+/// Of three entrants, the loser of the one semifinal has nobody to play for third place.
+#[test]
+fn a_pairing_against_a_bye_does_not_wait() {
+    let session = Given::new()
+        .entrants(&["Alice", "Bob", "Carol"])
+        .format(SingleElimination::ID)
+        .started();
+
+    let floor = session.floor(Scope::Competition, "", usize::MAX);
+
+    assert_eq!(waiting(&floor), [(2, vec![1])]);
+}
+
+#[test]
+fn a_grand_final_played_again_is_to_come_only_if_needed() {
+    let session = Given::new().format(DoubleElimination::ID).started();
+
+    let floor = session.floor(Scope::Competition, "", usize::MAX);
+
+    let if_needed: Vec<_> = floor
+        .to_come
+        .iter()
+        .map(|to_come| (to_come.number, to_come.only_if_needed))
+        .collect();
+    assert_eq!(
+        if_needed,
+        [(3, false), (4, false), (5, false), (6, false), (7, true)]
+    );
+}
+
+#[test]
+fn a_division_shows_only_its_own_matches_to_come() {
+    let session = Given::new()
+        .entrants(&[
+            "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi",
+        ])
+        .format(SingleElimination::ID)
+        .divisions(2)
+        .started();
+    let numbers = |scope| waiting(&session.floor(scope, "", usize::MAX));
+
+    let second = numbers(Scope::Division(DivisionRef {
+        phase: session.first(),
+        division: 1,
+    }));
+
+    assert_eq!(second, [(7, vec![5, 6]), (8, vec![5, 6])]);
+    let all = numbers(Scope::Competition);
+    assert_eq!(
+        all,
+        [vec![(3, vec![1, 2]), (4, vec![1, 2])], second].concat()
+    );
+}
+
+/// Whatever the results, also after double forfeits: the matches to come are those scheduled later,
+/// between the sides they said, but for one only played if needed, and what they wait for is not
+/// decided yet.
+#[test]
+fn the_matches_to_come_are_those_played_later() {
+    const NAMES: [&str; 9] = ["A", "B", "C", "D", "E", "F", "G", "H", "I"];
+    // which of the first matches played are double forfeits, a bit each
+    const FIRST: usize = 5;
+    for format in [SingleElimination::ID, DoubleElimination::ID] {
+        for entrants in [3, 5, 6, 8, 9] {
+            for forfeits in 0..1 << FIRST {
+                let case = format!("{format}, {entrants} entrants, forfeits {forfeits:b}");
+                let mut session = Given::new()
+                    .entrants(&NAMES[..entrants])
+                    .format(format)
+                    .started();
+                let mut promised = Vec::new();
+                for step in 0.. {
+                    if step >= FIRST {
+                        let floor = session.floor(Scope::Competition, "", usize::MAX);
+                        promised.push((matches(&session), floor.to_come));
+                    }
+                    let Some(row) = session.playable(session.all()).into_iter().next() else {
+                        break;
+                    };
+                    let result = match (forfeits >> step & 1, step % 2) {
+                        (1, _) if step < FIRST => MatchResult::DoubleForfeit,
+                        (_, 0) => MatchResult::AWins,
+                        _ => MatchResult::BWins,
+                    };
+                    session.report(session.first(), row.id, result).unwrap();
+                }
+                let floor = session.floor(Scope::Competition, "", usize::MAX);
+                assert!(floor.to_come.is_empty(), "{case}: {:?}", floor.to_come);
+                let played = matches(&session);
+                for (scheduled, to_come) in promised {
+                    check_promise(&case, &played, &scheduled, &to_come);
+                }
+            }
+        }
+    }
+}
+
+/// Checks that the matches `played` in the end are those `scheduled` before and `to_come` then.
+fn check_promise(case: &str, played: &[MatchRow], scheduled: &[MatchRow], to_come: &[MatchToCome]) {
+    let find = |number: usize| played.iter().find(|row| row.number == number);
+    let open = |number: usize| {
+        to_come.iter().any(|to_come| to_come.number == number)
+            || scheduled
+                .iter()
+                .any(|row| row.number == number && row.result.is_none())
+    };
+    for to_come in to_come {
+        let number = to_come.number;
+        assert!(!to_come.after.is_empty(), "{case}: match {number}");
+        assert!(
+            to_come.after.iter().all(|after| open(*after)),
+            "{case}: match {number} after {:?}",
+            to_come.after
+        );
+        let Some(row) = find(number) else {
+            assert!(to_come.only_if_needed, "{case}: match {number} is played");
+            continue;
+        };
+        for (side, team) in to_come.sides.iter().zip([&row.a, &row.b]) {
+            let said = match side {
+                BracketEntry::Team(team) => team.clone(),
+                BracketEntry::Bye => panic!("{case}: match {number} has a bye"),
+                BracketEntry::WinnerOf(from) | BracketEntry::LoserOf(from) => {
+                    let from = find(*from).unwrap();
+                    let won = matches!(side, BracketEntry::WinnerOf(_));
+                    if (from.result == Some(MatchResult::AWins)) == won {
+                        from.a.clone()
+                    } else {
+                        from.b.clone()
+                    }
+                }
+            };
+            assert_eq!(names(&said), names(team), "{case}: match {number}");
+        }
+    }
+    for row in played {
+        let number = row.number;
+        assert!(
+            scheduled.iter().any(|row| row.number == number)
+                || to_come.iter().any(|to_come| to_come.number == number),
+            "{case}: match {number} was not to come"
+        );
+    }
 }

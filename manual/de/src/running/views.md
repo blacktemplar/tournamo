@@ -63,7 +63,14 @@ Ein Spiel ist in einem von drei Zuständen:
 
 Die Ergebnisse der letzten beiden werden hinter *…* eingetragen oder eingetippt.
 Das nächste Spiel eines Spielers ist in der Runde, die ihrem Ende am nächsten ist,
-also in der am wenigsten Spiele offen sind, von mehreren in der niedrigsten. Gezeigt werden die ersten 50 Spiele, mit *Mehr anzeigen* mehr.
+also in der am wenigsten Spiele offen sind, von mehreren in der niedrigsten.
+
+Die späteren Spiele eines K.-o.-Systems kommen nach allen anderen, von Anfang an:
+Bis beide Seiten feststehen, sagt ein Spiel, woher sie kommen („Sieger von Spiel
+5“), und nimmt kein Ergebnis an; beim zweiten großen Finale eines
+Doppel-K.-o.-Systems steht *falls nötig*.
+
+Gezeigt werden die ersten 50 Spiele, mit *Mehr anzeigen* mehr.
 Jedes Spiel nennt seine Gruppe und Runde und seine Phase, wo mehrere laufen.
 Beendete Spiele stehen in den *Runden* ihrer Phase. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
 einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert.

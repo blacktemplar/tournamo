@@ -3558,10 +3558,17 @@ The home of a competition, what an organiser looks at first: what is left to do.
   the open matches of every started phase: what the phases need first (`Due`:
   a round to pair, a phase that can start), the matches **playing**, then those
   **upcoming**, one list in the order of play (*What to play next* below), whose
-  heading says how many are ready. Rounds are a division's (a group of five plays
-  five rounds, one of four three), so the floor has none: each line names its
-  phase (where several run), its group and its round. Finished matches are in
-  the phase's rounds only. A phase's *Rounds* keep
+  heading says how many are ready. Last among them, by number, come the matches
+  of a bracket not scheduled yet (`Floor::to_come`, `Session::matches_to_come`),
+  each side by name or by the match it comes from, without anything to start or
+  report: what is left to play is seen from the start, and the number of a match
+  typed too early is refused with the same matches it waits for. A pairing
+  decided without a match, or never reached, is none; a reset of the grand final
+  is listed as "if needed" until that is clear, as in the bracket. They count in
+  the heading, but neither as ready nor among the matches a player has left.
+  Rounds are a division's (a group of five plays five rounds, one of four three),
+  so the floor has none: each line names its phase (where several run), its group
+  and its round. Finished matches are in the phase's rounds only. A phase's *Rounds* keep
   every match, round by round, with pairing and unpairing a round. They open at the current round and keep it as results
   come in, so that the last result of a round stays where it was reported, to
   be reopened at once, rather than the next round taking its place; a result

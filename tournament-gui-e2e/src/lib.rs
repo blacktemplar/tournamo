@@ -2666,9 +2666,18 @@ impl Gui {
     /// Reports the first match played on a court as won by its first side, whoever the draw put
     /// there.
     pub async fn win_first_playing(&self) -> WebDriverResult<()> {
+        self.win_first_in("#playing-list").await
+    }
+
+    /// Reports the first match ready as won by its first side, whoever the draw put there.
+    pub async fn win_first_ready(&self) -> WebDriverResult<()> {
+        self.win_first_in("#match-list").await
+    }
+
+    async fn win_first_in(&self, list: &str) -> WebDriverResult<()> {
         let button = self
             .page
-            .query(By::Css("#playing-list .win.a"))
+            .query(By::Css(format!("{list} .win.a")))
             .and_displayed()
             .first()
             .await?;
@@ -2707,6 +2716,17 @@ impl Gui {
     pub async fn expect_out_of_turn(&self, notes: &[&str]) -> WebDriverResult<()> {
         self.page
             .expect_texts(By::Css("#match-list .out-of-turn .note"), notes)
+            .await
+    }
+
+    /// Waits until the sides not known yet of the floor's matches of a bracket still to come say
+    /// where they come from, e.g. `"Winner of match 1"`, by match.
+    ///
+    /// # Panics
+    /// Panics if they do not in time, with what they say instead.
+    pub async fn expect_sides_to_come(&self, sides: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css("#match-list .to-come .side.pending"), sides)
             .await
     }
 

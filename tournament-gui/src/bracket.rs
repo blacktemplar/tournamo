@@ -424,7 +424,7 @@ fn enters_more(bracket: &BracketView) -> bool {
 }
 
 /// Who takes a side, or where they come from while it is not decided.
-fn entry_text(tr: &Translator, entry: &BracketEntry) -> String {
+pub fn entry_text(tr: &Translator, entry: &BracketEntry) -> String {
     match entry {
         BracketEntry::Team(team) => team_name(tr, team),
         BracketEntry::Bye => tr.get("bracket-bye"),

@@ -34,6 +34,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 - **The Dutch system numbers the matches of a round from the top board down**:
   the pairing with the highest score first, rather than by starting number.
+- **The matches of a knockout still to come are listed too.** *Matches* lists
+  every match of the bracket from the start, those to come last under
+  *Upcoming*, their sides by name once they are known and until then by where
+  they come from ("Winner of match 5"), so that it shows what is left to play. A
+  grand final that may be played again says *if needed*.
 
 - **A competition played otherwise than stored says so.** Should a newer
   version play a stored or imported competition through into other matches,

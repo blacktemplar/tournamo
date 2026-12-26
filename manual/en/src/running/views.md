@@ -59,11 +59,16 @@ A match is in one of three states:
 
 The results of the last two are entered behind *…*, or typed in. A player's next
 match is in the round closest to its end, i.e. with the fewest matches left, and
-of several in the lowest. The first 50 matches are
-shown; *Show more* shows more. Each match names its group and round, and its
+of several in the lowest.
+
+The later matches of a knockout come after all others, from the start: until both
+sides are known, a match says where they come from (“Winner of match 5”) and
+takes no result; the second grand final of a double elimination says *if
+needed*.
+
+The first 50 matches are shown; *Show more* shows more. Each match names its group and round, and its
 phase where several are under way. Finished matches are in the *Rounds* of their
-phase. Where there
-is more than one phase or group, *Phase* shows those of one alone, e.g. for a
+phase. Where there is more than one phase or group, *Phase* shows those of one alone, e.g. for a
 helper looking after some of the hall.
 
 A started phase shows its views as tabs: *Standings*, its *Bracket* or *Cross

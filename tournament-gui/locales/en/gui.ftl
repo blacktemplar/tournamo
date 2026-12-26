@@ -578,6 +578,9 @@ waits-for = { $count ->
         [one] after match { $numbers }
        *[other] after matches { $numbers }
     }
+# a side of a match of a bracket to come, not known yet, by the number of the match it comes from
+to-come-winner = Winner of match { $number }
+to-come-loser = Loser of match { $number }
 # why a match comes before others: a side, or each, has this many matches left to play, this one
 # included; $most: yes where they may be fewer, as in a knockout, else no
 matches-left-for = { $most ->

@@ -6,7 +6,7 @@ use std::{
 };
 
 use tournament_engine::{
-    Division, MatchId, MatchResult, RankingId, Sides, Team, TypeMap,
+    Division, MatchId, MatchResult, PhaseId, RankingId, Sides, Team, TypeMap,
     plugins::phase_format::{
         Advance, BracketPairing as Pairing, DoubleEliminationRound, KnockoutRound, PairingId, Seat,
     },
@@ -15,7 +15,7 @@ use tournament_engine::{
 use super::{Session, views::stage};
 use crate::view::{
     Bracket, BracketColumn, BracketEntry, BracketLine, BracketMove, BracketPairing, BracketPart,
-    BracketSection, DivisionRef, MovedTo, Unplayed,
+    BracketSection, DivisionRef, MatchToCome, MovedTo, Unplayed,
 };
 
 /// What a pairing is laid out with.
@@ -193,6 +193,52 @@ impl Session {
         Some(Bracket { sections })
     }
 
+    /// The matches of the bracket of `division`, the division `index` of the phase `phase`, that
+    /// are not scheduled yet, in the order of the bracket; none if its format plays no bracket. A
+    /// pairing decided without a match, or never reached, is none.
+    pub(super) fn matches_to_come(
+        &self,
+        phase: PhaseId,
+        index: usize,
+        division: &Division,
+    ) -> Vec<MatchToCome> {
+        let Some(bracket) = division.format().bracket() else {
+            return Vec::new();
+        };
+        let pairings = bracket.pairings();
+        let by_id: HashMap<PairingId, &Pairing> = pairings
+            .iter()
+            .map(|pairing| (pairing.id, pairing))
+            .collect();
+        let takers = takers(&pairings);
+        pairings
+            .iter()
+            .filter(|pairing| {
+                pairing.r#match.is_none()
+                    && !decided_without_match(takers[&pairing.id])
+                    && !is_not_needed(&by_id, division, pairing)
+            })
+            .filter_map(|pairing| {
+                let mut after: Vec<usize> = waits_for(pairing, &by_id, &takers)
+                    .into_iter()
+                    .filter_map(|id| number(division, by_id[&id]))
+                    .collect();
+                after.sort_unstable();
+                // both sides of a grand final played again come from the grand final
+                after.dedup();
+                Some(MatchToCome {
+                    phase,
+                    division: index,
+                    number: number(division, pairing)?,
+                    stage: stage(division, pairing.annotations),
+                    sides: self.entries(division, &by_id, takers[&pairing.id]),
+                    only_if_needed: is_only_if_needed(&by_id, pairing),
+                    after,
+                })
+            })
+            .collect()
+    }
+
     /// The sides `sides` of a pairing of `division`, whose pairings are `by_id`.
     fn entries(
         &self,
@@ -334,6 +380,31 @@ fn takers(pairings: &[Pairing]) -> HashMap<PairingId, Sides<Taker>> {
     takers
 }
 
+/// Whether nobody plays a pairing of `sides`, as one of them does not play it.
+fn decided_without_match(sides: Sides<Taker>) -> bool {
+    sides
+        .into_iter()
+        .any(|taker| matches!(taker, Taker::Nobody | Taker::Forfeited(_)))
+}
+
+/// The matches to be decided before both sides of `pairing` are taken, a pairing of `by_id`, whose
+/// sides `takers` says: those its sides come from, through every pairing decided without a match.
+fn waits_for(
+    pairing: &Pairing,
+    by_id: &HashMap<PairingId, &Pairing>,
+    takers: &HashMap<PairingId, Sides<Taker>>,
+) -> Vec<PairingId> {
+    before(by_id, pairing)
+        .flat_map(|from| {
+            if decided_without_match(takers[&from.id]) {
+                waits_for(from, by_id, takers)
+            } else {
+                vec![from.id]
+            }
+        })
+        .collect()
+}
+
 /// Who moves on as the winner of the pairing `id` of `sides`, not decided yet.
 fn winner_of(id: PairingId, sides: Sides<Taker>) -> Taker {
     match (sides.a, sides.b) {
@@ -370,17 +441,17 @@ fn is_not_needed(
         // with both sides taken and no match, one side moved on without playing
         None => from.sides.into_iter().all(|side| side.seat.is_some()),
     };
-    pairing.sides.into_iter().all(|side| side.seat.is_none())
-        && before(by_id, pairing)
-            .any(|from| from.decisive || (from.advances_only_if_won_by.is_some() && decided(from)))
+    before(by_id, pairing)
+        .any(|from| from.decisive || (from.advances_only_if_won_by.is_some() && decided(from)))
 }
 
-/// The pairings of `by_id` whose winner or loser takes a side of `pairing`.
+/// The pairings of `by_id` whose winner or loser takes a side of `pairing` not taken yet.
 fn before<'a>(
     by_id: &'a HashMap<PairingId, &'a Pairing<'a>>,
     pairing: &Pairing,
 ) -> impl Iterator<Item = &'a Pairing<'a>> {
-    let from = pairing.sides.into_iter().filter_map(|side| side.from);
+    let open = pairing.sides.into_iter().filter(|side| side.seat.is_none());
+    let from = open.filter_map(|side| side.from);
     from.map(|(Advance::WinnerOf(from) | Advance::LoserOf(from))| by_id[&from])
 }
 

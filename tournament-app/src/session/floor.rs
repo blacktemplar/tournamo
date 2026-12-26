@@ -43,7 +43,8 @@ impl Session {
     /// 7. the lowest number.
     ///
     /// Where a round is played at once ([`Self::set_round_at_once`]) they come by round, then by
-    /// board, instead.
+    /// board, instead. The matches of a bracket whose sides are not known yet come after all of
+    /// them: they are no matches yet, with nothing to start or report.
     pub fn floor(&self, scope: Scope, entry: &str, shown: usize) -> Floor {
         let divisions = self.divisions_in(scope);
         let playing = self.matches_playing(&divisions);
@@ -90,6 +91,13 @@ impl Session {
             .filter(|phase| phase.is_started() && !phase.is_finished())
             .map(|phase| phase.id())
             .collect();
+        let mut to_come: Vec<_> = divisions
+            .iter()
+            .flat_map(|&(phase, index, division)| self.matches_to_come(phase, index, division))
+            .collect();
+        let to_come_count = to_come.len();
+        to_come.sort_by_key(|to_come| to_come.number);
+        to_come.truncate(shown.saturating_sub(open.len()));
         Floor {
             due: self.due(scope),
             playing,
@@ -97,6 +105,8 @@ impl Session {
             upcoming: self.upcoming_rows(&open, shown),
             open_count: open.len(),
             ready_count: open.iter().filter(|open| open.is_ready()).count(),
+            to_come,
+            to_come_count,
             entry,
             found,
             draws,

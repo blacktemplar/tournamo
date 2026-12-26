@@ -825,6 +825,10 @@ pub struct Floor {
     /// How many there are in all, and how many of them are ready.
     pub open_count: usize,
     pub ready_count: usize,
+    /// The first of the matches of brackets still to come, by number, after all of
+    /// [`Self::upcoming`], and how many there are in all.
+    pub to_come: Vec<MatchToCome>,
+    pub to_come_count: usize,
     /// The entry of a result typed, if it holds more than spaces; [`Self::found`] are then the
     /// matches it found.
     pub entry: Option<TypedEntry>,
@@ -863,6 +867,23 @@ pub struct UpcomingMatch {
     /// See [`ListedMatch::board`].
     pub board: Option<Board>,
     pub turn: Turn,
+}
+
+/// A match of a bracket not scheduled yet, since a side of it is not decided.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct MatchToCome {
+    pub phase: PhaseId,
+    /// The index of its division in the phase.
+    pub division: usize,
+    pub number: usize,
+    pub stage: Option<StageName>,
+    /// Sides A and B, neither a [`BracketEntry::Bye`].
+    pub sides: [BracketEntry; 2],
+    /// See [`BracketPairing::only_if_needed`].
+    pub only_if_needed: bool,
+    /// The numbers of the matches to be decided first, ascending: those its sides come from, or,
+    /// where both are known already, those that still hold it up.
+    pub after: Vec<usize>,
 }
 
 /// Whether a match can be played now, see [`Session::floor`](crate::session::Session::floor).

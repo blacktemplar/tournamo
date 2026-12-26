@@ -452,6 +452,8 @@ waits-for = { $count ->
         [one] nach Spiel { $numbers }
        *[other] nach den Spielen { $numbers }
     }
+to-come-winner = Sieger von Spiel { $number }
+to-come-loser = Verlierer von Spiel { $number }
 matches-left-for = { $most ->
         [yes] noch bis zu { $count } Spiele für { $team }
        *[no] noch { $count } Spiele für { $team }

@@ -1,9 +1,6 @@
 //! Reading and reporting a result typed as one line, see [`Session::read_entered`].
 
-use tournament_engine::{
-    Division, EnteredValue, MatchResult, PhaseId, Sides, Team,
-    plugins::phase_format::{Advance, PairingId},
-};
+use tournament_engine::{EnteredValue, MatchResult, Sides, Team};
 
 use super::Session;
 use crate::{
@@ -131,8 +128,15 @@ impl Session {
                 .map(|r#match| (phase, index, division, r#match))
         });
         let Some((phase, index, division, r#match)) = found else {
-            return nothing(match waiting_in_bracket(&divisions, number) {
-                Some(waiting) => ReportEnteredError::NotPlayableYet { number, waiting },
+            let to_come = divisions
+                .iter()
+                .flat_map(|&(phase, index, division)| self.matches_to_come(phase, index, division))
+                .find(|to_come| to_come.number == number);
+            return nothing(match to_come {
+                Some(to_come) => ReportEnteredError::NotPlayableYet {
+                    number,
+                    waiting: to_come.after,
+                },
                 None => ReportEnteredError::NoMatch(number),
             });
         };
@@ -223,38 +227,6 @@ impl Session {
         let text = Text::new(key).with("name", name).with("number", *number);
         Some(text)
     }
-}
-
-/// The numbers of the matches that the match numbered `number` of a bracket of `divisions`,
-/// not scheduled yet, waits for: those whose winner or loser takes a side of it not taken yet,
-/// each once, in ascending order. `None` if no bracket has a match of that number to come.
-fn waiting_in_bracket(
-    divisions: &[(PhaseId, usize, &Division)],
-    number: usize,
-) -> Option<Vec<usize>> {
-    divisions.iter().find_map(|(_, _, division)| {
-        let bracket = division.format().bracket()?;
-        let base = usize::try_from(division.number_base()).expect("a number fits a usize");
-        let pairings = bracket.pairings();
-        let number_of = |id: PairingId| {
-            let pairing = pairings.iter().find(|pairing| pairing.id == id)?;
-            Some(base + usize::try_from(pairing.number?.get()).expect("a number fits a usize"))
-        };
-        let pairing = pairings
-            .iter()
-            .find(|pairing| pairing.r#match.is_none() && number_of(pairing.id) == Some(number))?;
-        let mut waiting: Vec<usize> = [pairing.sides.a, pairing.sides.b]
-            .into_iter()
-            .filter(|side| side.seat.is_none())
-            .filter_map(|side| match side.from? {
-                Advance::WinnerOf(id) | Advance::LoserOf(id) => number_of(id),
-            })
-            .collect();
-        waiting.sort_unstable();
-        // both sides of a grand final played again come from the grand final
-        waiting.dedup();
-        Some(waiting)
-    })
 }
 
 impl Entered {

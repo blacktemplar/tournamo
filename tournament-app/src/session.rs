@@ -415,6 +415,7 @@ fn refused<E>(
 
 mod absences;
 mod basic;
+mod boards;
 mod bracket;
 mod cross_table;
 mod entrants;

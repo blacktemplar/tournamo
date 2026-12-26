@@ -51,6 +51,7 @@ use crate::{
 
 mod absences;
 mod basic;
+mod boards;
 mod bracket;
 mod cross_table;
 mod divisions;

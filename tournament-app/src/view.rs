@@ -114,8 +114,8 @@ pub struct RecordedRound {
     /// Whether the round is folded to a line: it comes after the current round and none of its
     /// matches has a result yet.
     pub folded: bool,
-    /// Its matches, by number; [`ListedMatch::next_open`] goes on through the rounds that follow
-    /// it, then from the first.
+    /// Its matches, as [`Round::matches`]; [`ListedMatch::next_open`] goes on through the rounds
+    /// that follow it, then from the first.
     pub matches: Vec<ListedMatch>,
     pub byes: Vec<ByeRow>,
 }
@@ -192,6 +192,20 @@ pub struct ListedMatch {
     /// before it, where the operator goes on once its result is reported; `None` if it has a
     /// result or is the only one without.
     pub next_open: Option<MatchId>,
+    /// Where it is played, if a round is played at once, see
+    /// [`Session::set_round_at_once`](crate::session::Session::set_round_at_once): the first match
+    /// of a round at the first board, which is the top pairing where the format has one.
+    pub board: Option<Board>,
+}
+
+/// The board a match of a round played at once is played at.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Board {
+    /// The place of this name: the first board is the first of
+    /// [`Session::places`](crate::session::Session::places), and so on.
+    Place(String),
+    /// The board of this number, from 1, beyond the places listed.
+    Number(usize),
 }
 
 /// A round of the phase as a list of rounds shows it.
@@ -215,7 +229,7 @@ pub struct RoundSummary {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Round {
     pub round: NonZeroU32,
-    /// In the order they were scheduled.
+    /// By number, or by board where a round is played at once.
     pub matches: Vec<MatchRow>,
     pub byes: Vec<ByeRow>,
     /// Whether a match of the round may end in a [`MatchResult::Draw`].
@@ -273,7 +287,8 @@ pub struct MatchRow {
     /// Whether it is played now: started
     /// ([`Session::start_match`](crate::session::Session::start_match)) and without a result.
     pub playing: bool,
-    /// The name of the place it is played at, if it is played now at one.
+    /// The name of the place it is played at, if it is played now at one; `None` where a round is
+    /// played at once, as its board says it.
     pub place: Option<String>,
 }
 
@@ -857,6 +872,8 @@ pub struct PlayingMatch {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct UpcomingMatch {
     pub row: MatchRow,
+    /// See [`ListedMatch::board`].
+    pub board: Option<Board>,
     pub turn: Turn,
 }
 

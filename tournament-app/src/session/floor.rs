@@ -5,11 +5,7 @@ use std::collections::HashSet;
 
 use tournament_engine::PhaseId;
 
-use super::{
-    Session,
-    upcoming::Open,
-    views::{listed, next_after},
-};
+use super::{Session, upcoming::Open, views::next_after};
 use crate::view::{Due, Entered, Floor, PlayingMatch, Scope, Turn, TypedEntry, UpcomingMatch};
 
 impl Session {
@@ -45,6 +41,9 @@ impl Session {
     ///    who played last counts; never is longest);
     /// 6. the most matches left of any player of it;
     /// 7. the lowest number.
+    ///
+    /// Where a round is played at once ([`Self::set_round_at_once`]) they come by round, then by
+    /// board, instead.
     pub fn floor(&self, scope: Scope, entry: &str, shown: usize) -> Floor {
         let divisions = self.divisions_in(scope);
         let playing = self.matches_playing(&divisions);
@@ -57,7 +56,8 @@ impl Session {
         let draws = rows.clone().any(|row| row.draws);
         let scores = rows.any(|row| row.details);
         let started_at = self.started_at();
-        let playing = listed(playing)
+        let playing = self
+            .listed(playing)
             .into_iter()
             .map(|listed| PlayingMatch {
                 since: started_at
@@ -81,7 +81,7 @@ impl Session {
                 report,
                 warnings,
             };
-            (Some(entry), listed(found))
+            (Some(entry), self.listed(found))
         };
         let running: HashSet<PhaseId> = self
             .competition()
@@ -107,7 +107,8 @@ impl Session {
 
     /// The first `shown` of the open matches `open` as rows.
     fn upcoming_rows(&self, open: &[Open], shown: usize) -> Vec<UpcomingMatch> {
-        // the matches left lead only where some have more than others
+        // the matches left lead only where some have more than others, and not at all by board
+        let by_board = self.plays_round_at_once();
         let fewest = open
             .iter()
             .filter(|open| open.is_ready())
@@ -119,10 +120,12 @@ impl Session {
             .filter(|open| open.is_ready())
             .map(Open::id)
             .collect();
+        let rows: Vec<_> = shown.iter().map(|open| open.row(self)).collect();
+        let mut boards = self.boards(&rows);
         shown
             .iter()
-            .map(|open| {
-                let row = open.row(self);
+            .zip(rows)
+            .map(|(open, row)| {
                 let turn = if !open.blocked_by.is_empty() {
                     let by = open.blocked_by.iter();
                     Turn::Blocked(
@@ -131,7 +134,8 @@ impl Session {
                     )
                 } else if open.out_of_turn.is_empty() {
                     Turn::Ready {
-                        left: (Some(open.most_left()) > fewest).then(|| open.matches_left(&row)),
+                        left: (!by_board && Some(open.most_left()) > fewest)
+                            .then(|| open.matches_left(&row)),
                         next_ready: next_after(&ready, row.id),
                     }
                 } else {
@@ -141,7 +145,11 @@ impl Session {
                     after.dedup();
                     Turn::OutOfTurn { after }
                 };
-                UpcomingMatch { row, turn }
+                UpcomingMatch {
+                    board: boards.remove(&row.number),
+                    row,
+                    turn,
+                }
             })
             .collect()
     }

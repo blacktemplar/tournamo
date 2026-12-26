@@ -72,6 +72,29 @@ laufenden Spiels. *Rückgängig* nimmt auch das Schicken eines Spiels zurück, u
 ein wieder geöffnetes Spiel ist wieder auf seinem Platz, auch wenn dort
 inzwischen ein anderes läuft; dann verlegst du eines von beiden.
 
+## Eine Runde gleichzeitig, nach Brettern
+
+Beim Schach, beim Bridge oder bei einem Quiz beginnen alle Spiele einer Runde
+gleichzeitig, jedes an seinem Brett oder Tisch. Wähle dafür unter *Plätze und
+Tische* die Einstellung *Eine Runde gleichzeitig, nach Brettern*, vor dem Start
+oder später:
+
+- Jedes Spiel zeigt sein Brett, das erste *Brett 1*; im [Holländischen
+  System](../reference/formats/dutch.md) ist das die Spitzenpaarung. Mit der
+  kleineren Nummer daneben, z. B. *Spiel 17*, tippst du ein Ergebnis ein. Auch
+  die *Runden* einer Phase nennen die Bretter.
+- *Spiele* ordnet die anstehenden Spiele nach Runde und Brett statt nach
+  Dringlichkeit.
+- Nichts muss gestartet werden, also gibt es kein *Starten*. Ein vorher
+  gestartetes Spiel *läuft* weiter, bis es ein Ergebnis hat oder *Zurücknehmen*
+  in seiner Zeile den Start zurücknimmt.
+- Jede Gruppe hat eigene Bretter, die sie die ganze Phase behält, z. B. Gruppe A
+  die Bretter 1 bis 4 und Gruppe B die Bretter 5 bis 8.
+
+Eingetragene Plätze oder Tische geben den Brettern der Reihe nach ihre Namen. Mit
+*Ein Spiel nach dem anderen* geht es zurück; ein vorher gestartetes Spiel läuft
+dann wieder auf seinem Platz.
+
 ## Spielstände und was sie entscheiden
 
 Ein [Spielformat](../reference/match-formats.md) mit Spielstand schlägt das

@@ -1,13 +1,14 @@
 //! The courts and tables matches are played at (the places of
 //! [`Session::set_places`](tournament_app::session::Session::set_places)): listing them in a
-//! dialog, and starting a match at one or at none, moving it and taking its start back.
+//! dialog, and starting a match at one or at none, moving it and taking its start back; or, chosen
+//! there as well, a round played at once, each match at its board.
 
 use std::convert::Infallible;
 
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::{Text, Translator},
-    view::MatchRow,
+    view::{Board, MatchRow},
 };
 use tournament_engine::Timestamp;
 
@@ -58,8 +59,59 @@ pub fn CourtsButton() -> Element {
     }
 }
 
-/// What the dialog holds: the courts and tables open, each with the button removing it, and the
-/// fields adding more by a word and how many.
+/// The name of `board` as a list of matches shows it, e.g. "Board 3".
+pub fn board_name(tr: &Translator, board: &Board) -> String {
+    match board {
+        Board::Place(name) => name.clone(),
+        Board::Number(number) => t!(tr, "board", number = *number),
+    }
+}
+
+/// The choice whether one match is played after another or a round at once.
+#[component]
+fn HowMatchesArePlayed() -> Element {
+    let ctx = use_context::<Ctx>();
+    let chosen = ctx.session.read().plays_round_at_once();
+    let disabled = !ctx.changes();
+    let tr = ctx.translator.read();
+    let choices = [
+        (false, "one-after-another", "one-after-another-hint"),
+        (true, "round-at-once", "round-at-once-hint"),
+    ];
+    rsx! {
+        fieldset { class: "how-played",
+            legend { {tr.get("how-matches-are-played")} }
+            for (at_once , name , hint) in choices {
+                div { key: "{name}", class: "choice",
+                    label {
+                        input {
+                            r#type: "radio",
+                            name: "how-matches-are-played",
+                            id: "{name}",
+                            checked: at_once == chosen,
+                            disabled,
+                            aria_describedby: "{hint}",
+                            onchange: move |_| {
+                                let done = ctx.act(move |session| {
+                                    Ok::<_, Infallible>(session.set_round_at_once(at_once))
+                                });
+                                if done.is_some() {
+                                    ctx.announce(Announcement::PlaysRoundAtOnce(at_once));
+                                }
+                            },
+                        }
+                        " "
+                        {tr.get(name)}
+                    }
+                    p { id: "{hint}", class: "hint", {tr.get(hint)} }
+                }
+            }
+        }
+    }
+}
+
+/// What the dialog holds: how the matches are played, the courts and tables open, each with the
+/// button removing it, and the fields adding more by a word and how many.
 #[component]
 fn CourtsForm(close: EventHandler<()>) -> Element {
     let ctx = use_context::<Ctx>();
@@ -95,6 +147,7 @@ fn CourtsForm(close: EventHandler<()>) -> Element {
                     Err(why) => error.set(Some(why)),
                 }
             },
+            HowMatchesArePlayed {}
             if !places.is_empty() {
                 ul { id: "court-list", class: "court-list",
                     for place in places {

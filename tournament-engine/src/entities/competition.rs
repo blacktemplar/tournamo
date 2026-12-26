@@ -47,6 +47,9 @@ pub struct Competition {
     /// that reporting its result need not know of starts.
     #[serde(default)]
     started_matches: IdMap<StartedMatch>,
+    /// See [`Self::round_at_once`].
+    #[serde(default)]
+    round_at_once: bool,
 }
 
 /// A match started, see [`Competition::playing`].
@@ -135,6 +138,13 @@ impl Competition {
         self.open_places.iter().map(String::as_str)
     }
 
+    /// Whether the matches of a round are played at once, each at a place of its own, e.g. at the
+    /// boards of a chess tournament, rather than one after another at the places falling free. Then
+    /// a consumer has no need to start them.
+    pub fn round_at_once(&self) -> bool {
+        self.round_at_once
+    }
+
     /// The matches played now, i.e. started (see [`StartMatch`](crate::StartMatch)) and without a
     /// result, in the order they were started: each with its phase and the name of its place, if it
     /// has one. Several may be at one place, which need not be one of [`Self::open_places`].
@@ -164,8 +174,9 @@ impl Competition {
         (!r#match.is_finished()).then_some(r#match)
     }
 
-    pub(crate) fn set_places(&mut self, places: IndexSet<String>) {
+    pub(crate) fn set_places(&mut self, places: IndexSet<String>, round_at_once: bool) {
         self.open_places = places;
+        self.round_at_once = round_at_once;
     }
 
     /// Starts the match at `place`, if any, or moves it there if it is started.

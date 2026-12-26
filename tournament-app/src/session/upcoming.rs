@@ -81,6 +81,11 @@ impl Session {
         divisions: &[(PhaseId, usize, &'a Division)],
     ) -> Vec<Open<'a>> {
         let mut open = self.open_matches(divisions);
+        if self.plays_round_at_once() {
+            let boards = self.board_indices(divisions.iter().map(|&(phase, ..)| phase));
+            open.sort_by_cached_key(|open| (open.r#match.round(), boards[&open.number()]));
+            return open;
+        }
         let rested = self.rested();
         let rest_of = |open: &Open| {
             entrants(open.division, open.r#match)

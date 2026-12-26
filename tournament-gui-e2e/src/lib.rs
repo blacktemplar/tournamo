@@ -2596,6 +2596,29 @@ impl Gui {
         self.expect_no_dialog().await
     }
 
+    /// Plays a round at once, by board, as chosen in the dialog of the courts, which it closes
+    /// again.
+    pub async fn play_round_at_once(&self) -> WebDriverResult<()> {
+        self.show_floor().await?;
+        self.click("Courts and tables").await?;
+        let choice = self.page.query(By::Id("round-at-once")).first().await?;
+        self.click_in_sight(&choice).await?;
+        self.expect_announcement("A round is played at once, by board.")
+            .await?;
+        self.click_in_dialog("Close").await?;
+        self.expect_no_dialog().await
+    }
+
+    /// Waits until the matches listed are played at `boards`, in order.
+    ///
+    /// # Panics
+    /// Panics if they are not in time, with their boards instead.
+    pub async fn expect_boards(&self, boards: &[&str]) -> WebDriverResult<()> {
+        self.page
+            .expect_texts(By::Css(".match-list .board"), boards)
+            .await
+    }
+
     /// Types `name` and `count` into the dialog of the courts open, without adding them.
     pub async fn type_court(&self, name: &str, count: &str) -> WebDriverResult<()> {
         for (field, text) in [("court-name", name), ("court-count", count)] {

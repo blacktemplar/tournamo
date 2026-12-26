@@ -29,7 +29,7 @@ use tournament_app::{
     result_form::{Forfeit, ResultForm},
     session::Session,
     storage::{MemoryStorage, Storage as _},
-    view::{DivisionRef, MatchRow, MatchesOf},
+    view::{DivisionRef, MatchRow, MatchesOf, RoundOf},
 };
 use tournament_engine::{
     AbsenceKind, EnteredValue, MatchResult, PhaseId, Sides, Table, Team,
@@ -319,6 +319,7 @@ const SCRIPTS: &[(&str, Script)] = &[
     ("dyp", dyp),
     ("phases", phases),
     ("places", places),
+    ("round-at-once", round_at_once),
 ];
 
 /// Entrants renamed and removed, a phase added, undone, added again and edited, not started.
@@ -934,6 +935,24 @@ fn places(session: &mut Session) {
     start(session, &ready[1], Some("Court 1"));
     start(session, &ready[2], None);
     session.set_places(&["Court 2", "Court 3"]).unwrap();
+}
+
+/// A Swiss played a round at once, two of its boards named, a round changed by hand and played, the
+/// next one partly.
+fn round_at_once(session: &mut Session) {
+    enter(session, &["A", "B", "C", "D", "E", "F", "G", "H"]);
+    add_template(session, SwissTemplate::ID);
+    session.set_places(&["Stage", "Table 2"]).unwrap();
+    session.start().unwrap();
+    session.set_round_at_once(true);
+    let division = DivisionRef::first(session.first());
+    let round = session.pair_round(division).unwrap().round;
+    let of = RoundOf { division, round };
+    let mut pairing = session.round_pairing(of).unwrap();
+    let second = pairing.matches[1].b.clone();
+    pairing.matches[1].b = std::mem::replace(&mut pairing.matches[0].b, second);
+    session.change_round(of, &pairing).unwrap();
+    play(session, &[MatchResult::AWins, MatchResult::Draw], 6);
 }
 
 /// Whether every match of the phase `phase` has its result.

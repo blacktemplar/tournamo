@@ -13,7 +13,7 @@ use tournament_app::{
     i18n::{Message as _, MetricText, PluginText, Text, Translator, capitalized},
     session::Session,
     view::{
-        Advancing, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, LostBy,
+        Advancing, Board, ByeRow, Compared, Cut, DivisionRef, DivisionRounds, ListedMatch, LostBy,
         MatchRow, MatchesOf, Medal, PhaseOverview, PhaseState, RecordedRound, RoundSummary,
         RoundToPair, RoundsView, Scope, StandingCell, Turn, TypedEntry, division_letter,
     },
@@ -25,7 +25,7 @@ use crate::{
     announcement::Announcement,
     competition::{Ctx, use_just_reported},
     copy::CopyTable,
-    courts::{StartButtons, StartFrom, where_played},
+    courts::{StartButtons, StartFrom, board_name, where_played},
     focus::{focus_later, move_focus, use_focus},
     i18n::t,
     icons, lost_by_text,
@@ -274,7 +274,7 @@ fn RoundsOfPhase(
             }
             if !matches.is_empty() {
                 MatchList { id: "match-list",
-                    for ListedMatch { row, next_open } in matches {
+                    for ListedMatch { row, next_open, board } in matches {
                         MatchLine {
                             key: "{row.id:?}",
                             division: headings.get(row.division).cloned().flatten(),
@@ -283,6 +283,7 @@ fn RoundsOfPhase(
                             focus,
                             after_report: next_open.map_or(Focus::Heading, Focus::Report),
                             to_report: to_report == Some(row.id),
+                            board,
                             row,
                         }
                     }
@@ -450,7 +451,7 @@ fn RecordedRoundLines(
     let lines = rsx! {
         if !matches.is_empty() {
             MatchList {
-                for ListedMatch { row, next_open } in matches.iter().cloned() {
+                for ListedMatch { row, next_open, board } in matches.iter().cloned() {
                     MatchLine {
                         key: "{row.id:?}",
                         with_round: false,
@@ -458,6 +459,7 @@ fn RecordedRoundLines(
                         focus,
                         after_report: next_open.map_or(Focus::Heading, Focus::Report),
                         to_report: false,
+                        board,
                         row,
                     }
                 }
@@ -902,6 +904,9 @@ pub fn MatchLine(
     /// What else is said of the match after its round, e.g. why it comes where it comes.
     #[props(default)]
     note: Option<String>,
+    /// The board it is played at, where a round is played at once.
+    #[props(default)]
+    board: Option<Board>,
     /// How the row starts the match, if it does.
     #[props(default)]
     start: Option<StartFrom>,
@@ -951,6 +956,11 @@ pub fn MatchLine(
             div { class: "match-heading",
                 div { class: "match-where",
                     span { class: "match-label",
+                        // before the number, which it is told apart from by its look and its name
+                        if let Some(board) = &board {
+                            span { class: "board", {board_name(&tr, board)} }
+                            span { class: "visually-hidden", ", " }
+                        }
                         {tr.get("match")}
                         " "
                         span { class: "number", "{row.number}" }

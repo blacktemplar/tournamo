@@ -78,6 +78,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     let floor = session.floor(scope, &typed, shown());
     let winners = session.competition_winners();
     let with_courts = !session.places().is_empty();
+    let at_once = session.plays_round_at_once();
     // what the filter offers: every phase played now, and the one shown alone
     let filters: Vec<(String, String)> = phases
         .iter()
@@ -155,12 +156,15 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             asked,
         })
     };
-    // without courts listed a match is started at none; with them at one that is free
+    // a round played at once needs no start; else without courts listed a match is started at none,
+    // with them at one that is free
     let start_open = match floor.free.as_slice() {
+        _ if at_once => None,
         [] if !with_courts => start(Some(StartButton::Start), false),
         [] => None,
         [first, others @ ..] => start(Some(StartButton::SendTo(first.clone())), !others.is_empty()),
     };
+    let by_dialog = with_courts && !at_once;
     // where the focus goes once a result is reported by the buttons of a match
     let after = |next: Option<MatchId>| next.map_or(Focus::Heading, Focus::Report);
     // why a match comes where it comes, or cannot be played yet
@@ -277,8 +281,9 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                             note: playing
                                 .since
                                 .map(|since| t!(tr, "playing-since", time = clock_time(since))),
+                            board: playing.listed.board,
                             // by the dialog, which offers the courts, where there are any
-                            start: if with_courts || playing.listed.row.place.is_some() {
+                            start: if by_dialog || playing.listed.row.place.is_some() {
                                 start(None, true)
                             } else {
                                 start(Some(StartButton::TakeBack), false)
@@ -318,6 +323,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                                 focus,
                                 after_report: after(listed.next_open),
                                 to_report: to_report == Some(listed.row.id),
+                                board: listed.board,
                                 row: listed.row,
                             }
                         }
@@ -341,6 +347,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                             with_stage: upcoming.row.stage.is_some(),
                             context: context(upcoming.row.phase, upcoming.row.division),
                             note: note(&upcoming.turn),
+                            board: upcoming.board,
                             start: (!matches!(upcoming.turn, Turn::Blocked(_)))
                                 .then(|| start_open.clone())
                                 .flatten(),

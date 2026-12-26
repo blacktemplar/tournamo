@@ -221,6 +221,36 @@ fn drawn_pairs_go_on_to_the_phases_after() {
 }
 
 /// A Monster DYP draws pairs of its own.
+/// A Monster DYP chosen while pairs are drawn cannot be made, but is kept, and fits once the pairs
+/// are taken back; so does one of the phase they went on to.
+#[test]
+fn a_change_that_did_not_fit_is_kept_as_drawn_pairs_are_taken_back() {
+    let mut session = set_up(GroupsAndKnockout::ID);
+    session.set_dyp(true).unwrap();
+    let phases: Vec<_> = session.phases().iter().map(|phase| phase.id).collect();
+    let forms = phases.iter().map(|&id| {
+        let mut form = session.phase_form_to_edit(id).unwrap();
+        form.choose(&"format".parse().unwrap(), Some(MonsterDyp::ID))
+            .unwrap();
+        assert!(!form.view().complete);
+        (id, form)
+    });
+    let forms: Vec<_> = forms.collect();
+
+    session.set_dyp(false).unwrap();
+
+    for (id, form) in forms {
+        let kept = form.with_settings_of(&session.phase_form_to_edit(id).unwrap());
+        assert!(kept.view().complete);
+        assert!(session.edit_phase(id, &kept).unwrap());
+    }
+    assert!(
+        answered(&session, "format")
+            .iter()
+            .all(|format| format == MonsterDyp::ID)
+    );
+}
+
 #[test]
 fn drawn_pairs_are_not_offered_for_a_monster_dyp() {
     assert_eq!(set_up(MonsterDypTemplate::ID).dyp(), None);

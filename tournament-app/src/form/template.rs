@@ -113,10 +113,11 @@ impl TemplateForm {
     /// hides, if anything is, see [`FormView::hidden_issues`](super::FormView::hidden_issues); at
     /// the basic level those the basic view hides.
     pub fn hidden_issues(&self, level: Level) -> Option<Level> {
+        let dyp = self.dyp();
         self.forms
             .iter()
             .filter_map(|form| match level {
-                Level::Basic => form.view_basic(form.basic_fields()).hidden_issues,
+                Level::Basic => form.view_basic(form.basic_fields(), dyp).hidden_issues,
                 _ => form.view_at(level).hidden_issues,
             })
             .max()
@@ -275,23 +276,12 @@ impl TemplateForm {
     }
 
     /// Whether the phases taking places of the registration are played by drawn pairs; `None`
-    /// where that is not offered: there is no such phase, or one of them cannot be played by
-    /// pairs, e.g. a Monster DYP, which draws pairs of its own.
+    /// where that is not offered: there is no such phase, or they are not all played so and one of
+    /// them cannot be, e.g. a Monster DYP, which draws pairs of its own. Drawn pairs that do not
+    /// fit are still [`Dyp::On`], so that they can be taken back.
     pub fn dyp(&self) -> Option<Dyp> {
         let phases = self.of_registration();
         if phases.is_empty() {
-            return None;
-        }
-        let pairs = Value::from(PluginConfig::of::<RandomPairs>());
-        let fits = phases.iter().all(|index| {
-            let mut draft = self.forms[*index].draft().clone();
-            draft
-                .set(&Path::ROOT.field(PhasePlugins::TEAMS), pairs.clone())
-                .ok()
-                .and_then(|()| draft.with_defaults().ok())
-                .is_some_and(|draft| completed(&draft).is_ok())
-        });
-        if !fits {
             return None;
         }
         let teams: Vec<_> = phases
@@ -306,9 +296,22 @@ impl TemplateForm {
             })
             .collect();
         let all = |id: &str| teams.iter().all(|team| team.as_deref() == Some(id));
-        Some(if all(<RandomPairs as plugin_factory::PluginType>::ID) {
-            Dyp::On
-        } else if all(<Keep as plugin_factory::PluginType>::ID) {
+        if all(<RandomPairs as plugin_factory::PluginType>::ID) {
+            return Some(Dyp::On);
+        }
+        let pairs = Value::from(PluginConfig::of::<RandomPairs>());
+        let fits = phases.iter().all(|index| {
+            let mut draft = self.forms[*index].draft().clone();
+            draft
+                .set(&Path::ROOT.field(PhasePlugins::TEAMS), pairs.clone())
+                .ok()
+                .and_then(|()| draft.with_defaults().ok())
+                .is_some_and(|draft| completed(&draft).is_ok())
+        });
+        if !fits {
+            return None;
+        }
+        Some(if all(<Keep as plugin_factory::PluginType>::ID) {
             Dyp::Off
         } else {
             Dyp::Other

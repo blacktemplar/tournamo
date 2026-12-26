@@ -381,6 +381,10 @@ issue-rejected = this is not taken: { $reason }
 issue-invalid = { $reason }
 # $reason: in English
 issue-incompatible = this does not fit next to the others: { $reason }
+# at the format in the basic view, $plugin: a Monster DYP; the checkbox is dyp of gui.ftl
+issue-draws-partners = { $plugin } draws partners itself, so untick “Draw your partner (DYP)” above
+# the same of a later phase, which the drawn pairs come into
+issue-draws-partners-later = { $plugin } draws partners itself: untick “Draw your partner (DYP)” for all phases, or split the pairs for this phase in the advanced settings
 # $plugin: a plugin, $fact: in English, what it needs
 issue-unprovided = { $plugin } needs { $fact }, which nothing provides
 # $plugin: a plugin, $providers: the plugins of which it needs one

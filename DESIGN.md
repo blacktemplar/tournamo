@@ -3404,8 +3404,10 @@ rather than snapshotting fields before they have been chosen.
   see the advanced settings"; and drawn pairs (`Session::dyp`), `RandomPairs`
   as the teams of the phases taking the registration, offered where each of
   their drafts with it builds, the generic form of "the format takes pairs",
-  so not for a Monster DYP. A match format that does not fit a phase is
-  refused naming the phase, rather than leaving that phase at another one.
+  so not for a Monster DYP. In the forms of a template, which take a format
+  that does not fit yet, pairs drawn already stay offered, to take them back.
+  A match format that does not fit a phase is refused naming the phase, rather
+  than leaving that phase at another one.
 - **Visibility does not change what follows**. The levels expose different
   fields without changing what they hold or follow. Suggestion outputs are
   ranking, metrics and `across`; other basic settings remain inputs, the match
@@ -3420,10 +3422,18 @@ rather than snapshotting fields before they have been chosen.
   (`FormView::hidden_issues`, the level that shows all of them), so that
   nothing keeps a phase from being added without a word. An error at a field
   shown is said there only if everything it names is shown, e.g. not that a
-  format does not take the teams chosen. The basic view counts what is wrong
+  format does not take the teams chosen. One exception is worth a text of its
+  own: a Monster DYP that does not take the drawn pairs says so at the format in
+  the basic view, whose checkbox takes them back (`PhaseForm::view_basic`; not
+  where that checkbox does not show). In a phase fed by one of drawn pairs it
+  says too that unticking is for all phases, and that the advanced settings
+  split the pairs for this phase alone, without the link to them, which would
+  say the same again. The basic view counts what is wrong
   with a source beyond its last place, which has no input there, and the setup
   of a template says it once, below all phases. A change of a phase already
-  added that does not fit is not made, so its link opens the phase's dialog with
+  added that does not fit is not made, but stays shown as the competition changes
+  and is made once it fits (`PhaseForm::with_settings_of`), e.g. as the drawn
+  pairs are taken back; its link opens the phase's dialog with
   the change as it stands. Rejected: naming the hidden field and what is wrong
   with it in the lower view; saying at a field shown only what it needs, as that
   is a text of the plugin, which may name anything; forgetting what was typed

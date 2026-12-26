@@ -205,6 +205,33 @@ async fn what_follows_a_new_format_is_said() {
     .await;
 }
 
+/// Drawn pairs that a format chosen after them does not take are taken back where they were chosen;
+/// the focus goes on to the match format as the checkbox goes.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn drawn_pairs_that_do_not_fit_a_new_format_are_taken_back() {
+    const DYP: &str = "Draw your partner (DYP): the entrants play in pairs drawn by lot";
+    run_in_competition_to_set_up(async |gui| {
+        gui.paste_entrant_names("Alice\nBob\nCarol\nDave").await?;
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.toggle(DYP).await?;
+        gui.choose_in_phase("Group phase", "format", "Monster DYP")
+            .await?;
+        gui.expect_issues(&[
+            "Monster DYP draws partners itself, so untick “Draw your partner (DYP)” above.",
+        ])
+        .await?;
+        gui.expect_hidden_issues(&[]).await?;
+        gui.expect_ticked(DYP, true).await?;
+        gui.page.check_accessibility().await?;
+
+        gui.toggle(DYP).await?;
+        gui.expect_issues(&[]).await?;
+        gui.expect_focus_on_choice("match_format").await
+    })
+    .await;
+}
+
 /// What is changed from a template is marked wherever it is changed, before and after the phases
 /// are added: the settings of the whole competition, a format the template leaves as offered, the
 /// places taken, the name.

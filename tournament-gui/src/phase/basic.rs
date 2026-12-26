@@ -15,7 +15,7 @@ use super::{
     HiddenIssues, HiddenSettings, PhaseScale, ScaleOf,
     fields::{EditedForm, Fields, Issues, MarkDot, OfTemplate},
 };
-use crate::{competition::Ctx, i18n::t, phases::phase_id_text};
+use crate::{competition::Ctx, focus::focus_later_if_lost, i18n::t, phases::phase_id_text};
 
 /// The settings of the whole competition, then the phases, each as the basic view shows it.
 #[component]
@@ -112,6 +112,8 @@ impl Phases {
             Self::Template(mut template) => {
                 let set = template.write().set_dyp(on);
                 error.set(set.err().map(|refused| refused.text()));
+                // pairs that did not fit are no longer offered once taken back
+                focus_later_if_lost(&["#dyp", "#field-match_format", "#add-template-phases"]);
             }
         }
     }
@@ -274,13 +276,25 @@ fn BasicPhase(phase: PhaseId) -> Element {
             ctx.act(|session| session.edit_phase(phase, &edited));
         }
     });
-    // what an undo, or another tab, made of it
+    // what an undo, or another tab, made of it; a change not made, as it does not fit, stays, and
+    // is made above if it fits now, e.g. a Monster DYP once the drawn pairs are taken back
     use_effect(move || {
-        if let Ok(current) = ctx.session.read().phase_form_to_edit(phase)
-            && current.changed_since(&form.peek())
-        {
+        let Ok(current) = ctx.session.read().phase_form_to_edit(phase) else {
+            return;
+        };
+        let shown = form.peek().clone();
+        let made = shown.view().complete;
+        if made && current.changed_since(&shown) {
             form.set(current);
+            return;
         }
+        // also with the same answers, as what fits follows the phases before it
+        let kept = shown.with_settings_of(&current);
+        if !made && kept.view().complete {
+            // the checkbox of drawn pairs may go with that
+            focus_later_if_lost(&["#dyp", "#field-match_format"]);
+        }
+        form.set(kept);
     });
     let tr = ctx.translator.read();
     let name = ctx.session.read().name_of_phase(phase);
@@ -291,6 +305,7 @@ fn BasicPhase(phase: PhaseId) -> Element {
         BasicFieldsOf {
             form,
             of: phase,
+            dyp: ctx.session.read().dyp(),
             disabled: !actions.edit_phase,
             // what is wrong was not made, so it shows only where it is edited
             on_show_issues: move |()| ctx.unadded.keep_edited(phase, form.peek().clone()),
@@ -301,13 +316,15 @@ fn BasicPhase(phase: PhaseId) -> Element {
 
 /// The phase `form` configures as the basic view shows it: where its entrants come from, its
 /// fields, what is wrong with it, and the settings it hides that differ. What it shows is decided
-/// as it opens, see [`PhaseForm::basic_fields`]. The ids of its elements name the phase `of`. With
+/// as it opens, see [`PhaseForm::basic_fields`]. The ids of its elements name the phase `of`; `dyp`
+/// is that of [`CompetitionSettings`]. With
 /// `on_show_issues` it says that there are errors in the settings it hides, and links to them,
 /// which then runs.
 #[component]
 pub(super) fn BasicFieldsOf(
     form: Signal<PhaseForm>,
     of: PhaseId,
+    dyp: Option<Dyp>,
     disabled: bool,
     on_show_issues: Option<EventHandler<()>>,
 ) -> Element {
@@ -316,7 +333,7 @@ pub(super) fn BasicFieldsOf(
     use_context_provider(|| OfTemplate(form.peek().of_template()));
     let tr = ctx.translator.read();
     let phase = of;
-    let view = form.read().view_basic(basic);
+    let view = form.read().view_basic(basic, dyp);
     let entry = view.entry.clone();
     let name_of = |id: Option<PhaseId>| -> Option<PhaseName> {
         entry

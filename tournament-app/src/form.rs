@@ -633,6 +633,24 @@ impl PhaseForm {
             .ok()?;
         Some(form)
     }
+
+    /// This form of an added phase with the match format and teams `stored` has, the form of the
+    /// phase as it is by now, and knowing the competition as `stored` does: so a change that did
+    /// not fit yet is kept, and may fit now.
+    #[must_use]
+    pub fn with_settings_of(&self, stored: &Self) -> Self {
+        let mut form = self.clone();
+        form.set_context(stored.context.clone());
+        for field in [PhasePlugins::MATCH_FORMAT, PhasePlugins::TEAMS] {
+            let answer = stored.draft.answers().get(field);
+            if answer != form.draft.answers().get(field)
+                && let Some(answered) = answer.and_then(|answer| form.with_answer(field, answer))
+            {
+                form = answered;
+            }
+        }
+        form
+    }
 }
 
 impl Answering for PhaseForm {

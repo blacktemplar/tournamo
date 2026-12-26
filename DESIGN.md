@@ -3425,7 +3425,9 @@ rather than snapshotting fields before they have been chosen.
   format does not take the teams chosen. The basic view counts what is wrong
   with a source beyond its last place, which has no input there, and the setup
   of a template says it once, below all phases. A change of a phase already
-  added that does not fit is not made, so its link opens the phase's dialog with
+  added that does not fit is not made, but stays shown as the competition changes
+  and is made once it fits (`PhaseForm::with_settings_of`), e.g. as the drawn
+  pairs are taken back; its link opens the phase's dialog with
   the change as it stands. Rejected: naming the hidden field and what is wrong
   with it in the lower view; saying at a field shown only what it needs, as that
   is a text of the plugin, which may name anything; forgetting what was typed

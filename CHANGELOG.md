@@ -359,6 +359,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   In the basic settings of a template, choosing a Monster DYP hid the checkbox
   *Draw your partner (DYP)* although it was ticked and was what did not fit. Now
   it stays until it is unticked.
+- **Unticking *Draw your partner (DYP)* keeps the Monster DYP just chosen.** For
+  phases already added, the format went back to the one before without a word. So
+  did that of a phase the drawn pairs go on to, where it does not take them; now
+  the setup says so.
 
 - **Starting a Swiss says to pair round 1.** The message of the start said
   "0 matches to play". It now says to pair round 1 to get the first matches,

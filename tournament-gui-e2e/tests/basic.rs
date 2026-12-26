@@ -129,7 +129,8 @@ async fn a_change_that_does_not_fit_is_corrected_in_the_dialog_the_link_opens() 
         set_up(&gui, "Groups and knockout").await?;
         gui.toggle("Draw your partner (DYP): the entrants play in pairs drawn by lot")
             .await?;
-        gui.choose_in_phase("Group phase", "format", "Monster DYP")
+        // the pairs of the group phase come in, which only the teams, an advanced setting, split
+        gui.choose_in_phase("Knockout", "format", "Monster DYP")
             .await?;
         gui.expect_hidden_issues(&["There are errors in the advanced settings."])
             .await?;
@@ -137,10 +138,39 @@ async fn a_change_that_does_not_fit_is_corrected_in_the_dialog_the_link_opens() 
         gui.click("There are errors in the advanced settings.")
             .await?;
         gui.expect_chosen("format", "Monster DYP").await?;
-        gui.expect_chosen("teams", "Drawn pairs").await?;
+        gui.expect_chosen("teams", "Unchanged").await?;
         gui.expect_focus_on("#edit-phase .issues").await?;
-        gui.choose_plugin("teams", "Unchanged").await?;
+        gui.choose_plugin("teams", "Everyone on their own").await?;
         gui.expect_issues(&[]).await
+    })
+    .await;
+}
+
+/// Taking back drawn pairs keeps a Monster DYP chosen meanwhile, which they did not fit, and makes
+/// it, moving the focus on as the checkbox goes.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_monster_dyp_chosen_is_made_once_the_drawn_pairs_are_taken_back() {
+    const DYP: &str = "Draw your partner (DYP): the entrants play in pairs drawn by lot";
+    run_in_competition_to_set_up(async |gui| {
+        set_up(&gui, "Groups and knockout").await?;
+        gui.toggle(DYP).await?;
+        gui.choose_in_phase("Group phase", "format", "Monster DYP")
+            .await?;
+        gui.expect_hidden_issues(&["There are errors in the advanced settings."])
+            .await?;
+
+        gui.toggle(DYP).await?;
+        gui.expect_hidden_issues(&[]).await?;
+        gui.expect_focus_on_choice("match_format").await?;
+        gui.expect_chosen_in_phase("Group phase", "format", "Monster DYP")
+            .await?;
+        gui.page.check_accessibility().await?;
+
+        // as saved
+        gui.page.reload().await?;
+        gui.expect_chosen_in_phase("Group phase", "format", "Monster DYP")
+            .await
     })
     .await;
 }

@@ -276,13 +276,25 @@ fn BasicPhase(phase: PhaseId) -> Element {
             ctx.act(|session| session.edit_phase(phase, &edited));
         }
     });
-    // what an undo, or another tab, made of it
+    // what an undo, or another tab, made of it; a change not made, as it does not fit, stays, and
+    // is made above if it fits now, e.g. a Monster DYP once the drawn pairs are taken back
     use_effect(move || {
-        if let Ok(current) = ctx.session.read().phase_form_to_edit(phase)
-            && current.changed_since(&form.peek())
-        {
+        let Ok(current) = ctx.session.read().phase_form_to_edit(phase) else {
+            return;
+        };
+        let shown = form.peek().clone();
+        let made = shown.view().complete;
+        if made && current.changed_since(&shown) {
             form.set(current);
+            return;
         }
+        // also with the same answers, as what fits follows the phases before it
+        let kept = shown.with_settings_of(&current);
+        if !made && kept.view().complete {
+            // the checkbox of drawn pairs may go with that
+            focus_later_if_lost(&["#dyp", "#field-match_format"]);
+        }
+        form.set(kept);
     });
     let tr = ctx.translator.read();
     let name = ctx.session.read().name_of_phase(phase);

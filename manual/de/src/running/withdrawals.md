@@ -4,6 +4,7 @@ Wer endgültig geht, wird unter *Teilnehmer* zurückgezogen: *Zurückziehen* bei
 seinem Namen.
 
 - Er verliert seine restlichen Spiele kampflos; in einem Team verliert das Team.
+- Ein Freilos, das noch bevorsteht, zählt als [Abwesenheit](absences.md).
 - Er behält seine Ergebnisse, die auch für seine Gegner zählen.
 - Er steht hinter allen anderen seiner Phase, unter den Zurückgezogenen nach
   seinen Ergebnissen.

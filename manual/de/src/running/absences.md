@@ -31,6 +31,9 @@ Ende, und *Als* was:
   ziehe ihn dann erneut zurück.
 - Ein schon gespieltes Spiel bleibt, wie es ist: Eine gespielte Runde lässt sich
   nicht abdecken.
+- Ein Freilos, das er in einer dieser Runden schon hat, wird zu einer
+  Abwesenheit und zählt die Punkte für eine Abwesenheit. Im K.-o.-System behält
+  er es und kommt damit weiter.
 - Eine noch nicht ausgeloste Runde wird ohne ihn ausgelost, wo das Format Runde
   für Runde auslost; er bekommt das beantragte Freilos oder ist darin als
   abwesend eingetragen. Ein solches Format lost eine Runde aus, wenn du es

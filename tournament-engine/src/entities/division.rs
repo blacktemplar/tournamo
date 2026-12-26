@@ -11,8 +11,9 @@ pub(super) mod builder;
 
 use super::seed::Entropy;
 use crate::{
-    Absence, Annotated, Bye, ByeId, Decision, EntrantId, Match, MatchId, MatchResult, NewMatch,
-    Part, Ranking, RankingId, ResultReason, Seed, Sides, Standing, Standings, Team, WithoutRoles,
+    Absence, Annotated, Bye, ByeId, ByeKind, Decision, EntrantId, Match, MatchId, MatchResult,
+    NewMatch, Part, Ranking, RankingId, ResultReason, Seed, Sides, Standing, Standings, Team,
+    WithoutRoles,
     map::{IdMap, Map},
     plugins::{
         PhasePlugins,
@@ -387,7 +388,7 @@ impl<'a> DivisionView<'a> {
 /// What an absence [`Division::absent`] marks is.
 enum Marked {
     Absence,
-    Withdrawal,
+    Withdrawal { voids_byes: bool },
     Missed,
 }
 
@@ -703,11 +704,12 @@ impl Division {
     }
 
     /// Marks `absence` and gives its ranking the bye of it for every round already paired without
-    /// it (see [`Self::gives_absence_byes`]), and loses by forfeit every match of the ranking
-    /// without a result in a round it covers, scheduling what follows, numbered after `highest`
-    /// (see [`Self::start`]). A match of such a round lost by forfeit since its other side is
-    /// absent is corrected in place to a double forfeit, the metrics calculated anew by
-    /// `calculators`, as configured for the phase (see [`Self::correct`]).
+    /// it, in place of one the format gave it (see [`Self::gives_absence_byes`]), and loses by
+    /// forfeit every match of the ranking without a result in a round it covers, scheduling what
+    /// follows, numbered after `highest` (see [`Self::start`]). A match of such a round lost by
+    /// forfeit since its other side is absent is corrected in place to a double forfeit. The
+    /// metrics are calculated anew by `calculators`, as configured for the phase, after such a
+    /// correction and where a bye replaced had counted (see [`Self::recount`]).
     ///
     /// # Panics
     /// Panics if the ranking is not one of this division, or with debug assertions if it is
@@ -729,7 +731,8 @@ impl Division {
     /// Withdraws `ranking` from the rest of the phase: absent to the end (see
     /// [`DivisionData::withdrawals`]) from the first round in which it has a match without a
     /// result, or else the first round not paired yet, as [`Self::mark_absent`] marks an absence;
-    /// the results it has, also of later rounds, stay as they are.
+    /// the results it has, also of later rounds, stay as they are, and so do the byes the format
+    /// gave it, unless `voids_byes`.
     ///
     /// # Panics
     /// Panics if the ranking is not one of this division, or with debug assertions if it has
@@ -737,13 +740,15 @@ impl Division {
     pub(crate) fn withdraw(
         &mut self,
         ranking: RankingId,
+        voids_byes: bool,
         calculators: DependencyOrderedSet<dyn MetricsCalculator>,
         highest: &mut u32,
     ) {
         debug_assert!(!self.data.is_withdrawn(ranking));
         let from = self.data.withdrawn_from(ranking);
         let withdrawal = Absence::new(ranking, from, None, crate::AbsenceKind::Absent);
-        self.absent(withdrawal, Marked::Withdrawal, calculators, highest);
+        let marked = Marked::Withdrawal { voids_byes };
+        self.absent(withdrawal, marked, calculators, highest);
     }
 
     /// Adds a ranking of `entrants` with the lot `lot` to this division once it has started, at
@@ -935,10 +940,21 @@ impl Division {
             .collect();
         match marked {
             Marked::Absence => self.data.absences.push(absence),
-            Marked::Withdrawal => self.data.withdrawals.push(absence),
+            Marked::Withdrawal { .. } => self.data.withdrawals.push(absence),
             Marked::Missed => self.data.missed.push(absence),
         }
         let gives_byes = self.gives_absence_byes();
+        let mut recount = !forced.is_empty();
+        if gives_byes && !matches!(marked, Marked::Withdrawal { voids_byes: false }) {
+            for bye in self.data.byes.values_mut().filter(|bye| {
+                bye.kind == ByeKind::Allocated
+                    && bye.ranking() == ranking
+                    && absence.covers(bye.round())
+            }) {
+                bye.kind = ByeKind::Absence(absence.kind());
+                recount |= bye.reached;
+            }
+        }
         let rounds = self
             .data
             .paired_rounds()
@@ -953,16 +969,16 @@ impl Division {
         let bye_ids = byes.iter().map(Bye::id).collect_vec();
         self.data.byes.extend(byes);
         self.reach_byes(bye_ids);
-        if !forced.is_empty() {
-            for match_id in forced {
-                let decision = self
-                    .data
-                    .absences_decide(&self.data.matches[&match_id])
-                    .expect("the ranking is absent");
-                let r#match = self.data.matches.get_mut(&match_id).unwrap();
-                r#match.contest.enter(Part::new().with_decision(decision));
-                self.tally(match_id);
-            }
+        for match_id in forced {
+            let decision = self
+                .data
+                .absences_decide(&self.data.matches[&match_id])
+                .expect("the ranking is absent");
+            let r#match = self.data.matches.get_mut(&match_id).unwrap();
+            r#match.contest.enter(Part::new().with_decision(decision));
+            self.tally(match_id);
+        }
+        if recount {
             self.recount(calculators);
         }
         let candidates = self

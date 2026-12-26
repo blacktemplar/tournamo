@@ -85,7 +85,8 @@ fn play_until(division: &mut Division, round: u32, ahead: bool, rng: &mut StdRng
 }
 
 /// Checks the rounds of `data`: everyone plays everyone once, every ranking has one match or bye
-/// in each round, or a catch-up alone, and at most one catch-up, and no round is empty.
+/// in each round, or a catch-up alone, and at most one catch-up, no round is empty, and a bye
+/// without an open match before it is reached.
 fn check(data: &DivisionData) {
     let pairs = data
         .matches()
@@ -128,6 +129,14 @@ fn check(data: &DivisionData) {
             assert!(of(true) <= 1, "two catch-ups in round {round}");
             assert!(of(false) + byes + of(true) >= 1, "nothing in round {round}");
         }
+    }
+    for bye in data.byes().values() {
+        let held_back = data.matches().values().any(|r#match| {
+            !r#match.is_finished()
+                && r#match.round() < bye.round()
+                && r#match.rankings().contains(&bye.ranking())
+        });
+        assert!(bye.is_reached() || held_back, "a bye is not reached");
     }
 }
 
@@ -200,6 +209,21 @@ fn a_newcomer_to_an_odd_group_plays_the_byes() {
     assert_eq!(joined.catch_ups, 0, "round 1 under way had a bye to fill");
 }
 
+/// The bye of a ranking absent to the end is filled too, rather than adding a round for its match.
+#[test]
+fn a_newcomer_plays_an_absent_ranking_in_the_round_of_its_bye() {
+    let mut division = group(5);
+    let absent = *division.data().rankings().keys().next().unwrap();
+    let absence = Absence::new(absent, NonZeroU32::MIN, None, AbsenceKind::Absent);
+    let calculators = division.plugins().metrics().clone();
+    division.mark_absent(absence, calculators, &mut 100);
+
+    let joined = join(&mut division, 100);
+
+    assert!(!joined.extra);
+    assert_eq!(rounds(division.data()), 5);
+}
+
 /// Joining an even number of rankings, two rounds are added for the matches moved and the
 /// newcomer's own.
 #[test]
@@ -237,45 +261,6 @@ fn a_newcomer_to_a_finished_group_plays_in_new_rounds() {
     assert!(!joined.extra);
     assert_eq!(rounds(division.data()), 5);
     assert_eq!(joined.catch_ups, 2, "the rounds played are under way");
-}
-
-/// A ranking whose last open match before a bye moves to a later round reaches the bye.
-#[test]
-fn a_bye_whose_earlier_open_match_moves_is_reached() {
-    let mut division = group(4);
-    let ranking = *division.data().rankings().keys().next().unwrap();
-    let absent_in = |division: &mut Division, round: u32| {
-        let round = NonZeroU32::new(round).unwrap();
-        let absence = Absence::new(ranking, round, Some(round), AbsenceKind::Absent);
-        let calculators = division.plugins().metrics().clone();
-        division.mark_absent(absence, calculators, &mut 100);
-    };
-    absent_in(&mut division, 4);
-    join(&mut division, 100);
-    absent_in(&mut division, 2);
-    join(&mut division, 101);
-    let open_before_bye = |division: &Division| {
-        let data = division.data();
-        let bye = data
-            .byes()
-            .values()
-            .find(|bye| bye.ranking() == ranking && bye.round().get() == 4);
-        let bye = bye.expect("the absence is a bye");
-        let open = data.matches().values().filter(|r#match| {
-            !r#match.is_finished()
-                && r#match.round() < bye.round()
-                && r#match.rankings().contains(&ranking)
-        });
-        (open.map(Match::id).collect_vec(), bye.is_reached())
-    };
-    let (open, _) = open_before_bye(&division);
-    division.report_match_result(open[0], MatchResult::AWins);
-    let (open, reached) = open_before_bye(&division);
-    assert_eq!((open.len(), reached), (1, false), "one match holds it back");
-
-    join(&mut division, 102);
-
-    assert_eq!(open_before_bye(&division), (vec![], true));
 }
 
 /// Groups of every size up to 16 taking up to four newcomers one by one, each at a random point

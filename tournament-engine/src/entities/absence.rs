@@ -12,7 +12,7 @@ use crate::{Bye, MatchResult, ResultReason};
 /// Every match of the ranking in one of these rounds that has no result is lost by forfeit
 /// ([`ResultReason::FORFEIT`]; a [`MatchResult::DoubleForfeit`] where the other side is absent
 /// too), and a round paired without a match for it gives it a [`Bye`] of [its kind](Self::kind),
-/// but in a bracket, which gives byes of its own.
+/// also in place of one the format gave it, but in a bracket, which gives byes of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Absence {
     ranking: RankingId,

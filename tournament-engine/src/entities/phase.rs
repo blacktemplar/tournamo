@@ -436,11 +436,12 @@ impl Phase {
         index: usize,
         ranking: RankingId,
         held: Option<NonZeroU32>,
+        voids_byes: bool,
         highest: &mut u32,
     ) {
         self.held.extend(held.map(|place| (ranking, place)));
         let calculators = self.plugins.metrics().clone();
-        self.divisions[index].withdraw(ranking, calculators, highest);
+        self.divisions[index].withdraw(ranking, voids_byes, calculators, highest);
     }
 
     /// Adds a ranking of `entrant`, who has the lot `lot`, to the division its draw deals them

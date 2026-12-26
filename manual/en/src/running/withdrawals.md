@@ -4,6 +4,7 @@ An entrant who leaves for good is withdrawn under *Entrants*: *Withdraw* by
 their name.
 
 - They lose their matches left by forfeit; in a team, the team does.
+- A bye still to come counts as an [absence](absences.md).
 - They keep their results, which also count for their opponents.
 - They rank after everyone else of their phase, among the withdrawn by their
   results.

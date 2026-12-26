@@ -162,7 +162,8 @@ fn a_field_for_draws_is_left_out_without_draws() {
             "points_for_draw",
             "points_for_bye",
             "points_for_loss",
-            "points_for_forfeit_loss"
+            "points_for_forfeit_loss",
+            "points_for_absence"
         ]
     );
 
@@ -178,7 +179,8 @@ fn a_field_for_draws_is_left_out_without_draws() {
             "points_for_win",
             "points_for_bye",
             "points_for_loss",
-            "points_for_forfeit_loss"
+            "points_for_forfeit_loss",
+            "points_for_absence"
         ]
     );
     assert_eq!(
@@ -1805,7 +1807,7 @@ fn the_fields_told_are_those_shown_and_those_differing() {
             "points_for_forfeit_loss"
         ]
     );
-    assert_eq!(told(&form, Level::Expert).len(), 5);
+    assert_eq!(told(&form, Level::Expert).len(), 6);
 }
 
 /// The Dutch system ranks by Buchholz cut 1 and then the whole Buchholz: told at the advanced

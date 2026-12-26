@@ -15,7 +15,8 @@ use crate::{
 /// Their ranking of the latest started phase they play in, the one placing them in the
 /// competition, withdraws from the rest of it (a team with all its members): it is absent to the
 /// end from the first round it has no result of (see [`DivisionData::withdrawals`]), so that its
-/// matches without a result are lost by forfeit, and its results stay as they are, also for the
+/// matches without a result are lost by forfeit, a bye its format gave it there becomes one of the
+/// absence (but in a bracket), and its results stay as they are, also for the
 /// metrics of its opponents. It ranks after the rankings of the phase not withdrawn and goes on to
 /// no later phase: the next place moves up, but never past places a started phase took (see
 /// [`PhaseStanding::place`]), and a phase not started yet takes no place of the registration with
@@ -26,11 +27,17 @@ use crate::{
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WithdrawEntrant {
     entrant_id: EntrantId,
+    // not in what 0.6.0 saved, whose withdrawals left the byes of the format as they were
+    #[serde(default)]
+    voids_byes: bool,
 }
 
 impl WithdrawEntrant {
     pub fn new(entrant_id: EntrantId) -> Self {
-        Self { entrant_id }
+        Self {
+            entrant_id,
+            voids_byes: true,
+        }
     }
 
     pub fn entrant_id(&self) -> EntrantId {
@@ -107,6 +114,6 @@ impl Transition<Competition> for WithdrawEntrant {
     }
 
     fn apply(&self, competition: &mut Competition) {
-        competition.withdraw(self.entrant_id);
+        competition.withdraw(self.entrant_id, self.voids_byes);
     }
 }

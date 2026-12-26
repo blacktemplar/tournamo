@@ -228,6 +228,93 @@ fn a_bye_cannot_be_asked_for_a_round_paired() {
 }
 
 #[test]
+fn a_bye_cannot_be_asked_for_a_round_with_a_bye() {
+    let mut machine = unpaired_monster_dyp(5);
+    pair(&mut machine);
+    let absent = bye_in_round_1(&machine);
+
+    let refused = refusal(
+        &machine,
+        absence(absent, 1, None, AbsenceKind::HalfPointBye),
+    );
+
+    assert!(matches!(refused, MarkAbsentError::Paired(r) if r == round(1)));
+}
+
+/// The one ranking with a bye in round 1.
+fn bye_in_round_1(machine: &CompetitionStateMachine) -> RankingId {
+    let byes = division(machine).data().byes().values();
+    byes.filter(|bye| bye.round() == round(1))
+        .map(Bye::ranking)
+        .exactly_one()
+        .unwrap()
+}
+
+#[test]
+fn an_absence_takes_the_place_of_the_bye_of_a_round_robin() {
+    for index in 0..5 {
+        let mut machine = started(5, PhasePluginsBuilder::new());
+        let absent = ranking(&machine, index);
+
+        mark(&mut machine, absence(absent, 1, None, AbsenceKind::Absent));
+
+        let data = division(&machine).data();
+        let forfeited = data
+            .matches()
+            .values()
+            .filter(|m| data.is_decided_by_absence(m));
+        assert_eq!(forfeited.count(), 4);
+        let byes = data.byes().values().filter(|bye| bye.ranking() == absent);
+        assert_eq!(
+            byes.map(Bye::kind).collect_vec(),
+            [ByeKind::Absence(AbsenceKind::Absent)]
+        );
+    }
+}
+
+#[test]
+fn a_bye_that_counted_counts_no_more_once_absent() {
+    let mut machine = unpaired_monster_dyp(5);
+    pair(&mut machine);
+    let absent = bye_in_round_1(&machine);
+    let counted = |machine: &CompetitionStateMachine| {
+        let rankings = division(machine).data().rankings();
+        let record = rankings[&absent].metric::<WinsDrawsLosses>().unwrap();
+        (record.byes, record.absences)
+    };
+    assert_eq!(counted(&machine), (1, 0));
+
+    mark(
+        &mut machine,
+        absence(absent, 1, Some(1), AbsenceKind::Absent),
+    );
+
+    assert_eq!(counted(&machine), (0, 1));
+}
+
+#[test]
+fn a_ranking_with_a_bye_in_a_knockout_is_absent_from_its_round_on() {
+    let mut machine = started(
+        3,
+        PhasePluginsBuilder::new().format(SingleElimination::new()),
+    );
+    let absent = bye_in_round_1(&machine);
+    let semifinal = *division(&machine).data().matches().keys().next().unwrap();
+
+    mark(&mut machine, absence(absent, 1, None, AbsenceKind::Absent));
+    let mut byes = division(&machine).data().byes().values();
+    assert!(
+        byes.all(|bye| bye.kind() == ByeKind::Allocated),
+        "they move on by the bye"
+    );
+    report(&mut machine, semifinal, MatchResult::AWins);
+
+    let r#final = match_of(&machine, absent, 2);
+    let team = r#final.team_of(&absent).unwrap();
+    assert_eq!(r#final.decision(), Some(&forfeited_by(team)));
+}
+
+#[test]
 fn a_format_pairing_every_round_ahead_takes_no_bye_asked_for() {
     let machine = started(4, PhasePluginsBuilder::new());
 
@@ -298,7 +385,7 @@ fn a_knockout_forfeits_a_match_it_pairs_an_absent_ranking_in() {
 }
 
 /// Pairs the rankings two by two, in the order they start with, in round 1 and again in round 2,
-/// saying nothing of double forfeits.
+/// the last of an odd number with a bye, saying nothing of double forfeits.
 #[derive(Debug, Clone, Serialize, Deserialize, Plugin)]
 #[plugin(id = "absences_test::two_rounds", label = "two rounds")]
 struct TwoRounds;
@@ -314,12 +401,16 @@ impl PhaseFormat for TwoRounds {
             }
             Some(_) => return Schedule::default(),
         };
-        data.rankings()
-            .keys()
-            .tuples()
+        let mut pairs = data.rankings().keys().tuples();
+        let matches = pairs
+            .by_ref()
             .map(|(a, b)| NewMatch::new(vec1![*a], vec1![*b], round))
-            .collect_vec()
-            .into()
+            .collect();
+        let byes = pairs
+            .into_buffer()
+            .map(|ranking| Bye::new(*ranking, round))
+            .collect();
+        Schedule { matches, byes }
     }
 }
 
@@ -334,17 +425,31 @@ fn a_format_without_double_forfeits_takes_absences_only_of_rounds_paired() {
     assert!(matches!(refused, MarkAbsentError::NotPaired(r) if r == round(1)));
 }
 
+#[test]
+fn a_format_without_double_forfeits_takes_an_absence_of_a_round_with_a_bye() {
+    let mut machine = started(5, PhasePluginsBuilder::new().format(TwoRounds));
+    let absent = bye_in_round_1(&machine);
+
+    let refused = refusal(&machine, absence(absent, 1, Some(2), AbsenceKind::Absent));
+    assert!(matches!(refused, MarkAbsentError::NotPaired(r) if r == round(2)));
+    mark(
+        &mut machine,
+        absence(absent, 1, Some(1), AbsenceKind::Absent),
+    );
+}
+
 /// A Monster DYP of eight entrants, drawn round by round, scoring the points.
 fn monster_dyp() -> CompetitionStateMachine {
-    let mut machine = unpaired_monster_dyp();
+    let mut machine = unpaired_monster_dyp(8);
     pair(&mut machine);
     machine
 }
 
-/// A started competition of 8 entrants playing a Monster DYP in the Swiss system, nothing drawn.
-fn unpaired_monster_dyp() -> CompetitionStateMachine {
+/// A started competition of `entrants` entrants playing a Monster DYP in the Swiss system, nothing
+/// drawn.
+fn unpaired_monster_dyp(entrants: u128) -> CompetitionStateMachine {
     started(
-        8,
+        entrants,
         PhasePluginsBuilder::new()
             .format(MonsterDyp::new(3).swiss())
             .add_metric(WinsDrawsLossesCalculator)
@@ -603,7 +708,7 @@ fn an_absence_a_later_result_depends_on_is_not_taken_back() {
 
 #[test]
 fn a_bye_can_be_asked_for_the_first_round_before_it_is_paired() {
-    let mut machine = unpaired_monster_dyp();
+    let mut machine = unpaired_monster_dyp(8);
     let absent = ranking(&machine, 0);
 
     mark(
@@ -624,7 +729,7 @@ fn a_bye_can_be_asked_for_the_first_round_before_it_is_paired() {
 
 #[test]
 fn a_round_paired_is_unpaired_by_undoing_its_pairing() {
-    let mut machine = unpaired_monster_dyp();
+    let mut machine = unpaired_monster_dyp(8);
     let mut history = SessionHistory::new();
     history
         .apply_new(

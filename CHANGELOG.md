@@ -416,6 +416,19 @@ later one: a file whose `"format"` changes is migrated, not refused.
   for any other match, e.g. to choose *Neither turned up*. The absence stays for
   the other rounds.
 
+- **An entrant with a bye can be marked absent.** Marking someone absent was
+  refused where they had a bye in one of the rounds, with the advice to mark
+  them absent instead. So with an odd number of entrants in a round robin or in
+  random rounds, nobody could be marked absent from the first round to the end.
+  Now the matches of those rounds are lost by forfeit, and the bye becomes an
+  absence, worth the *Points for an absence*: 0, unless set otherwise. In a
+  knockout, the bye stays.
+
+- **A withdrawn entrant scores for no bye after they left.** In a round robin or
+  random rounds with an odd number of entrants, a bye still to come counted for
+  them, e.g. a point in random rounds. Now it counts as an absence. Withdrawals
+  entered in an earlier version stay as they were.
+
 - **An absent entrant of a knockout is no longer listed with a bye as well.**
   They could have a bye for their absence and a match lost by forfeit in the
   same round, and byes in rounds after they were out, each counted as an

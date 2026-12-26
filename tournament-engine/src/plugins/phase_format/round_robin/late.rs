@@ -36,7 +36,7 @@ use std::{cmp::Reverse, num::NonZeroU32};
 use vec1::vec1;
 
 use crate::{
-    Bye, ByeKind, DivisionData, MatchId, NewMatch, RankingId,
+    Absence, Bye, DivisionData, MatchId, NewMatch, RankingId,
     map::Map,
     plugins::phase_format::{Replan, Schedule, round_robin::sides::Sides},
 };
@@ -106,8 +106,8 @@ pub(super) struct Board {
     pub(super) busy: Vec<Vec<u8>>,
     /// For each round and ranking, whether it has a catch-up there.
     caught: Vec<Vec<bool>>,
-    /// For each round and ranking, whether it has the bye of an absence there, which is not
-    /// filled.
+    /// For each round and ranking, whether it joined late and missed the round, whose bye is not
+    /// filled; that of an absence is, with a match lost by forfeit, rather than adding a round.
     pub(super) blocked: Vec<Vec<bool>>,
     /// How many rounds are under way: up to the last one with a result, or the first one with an
     /// open match if that is later.
@@ -169,7 +169,10 @@ impl Board {
         }
         let mut blocked = vec![vec![false; rankings.len()]; count];
         for bye in data.byes().values() {
-            if matches!(bye.kind(), ByeKind::Absence(_)) {
+            let missed = |absence: &Absence| {
+                absence.ranking() == bye.ranking() && absence.covers(bye.round())
+            };
+            if data.missed().iter().any(missed) {
                 blocked[bye.round().get() as usize - 1][index[&bye.ranking()]] = true;
             }
         }
@@ -218,7 +221,7 @@ impl Board {
     }
 
     /// The rankings, but the newcomer, with a bye in `round` that may be filled: without a match
-    /// there or an absence.
+    /// there, and not missed by a late entrant.
     pub(super) fn bye_holders(&self, round: usize) -> Vec<usize> {
         (0..self.n)
             .filter(|ranking| self.busy[round][*ranking] == 0 && !self.blocked[round][*ranking])

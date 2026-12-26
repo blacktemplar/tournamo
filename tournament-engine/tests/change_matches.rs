@@ -325,6 +325,34 @@ fn a_bye_moved_counts_for_its_new_ranking_only() {
     assert!(new_bye.is_reached());
 }
 
+/// A ranking whose last open match before a bye is dropped reaches the bye, though it is not one of
+/// those added.
+#[test]
+fn a_bye_no_longer_held_back_is_reached() {
+    let mut machine = started(3, PhasePluginsBuilder::new());
+    let bye_in = |machine: &CompetitionStateMachine, at: u32| {
+        let byes = division(machine).data().byes().values();
+        let mut of_round = byes.filter(|bye| bye.round() == round(at));
+        let bye = of_round.next().unwrap();
+        (bye.id(), bye.ranking(), bye.is_reached())
+    };
+    let (_, held_back, reached) = bye_in(&machine, 2);
+    assert!(!reached, "round 1 is open");
+    let (first_bye, resting, _) = bye_in(&machine, 1);
+    let r#match = matches_in(&machine, 1)[0];
+    let other = *r#match.rankings().find(|r| **r != held_back).unwrap();
+    let change = ChangeMatches::new(phase_id(), 0)
+        .dropping(r#match.id())
+        .dropping_bye(first_bye)
+        .adding(one_against_one(resting, other, round(1)))
+        .adding_bye(held_back, round(1));
+
+    apply(&mut machine, change);
+
+    let (_, still, reached) = bye_in(&machine, 2);
+    assert_eq!((still, reached), (held_back, true));
+}
+
 /// The bye of an absence goes with the absence: it is not changed.
 #[test]
 fn a_bye_of_an_absence_is_kept() {

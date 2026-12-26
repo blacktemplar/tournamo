@@ -647,13 +647,22 @@ whether it was played does:
   in a knockout (below). A team is absent if one of its rankings is. A reported
   result is never touched: a round played cannot be covered.
 - **A bye asked for is refused for a round already paired for the ranking**,
-  as in chess, where byes are asked for before the pairing. A round paired
-  without a match for the ranking gives it a `Bye` of `ByeKind::Absence(kind)`
-  (its id as any bye's, so a ranking has one per round), when marked and when
-  the format schedules the round, so every ranking has a match or a bye in
-  every round paired; the format leaves it out. Not in a bracket: it schedules
-  a round match by match, so it may still pair the ranking in a round others
-  are paired in already, and a ranking knocked out misses nothing.
+  as in chess, where byes are asked for before the pairing. An absence without
+  a bye asked for covers such a round. A round paired without a match for the
+  ranking gives it a `Bye` of `ByeKind::Absence(kind)` (its id as any bye's, so
+  a ranking has one per round), when marked and when the format schedules the
+  round, so every ranking has a match or a bye in every round paired; the
+  format leaves it out. Not in a bracket: it schedules a round match by match,
+  so it may still pair the ranking in a round others are paired in already, and
+  a ranking knocked out misses nothing.
+- **A bye the format gave the ranking becomes one of the absence**, worth the
+  points for an absence, 0 by default, so that a no-show of an odd field does
+  not score for the round of its bye; one that had counted recounts the
+  division. A withdrawal does the same with the byes of the rounds it covers;
+  one saved by 0.6.0 or earlier leaves them as they were
+  (`WithdrawEntrant::voids_byes`, false where a save does not say), since it
+  has to replay as played. Not in a bracket, where the ranking does move on by
+  the bye.
 - **New matches never include a ranking absent from their round, where the
   format can help it.** A format pairing round by round leaves it out (the
   Monster DYP draws among those not absent); one scheduling everything when the
@@ -662,7 +671,7 @@ whether it was played does:
   forfeit at once: the opponent's walkover, which every metric and the cross
   table see as a match won. Only a format taking no double forfeit (an earlier
   version of the double elimination) takes absences only of rounds with a
-  match of the ranking already, since it might pair two absent rankings.
+  match or bye of the ranking already, since it might pair two absent rankings.
 - **A match decided by an absence is derived until it is edited; then it is a
   reported result** (`CompetitionStateMachineExt::report_over_absence`). One
   action of existing entries, so nothing new is saved: the absences covering
@@ -798,7 +807,11 @@ the late entrant plays X, Y has a bye, Y one without another bye, all different,
 found by a search counting its steps; a planned round where nothing fits gives
 the late entrant a bye (none in simulations of groups of 3 to 30); a round
 under way without a match they miss, absent as for a format pairing round by
-round, which here gives no bye (`NoAbsenceByes`).
+round, where no bye can be asked for (`NoAbsenceByes`).
+
+Both fill the bye of an absent or withdrawn ranking as any other, the match
+lost by forfeit, since skipping it could add a round for that match alone; only
+the rounds an earlier late entrant missed are not filled.
 
 Rejected: the operator choosing the division and the pairing number (the draw
 dealt the field by a rule, a late entrant should follow it); late entrants in

@@ -1183,6 +1183,7 @@ mod tests {
                 "Points: points for a bye",
                 "Points: points for a loss",
                 "Points: points for a forfeit loss",
+                "Points: points for an absence",
                 "Sonneborn-Berger: weight of a beaten opponent",
                 "Sonneborn-Berger: weight of an opponent played to a draw",
                 "Compared across groups by",
@@ -1261,7 +1262,8 @@ mod tests {
                 "Points: points for a win",
                 "Points: points for a bye",
                 "Points: points for a loss",
-                "Points: points for a forfeit loss"
+                "Points: points for a forfeit loss",
+                "Points: points for an absence",
             ]
         );
         // the points are scored from the wins, draws and losses, which they imply

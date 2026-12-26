@@ -273,8 +273,8 @@
   }
 }
 
-/* where a side comes from: wrapping within the narrowest column, rather than widening its column
- * for a long stage ("Winner of Quarterfinals (1)"), so that a knockout of 16 fits a tablet */
+/* where a side comes from: wrapping within the narrowest column, rather than widening its column,
+ * so that a knockout of 16 fits a tablet */
 .pairing .side.pending {
   max-width: 7rem;
   color: var(--text-muted);

@@ -14,7 +14,7 @@ use tournament_app::{
     i18n::Translator,
     view::{
         Bracket as BracketView, BracketColumn, BracketEntry, BracketLine, BracketPairing,
-        BracketPart, BracketSection, BracketSource, DivisionRef, MatchRow, StageName, Unplayed,
+        BracketPart, BracketSection, DivisionRef, MatchRow, StageName, Unplayed,
     },
 };
 use tournament_engine::MatchResult;
@@ -424,29 +424,11 @@ fn enters_more(bracket: &BracketView) -> bool {
 }
 
 /// Who takes a side, or where they come from while it is not decided.
-fn entry_text(tr: &Translator, entry: &BracketEntry) -> String {
-    // the stage, and the place in it where it has several pairings
-    let stage = |source: &BracketSource| {
-        let stage = source
-            .stage
-            .as_ref()
-            .map(|stage| tr.stage(stage))
-            .unwrap_or_default();
-        match source.position {
-            Some(position) => t!(tr, "stage-position", stage = stage, position = position),
-            None => stage,
-        }
-    };
+pub fn entry_text(tr: &Translator, entry: &BracketEntry) -> String {
     match entry {
         BracketEntry::Team(team) => team_name(tr, team),
         BracketEntry::Bye => tr.get("bracket-bye"),
-        BracketEntry::WinnerOf(source) => match source.number {
-            Some(number) => t!(tr, "winner-of-match", number = number),
-            None => t!(tr, "winner-of-stage", stage = stage(source)),
-        },
-        BracketEntry::LoserOf(source) => match source.number {
-            Some(number) => t!(tr, "loser-of-match", number = number),
-            None => t!(tr, "loser-of-stage", stage = stage(source)),
-        },
+        BracketEntry::WinnerOf(number) => t!(tr, "winner-of-match", number = *number),
+        BracketEntry::LoserOf(number) => t!(tr, "loser-of-match", number = *number),
     }
 }

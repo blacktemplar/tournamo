@@ -4,20 +4,13 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 
 /// Who `entry` is, as a test reads it: the names of a team, `bye`, or where a side not decided
-/// yet comes from, by the number of the match or else the stage.
+/// yet comes from, by the number of the match.
 fn entry(entry: &BracketEntry) -> String {
-    let source = |source: &BracketSource| match (source.number, source.position) {
-        (Some(number), _) => format!("#{number}"),
-        (None, Some(position)) => {
-            format!("{} ({position})", english(source.stage.clone()).unwrap())
-        }
-        (None, None) => english(source.stage.clone()).unwrap(),
-    };
     match entry {
         BracketEntry::Team(team) => names(team).join(" & "),
         BracketEntry::Bye => "bye".to_owned(),
-        BracketEntry::WinnerOf(from) => format!("winner of {}", source(from)),
-        BracketEntry::LoserOf(from) => format!("loser of {}", source(from)),
+        BracketEntry::WinnerOf(from) => format!("winner of #{from}"),
+        BracketEntry::LoserOf(from) => format!("loser of #{from}"),
     }
 }
 
@@ -247,6 +240,81 @@ fn a_side_dropping_in_later_after_a_double_forfeit_shows_as_a_bye() {
     assert!(session.bracket(session.only()).is_some());
 }
 
+/// After a double forfeit in the winner bracket, nobody plays the match the one going on later
+/// forfeits too, so the bracket names who goes on from it: the winner of the match beside, and the
+/// one going on later, whom the loser bracket already names.
+#[test]
+fn a_pairing_forfeited_before_is_passed_through() {
+    let mut session = Given::new()
+        .entrants(&[
+            "Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace", "Heidi",
+        ])
+        .format(DoubleElimination::ID)
+        .started();
+    let first = matches(&session)[0].clone();
+
+    session
+        .report(session.first(), first.id, MatchResult::DoubleForfeit)
+        .unwrap();
+
+    let bracket = session.bracket(session.only()).unwrap();
+    let winners = columns(&bracket.sections[0]);
+    let forfeited = &bracket.sections[0].columns[1].pairings[0];
+    assert_eq!(winners[1].1[0], ["bye", "winner of #2"]);
+    assert_eq!(winners[2].1[0][0], "winner of #2");
+    let never_played = forfeited.number.unwrap();
+    let sides: Vec<String> = bracket
+        .sections
+        .iter()
+        .flat_map(columns)
+        .flat_map(|(_, pairings)| pairings.into_iter().flatten())
+        .collect();
+    assert!(
+        !sides
+            .iter()
+            .any(|side| side.ends_with(&format!(" of #{never_played}"))),
+        "{sides:?}"
+    );
+    let later = columns(&bracket.sections[1])[1]
+        .1
+        .iter()
+        .flatten()
+        .filter(|side| {
+            [&first.a, &first.b]
+                .map(|team| names(team).join(""))
+                .contains(side)
+        })
+        .count();
+    assert_eq!(later, 1, "{sides:?}");
+}
+
+/// Once both sides lost the final of the winner bracket, or the final of the loser bracket, the
+/// grand final is not played again whoever wins it, which the bracket says at once.
+#[test]
+fn a_grand_final_no_longer_played_again_says_so_before_it_is_played() {
+    for forfeited in ["Winners final", "Losers final"] {
+        let mut session = Given::new().format(DoubleElimination::ID).started();
+        loop {
+            let row = session.playable(session.all()).remove(0);
+            let decides = english(row.stage.clone()).as_deref() == Some(forfeited);
+            let result = if decides {
+                MatchResult::DoubleForfeit
+            } else {
+                MatchResult::AWins
+            };
+            session.report(session.first(), row.id, result).unwrap();
+            if decides {
+                break;
+            }
+        }
+
+        let bracket = session.bracket(session.only()).unwrap();
+
+        let reset = &bracket.sections[2].columns[1].pairings[0];
+        assert_eq!(reset.unplayed, Some(Unplayed::NotNeeded), "{forfeited}");
+    }
+}
+
 /// Of five entrants, three have byes in the quarterfinals: each of them is a pairing of its own,
 /// against a bye, never a match, whose line leads on to the semifinal, which names who moved on.
 #[test]
@@ -291,14 +359,7 @@ fn a_pairing_against_a_bye_has_its_place_in_the_tree() {
         for (side, entry) in semifinal.sides.iter().enumerate() {
             let quarterfinal = &quarterfinals[2 * index + side];
             match quarterfinal.number {
-                Some(number) => assert_eq!(
-                    *entry,
-                    BracketEntry::WinnerOf(BracketSource {
-                        number: Some(number),
-                        stage: knockout[0].stage.clone(),
-                        position: Some(2 * index + side + 1),
-                    })
-                ),
+                Some(number) => assert_eq!(*entry, BracketEntry::WinnerOf(number)),
                 None => assert_eq!(*entry, quarterfinal.sides[0]),
             }
         }

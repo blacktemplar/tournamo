@@ -34,6 +34,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 - **The Dutch system numbers the matches of a round from the top board down**:
   the pairing with the highest score first, rather than by starting number.
+- **The matches of a knockout still to come are listed too.** *Matches* lists
+  every match of the bracket from the start, those to come last under
+  *Upcoming*, their sides by name once they are known and until then by where
+  they come from ("Winner of match 5"), so that it shows what is left to play. A
+  grand final that may be played again says *if needed*.
 
 - **A competition played otherwise than stored says so.** Should a newer
   version play a stored or imported competition through into other matches,
@@ -294,6 +299,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   even when it was opened from a competition.
 
 ### Fixed
+
+- **The bracket no longer names a match nobody plays.** After a double forfeit
+  in the winner bracket of a double elimination, it said *Winner of 5* for a
+  match 5 that is never played; now it names who goes on from it. The grand
+  final played again reads *not needed* as soon as that is clear, also where a
+  double forfeit left the grand final as the last match.
 
 - **A Swiss says how long it takes.** The setup said that a phase of the Dutch
   system, or of a Monster DYP drawn by points, takes 0 rounds and 0 matches. It

@@ -3558,10 +3558,17 @@ The home of a competition, what an organiser looks at first: what is left to do.
   the open matches of every started phase: what the phases need first (`Due`:
   a round to pair, a phase that can start), the matches **playing**, then those
   **upcoming**, one list in the order of play (*What to play next* below), whose
-  heading says how many are ready. Rounds are a division's (a group of five plays
-  five rounds, one of four three), so the floor has none: each line names its
-  phase (where several run), its group and its round. Finished matches are in
-  the phase's rounds only. A phase's *Rounds* keep
+  heading says how many are ready. Last among them, by number, come the matches
+  of a bracket not scheduled yet (`Floor::to_come`, `Session::matches_to_come`),
+  each side by name or by the match it comes from, without anything to start or
+  report: what is left to play is seen from the start, and the number of a match
+  typed too early is refused with the same matches it waits for. A pairing
+  decided without a match, or never reached, is none; a reset of the grand final
+  is listed as "if needed" until that is clear, as in the bracket. They count in
+  the heading, but neither as ready nor among the matches a player has left.
+  Rounds are a division's (a group of five plays five rounds, one of four three),
+  so the floor has none: each line names its phase (where several run), its group
+  and its round. Finished matches are in the phase's rounds only. A phase's *Rounds* keep
   every match, round by round, with pairing and unpairing a round. They open at the current round and keep it as results
   come in, so that the last result of a round stays where it was reported, to
   be reopened at once, rather than the next round taking its place; a result
@@ -3711,10 +3718,13 @@ else shows the draw (all zero, e.g. of a Monster DYP's random rounds).
   splits pairings into sections (`BracketPart`) by the stage annotations of the
   two knockouts (`KnockoutRound`, `DoubleEliminationRound`; any other is one
   knockout section), and columns by stage (third place `below` the final), and works out the lines
-  and how an undecided side is named (by match number, else stage and place).
+  and how an undecided side is named (by the number of its match).
 - **What can only be a bye is worked out from the tree**: a side waiting on a
-  pairing against a bye names who plays the bye; a reset says "if needed",
-  then "not needed" (`Unplayed::NotNeeded`).
+  pairing against a bye names who plays the bye, and one waiting on a pairing
+  not played since a double forfeit names who goes on from it, so a side to
+  come always names a match that is played. A reset says "if needed", then "not
+  needed" (`Unplayed::NotNeeded`), also once a double forfeit in the winners
+  final made the grand final the last match.
 - **Drawn as columns of equal slots**: each column a grid of `1fr` rows, so a
   pairing is level with the middle of the two it follows from at any size,
   without measuring; lines are pseudo-element borders; long names wrap within

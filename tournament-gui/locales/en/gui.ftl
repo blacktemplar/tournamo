@@ -578,6 +578,9 @@ waits-for = { $count ->
         [one] after match { $numbers }
        *[other] after matches { $numbers }
     }
+# a side of a match of a bracket to come, not known yet, by the number of the match it comes from
+to-come-winner = Winner of match { $number }
+to-come-loser = Loser of match { $number }
 # why a match comes before others: a side, or each, has this many matches left to play, this one
 # included; $most: yes where they may be fewer, as in a knockout, else no
 matches-left-for = { $most ->
@@ -789,13 +792,9 @@ bracket-report-hint = Choosing the name of the side that won reports the result.
 bracket-enter-hint = Choosing a match opens its result to enter.
 # a side of a match in the bracket that nobody takes
 bracket-bye = Bye
-# a side of a match in the bracket not decided yet, by the match or else the stage it comes from
+# a side of a match in the bracket not decided yet, by the number of the match it comes from
 winner-of-match = Winner of { $number }
 loser-of-match = Loser of { $number }
-winner-of-stage = Winner of { $stage }
-loser-of-stage = Loser of { $stage }
-# a match of a stage of several, by its place from the top of the stage's column
-stage-position = { $stage } ({ $position })
 # a match of the bracket only played if the one before ends a certain way, e.g. a grand final reset
 if-needed = if needed
 # a pairing only played if needed, once it is not

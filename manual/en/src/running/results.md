@@ -60,7 +60,7 @@ A match is then started by sending it to a court, in the two lists of
   an arrow, e.g. *→ Court 2*, sends the match to the first free court, the one
   beside it to any other free one. It is quieter where another match should be
   played first. There are no such buttons while every court is taken, nor for a
-  match a player of which is still playing.
+  match a player of which is still playing or not known yet.
 
 A phase's *Rounds* and its *Bracket* name the court of a match being played too.
 *Undo* takes back sending a match like anything else, and a match reopened is on

@@ -1,6 +1,9 @@
 //! The floor: the matches to play next of every running phase, in the order of play.
 
-use tournament_gui_e2e::{Gui, run_in_new_competition, thirtyfour::error::WebDriverResult};
+use tournament_gui_e2e::{
+    Gui, run_in_new_competition,
+    thirtyfour::{By, error::WebDriverResult},
+};
 
 const SEVEN: [&str; 7] = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace"];
 
@@ -109,6 +112,69 @@ async fn more_of_the_matches_to_play_next_are_shown_when_asked() {
         assert_eq!(gui.page.rects_of("#match-list > li").await?.len(), 55);
         assert_eq!(gui.page.rects_of("#show-more").await?.len(), 0);
         Ok(())
+    })
+    .await;
+}
+
+/// The matches of a knockout still to come are listed last, saying where their sides come from,
+/// with nothing to report; they take the names as results decide them, and are ready once both are
+/// known.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn the_matches_of_a_bracket_to_come_are_last_without_buttons() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Single elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_floor().await?;
+        gui.expect_floor_headings(&["Upcoming (4) · 2 ready"])
+            .await?;
+        gui.expect_sides_to_come(&[
+            "Winner of match 1",
+            "Winner of match 2",
+            "Loser of match 2",
+            "Loser of match 1",
+        ])
+        .await?;
+        gui.page
+            .expect_texts(By::Css("#match-list .to-come button"), &[])
+            .await?;
+        gui.page.check_accessibility().await?;
+
+        gui.win_first_ready().await?;
+        gui.expect_sides_to_come(&["Winner of match 2", "Loser of match 2"])
+            .await?;
+
+        gui.win_first_ready().await?;
+        gui.expect_floor_headings(&["Upcoming (2) · 2 ready"]).await
+    })
+    .await;
+}
+
+/// A grand final that may be played again is listed as such.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_match_to_come_only_if_needed_says_so() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob", "Carol", "Dave"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Double elimination").await?;
+        gui.add_phase().await?;
+        gui.start().await?;
+        gui.show_floor().await?;
+        gui.expect_floor_headings(&["Upcoming (7) · 2 ready"])
+            .await?;
+        gui.page
+            .expect_texts(
+                By::Css("#match-list .match:has(.if-needed) .stage"),
+                &["Grand final reset"],
+            )
+            .await?;
+        gui.page.check_accessibility().await
     })
     .await;
 }

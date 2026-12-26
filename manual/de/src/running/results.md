@@ -65,7 +65,7 @@ Listen von *Spiele*:
   ersten freien Platz, der daneben auf jeden anderen freien. Er ist blasser, wo
   ein anderes Spiel zuerst gespielt werden sollte. Diese Knöpfe gibt es nicht,
   solange alle Plätze belegt sind, und nicht bei einem Spiel, von dem jemand noch
-  spielt.
+  spielt oder eine Seite noch nicht feststeht.
 
 Auch die *Runden* einer Phase und ihr *Turnierbaum* nennen den Platz eines
 laufenden Spiels. *Rückgängig* nimmt auch das Schicken eines Spiels zurück, und

@@ -42,10 +42,9 @@ use crate::{
     people::Rating,
     storage::{CompetitionKey, Listing, MemoryStorage, Progress, Save, Storage, Stored},
     view::{
-        Action, BracketColumn, BracketEntry, BracketLine, BracketPart, BracketSection,
-        BracketSource, Chart, Column, DivisionRef, Edited, EntrantRow, MatchRow, MatchesOf, Medal,
-        NameSearch, Outcome, Plugin, Redraw, RoundSummary, RoundsView, Scale, StageName,
-        StandingCell, Unplayed,
+        Action, BracketColumn, BracketEntry, BracketLine, BracketPart, BracketSection, Chart,
+        Column, DivisionRef, Edited, EntrantRow, MatchRow, MatchesOf, Medal, NameSearch, Outcome,
+        Plugin, Redraw, RoundSummary, RoundsView, Scale, StageName, StandingCell, Unplayed,
     },
 };
 

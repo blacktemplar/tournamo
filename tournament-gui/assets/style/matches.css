@@ -512,22 +512,27 @@ details.round[open] .pairings {
 /* A match to play next that another one of its players comes before recedes a little, one that
  * cannot start since a player of it plays now more. Their notes say so in words, too, and only what
  * can start has a button for it. */
-.match:is(.out-of-turn, .blocked) .side {
+.match:is(.out-of-turn, .blocked, .to-come) .side {
   font-weight: 400;
 }
 
-.match:is(.out-of-turn, .blocked) .note,
+.match:is(.out-of-turn, .blocked, .to-come) .note,
 .match.out-of-turn .send-buttons button,
-.match.blocked .side {
+.match:is(.blocked, .to-come) .side {
   color: var(--text-muted);
 }
 
+/* a side of a bracket not known yet, in the style of the bracket */
+.match.to-come .side.pending {
+  font-style: italic;
+}
+
 /* its note is longer than that of another match, and without quick buttons there is room for it */
-.match:is(.out-of-turn, .blocked) {
+.match:is(.out-of-turn, .blocked, .to-come) {
   --head-width: min(14rem, 30cqi);
 }
 
-.match:is(.out-of-turn, .blocked) .meta {
+.match:is(.out-of-turn, .blocked, .to-come) .meta {
   display: contents;
 }
 
@@ -536,12 +541,12 @@ details.round[open] .pairings {
   background: transparent;
 }
 
-.match:is(.out-of-turn, .blocked) .versus {
+.match:is(.out-of-turn, .blocked, .to-come) .versus {
   display: block;
   grid-area: draw;
 }
 
-.match.blocked {
+.match:is(.blocked, .to-come) {
   background: var(--background);
 }
 
@@ -669,7 +674,7 @@ details.round[open] .pairings {
 /* with no buttons beside its names, they share a line even on a phone, unless it is too narrow for
  * a long word of each */
 @container match-list (width < 34rem) {
-  .match:is(.out-of-turn, .blocked) {
+  .match:is(.out-of-turn, .blocked, .to-come) {
     grid-template:
       "head head head head"
       "a draw b end"
@@ -678,7 +683,7 @@ details.round[open] .pairings {
 }
 
 @container match-list (width < 18rem) {
-  .match:is(.out-of-turn, .blocked) {
+  .match:is(.out-of-turn, .blocked, .to-come) {
     grid-template:
       "head head"
       "a end"
@@ -686,7 +691,7 @@ details.round[open] .pairings {
       / minmax(0, 1fr) auto;
   }
 
-  .match:is(.out-of-turn, .blocked) .versus {
+  .match:is(.out-of-turn, .blocked, .to-come) .versus {
     display: none;
   }
 }

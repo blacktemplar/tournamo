@@ -452,6 +452,8 @@ waits-for = { $count ->
         [one] nach Spiel { $numbers }
        *[other] nach den Spielen { $numbers }
     }
+to-come-winner = Sieger von Spiel { $number }
+to-come-loser = Verlierer von Spiel { $number }
 matches-left-for = { $most ->
         [yes] noch bis zu { $count } Spiele für { $team }
        *[no] noch { $count } Spiele für { $team }
@@ -598,9 +600,6 @@ bracket-enter-hint = Ein Spiel zu wählen öffnet sein Ergebnis zum Eintragen.
 bracket-bye = Freilos
 winner-of-match = Sieger von { $number }
 loser-of-match = Verlierer von { $number }
-winner-of-stage = Sieger: { $stage }
-loser-of-stage = Verlierer: { $stage }
-stage-position = { $stage } ({ $position })
 if-needed = falls nötig
 bracket-not-needed = nicht nötig
 type-results = Ergebnisse eintippen

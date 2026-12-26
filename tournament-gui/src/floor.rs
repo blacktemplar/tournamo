@@ -9,11 +9,12 @@ use std::{collections::HashMap, num::NonZeroUsize};
 use dioxus::prelude::*;
 use tournament_app::{
     i18n::{Message as _, Translator},
-    view::{DivisionRef, Due, MatchesLeft, PhaseState, Scope, Turn},
+    view::{BracketEntry, DivisionRef, Due, MatchToCome, MatchesLeft, PhaseState, Scope, Turn},
 };
 use tournament_engine::{MatchId, PhaseId};
 
 use crate::{
+    bracket::entry_text,
     competition::{Ctx, Finished},
     courts::{CourtsButton, SendDialog, StartButton, StartFrom, clock_time},
     focus::{focus_later, use_focus},
@@ -112,6 +113,8 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
         Scope::Division(division) => format!("{number}/{}", division.division),
     };
     let open = !floor.playing.is_empty() || floor.open_count > 0;
+    // those of brackets to come last
+    let listed = floor.open_count + floor.to_come_count;
     let (entered, preview, warnings) = match floor.entry {
         Some(entry) => (
             Some(entry.text),
@@ -170,15 +173,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     // why a match comes where it comes, or cannot be played yet
     let note = |turn: &Turn| match turn {
         Turn::Ready { left, .. } => left.as_ref().map(|left| matches_left(&tr, left)),
-        Turn::OutOfTurn { after } => {
-            let numbers: Vec<_> = after.iter().map(ToString::to_string).collect();
-            Some(t!(
-                tr,
-                "waits-for",
-                count = after.len(),
-                numbers = numbers.join(", ")
-            ))
-        }
+        Turn::OutOfTurn { after } => Some(comes_after(&tr, after)),
         Turn::Blocked(by) => {
             let players: Vec<_> = by
                 .iter()
@@ -303,7 +298,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                     None => t!(
                         tr,
                         "upcoming-heading",
-                        count = floor.open_count,
+                        count = listed,
                         ready = floor.ready_count
                     ),
                 }
@@ -329,7 +324,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                         }
                     }
                 }
-            } else if floor.upcoming.is_empty() {
+            } else if listed == 0 {
                 p { class: "empty",
                     if open {
                         {tr.get("nothing-upcoming")}
@@ -361,8 +356,21 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                             row: upcoming.row,
                         }
                     }
+                    for to_come in floor.to_come {
+                        ToComeLine {
+                            key: "{to_come.number}",
+                            context: context(to_come.phase, to_come.division),
+                            // where its sides do not say it
+                            note: to_come
+                                .sides
+                                .iter()
+                                .all(|side| matches!(side, BracketEntry::Team(_)))
+                                .then(|| comes_after(&tr, &to_come.after)),
+                            to_come,
+                        }
+                    }
                 }
-                if shown() < floor.open_count {
+                if shown() < listed {
                     button {
                         id: "show-more",
                         r#type: "button",
@@ -372,7 +380,8 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                             let in_first_new = format!(
                                 "#match-list > li:nth-child({first_new}) button:enabled",
                             );
-                            focus_later(&[&in_first_new, "#upcoming"]);
+                            let to_come = format!("#match-list > .to-come:nth-child({first_new})");
+                            focus_later(&[&in_first_new, &to_come, "#upcoming"]);
                         },
                         {tr.get("show-more")}
                     }
@@ -381,6 +390,17 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             SendDialog { asked }
         }
     }
+}
+
+/// Says which matches, those numbered `after`, a match comes after.
+fn comes_after(tr: &Translator, after: &[usize]) -> String {
+    let numbers: Vec<_> = after.iter().map(ToString::to_string).collect();
+    t!(
+        tr,
+        "waits-for",
+        count = after.len(),
+        numbers = numbers.join(", ")
+    )
 }
 
 /// Says how many matches the players of a match have left.
@@ -401,5 +421,57 @@ fn matches_left(tr: &Translator, left: &MatchesLeft) -> String {
             count = left.matches,
             most = at_most
         ),
+    }
+}
+
+/// A match of a bracket still to come: its number, who plays it or where they come from, and its
+/// stage, with nothing to report yet.
+#[component]
+fn ToComeLine(to_come: MatchToCome, context: Vec<String>, note: Option<String>) -> Element {
+    let ctx = use_context::<Ctx>();
+    let tr = ctx.translator.read();
+    // in full, without the columns and lines that explain the short form in the bracket
+    let side = |side: &BracketEntry| match side {
+        BracketEntry::WinnerOf(number) => t!(tr, "to-come-winner", number = *number),
+        BracketEntry::LoserOf(number) => t!(tr, "to-come-loser", number = *number),
+        known => entry_text(&tr, known),
+    };
+    let class = |side: &BracketEntry| match side {
+        BracketEntry::Team(_) => "",
+        _ => "pending",
+    };
+    let [a, b] = &to_come.sides;
+    rsx! {
+        li { class: "match to-come",
+            // focused as the first shown by "Show more", without a button to get the focus
+            tabindex: "-1",
+            div { class: "match-heading",
+                div { class: "match-where",
+                    span { class: "match-label",
+                        {tr.get("match")}
+                        " "
+                        span { class: "number", "{to_come.number}" }
+                    }
+                    span { class: "meta",
+                        for (index , part) in context.into_iter().enumerate() {
+                            span { key: "{index}", class: "context", {part} }
+                        }
+                        if let Some(stage) = &to_come.stage {
+                            span { class: "stage", {tr.stage(stage)} }
+                        }
+                        if to_come.only_if_needed {
+                            span { class: "if-needed", {tr.get("if-needed")} }
+                        }
+                        if let Some(note) = note {
+                            span { class: "note", {note} }
+                        }
+                    }
+                }
+            }
+            span { class: "side a {class(a)}", {side(a)} }
+            span { class: "versus", aria_hidden: "true", "–" }
+            span { class: "visually-hidden", {tr.get("versus")} }
+            span { class: "side b {class(b)}", {side(b)} }
+        }
     }
 }

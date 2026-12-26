@@ -409,6 +409,44 @@ fn after_a_correction_the_medals_go_to_who_played_the_final() {
     );
 }
 
+/// After a result corrected in place across the cut of the final, a phase of the places after it
+/// takes whom the final left, as the standings mark them before: Carol, though second now, not Bob.
+#[test]
+fn after_a_correction_the_next_phase_takes_whom_the_final_left() {
+    let (mut session, form) = bob_beaten_after_the_final();
+    session.correct_report(&form).unwrap();
+    let (qualification, r#final) = (session.first(), phase(&session, 2));
+    let mut consolation = session.phase_form().unwrap();
+    consolation.choose_source(0, Some(qualification));
+    consolation.enter_place(0, End::From, "3");
+    consolation.enter_place(0, End::To, "4");
+    session.add_phase(&consolation).unwrap();
+    let consolation = phase(&session, 3);
+    let going_on = |session: &Session| -> Vec<_> {
+        let standings = session.standings(DivisionRef::first(qualification));
+        let rows = standings.unwrap().rows.into_iter();
+        rows.map(|row| (names(&row.entrants)[0].to_owned(), row.advances.unwrap().to))
+            .collect()
+    };
+    let before = going_on(&session);
+    assert_eq!(
+        before,
+        [
+            ("Alice".to_owned(), r#final),
+            ("Carol".to_owned(), consolation),
+            ("Bob".to_owned(), r#final),
+            ("Dave".to_owned(), consolation),
+        ]
+    );
+
+    session.start_phase(consolation).unwrap();
+
+    let mut playing = standing(&session, consolation);
+    playing.sort_unstable();
+    assert_eq!(playing, ["Carol", "Dave"]);
+    assert_eq!(going_on(&session), before);
+}
+
 /// Once corrected in place, a result is corrected in place on every edit, without being refused
 /// again; it is reopened only as any result of the phase would be.
 #[test]

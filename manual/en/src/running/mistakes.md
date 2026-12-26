@@ -16,7 +16,8 @@ names them:
   corrected result. A knockout takes this only with the same winner, e.g. to
   correct a score. If the next phase has started, it keeps its entrants, and
   the ranking and the medals go by who plays there: an entrant only now in a
-  qualifying place is ranked first of those who did not go on.
+  qualifying place is ranked first of those who did not go on. Another phase
+  started later, e.g. for the places after, takes them from those left.
 - **Pair again** or **Start again** changes the result and draws those rounds or
   phases anew, as if it had been entered so from the start.
 - **Cancel** changes nothing.

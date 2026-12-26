@@ -49,6 +49,8 @@ pub struct Phase {
     divisions: Vec<Division>,
     /// The places rankings withdrawn hold, see [`PhaseStanding::place`].
     held: Vec<(RankingId, NonZeroU32)>,
+    /// See [`Self::taken`].
+    taken: Vec<(PhaseId, RankingId, NonZeroU32)>,
 }
 
 impl IdAble for Phase {
@@ -81,6 +83,7 @@ impl Phase {
             started: false,
             divisions: Vec::new(),
             held: Vec::new(),
+            taken: Vec::new(),
         }
     }
 
@@ -222,6 +225,12 @@ impl Phase {
         self.started
     }
 
+    /// The rows of earlier phases this phase took when it started, each with its phase and the
+    /// place it was taken at; also those withdrawn, whose places stayed empty.
+    pub(crate) fn taken(&self) -> &[(PhaseId, RankingId, NonZeroU32)] {
+        &self.taken
+    }
+
     /// The seed of this phase, derived from the competition seed and its id.
     pub(crate) fn seed(&self) -> Seed {
         self.seed
@@ -348,10 +357,12 @@ impl Phase {
     /// consumer refuses to start a phase with too few for its divisions, this only keeps a start
     /// it does not refuse, e.g. of a log written elsewhere, from leaving a division too small.
     /// The first division has the seed of the phase, every other one a seed derived from it.
-    /// Their matches are numbered after `highest`, see [`Division::start`].
+    /// Their matches are numbered after `highest`, see [`Division::start`]. `taken` are the rows
+    /// its sources gave, see [`Self::taken`].
     pub(crate) fn start(
         &mut self,
         field: Vec<(Qualifier, NonZeroU32)>,
+        taken: Vec<(PhaseId, RankingId, NonZeroU32)>,
         entrants: &IdMap<Entrant>,
         highest: &mut u32,
     ) {
@@ -407,6 +418,7 @@ impl Phase {
                 division
             })
             .collect();
+        self.taken = taken;
         self.started = true;
     }
 
@@ -558,6 +570,8 @@ impl<'de> Deserialize<'de> for Phase {
             divisions: Vec<Division>,
             #[serde(default)]
             held: Vec<(RankingId, NonZeroU32)>,
+            #[serde(default)]
+            taken: Vec<(PhaseId, RankingId, NonZeroU32)>,
         }
 
         let saved = Saved::deserialize(deserializer)?;
@@ -574,6 +588,7 @@ impl<'de> Deserialize<'de> for Phase {
             started: saved.started,
             divisions: saved.divisions,
             held: saved.held,
+            taken: saved.taken,
         })
     }
 }

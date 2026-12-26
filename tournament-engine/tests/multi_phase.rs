@@ -946,6 +946,57 @@ fn a_correction_across_the_cut_of_two_started_phases_places_everyone_as_before()
     assert_eq!(ranking(&machine), placed);
 }
 
+/// The qualification of [`qualification_then_knockouts`] with the phase `first` started, then the
+/// match of its last to qualify and the first not to corrected; and its standings before that.
+fn corrected_after_the_start_of(first: u128) -> (CompetitionStateMachine, Vec<EntrantId>) {
+    let mut machine = qualification_then_knockouts();
+    play_out(&mut machine, phase(QUALIFICATION));
+    let qualified = standings(&machine, phase(QUALIFICATION));
+    start(&mut machine, phase(first));
+    let at_the_cut = [qualified[7], qualified[8]];
+    reverse(&mut machine, phase(QUALIFICATION), at_the_cut);
+    let corrected = standings(&machine, phase(QUALIFICATION));
+    assert_eq!(corrected[7..9], [qualified[8], qualified[7]]);
+    (machine, qualified)
+}
+
+/// A phase started after a correction across the cut takes whom the phase started before it left,
+/// whichever of the two that was, as the queries say beforehand.
+#[test]
+fn a_phase_started_after_a_correction_takes_whom_no_started_phase_holds() {
+    for [first, second] in [[UPPER, LOWER], [LOWER, UPPER]] {
+        let (mut machine, qualified) = corrected_after_the_start_of(first);
+        let takers = machine.current().takers_of(&phase(QUALIFICATION));
+        let field = machine.current().field_of(&phase(second));
+        let len = machine.current().field_len(&phase(second));
+
+        start(&mut machine, phase(second));
+
+        let field: Vec<_> = field.iter().map(|q| *q.entrants.first()).collect();
+        assert_eq!(seeding(&machine, phase(second)), field);
+        assert_eq!(len, 8);
+        for (knockout, places) in [(UPPER, 0..8), (LOWER, 8..16)] {
+            let playing: HashSet<_> = seeding(&machine, phase(knockout)).into_iter().collect();
+            assert_eq!(playing, qualified[places].iter().copied().collect());
+            let qualification = machine.current().phases()[&phase(QUALIFICATION)].standings();
+            for row in qualification.iter() {
+                assert_eq!(
+                    takers[&row.ranking().id()] == phase(knockout),
+                    playing.contains(row.ranking().entrants().first()),
+                );
+            }
+            play_out(&mut machine, phase(knockout));
+        }
+        for (index, (entrant, _, by)) in ranking(&machine).into_iter().enumerate() {
+            let knockout = phase(if index < 8 { UPPER } else { LOWER });
+            assert_eq!(by, knockout);
+            assert!(seeding(&machine, knockout).contains(&entrant));
+        }
+        // what a phase started with stays its field
+        assert_eq!(machine.current().field_len(&phase(first)), 8);
+    }
+}
+
 #[test]
 fn editing_the_first_phase_after_the_second_started_starts_it_with_the_new_standings() {
     let mut machine = qualification_then_knockouts();
@@ -1927,6 +1978,33 @@ fn a_pair_left_behind_is_placed_after_every_entrant_of_the_pairs_split_up() {
         places_taken(&machine),
         [(1, 1), (2, 1), (3, 2), (5, 2), (7, 2)]
     );
+}
+
+/// The singles of a pair stay with the phase that split it up: once a correction moves another pair
+/// into its place, the next phase takes that one.
+#[test]
+fn a_phase_started_after_a_correction_takes_the_pair_no_phase_split_up() {
+    let mut machine = pairs_then_singles();
+    let rest = PhasePluginsBuilder::new().teams(Split).build().unwrap();
+    add(
+        &mut machine,
+        phase_of(phase(PAIRS), vec1![places(phase(DYP), 4, None)], rest),
+    );
+    machine
+        .apply_new(StartCompetition::default().into(), EntryMeta::default())
+        .unwrap();
+    play_out(&mut machine, phase(DYP));
+    let pairs = teams(&machine, phase(DYP));
+    let ranked = standings(&machine, phase(DYP));
+    start(&mut machine, phase(SINGLES));
+    reverse(&mut machine, phase(DYP), [ranked[2], ranked[3]]);
+    assert_eq!(standings(&machine, phase(DYP))[2], ranked[3]);
+
+    start(&mut machine, phase(PAIRS));
+
+    let left = pairs.iter().find(|pair| pair[0] == ranked[3]).unwrap();
+    let playing: HashSet<_> = seeding(&machine, phase(PAIRS)).into_iter().collect();
+    assert_eq!(playing, left.iter().copied().collect());
 }
 
 #[test]

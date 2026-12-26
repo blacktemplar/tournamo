@@ -305,6 +305,25 @@ fn an_edited_phase_asks_before_starting_a_later_one_with_others() {
     assert_eq!(finalists, ["Carol", "Dave"]);
 }
 
+/// Ranked by wins alone, Alice and Bob still come first and second.
+#[test]
+fn an_edited_phase_starting_a_later_one_alike_does_not_ask() {
+    let mut session = final_started();
+    let (qualification, r#final) = (session.first(), phase(&session, 2));
+    let mut draft = session.phase_draft_to_edit(qualification).unwrap();
+    draft
+        .set(
+            &ConfigPath::ROOT.field("ranking"),
+            vec![PluginConfig::of::<MoreWins>()],
+        )
+        .unwrap();
+    let before = who_plays(&session, r#final);
+
+    assert!(session.edit_phase(qualification, &form(draft)).unwrap());
+
+    assert_eq!(who_plays(&session, r#final), before);
+}
+
 #[test]
 fn an_edited_phase_draws_itself_anew_without_asking() {
     let mut session = final_started();
@@ -626,30 +645,13 @@ fn the_rows_that_go_on_are_marked_with_the_phase_they_go_to() {
 
 #[test]
 fn a_result_of_a_phase_is_not_undone_once_a_phase_taking_its_entrants_started() {
-    let mut session = qualification_and_final();
-    session.start().unwrap();
-    let (first, last) = (phase(&session, 1), phase(&session, 2));
-    play_out(&mut session, first);
+    let mut session = final_started();
     let reported = matches(&session)[0].id;
-    session.start_phase(last).unwrap();
 
     assert!(matches!(
-        session.undo_report(first, reported),
+        session.undo_report(session.first(), reported),
         Err(UndoReportError::PhaseStarted(phase)) if phase.name.as_deref() == Some("Final")
     ));
-    let mut draft = session.phase_draft_to_edit(first).unwrap();
-    draft
-        .set(
-            &ConfigPath::ROOT.field("ranking"),
-            vec![PluginConfig::of::<MoreWins>()],
-        )
-        .unwrap();
-    // the edit changes who advances, which is decided once the final started
-    let edited = session.edit_phase(first, &form(draft));
-    assert!(
-        matches!(edited, Ok(_) | Err(EditPhaseError::PhaseStarted(_))),
-        "{edited:?}"
-    );
 }
 
 /// The second phase is still played when the third starts, both of places of the first.

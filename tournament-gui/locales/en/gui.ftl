@@ -938,6 +938,8 @@ action-start-phase = the start of { $phase }
 action-start = the start
 action-unstart = undoing the start
 action-unstart-phase = undoing the start of { $phase }
+# a phase removed since
+action-unstart-removed-phase = undoing the start of a phase
 # $result: as `won` or `draw` say it
 action-report = the result of match { $number } ({ $result })
 # $number: 0 for a match no longer there

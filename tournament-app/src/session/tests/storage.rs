@@ -498,6 +498,24 @@ fn editing_the_result_of_a_match_no_longer_there_is_named_without_it() {
 }
 
 #[test]
+fn undoing_the_start_of_a_phase_no_longer_there_is_named_without_it() {
+    let storage = MemoryStorage::default();
+    let mut session = Given::new().started();
+    let first = session.first();
+    let last = add_phase_of(&mut session, vec![places(SourceOf::Phase(first), 1, 2)]);
+    play_out(&mut session, first);
+    session.start_phase(last).unwrap();
+    session.unstart_phase(last).unwrap();
+    let mut other = shared(&mut session, &storage);
+    other.remove_phase(last).unwrap();
+    now(other.save(&storage)).unwrap();
+    now(session.catch_up(&storage)).unwrap();
+
+    assert_eq!(session.next_undo(), Some(Action::UnstartPhase(None)));
+    assert!(matches!(session.undo(), Err(UndoError::ChangedElsewhere)));
+}
+
+#[test]
 fn an_entry_stored_that_does_not_apply_is_not_caught_up_with() {
     let storage = MemoryStorage::default();
     let mut changing = Session::new("cup");

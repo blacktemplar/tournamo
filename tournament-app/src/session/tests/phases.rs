@@ -727,7 +727,7 @@ fn a_phase_whose_start_is_undone_frees_the_results_it_took_its_entrants_by() {
     session.undo_report(first, reported).unwrap();
     session.undo().unwrap();
     let undone = session.undo().unwrap();
-    assert!(matches!(undone, Action::UnstartPhase(phase) if phase.number == 2));
+    assert!(matches!(undone, Action::UnstartPhase(Some(phase)) if phase.number == 2));
     assert!(matches!(session.phases()[1].state, PhaseState::Running));
 }
 

@@ -1319,8 +1319,9 @@ pub enum Action {
     /// [`Session::unstart_phase`](crate::session::Session::unstart_phase).
     Unstart,
     /// The start of a phase undone, see
-    /// [`Session::unstart_phase`](crate::session::Session::unstart_phase).
-    UnstartPhase(PhaseName),
+    /// [`Session::unstart_phase`](crate::session::Session::unstart_phase); `None` if the phase is
+    /// not there any more, since another session removed it.
+    UnstartPhase(Option<PhaseName>),
     /// A result reported, see [`Reported::row`].
     Report(MatchRow),
     /// The result of the match of this number undone, see

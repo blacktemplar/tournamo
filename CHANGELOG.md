@@ -302,8 +302,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 - **Undo no longer crashes the page after a change in another tab.** After a
   match was reopened or its result edited, and its round then unpaired in
-  another tab, *Undo* or *Redo* stopped the page. Now it says what it did, or
-  that the competition was changed elsewhere.
+  another tab, *Undo* or *Redo* stopped the page; so did *Undo* after the start
+  of a phase was undone and the phase then removed in another tab. Now it says
+  what it did, or that the competition was changed elsewhere.
 - **The bracket no longer names a match nobody plays.** After a double forfeit
   in the winner bracket of a double elimination, it said *Winner of 5* for a
   match 5 that is never played; now it names who goes on from it. The grand

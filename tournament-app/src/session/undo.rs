@@ -196,7 +196,8 @@ impl Session {
     /// not scheduled, which it is while the report is in effect, and right after it was undone,
     /// since only the entries before a report schedule its match. The match of a report undone or
     /// replaced may be gone, as another session may have reopened it and unpaired its round: the
-    /// action is then named without it.
+    /// action is then named without it. So it is with a phase whose start was undone, which another
+    /// session may have removed.
     fn action_of_entry(&self, id: TransitionId) -> Action {
         let entry = self
             .machine
@@ -219,7 +220,6 @@ impl Session {
                 ..self.match_row(report.phase_id(), index, division, r#match)
             })
         };
-        let started = |phase| self.name_of_phase(phase).expect("a phase started is added");
         // `None` once another session changed the round of the match, which a start taken back and
         // a match reopened let
         let number_of = |phase, id| {
@@ -238,9 +238,10 @@ impl Session {
                     Action::AddPhase(self.added_phase_name(id, added))
                 }
                 CompetitionTransition::StartCompetition(_) => Action::Start,
-                CompetitionTransition::StartPhase(start) => {
-                    Action::StartPhase(started(start.phase_id()))
-                }
+                CompetitionTransition::StartPhase(start) => Action::StartPhase(
+                    self.name_of_phase(start.phase_id())
+                        .expect("a phase started is added"),
+                ),
                 CompetitionTransition::ReportMatchResult(report) => {
                     Action::Report(reported(report).expect("the match of a report is scheduled"))
                 }
@@ -305,7 +306,7 @@ impl Session {
                 }
                 Some(CompetitionTransition::StartCompetition(_)) => Action::Unstart,
                 Some(CompetitionTransition::StartPhase(start)) => {
-                    Action::UnstartPhase(started(start.phase_id()))
+                    Action::UnstartPhase(self.name_of_phase(start.phase_id()))
                 }
                 Some(CompetitionTransition::MarkAbsent(marked)) => {
                     Action::TakeBackAbsence(self.absence_row(marked.phase_id(), marked.absence()))

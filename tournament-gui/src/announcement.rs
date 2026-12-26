@@ -386,9 +386,10 @@ fn action_text(tr: &Translator, action: &Action) -> String {
         Action::Start => tr.get("action-start"),
         Action::StartPhase(phase) => t!(tr, "action-start-phase", phase = tr.phase_name(phase)),
         Action::Unstart => tr.get("action-unstart"),
-        Action::UnstartPhase(phase) => {
+        Action::UnstartPhase(Some(phase)) => {
             t!(tr, "action-unstart-phase", phase = tr.phase_name(phase))
         }
+        Action::UnstartPhase(None) => tr.get("action-unstart-removed-phase"),
         Action::Report(row) => t!(
             tr,
             "action-report",

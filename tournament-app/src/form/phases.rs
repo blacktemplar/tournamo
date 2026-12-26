@@ -1,4 +1,4 @@
-//! The phases of a template as forms, refined before they are added, as the form of a phase is.
+//! The phases of a competition before its start as forms, set up together before they are saved.
 
 use plugin_factory::{
     config::{Path, PluginConfig, Value},
@@ -9,62 +9,159 @@ use tournament_engine::{
     plugins::{
         draw::{DivisionOrder, Draw},
         teams::{Keep, RandomPairs},
+        template::TemplateOrigin,
     },
+    uuid::Uuid,
 };
 
 use super::{Context, Groups, PhaseForm};
 use crate::{
-    error::EditPhasesError,
+    error::{EditPhasesError, PhaseDraftError, RemovePhaseError},
+    i18n::Language,
     session::{Dyp, MatchFormats, completed},
     view::{PhaseName, Plugin},
 };
 
-/// The phases of a template, each a form, refined before they are added, see
-/// [`Session::template_form`](crate::session::Session::template_form). Each knows the phases
-/// before it from the forms before it, as the form of a new phase knows those added, so a source
-/// takes places of a phase not added yet.
+/// The phases of a competition before its start, each a form, set up together and saved as one
+/// action by [`Session::save_phases`](crate::session::Session::save_phases): those of a template
+/// ([`Session::template_form`](crate::session::Session::template_form)), or those the competition
+/// has, if any ([`Session::phases_form`](crate::session::Session::phases_form)); phases are
+/// [added](Self::add) and [removed](Self::remove). Each knows the phases before it from the forms
+/// before it, as the form of a new phase knows those added, so a source takes places of a phase
+/// not added yet.
 #[derive(Clone)]
-pub struct TemplateForm {
-    template: String,
-    ids: Vec<PhaseId>,
-    forms: Vec<PhaseForm>,
-    /// How often each form changed, see [`Self::revision`].
-    revisions: Vec<u64>,
+pub struct PhasesForm {
+    phases: Vec<PhaseSetUp>,
+    language: Language,
 }
 
-impl TemplateForm {
-    /// The forms `forms` of the phases of the template `template`, each to be added with the id
-    /// of `ids` at its position.
-    pub(crate) fn new(template: &str, ids: Vec<PhaseId>, forms: Vec<PhaseForm>) -> Self {
-        let mut form = Self {
-            template: template.to_owned(),
-            revisions: vec![0; forms.len()],
-            ids,
-            forms,
-        };
+/// A phase of a [`PhasesForm`].
+#[derive(Clone)]
+pub(crate) struct PhaseSetUp {
+    /// The id it has, or is added with, which the sources of the others name.
+    pub(crate) id: PhaseId,
+    /// The phase of a template it is.
+    pub(crate) origin: Option<TemplateOrigin>,
+    pub(crate) form: PhaseForm,
+    /// How often its form changed, see [`PhasesForm::revision`].
+    revision: u64,
+}
+
+impl PhaseSetUp {
+    pub(crate) fn new(id: PhaseId, origin: Option<TemplateOrigin>, form: PhaseForm) -> Self {
+        Self {
+            id,
+            origin,
+            form,
+            revision: 0,
+        }
+    }
+}
+
+impl PhasesForm {
+    /// The forms `phases`.
+    pub(crate) fn new(phases: Vec<PhaseSetUp>, language: Language) -> Self {
+        let mut form = Self { phases, language };
         form.settle();
         form
     }
 
-    /// The id of the template.
-    pub fn template(&self) -> &str {
-        &self.template
+    /// The phases, in order.
+    pub(crate) fn phases(&self) -> &[PhaseSetUp] {
+        &self.phases
     }
 
-    /// The ids the phases are added with, in order, which their sources name.
-    pub fn ids(&self) -> &[PhaseId] {
-        &self.ids
+    /// The ids the phases have, or are added with, in order, which their sources name.
+    pub fn ids(&self) -> Vec<PhaseId> {
+        self.phases.iter().map(|phase| phase.id).collect()
     }
 
     /// The forms of the phases, in order.
-    pub fn forms(&self) -> &[PhaseForm] {
-        &self.forms
+    pub fn forms(&self) -> impl Iterator<Item = &PhaseForm> {
+        self.phases.iter().map(|phase| &phase.form)
     }
 
-    /// The form of the phase added with the id `id`, if it is one of these.
-    pub(crate) fn form(&self, id: PhaseId) -> Option<&PhaseForm> {
-        let index = self.ids.iter().position(|of| *of == id)?;
-        Some(&self.forms[index])
+    /// The form of the phase at `index`.
+    ///
+    /// # Panics
+    /// Panics if there is no form at `index`.
+    pub fn form(&self, index: usize) -> &PhaseForm {
+        &self.phases[index].form
+    }
+
+    /// The form of the phase `id`, if it is one of these.
+    pub(crate) fn form_of(&self, id: PhaseId) -> Option<&PhaseForm> {
+        let phase = self.phases.iter().find(|phase| phase.id == id)?;
+        Some(&phase.form)
+    }
+
+    /// Whether the forms say anything other than `earlier`, earlier ones of the same competition,
+    /// said: other phases, or one changed as [`PhaseForm::changed_since`] says.
+    pub fn changed_since(&self, earlier: &Self) -> bool {
+        self.phases.len() != earlier.phases.len()
+            || self
+                .phases
+                .iter()
+                .zip(&earlier.phases)
+                .any(|(phase, earlier)| {
+                    phase.id != earlier.id || phase.form.changed_since(&earlier.form)
+                })
+    }
+
+    /// Adds a phase after the others, its form as that of a new phase added to them starts out,
+    /// see [`Session::phase_form`](crate::session::Session::phase_form).
+    ///
+    /// # Errors
+    /// Returns an error if a plugin offers an answer it does not take; then no phase is added.
+    pub fn add(&mut self) -> Result<(), PhaseDraftError> {
+        let match_format = self.phases.last().and_then(|before| {
+            before
+                .form
+                .draft()
+                .answers()
+                .get(PhasePlugins::MATCH_FORMAT)
+        });
+        let form =
+            PhaseForm::of_new_phase(self.context(self.phases.len()), match_format, self.language)?;
+        self.phases
+            .push(PhaseSetUp::new(PhaseId::new(Uuid::new_v4()), None, form));
+        self.settle();
+        Ok(())
+    }
+
+    /// Why [`Self::remove`] would refuse to remove the phase at `index`: the others that take
+    /// entrants from it, in order; `None` if it would remove it.
+    ///
+    /// # Panics
+    /// Panics if there is no form at `index`.
+    pub fn remove_refusal(&self, index: usize) -> Option<RemovePhaseError> {
+        let id = self.phases[index].id;
+        let users: Vec<_> = self
+            .forms()
+            .enumerate()
+            .filter(|(_, form)| {
+                let mut sources = form.sources().iter();
+                sources.any(|source| source.of() == SourceOf::Phase(id))
+            })
+            .map(|(user, _)| self.name(user))
+            .collect();
+        (!users.is_empty()).then_some(RemovePhaseError::InUse(users))
+    }
+
+    /// Removes the phase at `index`.
+    ///
+    /// # Errors
+    /// Returns [`RemovePhaseError::InUse`] if others take entrants from it; then it stays.
+    ///
+    /// # Panics
+    /// Panics if there is no form at `index`.
+    pub fn remove(&mut self, index: usize) -> Result<(), RemovePhaseError> {
+        if let Some(refusal) = self.remove_refusal(index) {
+            return Err(refusal);
+        }
+        self.phases.remove(index);
+        self.settle();
+        Ok(())
     }
 
     /// How often the form at `index` was changed other than by [`Self::replace`]: by a change of
@@ -75,12 +172,12 @@ impl TemplateForm {
     /// # Panics
     /// Panics if there is no form at `index`.
     pub fn revision(&self, index: usize) -> u64 {
-        self.revisions[index]
+        self.phases[index].revision
     }
 
     /// Whether every phase can be added as its form stands.
     pub fn complete(&self) -> bool {
-        self.forms.iter().all(|form| form.view().complete)
+        self.forms().all(|form| form.view().complete)
     }
 
     /// The lowest level showing everything that is wrong with settings of the phases that `level`
@@ -88,8 +185,7 @@ impl TemplateForm {
     /// the basic level those the basic view hides.
     pub fn hidden_issues(&self, level: Level) -> Option<Level> {
         let dyp = self.dyp();
-        self.forms
-            .iter()
+        self.forms()
             .filter_map(|form| match level {
                 Level::Basic => form.view_basic(form.basic_fields(), dyp).hidden_issues,
                 _ => form.view_at(level).hidden_issues,
@@ -103,7 +199,7 @@ impl TemplateForm {
     /// # Panics
     /// Panics if there is no form at `index`.
     pub fn replace(&mut self, index: usize, form: PhaseForm) {
-        self.forms[index] = form;
+        self.phases[index].form = form;
         self.settle();
     }
 
@@ -112,7 +208,7 @@ impl TemplateForm {
     /// # Panics
     /// Panics if there is no form at `index`.
     pub fn name(&self, index: usize) -> PhaseName {
-        let form = &self.forms[index];
+        let form = self.form(index);
         let name = form.name().trim();
         PhaseName {
             number: index + 1,
@@ -128,10 +224,10 @@ impl TemplateForm {
     /// Gives each form what it knows of the phases before it and of the places the others take,
     /// in order, so that each takes the teams the forms before it send as they stand.
     fn settle(&mut self) {
-        for index in 0..self.forms.len() {
+        for index in 0..self.phases.len() {
             let context = self.context(index);
-            if self.forms[index].set_context(context) {
-                self.revisions[index] += 1;
+            if self.phases[index].form.set_context(context) {
+                self.phases[index].revision += 1;
             }
         }
     }
@@ -143,20 +239,20 @@ impl TemplateForm {
             number: index + 1,
             earlier: before
                 .clone()
-                .map(|earlier| (self.ids[earlier], self.name(earlier)))
+                .map(|earlier| (self.phases[earlier].id, self.name(earlier)))
                 .collect(),
             entrants_per_ranking: before
                 .clone()
                 .filter_map(|earlier| {
-                    let size = self.forms[earlier].teams_of_one_size()?;
-                    Some((self.ids[earlier], size))
+                    let size = self.form(earlier).teams_of_one_size()?;
+                    Some((self.phases[earlier].id, size))
                 })
                 .collect(),
-            taken: (0..self.forms.len())
+            taken: (0..self.phases.len())
                 .filter(|other| *other != index)
                 .flat_map(|other| {
                     let name = self.name(other);
-                    self.forms[other]
+                    self.form(other)
                         .sources()
                         .iter()
                         .map(move |source| (*source, name.clone()))
@@ -164,25 +260,26 @@ impl TemplateForm {
                 .collect(),
             registration_closed: false,
             groups: before
-                .filter_map(|earlier| Some((self.ids[earlier], groups(&self.forms[earlier])?)))
+                .filter_map(|earlier| Some((self.phases[earlier].id, groups(self.form(earlier))?)))
                 .collect(),
         }
     }
 
     /// The match format of the phases: [`MatchFormats::Same`] with the first form if all have
-    /// the same with the same settings.
-    pub fn match_formats(&self) -> MatchFormats {
+    /// the same with the same settings; `None` if there is no phase.
+    pub fn match_formats(&self) -> Option<MatchFormats> {
         let answer = |form: &PhaseForm| {
             form.draft()
                 .answers()
                 .get(PhasePlugins::MATCH_FORMAT)
                 .cloned()
         };
-        let first = answer(&self.forms[0]);
-        if self.forms.iter().any(|form| answer(form) != first) {
-            return MatchFormats::Mixed;
-        }
-        MatchFormats::Same(Box::new(self.forms[0].clone()))
+        let first = self.forms().next()?;
+        Some(if self.forms().any(|form| answer(form) != answer(first)) {
+            MatchFormats::Mixed
+        } else {
+            MatchFormats::Same(Box::new(first.clone()))
+        })
     }
 
     /// Plays every phase in the match format `form` answers, and returns whether that changed
@@ -200,15 +297,15 @@ impl TemplateForm {
         else {
             return Ok(false);
         };
-        let all: Vec<_> = (0..self.forms.len()).collect();
+        let all: Vec<_> = (0..self.phases.len()).collect();
         self.answer_all(&all, PhasePlugins::MATCH_FORMAT, &answer)
     }
 
     /// The forms of phases taking places of the registration, by their positions.
     fn of_registration(&self) -> Vec<usize> {
-        (0..self.forms.len())
+        (0..self.phases.len())
             .filter(|index| {
-                self.forms[*index]
+                self.form(*index)
                     .sources()
                     .iter()
                     .any(|source| source.of() == SourceOf::Registration)
@@ -221,7 +318,7 @@ impl TemplateForm {
     pub fn dyp_differs(&self) -> bool {
         self.of_registration()
             .into_iter()
-            .any(|index| self.forms[index].differs(PhasePlugins::TEAMS))
+            .any(|index| self.form(index).differs(PhasePlugins::TEAMS))
     }
 
     /// Whether the phases taking places of the registration are played by drawn pairs; `None`
@@ -236,7 +333,7 @@ impl TemplateForm {
         let teams: Vec<_> = phases
             .iter()
             .map(|index| {
-                self.forms[*index]
+                self.form(*index)
                     .draft()
                     .answers()
                     .get(PhasePlugins::TEAMS)
@@ -250,7 +347,7 @@ impl TemplateForm {
         }
         let pairs = Value::from(PluginConfig::of::<RandomPairs>());
         let fits = phases.iter().all(|index| {
-            let mut draft = self.forms[*index].draft().clone();
+            let mut draft = self.form(*index).draft().clone();
             draft
                 .set(&Path::ROOT.field(PhasePlugins::TEAMS), pairs.clone())
                 .ok()
@@ -293,7 +390,7 @@ impl TemplateForm {
     ) -> Result<bool, EditPhasesError> {
         let mut changed = Vec::new();
         for &index in indices {
-            let form = &self.forms[index];
+            let form = self.form(index);
             if form.draft().answers().get(field) == Some(answer) {
                 continue;
             }
@@ -306,8 +403,8 @@ impl TemplateForm {
         }
         let any = !changed.is_empty();
         for (index, edited) in changed {
-            self.forms[index] = edited;
-            self.revisions[index] += 1;
+            self.phases[index].form = edited;
+            self.phases[index].revision += 1;
         }
         self.settle();
         Ok(any)

@@ -9,7 +9,7 @@ use tournament_engine::{
 
 use super::{Session, phase::completed, teams_formed, teams_plugin, views};
 use crate::{
-    form::{PhaseForm, TemplateForm},
+    form::{PhaseForm, PhasesForm},
     i18n::Text,
     view::{PhaseName, Scale},
 };
@@ -27,12 +27,12 @@ impl Session {
     /// pairs, or they are too few for its groups, saying how many groups they make at most;
     /// `None` if neither, or if the form is not complete or holds what a field did not take.
     ///
-    /// A form of the template `unadded` takes places of the forms before it as they stand.
-    pub fn unfit(&self, form: &PhaseForm, unadded: Option<&TemplateForm>) -> Option<Text> {
+    /// A form of `set_up` takes places of the forms before it as they stand.
+    pub fn unfit(&self, form: &PhaseForm, set_up: Option<&PhasesForm>) -> Option<Text> {
         if !form.all_taken() {
             return None;
         }
-        let taken = self.field_taken(form.sources(), unadded);
+        let taken = self.field_taken(form.sources(), set_up);
         let configured = completed(form.draft()).ok()?;
         let teams = configured.teams();
         if !teams.fits(taken.qualifiers) {
@@ -59,12 +59,12 @@ impl Session {
     /// take, as many as there are now, formed into its teams and dealt evenly to its divisions, as
     /// its format says (see [`PhaseFormat::length`]); `None` if the format does not say, if the
     /// phase does not start with them, or if the form holds what a field did not take, since its
-    /// draft is then not what it shows. For a form of the template `unadded` see [`Self::unfit`].
-    pub fn scale(&self, form: &PhaseForm, unadded: Option<&TemplateForm>) -> Option<Scale> {
+    /// draft is then not what it shows. For a form of `set_up` see [`Self::unfit`].
+    pub fn scale(&self, form: &PhaseForm, set_up: Option<&PhasesForm>) -> Option<Scale> {
         if !form.all_taken() {
             return None;
         }
-        let taken = self.field_taken(form.sources(), unadded);
+        let taken = self.field_taken(form.sources(), set_up);
         let configured = completed(form.draft()).ok()?;
         let (teams, format) = (configured.teams(), configured.format());
         let formed = teams_formed(taken, form.teams_of_one_size());

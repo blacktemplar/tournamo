@@ -2000,11 +2000,14 @@ fields) is a quick start: the phases of a whole competition
 (`TemplatePhase`: a name as a `Phrase` or none, sources naming earlier phases
 of the template by position, and answers to the draft of the phase), which
 applying it adds as ordinary phases. Before they are added, its phases are
-forms (`TemplateForm`), changed as the form of a new phase is: in the basic
+forms (`PhasesForm`), changed as the form of a new phase is: in the basic
 view's layout, or above it each in its whole form, all shown at once, so that
 nothing is a click away (a summary with a dialog per phase, as for an added
 phase, hid what the form of a new phase shows); "Add phases" adds them as they
-stand, as one action. A form of a later phase knows the
+stand, as one action (`Session::save_phases`, see [below](#saving-the-phases-together)).
+`PhasesForm` holds the phases of any competition before its start, those added
+too (`Session::phases_form`), each with its id and the phase of the template it
+is. A form of a later phase knows the
 forms before it as the phases before it (its context, which the form of a new
 phase takes from the phases added), so it takes places of a phase not added
 yet and the teams it sends; the match format and drawn pairs are set across
@@ -2502,6 +2505,32 @@ lets the operator change it, and hands the built plugins to
   a change keeps what it can: random rounds draws the numbers of a whole table and
   plays as many of its rounds as it has, so rounds can be added after results.
 
+### Saving the phases together
+
+Before the start, `Session::save_phases` makes the phases of the competition
+those of a `PhasesForm`: added, changed and removed as one action
+(`Action::ChangePhases`, unless it only adds or removes one alone).
+
+- **From the first phase that differs on, all are taken back and added anew**:
+  an undo of each `AddPhase`, the last first, then an `AddPhase` of each phase
+  of the form, with its id. A phase keeps its id, and so its seed and what it
+  draws, and the phase of the template it is; nothing else in the log refers to
+  the entry before the start. Those before the first difference stay as they
+  were added, and saving what is there appends nothing.
+- **Checked before anything is appended**: a form that is not complete is
+  refused naming its phase, since `apply_all` would leave what it took back in
+  the log.
+
+Rejected: a replacement per phase changed, an undo per phase removed. Each entry
+is checked on its own, so a result that fits is refused on the way: two phases
+exchanging the places they take overlap after the first replacement, in either
+order. A transition setting all phases at once: a second way to add a phase, in
+every saved log from then on.
+
+After the start each phase is changed on its own, see
+[Changing a phase after it was added](#changing-a-phase-after-it-was-added), by
+the results it has to fit.
+
 ### Undo and redo of a session
 
 `undo`/`redo` work as in an editor: they undo what the operator did, not what
@@ -2528,7 +2557,8 @@ the action. Operations appending an action take the history
   the entries it applied if a later one is refused, which leaves them and their
   undos in the log: the session checks first what it can (the names of a list),
   and the engine refuses adding an entrant for all of them or none. The
-  `Action` of a group says what it was as a whole (`AddEntrants`, `AddPhases`).
+  `Action` of a group says what it was as a whole (`AddEntrants`, `AddPhases`,
+  `ChangePhases`).
 - **Explicit targets**, so an undo means the same however logs are merged.
 - **Changes of other sessions leave the history as it is**: what this session
   can undo and redo stays after catching up with them.

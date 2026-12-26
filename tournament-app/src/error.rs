@@ -102,6 +102,19 @@ pub enum PhaseDraftError {
     Configuration(#[from] ConfigError),
 }
 
+/// Why the phases set up together were not saved, see
+/// [`Session::save_phases`](crate::session::Session::save_phases); then no phase changed.
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum SavePhasesError {
+    /// The competition has started, whose phases are changed one by one.
+    Started,
+    /// This phase cannot be played as its form stands; the form shows what to change.
+    Invalid(PhaseName),
+    /// The engine refused a phase for a reason this crate does not know.
+    Rejected(TransitionError),
+}
+
 /// Why the phases of a template were not added, or not previewed; then none was added.
 #[derive(Debug, Error)]
 #[error("{}", english(self))]
@@ -112,12 +125,8 @@ pub enum AddTemplateError {
     UnknownTemplate(String),
     /// The template does not expand into phases: a bug of the template.
     DoesNotExpand(TemplateError),
-    /// This phase cannot be played as its form stands; the form shows what to change.
-    Invalid(PhaseName),
     #[error(transparent)]
-    Sources(#[from] SourcesError),
-    /// The engine refused a phase for a reason this crate does not know.
-    Rejected(TransitionError),
+    Save(#[from] SavePhasesError),
 }
 
 /// Why a phase was not added.
@@ -1102,6 +1111,18 @@ impl Message for PhaseDraftError {
     }
 }
 
+impl Message for SavePhasesError {
+    fn text(&self) -> Text {
+        match self {
+            Self::Started => Text::new("error-phases-saved-after-start"),
+            Self::Invalid(phase) => {
+                Text::new("error-invalid-phase-named").with("phase", phase.clone())
+            }
+            Self::Rejected(error) => rejected(error),
+        }
+    }
+}
+
 impl Message for AddTemplateError {
     fn text(&self) -> Text {
         match self {
@@ -1112,11 +1133,7 @@ impl Message for AddTemplateError {
             Self::DoesNotExpand(error) => {
                 Text::new("error-template-does-not-expand").with("reason", error.to_string())
             }
-            Self::Invalid(phase) => {
-                Text::new("error-invalid-template-phase").with("phase", phase.clone())
-            }
-            Self::Sources(error) => error.text(),
-            Self::Rejected(error) => rejected(error),
+            Self::Save(error) => error.text(),
         }
     }
 }

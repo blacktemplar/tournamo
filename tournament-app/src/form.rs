@@ -34,6 +34,7 @@ use tournament_engine::{
     Columns, PhasePlugins, Source, SourceOf, Table,
     entities::columns::{self, Rule},
     plugins::{
+        match_format::MatchFormat,
         metrics_calculator::{MetricEntry, MetricsCalculator},
         phase_format::{MonsterDyp, PhaseFormat},
         seeding::SeededInOrder,
@@ -53,14 +54,15 @@ mod entry;
 mod expected;
 mod marks;
 pub mod metrics;
+mod phases;
 mod sections;
-pub(crate) mod template;
 
 use edit::{Answering, Generator};
 pub use marks::Mark;
 pub use metrics::{MetricOption, MetricRow};
+pub(crate) use phases::PhaseSetUp;
+pub use phases::PhasesForm;
 pub use sections::{Section, by_section};
-pub use template::TemplateForm;
 
 /// The plugins of a phase being configured, see the [module](self), with its name and where it
 /// takes its entrants from, see [`Self::entry_view`].
@@ -761,6 +763,52 @@ impl PhaseForm {
             followed: None,
         }
         .following()
+    }
+
+    /// A form of a new phase of the competition `context` describes, following suggestions, without
+    /// a name, taking what [`Context::sources_of_new_phase`] says: in the format a phase offers,
+    /// and in `match_format`, that of the phase before with its settings, where that leaves the
+    /// form without an issue and is no earlier version of a match format.
+    ///
+    /// # Errors
+    /// Returns an error if a plugin offers an answer it does not take.
+    pub(crate) fn of_new_phase(
+        context: Context,
+        match_format: Option<&Value>,
+        language: Language,
+    ) -> Result<Self, ConfigError> {
+        let sources = context.sources_of_new_phase();
+        let mut form = Self::new(PhasePlugins::draft(Some(std::num::NonZeroU32::MIN)))
+            .in_language(language)
+            .of_phase(context, None, sources, Columns::new());
+        let carried = match_format
+            .filter(|answer| {
+                PluginConfig::from_answer(answer).is_some_and(|id| {
+                    AnyAxis::of::<dyn MatchFormat>()
+                        .successor(id.plugin())
+                        .is_none()
+                })
+            })
+            .and_then(|answer| {
+                let mut carried = form.clone();
+                carried
+                    .draft
+                    .set(
+                        &Path::ROOT.field(PhasePlugins::MATCH_FORMAT),
+                        answer.clone(),
+                    )
+                    .ok()?;
+                carried.apply_suggestions().ok()?;
+                Some(carried)
+            })
+            .filter(|carried| carried.draft.issues().is_empty());
+        match carried {
+            Some(carried) => Ok(carried),
+            None => {
+                form.apply_suggestions()?;
+                Ok(form)
+            }
+        }
     }
 
     /// This form expecting of its fields what `answers`, the answers of the phase of a template

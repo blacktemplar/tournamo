@@ -997,6 +997,51 @@ fn a_phase_started_after_a_correction_takes_whom_no_started_phase_holds() {
     }
 }
 
+/// The start of a phase is not undone where the phase started after it would then take others: that
+/// one's start is undone first.
+#[test]
+fn a_start_is_not_undone_where_a_phase_started_since_would_start_otherwise() {
+    let (mut machine, _) = corrected_after_the_start_of(UPPER);
+    start(&mut machine, phase(LOWER));
+    let mut history = SessionHistory::new();
+    let field = seeding(&machine, phase(LOWER));
+
+    let refused = machine.unstart_phase(&mut history, phase(UPPER), EntryMeta::default());
+
+    assert!(matches!(
+        refused,
+        Err(UnstartPhaseError::StartsOtherwise(phases)) if phases == [phase(LOWER)]
+    ));
+    assert_eq!(seeding(&machine, phase(LOWER)), field);
+    for knockout in [LOWER, UPPER] {
+        machine
+            .unstart_phase(&mut history, phase(knockout), EntryMeta::default())
+            .unwrap();
+    }
+}
+
+/// A correction that moves nobody across the cut leaves the starts independent of each other.
+#[test]
+fn a_start_is_undone_where_a_phase_started_since_would_start_the_same() {
+    let mut machine = qualification_then_knockouts();
+    play_out(&mut machine, phase(QUALIFICATION));
+    let qualified = standings(&machine, phase(QUALIFICATION));
+    start(&mut machine, phase(UPPER));
+    let best = [qualified[0], qualified[1]];
+    reverse(&mut machine, phase(QUALIFICATION), best);
+    start(&mut machine, phase(LOWER));
+
+    machine
+        .unstart_phase(
+            &mut SessionHistory::new(),
+            phase(UPPER),
+            EntryMeta::default(),
+        )
+        .unwrap();
+
+    assert_eq!(seeding(&machine, phase(LOWER)), qualified[8..]);
+}
+
 #[test]
 fn editing_the_first_phase_after_the_second_started_starts_it_with_the_new_standings() {
     let mut machine = qualification_then_knockouts();

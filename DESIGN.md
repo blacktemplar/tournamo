@@ -1528,7 +1528,11 @@ order of the new list: `PhasePlugins::teams`).
   table of standings is by this place.
 - **Undo across phases needs no mechanism of its own.** Undoing a result of a
   finished phase leaves it unfinished, so a `StartPhase` after it no longer
-  applies and the undo is refused; the app names the phase started. Editing
+  applies and the undo is refused; the app names the phase started. Undoing a
+  start is refused where, after a correction, a withdrawal or an absence, a phase
+  started since took whom this one left, and would take others without it: a dry
+  run tells (`UnstartPhaseError::StartsOtherwise`), made only where one of those
+  followed the start. Editing
   a phase replays the starts after it with the field they have then, asking first
   where that is another. A phase
   is removed by a targeted undo of its `AddPhase`, refused while it has

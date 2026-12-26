@@ -345,15 +345,14 @@ later one: a file whose `"format"` changes is migrated, not refused.
   corrected between their starts moved an entrant across the cut, the second
   started with an entrant playing the first already, and left another out. Now
   it takes those the first did not, also where someone withdrawn from a group
-  between the starts moved the places. Phases started before stay as they are.
   between the starts moved the places. A competition saved after two such starts
   is played through by the new rule, too: the second phase gets other entrants,
   which the competition says on opening, or, where it has results already, the
   competition no longer opens. What is stored of it can still be exported.
 - **The start of a phase is not undone where another would change by it.** After
-  such a correction, withdrawal or absence, undoing the start of the first phase would
-  start the second with others. It is refused, naming the second, whose start is
-  undone first.
+  such a correction, a withdrawal or an absence, undoing the start of the first
+  phase would start the second with others. It is refused, naming the second,
+  whose start is undone first.
 - **A tie is not warned of twice.** Where two phases take the places before and
   after a tie, only the start of the first warns that the lot decides, no longer
   the start of the second too, for which nothing is left to decide.

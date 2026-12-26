@@ -403,7 +403,8 @@ impl Session {
     ///
     /// # Errors
     /// Returns an error if there is no such phase, it has not started, a phase it would unstart
-    /// has results or matches started, or a phase taking entrants from one of those has started.
+    /// has results or matches started, a phase taking entrants from one of those has started, or a
+    /// phase started since would start with others.
     pub fn unstart_phase(&mut self, id: PhaseId) -> Result<(), UnstartPhaseError> {
         if self.phase(id).is_none() {
             return Err(UnstartPhaseError::NoSuchPhase);
@@ -430,6 +431,9 @@ impl Session {
                 UnstartPhaseError::MatchesStarted(self.numbers_of(matches))
             }
             EngineUnstartPhaseError::InUse(phases) => UnstartPhaseError::InUse(names(phases)),
+            EngineUnstartPhaseError::StartsOtherwise(phases) => {
+                UnstartPhaseError::StartsOtherwise(names(phases))
+            }
             EngineUnstartPhaseError::Rejected(error) => {
                 UnstartPhaseError::Rejected(rejection(error))
             }

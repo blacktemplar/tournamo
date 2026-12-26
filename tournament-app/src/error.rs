@@ -322,6 +322,9 @@ pub enum UnstartPhaseError {
     MatchesStarted(Vec<usize>),
     /// These phases have started, taking entrants from a phase undoing the start would unstart.
     InUse(Vec<PhaseName>),
+    /// These phases, started since, took whom the phase left after a correction, a
+    /// withdrawal or an absence, and would start with others without its start.
+    StartsOtherwise(Vec<PhaseName>),
     /// The engine refused the undo for a reason this crate does not know.
     Rejected(TransitionError),
 }
@@ -1283,6 +1286,9 @@ impl Message for UnstartPhaseError {
                 .with("count", phases.len())
                 .with("phases", Arg::Phases(phases.clone())),
             Self::InUse(phases) => Text::new("error-unstart-in-use")
+                .with("count", phases.len())
+                .with("phases", Arg::Phases(phases.clone())),
+            Self::StartsOtherwise(phases) => Text::new("error-unstart-starts-otherwise")
                 .with("count", phases.len())
                 .with("phases", Arg::Phases(phases.clone())),
             Self::Rejected(error) => rejected(error),

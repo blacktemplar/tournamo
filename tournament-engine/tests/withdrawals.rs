@@ -4,11 +4,11 @@ use std::num::NonZeroU32;
 
 use serde_json::json;
 use tournament_engine::{
-    AbsenceKind, AddEntrant, AddPhase, ByeKind, CompetitionStateMachine,
-    CompetitionStateMachineExt, CompetitionTransition, Entrant, EntrantId, EntryMeta, Match,
-    MatchId, MatchResult, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult,
-    Score, Seed, SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase,
-    WithdrawEntrant,
+    Absence, AbsenceKind, AddEntrant, AddPhase, ByeKind, CompetitionStateMachine,
+    CompetitionStateMachineExt, CompetitionTransition, Entrant, EntrantId, EntryMeta, MarkAbsent,
+    Match, MatchId, MatchResult, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId,
+    ReportMatchResult, Score, Seed, SetCompetitionSeed, Source, SourceOf, StartCompetition,
+    StartPhase, WithdrawEntrant,
     plugins::{
         metrics_calculator::{
             LaterFirstLoss, MorePoints, RoundOfFirstLossCalculator, WinsDrawsLosses,
@@ -17,7 +17,7 @@ use tournament_engine::{
         phase_format::SingleElimination,
         teams::RandomPairs,
     },
-    transitions::{ReinstateError, StartPhaseError, WithdrawEntrantError},
+    transitions::{ReinstateError, StartPhaseError, UnstartPhaseError, WithdrawEntrantError},
     undoable_state_machine::{SessionHistory, Transition},
     uuid::Uuid,
 };
@@ -519,6 +519,77 @@ fn moving_up_in_a_group_puts_nobody_into_two_phases() {
     left.retain(|entrant| *entrant != first);
     left.sort_by_key(|entrant| number(&machine, *entrant));
     assert_eq!(field(&machine, phase(2)), left);
+}
+
+/// The start of a phase whose places nobody moved up past is not undone while a phase started since
+/// would then gain an entrant.
+#[test]
+fn a_start_is_not_undone_where_a_phase_started_since_would_gain_an_entrant() {
+    let mut machine = qualification_and_finals(8, &[(1, 3), (4, 5)]);
+    start(&mut machine, phase(3));
+    withdraw(&mut machine, entrant(0));
+    start(&mut machine, phase(2));
+    let mut history = SessionHistory::new();
+
+    let refused = machine.unstart_phase(&mut history, phase(3), EntryMeta::default());
+
+    assert!(matches!(
+        refused,
+        Err(UnstartPhaseError::StartsOtherwise(phases)) if phases == [phase(2)]
+    ));
+    assert_eq!(field(&machine, phase(2)), [entrant(1), entrant(2)]);
+    machine
+        .unstart_phase(&mut history, phase(2), EntryMeta::default())
+        .unwrap();
+}
+
+/// An absence from the round of a bye that counted moves the places, too.
+#[test]
+fn a_start_is_not_undone_where_a_phase_started_after_an_absence_would_start_otherwise() {
+    let points = PointsCalculator::new(Score::ONE, Score::new(0.5)).with_points_for_bye(Score::ONE);
+    let qualification = PhasePluginsBuilder::new()
+        .add_ranking(MorePoints)
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(points);
+    let mut machine = started(
+        5,
+        vec![
+            AddPhase::new(phase(1), qualification.build().unwrap()),
+            AddPhase::new(phase(2), knockout()).with_sources(vec1![places(phase(1), 1, 2)]),
+            AddPhase::new(phase(3), knockout()).with_sources(vec1![places(phase(1), 3, 4)]),
+        ],
+    );
+    // the second and the third share their points
+    let third = ranking_of(&machine, phase(1), entrant(2));
+    let drawn = matches_of(&machine, phase(1), entrant(1))
+        .into_iter()
+        .find(|m| m.rankings().any(|ranking| *ranking == third))
+        .unwrap()
+        .id();
+    report(&mut machine, phase(1), drawn, MatchResult::Draw);
+    play_out(&mut machine, phase(1));
+    start(&mut machine, phase(2));
+    let (second, _) = standings(&machine, phase(1))[1];
+    let ranking = ranking_of(&machine, phase(1), second);
+    let data = machine.current().phases()[&phase(1)].divisions()[0].data();
+    let bye = data.byes().values().find(|bye| bye.ranking() == ranking);
+    let round = bye.unwrap().round();
+    let absence = Absence::new(ranking, round, Some(round), AbsenceKind::Absent);
+    machine
+        .apply_new(
+            MarkAbsent::new(phase(1), absence).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    assert_ne!(standings(&machine, phase(1))[1].0, second);
+    start(&mut machine, phase(3));
+
+    let refused = machine.unstart_phase(&mut SessionHistory::new(), phase(2), EntryMeta::default());
+
+    assert!(matches!(
+        refused,
+        Err(UnstartPhaseError::StartsOtherwise(phases)) if phases == [phase(3)]
+    ));
 }
 
 /// The place an entrant withdrawn left empty in a phase stays that phase's, also where corrections

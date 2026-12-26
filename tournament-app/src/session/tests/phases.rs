@@ -445,6 +445,22 @@ fn after_a_correction_the_next_phase_takes_whom_the_final_left() {
     playing.sort_unstable();
     assert_eq!(playing, ["Carol", "Dave"]);
     assert_eq!(going_on(&session), before);
+
+    // the consolation would take Bob without the final
+    let started = session.phase(r#final).unwrap();
+    let played = *started.divisions()[0]
+        .data()
+        .matches()
+        .keys()
+        .next()
+        .unwrap();
+    session.undo_report(r#final, played).unwrap();
+    assert!(matches!(
+        session.unstart_phase_refusal(r#final),
+        Some(UnstartPhaseError::StartsOtherwise(phases)) if phases[0].number == 3
+    ));
+    session.unstart_phase(consolation).unwrap();
+    session.unstart_phase(r#final).unwrap();
 }
 
 /// Once corrected in place, a result is corrected in place on every edit, without being refused

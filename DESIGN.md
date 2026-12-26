@@ -3800,7 +3800,8 @@ the same overview as a large one.
 - **Colours are tokens** named by role in `style/tokens.css`, each
   `light-dark(light, dark)`, following `color-scheme`: the system's or the one
   chosen (`theme.rs`, `<html data-theme>`, applied by an inline script before
-  the first paint). No rule names a colour. Neutral greys and one navy accent.
+  the first paint); print is always light. No rule names a colour. Neutral
+  greys and one navy accent.
   Every pair meets WCAG AA (text 4.5:1, control borders and focus ring 3:1);
   what is chosen is tinted and bold, not colour alone. Motion is short (150 ms:
   a result settling into its line, `Ctx::since_report` telling the match just

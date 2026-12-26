@@ -58,7 +58,8 @@ A match is in one of three states:
   top: then prepare it and call its players.
 
 The results of the last two are entered behind *…*, or typed in. A player's next
-match is in the lowest round they have a match left in. The first 50 matches are
+match is in the round closest to its end, i.e. with the fewest matches left, and
+of several in the lowest. The first 50 matches are
 shown; *Show more* shows more. Each match names its group and round, and its
 phase where several are under way. Finished matches are in the *Rounds* of their
 phase. Where there

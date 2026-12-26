@@ -219,13 +219,19 @@ pub(super) fn entrants<'a>(
         .flat_map(move |ranking| rankings[ranking].entrants().iter().copied())
 }
 
-/// The number of the match each player of the open matches `open` of `division` plays next: the
-/// first scheduled of the lowest round they have one in, so that a catch-up waits for the match of
-/// its round.
+/// The number of the match each player of the open matches `open` of `division` plays next: of the
+/// rounds they have one in, the first scheduled of the one with the fewest open matches, so that a
+/// round begun is finished before another, of several the lowest, so that a catch-up waits for the
+/// match of its round.
 fn next_matches(division: &Division, open: &[&Match]) -> HashMap<EntrantId, usize> {
-    let mut next: HashMap<EntrantId, (NonZeroU32, usize)> = HashMap::new();
+    let mut open_in_round: HashMap<NonZeroU32, usize> = HashMap::new();
     for r#match in open {
-        let mine = (r#match.round(), number(r#match));
+        *open_in_round.entry(r#match.round()).or_default() += 1;
+    }
+    let mut next: HashMap<EntrantId, ((usize, NonZeroU32), usize)> = HashMap::new();
+    for r#match in open {
+        let round = r#match.round();
+        let mine = ((open_in_round[&round], round), number(r#match));
         for player in entrants(division, r#match) {
             match next.entry(player) {
                 Entry::Vacant(entry) => _ = entry.insert(mine),

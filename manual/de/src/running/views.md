@@ -62,8 +62,8 @@ Ein Spiel ist in einem von drei Zuständen:
   aber vielleicht ganz oben: Dann bereite es vor und rufe seine Spieler auf.
 
 Die Ergebnisse der letzten beiden werden hinter *…* eingetragen oder eingetippt.
-Das nächste Spiel eines Spielers ist in der niedrigsten Runde, in der er noch ein
-Spiel offen hat. Gezeigt werden die ersten 50 Spiele, mit *Mehr anzeigen* mehr.
+Das nächste Spiel eines Spielers ist in der Runde, die ihrem Ende am nächsten ist,
+also in der am wenigsten Spiele offen sind, von mehreren in der niedrigsten. Gezeigt werden die ersten 50 Spiele, mit *Mehr anzeigen* mehr.
 Jedes Spiel nennt seine Gruppe und Runde und seine Phase, wo mehrere laufen.
 Beendete Spiele stehen in den *Runden* ihrer Phase. Wo es mehr als eine Phase oder Gruppe gibt, zeigt *Phase* die Spiele
 einer allein, z. B. für einen Helfer, der sich um einen Teil der Halle kümmert.

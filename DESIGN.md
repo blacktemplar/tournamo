@@ -3558,9 +3558,11 @@ The home of a competition, what an organiser looks at first: what is left to do.
   rather than per team, since partners change in a Monster DYP, and within a
   division:
   - An *open match* has no result and is not started.
-  - The *next round* of a player is the lowest they have an open match in, their
-    *next match* the first scheduled open one in it, so only one; a catch-up
-    comes after the match of its round.
+  - The *next round* of a player is, of those they have an open match in, the one
+    with the fewest open matches in the division, of several the lowest: a round
+    begun, be it the last, is finished before another. Their *next match* is the
+    first scheduled open one in it, so only one; a catch-up comes after the match
+    of its round.
   - The *matches left* of a player are their open ones and one for each round
     their division has not scheduled yet (`Division::last_round` less the
     highest round scheduled, 0 where the last is not known). A Swiss system or a

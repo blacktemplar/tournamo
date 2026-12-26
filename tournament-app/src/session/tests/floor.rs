@@ -384,6 +384,19 @@ fn a_blocked_match_is_at_the_top_if_it_is_the_most_urgent() {
     assert_eq!(six.pairs(4), ["BE", "DF", "AD", "CE"]);
 }
 
+/// The last round was begun, so it is finished before the first.
+#[test]
+fn a_round_begun_is_finished_first() {
+    let mut six = Six::new();
+    six.finish("AF");
+
+    let mut next = six.pairs(2);
+
+    // in the order of their numbers, which the drawn pairings give
+    next.sort();
+    assert_eq!(next, ["BC", "DE"]);
+}
+
 /// A Swiss schedules a round at a time, but in its first of seven its players have as many matches
 /// left as those of a round robin of eight beside it.
 #[test]

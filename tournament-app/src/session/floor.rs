@@ -22,8 +22,9 @@ impl Session {
     /// one is open, and upcoming. What comes first of those goes by their players, not their teams,
     /// as partners may change, each within the division:
     ///
-    /// - The next match of a player is the first scheduled of the lowest round they have an open
-    ///   match in.
+    /// - The next round of a player is, of those they have an open match in, the one with the
+    ///   fewest open matches in the division, of several the lowest; their next match is the first
+    ///   scheduled in it.
     /// - The matches left of a player are their open ones, and a match for each round the division
     ///   has not scheduled yet, as far as it can tell (its
     ///   [`last_round`](tournament_engine::Division::last_round)).

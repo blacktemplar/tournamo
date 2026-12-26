@@ -296,7 +296,7 @@ fn a_result_a_later_one_depends_on_is_edited_keeping_its_winner() {
     assert_eq!(scores_of(&session, 3), [Sides::new(count(3), count(1))]);
     assert_eq!(
         session.undo().unwrap(),
-        Action::EditResult(edited.row.clone())
+        Action::EditResult(Some(edited.row.clone()))
     );
     assert_eq!(scores_of(&session, 1), [Sides::new(count(3), count(1))]);
     session.redo().unwrap();
@@ -375,7 +375,7 @@ fn a_corrected_match_is_reopened_as_one_action() {
     session.undo_report(session.first(), first).unwrap();
 
     assert_eq!(scores_of(&session, 1), [], "the match is open");
-    assert!(matches!(session.undo().unwrap(), Action::Reopen(_)));
+    assert!(matches!(session.undo().unwrap(), Action::Reopen(Some(1))));
     assert_eq!(scores_of(&session, 1), [Sides::new(count(1), count(3))]);
 }
 

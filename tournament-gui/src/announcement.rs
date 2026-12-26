@@ -386,21 +386,26 @@ fn action_text(tr: &Translator, action: &Action) -> String {
         Action::Start => tr.get("action-start"),
         Action::StartPhase(phase) => t!(tr, "action-start-phase", phase = tr.phase_name(phase)),
         Action::Unstart => tr.get("action-unstart"),
-        Action::UnstartPhase(phase) => {
+        Action::UnstartPhase(Some(phase)) => {
             t!(tr, "action-unstart-phase", phase = tr.phase_name(phase))
         }
+        Action::UnstartPhase(None) => tr.get("action-unstart-removed-phase"),
         Action::Report(row) => t!(
             tr,
             "action-report",
             number = row.number,
             result = result_text(tr, row).unwrap_or_default(),
         ),
-        Action::Reopen(row) => t!(tr, "action-reopen", number = row.number),
+        // 0 stands for a match no longer there
+        Action::Reopen(number) => t!(tr, "action-reopen", number = number.unwrap_or_default()),
         Action::EditResult(row) => t!(
             tr,
             "action-edit-result",
-            number = row.number,
-            result = result_with_scores(tr, row).unwrap_or_default(),
+            number = row.as_ref().map_or(0, |row| row.number),
+            result = row
+                .as_ref()
+                .and_then(|row| result_with_scores(tr, row))
+                .unwrap_or_default(),
         ),
         Action::MarkAbsent(row) => t!(
             tr,

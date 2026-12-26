@@ -1319,14 +1319,18 @@ pub enum Action {
     /// [`Session::unstart_phase`](crate::session::Session::unstart_phase).
     Unstart,
     /// The start of a phase undone, see
-    /// [`Session::unstart_phase`](crate::session::Session::unstart_phase).
-    UnstartPhase(PhaseName),
+    /// [`Session::unstart_phase`](crate::session::Session::unstart_phase); `None` if the phase is
+    /// not there any more, since another session removed it.
+    UnstartPhase(Option<PhaseName>),
     /// A result reported, see [`Reported::row`].
     Report(MatchRow),
-    /// A result undone by its match, see [`Reopened::row`].
-    Reopen(MatchRow),
-    /// A result replaced, see [`Edited::row`]: the match with the result it was given.
-    EditResult(MatchRow),
+    /// The result of the match of this number undone, see
+    /// [`Session::undo_report`](crate::session::Session::undo_report); `None` as for
+    /// [`Self::StartMatch`].
+    Reopen(Option<usize>),
+    /// A result replaced, see [`Edited::row`]: the match with the result it was given; `None` as
+    /// for [`Self::StartMatch`].
+    EditResult(Option<MatchRow>),
     /// A team marked absent, see
     /// [`Session::mark_absent`](crate::session::Session::mark_absent).
     MarkAbsent(AbsenceRow),

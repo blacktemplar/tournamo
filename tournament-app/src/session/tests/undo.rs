@@ -77,7 +77,10 @@ fn undo_and_redo_tell_the_action_they_walked_through() {
         ..first
     };
 
-    assert_eq!(session.undo().unwrap(), Action::Reopen(reported.clone()));
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::Reopen(Some(reported.number))
+    );
     assert_eq!(session.undo().unwrap(), Action::Report(reported.clone()));
     assert_eq!(session.undo().unwrap(), Action::Start);
     assert_eq!(session.redo().unwrap(), Action::Start);

@@ -707,9 +707,16 @@ action-start-phase = Start von { $phase }
 action-start = Start
 action-unstart = Rückgängigmachen des Starts
 action-unstart-phase = Rückgängigmachen des Starts von { $phase }
+action-unstart-removed-phase = Rückgängigmachen des Starts einer Phase
 action-report = Ergebnis von Spiel { $number } ({ $result })
-action-reopen = Wiederöffnen von Spiel { $number }
-action-edit-result = Korrigieren von Spiel { $number } ({ $result })
+action-reopen = { $number ->
+        [0] Wiederöffnen eines Spiels
+       *[other] Wiederöffnen von Spiel { $number }
+    }
+action-edit-result = { $number ->
+        [0] Korrigieren eines Spiels
+       *[other] Korrigieren von Spiel { $number } ({ $result })
+    }
 
 
 ## Absences

@@ -1,7 +1,7 @@
 //! Undoing and redoing the actions of the session.
 
 use tournament_engine::{
-    CompetitionTransition, ReportMatchResult, Sides, StartMatch,
+    CompetitionTransition, ReportMatchResult, Sides,
     undoable_state_machine::{LogEntryKind, RedoLastError, TransitionId, UndoLastError},
 };
 
@@ -143,7 +143,7 @@ impl Session {
                 ) =>
             {
                 match self.action_of_entry(*last) {
-                    Action::Report(row) => Action::EditResult(row),
+                    Action::Report(row) => Action::EditResult(Some(row)),
                     _ => unreachable!("the entry of a report"),
                 }
             }
@@ -192,36 +192,38 @@ impl Session {
     /// [`Self::action_of`] shows it.
     ///
     /// # Panics
-    /// Panics if `id` is no entry of an action of the session, or the match of a report is not
-    /// scheduled, which it is while the report is in effect, and after it was undone or before it
-    /// is redone, since only the entries before a report schedule its match.
+    /// Panics if `id` is no entry of an action of the session, or applies a report whose match is
+    /// not scheduled, which it is while the report is in effect, and right after it was undone,
+    /// since only the entries before a report schedule its match. The match of a report undone or
+    /// replaced may be gone, as another session may have reopened it and unpaired its round: the
+    /// action is then named without it. So it is with a phase whose start was undone, which another
+    /// session may have removed.
     fn action_of_entry(&self, id: TransitionId) -> Action {
         let entry = self
             .machine
             .entry(id)
             .expect("an action is an entry of the log");
+        // `None` if the match is not scheduled any more
         let reported = |report: &ReportMatchResult| {
-            let (index, division, r#match) = self
-                .match_of(report.phase_id(), report.match_id())
-                .expect("the match of a report is scheduled");
+            let (index, division, r#match) = self.match_of(report.phase_id(), report.match_id())?;
             // as reported, whatever the match has now
             let root = division
                 .match_format()
                 .template(division.data(), r#match)
                 .root;
-            MatchRow {
+            Some(MatchRow {
                 result: Some(report.match_result()),
                 forfeit: report.decision().is_forfeit(),
                 scores: view::scores_of(&root, report.contest()),
                 parts_won: view::parts_won_of(&root, report.contest()),
                 lost_by: Sides::default(),
                 ..self.match_row(report.phase_id(), index, division, r#match)
-            }
+            })
         };
-        let started = |phase| self.name_of_phase(phase).expect("a phase started is added");
-        // `None` once another session changed the round of the match, which a start taken back lets
-        let number_of = |start: &StartMatch| {
-            let (_, _, r#match) = self.match_of(start.phase_id(), start.match_id())?;
+        // `None` once another session changed the round of the match, which a start taken back and
+        // a match reopened let
+        let number_of = |phase, id| {
+            let (_, _, r#match) = self.match_of(phase, id)?;
             Some(number(r#match))
         };
         match entry.kind() {
@@ -236,11 +238,12 @@ impl Session {
                     Action::AddPhase(self.added_phase_name(id, added))
                 }
                 CompetitionTransition::StartCompetition(_) => Action::Start,
-                CompetitionTransition::StartPhase(start) => {
-                    Action::StartPhase(started(start.phase_id()))
-                }
+                CompetitionTransition::StartPhase(start) => Action::StartPhase(
+                    self.name_of_phase(start.phase_id())
+                        .expect("a phase started is added"),
+                ),
                 CompetitionTransition::ReportMatchResult(report) => {
-                    Action::Report(reported(report))
+                    Action::Report(reported(report).expect("the match of a report is scheduled"))
                 }
                 // corrected in place, which the operator chose after the edit was refused
                 CompetitionTransition::CorrectMatchResult(correction) => {
@@ -271,7 +274,7 @@ impl Session {
                 }
                 CompetitionTransition::SetPlaces(_) => Action::SetPlaces,
                 CompetitionTransition::StartMatch(start) => Action::StartMatch {
-                    number: number_of(start),
+                    number: number_of(start.phase_id(), start.match_id()),
                     place: start.place().map(str::to_owned),
                 },
             },
@@ -291,18 +294,19 @@ impl Session {
             },
             LogEntryKind::Undo(target) => match self.applied(*target) {
                 Some(CompetitionTransition::ReportMatchResult(report)) => {
-                    Action::Reopen(reported(report))
+                    Action::Reopen(number_of(report.phase_id(), report.match_id()))
                 }
                 // undone with the report, as reopening a corrected match does
                 Some(CompetitionTransition::CorrectMatchResult(correction)) => {
-                    Action::Reopen(reported(correction.report()))
+                    let report = correction.report();
+                    Action::Reopen(number_of(report.phase_id(), report.match_id()))
                 }
                 Some(CompetitionTransition::AddPhase(added)) => {
                     Action::RemovePhase(self.added_phase_name(*target, added))
                 }
                 Some(CompetitionTransition::StartCompetition(_)) => Action::Unstart,
                 Some(CompetitionTransition::StartPhase(start)) => {
-                    Action::UnstartPhase(started(start.phase_id()))
+                    Action::UnstartPhase(self.name_of_phase(start.phase_id()))
                 }
                 Some(CompetitionTransition::MarkAbsent(marked)) => {
                     Action::TakeBackAbsence(self.absence_row(marked.phase_id(), marked.absence()))
@@ -318,7 +322,7 @@ impl Session {
                     paired.round(),
                 ),
                 Some(CompetitionTransition::StartMatch(start)) => {
-                    Action::TakeBackStart(number_of(start))
+                    Action::TakeBackStart(number_of(start.phase_id(), start.match_id()))
                 }
                 _ => unreachable!(
                     "the only undo a session takes as an action reopens a match, removes a \

@@ -354,7 +354,10 @@ fn a_result_is_corrected_in_place_keeping_the_next_phase_as_it_started() {
     assert_eq!(corrected.row.result, form.view().root.result);
     assert_eq!(standing(&session, qualification)[..2], ["Alice", "Carol"]);
     assert_eq!(standing(&session, r#final), finalists);
-    assert_eq!(session.undo().unwrap(), Action::EditResult(corrected.row));
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::EditResult(Some(corrected.row))
+    );
     assert_eq!(standing(&session, qualification)[..2], ["Alice", "Bob"]);
 }
 
@@ -724,7 +727,7 @@ fn a_phase_whose_start_is_undone_frees_the_results_it_took_its_entrants_by() {
     session.undo_report(first, reported).unwrap();
     session.undo().unwrap();
     let undone = session.undo().unwrap();
-    assert!(matches!(undone, Action::UnstartPhase(phase) if phase.number == 2));
+    assert!(matches!(undone, Action::UnstartPhase(Some(phase)) if phase.number == 2));
     assert!(matches!(session.phases()[1].state, PhaseState::Running));
 }
 

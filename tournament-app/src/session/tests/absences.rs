@@ -283,9 +283,12 @@ fn the_second_no_show_of_a_final_is_marked_absent() {
     let decided = matches(&session).remove(0);
     assert!(reported_lost_by_both(&decided));
     assert!(!session.takes_absences(phase));
-    assert_eq!(session.undo().unwrap(), Action::EditResult(decided.clone()));
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::EditResult(Some(decided.clone()))
+    );
     assert_eq!(matches(&session)[0].lost_by_either(), Some(LostBy::Absence));
-    assert_eq!(session.redo().unwrap(), Action::EditResult(decided));
+    assert_eq!(session.redo().unwrap(), Action::EditResult(Some(decided)));
 }
 
 #[test]
@@ -298,7 +301,10 @@ fn a_walkover_is_edited_to_neither_turned_up() {
     let edited = neither_turned_up(&mut session, id).unwrap();
 
     assert!(reported_lost_by_both(&edited.row));
-    assert_eq!(session.undo().unwrap(), Action::EditResult(edited.row));
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::EditResult(Some(edited.row))
+    );
 }
 
 #[test]

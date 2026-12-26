@@ -1,6 +1,6 @@
 # Zufällige Runden
 
-Einige Runden von Jeder gegen jeden, zufällig gewählt: Alle spielen gleich viele
+Einige Runden von Jeder gegen jeden, ausgelost: Alle spielen gleich viele
 Spiele, und niemand trifft jemanden zweimal. Für viele Teilnehmer und wenig
 Zeit, z. B. als Qualifikation vor einem K.-o.-System. Alle Runden werden zu
 Beginn angesetzt.
@@ -9,6 +9,11 @@ Bei einer ungeraden Zahl von Teilnehmern hat in jeder Runde einer ein Freilos,
 und keiner hat zwei. Mehr Runden, als Jeder gegen jeden hat, ergeben Jeder gegen
 jeden. Werden die Runden nach dem Start erhöht, bleiben die gelosten Runden, und
 neue kommen dazu.
+
+Die Runden sind die ersten der *Berger-Tabellen* der FIDE; wer welche Nummer hat,
+wird gelost. Alle sind etwa gleich oft auf Seite A und auf Seite B, z. B. Weiß und
+Schwarz: höchstens zwei Spiele öfter auf der einen als auf der anderen, mit
+Nachzüglern manchmal mehr.
 
 ## Die Tabelle
 

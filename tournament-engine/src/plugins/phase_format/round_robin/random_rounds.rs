@@ -1,7 +1,6 @@
 use std::num::NonZeroU32;
 
 use plugin_factory::{Plugin, config::PluginConfig, register};
-use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -18,20 +17,23 @@ use crate::{
         },
         phase_format::{
             ByScore, Length, PhaseFormat, PhaseSuggestions, Replan, Schedule,
-            round_robin::{circle::Circle, full_rounds},
+            round_robin::{berger::BergerTable, full_rounds},
         },
     },
     transitions::AddedMatch,
 };
 
-/// Randomly chosen rounds of a round robin, all scheduled at once.
+/// Some rounds of a round robin, all scheduled at once: the first ones of FIDE's Berger tables, the
+/// numbers drawn by lot.
 ///
 /// If there are more rounds than a full round robin has, a full round robin is scheduled instead.
 /// With an odd number of rankings, one ranking has a bye in every round, and no ranking has two.
-/// A ranking joining late is fitted into the rounds, see [`PhaseFormat::take_late_entrant`].
+/// Everyone has both sides about equally often. A ranking joining late is fitted into the rounds,
+/// see [`PhaseFormat::take_late_entrant`].
 #[derive(Debug, Clone, Deserialize, Serialize, Plugin)]
 #[plugin(
     id = "tournament_engine::random_rounds",
+    version = 2,
     label = "random rounds",
     description = "for many entrants and little time: some rounds of a round robin, chosen at \
                    random, so that nobody meets anyone twice",
@@ -102,23 +104,14 @@ impl PhaseFormat for RandomRounds {
     }
 
     fn create_new_matches(&mut self, phase: &DivisionView<'_>) -> Schedule {
-        let phase_data = phase.data();
+        let data = phase.data();
         // all rounds are scheduled at once, and nothing for fewer than two
-        if phase_data.has_schedule() || phase_data.rankings().len() < 2 {
+        if data.has_schedule() || data.rankings().len() < 2 {
             return Schedule::default();
         }
-        let circle = Circle::new(phase_data);
-        // every rotation in an order drawn whatever the number of rounds, the first ones taken, so
-        // that more rounds keep those drawn for fewer, e.g. when the phase is changed after the
-        // start
-        let mut rotations: Vec<_> = (0..circle.rotations()).collect();
-        rotations.shuffle(&mut phase_data.rng());
-        rotations.truncate(self.rounds as usize);
-        let mut schedule = Schedule::default();
-        for (rotation, round) in rotations.into_iter().zip(NonZeroU32::MIN..) {
-            circle.schedule_round(rotation, round, &mut schedule);
-        }
-        schedule
+        // the first rounds of the table, so that more rounds keep those drawn for fewer, e.g. when
+        // the phase is changed after the start
+        BergerTable::drawn(data).schedule(self.rounds as usize)
     }
 
     fn length(&self, teams: usize) -> Option<Length> {

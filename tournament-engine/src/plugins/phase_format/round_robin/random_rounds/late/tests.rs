@@ -9,7 +9,10 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use crate::{
     ByeKind, EntrantId, Match, MatchResult, RankingId,
     entities::{Division, DivisionBuilder, DivisionData},
-    plugins::phase_format::round_robin::random_rounds::RandomRounds,
+    plugins::phase_format::round_robin::{
+        random_rounds::RandomRounds,
+        sides::test_util::{difference, sides_of},
+    },
 };
 
 /// Random rounds of `size` rankings, `rounds` of them, scheduled.
@@ -270,4 +273,41 @@ fn newcomers_fit_into_groups_of_any_size() {
         }
     }
     assert_eq!(byes, 0, "byes in planned rounds in {joins} joins");
+}
+
+#[test]
+fn a_newcomer_has_both_sides_about_equally_often() {
+    for size in 5..=16 {
+        let mut division = rounds_of(size, 6);
+
+        join(&mut division, 100);
+
+        let newcomer = *division.data().rankings().keys().last().unwrap();
+        let sides = sides_of(division.data(), newcomer);
+        assert!(difference(&sides) <= 2, "{size} rankings: {sides:?}");
+    }
+}
+
+/// More rounds keep the matches of a newcomer in the rounds drawn before, sides included, so that
+/// the number of rounds can still be raised once some have a result.
+#[test]
+fn more_rounds_keep_the_matches_of_a_newcomer() {
+    let joined = |rounds, size| {
+        let mut division = rounds_of(size, rounds);
+        join(&mut division, 100);
+        division
+    };
+    for size in 5..=16 {
+        let (fewer, more) = (joined(4, size), joined(5, size));
+
+        let more = more.data().matches();
+        assert!(
+            fewer
+                .data()
+                .matches()
+                .keys()
+                .all(|id| more.contains_key(id)),
+            "{size} rankings"
+        );
+    }
 }

@@ -550,21 +550,53 @@ enum of round kinds (closed); a format-defined round type (unrelated types to
 order, virtual calls on the hot path); consumers interpreting the round number
 (cannot tell stages sharing a round).
 
-### The order of the rounds of a round robin
+### The rounds and sides of a round robin
 
-The circle method gives the rounds, not their order. A round robin plays them in
-steps of half the circle: the top seed meets the others from the last seed up to
-the second, so the top two meet in the last round, and round 1 pairs as a
-knockout's first round does, which lets a knockout with its first results be
-changed to a round robin. The first version of the format goes step by step
-around the circle, where the top two meet halfway. Random rounds draw their
-rounds by lot. The rounds added for a late entrant come last whatever the order.
-Rejected: the order of FIDE's Berger tables (the same steps the other way round,
-so that the top two meet in round 2); starting step by step right after the
-round of the top two (another round 1, and the top seed's opponents in no
-order); a setting choosing the order, off for saved phases by a converter,
-instead of a second version (far less code than the frozen copy, but an option
-hardly anyone needs).
+The second versions of the round robin and the random rounds play FIDE's Berger
+tables (Handbook C.05, Annex 1; `round_robin/berger.rs`): the pairings, the
+order of the rounds and the sides as printed, with an odd number of entrants
+the highest number being the bye. FIDE prints them for up to 16; larger ones
+follow the same rule. The numbers are drawn by lot from the division's seed.
+Chess clubs know the tables, and they balance the sides on their own: in a full
+round robin everyone has each side equally often but for one match and never
+three times in a row, in its first rounds alone the counts differ by two at
+most. The sides are balanced whether or not they
+[have roles](#roles-of-the-sides).
+
+- **A round robin ends with the match of the top two seeds.** Its drawn numbers,
+  all but the highest of the table, are turned until the two meet in the last
+  round, which exactly one of the turns does. So the seeding decides that match
+  alone, and the lot the rest.
+- **Random rounds play the first rounds of the table**, without that turn: more
+  rounds then keep those drawn, so that rounds can be added after results. The
+  lot of the numbers draws who meets whom.
+- **Only the matches added for a late entrant balance the sides by a rule**
+  (`round_robin/sides.rs`), since they are in no table: match by match, side A
+  gets whoever had it less often, else whoever had side B last. The matches that
+  stay count with the sides they have (their results and ids hang on them): in a
+  round robin those of every round, which keeps the counts two apart at most
+  (three in one of 312 groups simulated with four late entrants); in random
+  rounds only those up to the round of the match, since rounds added later would
+  otherwise change the sides of matches with results. The rounds added come last.
+
+Matches changed by hand have the sides the operator gives them. A knockout with
+results can hardly be changed to a round robin, whose first round is another.
+
+The first versions go around the circle of the circle method step by step (random
+rounds: in steps drawn by lot), where the top two meet about halfway and the
+last seed of an even number is on side B throughout. They are frozen together
+in `deprecated/round_robin_v1`, where random rounds share the frozen circle and
+late entrants of the round robin, as the latest versions share theirs.
+
+Rejected: numbers by the seeding instead of by lot (the top two would meet in
+round 2, and turned to meet last, everyone's opponents would follow from the
+seeding, the same in every group); the circle method in steps of half the
+circle, with a rule balancing the sides match by match (keeps the first round of
+a knockout, but is no table anyone knows, and random rounds differ by three);
+only balancing where the sides have roles (turning the roles on after the start
+would swap the sides of matches with results); a setting of the formats, off for
+saved phases, instead of second versions (far less code than the frozen copies,
+but an option hardly anyone needs).
 
 ## Byes
 
@@ -2362,8 +2394,8 @@ lets the operator change it, and hands the built plugins to
   config and building on every replay (built twice, and non-self-describing
   formats cannot read a JSON value back).
 - **A format drawing at random draws what does not depend on a field first**, so
-  a change keeps what it can: random rounds shuffles every rotation and takes as
-  many as it has rounds, so rounds can be added after results.
+  a change keeps what it can: random rounds draws the numbers of a whole table and
+  plays as many of its rounds as it has, so rounds can be added after results.
 
 ### Undo and redo of a session
 

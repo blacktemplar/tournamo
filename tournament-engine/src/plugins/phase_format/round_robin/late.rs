@@ -38,7 +38,7 @@ use vec1::vec1;
 use crate::{
     Bye, ByeKind, DivisionData, MatchId, NewMatch, RankingId,
     map::Map,
-    plugins::phase_format::{Replan, Schedule},
+    plugins::phase_format::{Replan, Schedule, round_robin::sides::Sides},
 };
 
 /// How many steps one search for splits takes before it gives up.
@@ -49,7 +49,16 @@ pub(super) const SEARCH_STEPS: usize = 20_000;
 pub(super) fn take(data: &DivisionData, late: RankingId) -> Replan {
     let board = Board::new(data, late);
     let plan = board.plan();
-    board.replan(data, &plan)
+    board.replan(data, &plan, Counted::EveryRound)
+}
+
+/// The matches kept that count when a match added gets its sides, next to those added before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Counted {
+    /// Those of every round, which balances the sides best.
+    EveryRound,
+    /// Those up to the round of the match, so that later rounds do not change its sides.
+    RoundsSoFar,
 }
 
 /// A match of a plan: its sides by index of their rankings, whether it is a catch-up, and the
@@ -414,8 +423,8 @@ impl Board {
     /// What changes from the division of `data` to `plan`: the open matches no longer planned
     /// dropped, the new ones added, and the allocated byes changed so that every ranking without
     /// a match in a round has one there, but the newcomer in the rounds it misses; rounds without
-    /// a match left out.
-    pub(super) fn replan(&self, data: &DivisionData, plan: &Plan) -> Replan {
+    /// a match left out. The matches added balance the sides with those `counted`.
+    pub(super) fn replan(&self, data: &DivisionData, plan: &Plan, counted: Counted) -> Replan {
         let rounds: Vec<&Vec<Planned>> = plan
             .rounds
             .iter()
@@ -437,13 +446,22 @@ impl Board {
         let mut matches = Vec::new();
         let mut byes = Vec::new();
         let mut dropped_byes = Vec::new();
+        let mut sides = Sides::default();
+        let record = |sides: &mut Sides, round: &[Planned]| {
+            for kept in round.iter().filter(|planned| planned.scheduled.is_some()) {
+                sides.record(self.rankings[kept.a], self.rankings[kept.b]);
+            }
+        };
+        if counted == Counted::EveryRound {
+            rounds.iter().for_each(|round| record(&mut sides, round));
+        }
         for (round, planned) in (NonZeroU32::MIN..).zip(rounds) {
+            if counted == Counted::RoundsSoFar {
+                record(&mut sides, planned);
+            }
             for new in planned.iter().filter(|planned| planned.scheduled.is_none()) {
-                let r#match = NewMatch::new(
-                    vec1![self.rankings[new.a]],
-                    vec1![self.rankings[new.b]],
-                    round,
-                );
+                let (a, b) = sides.next(self.rankings[new.a], self.rankings[new.b]);
+                let r#match = NewMatch::new(vec1![a], vec1![b], round);
                 matches.push(if new.catch_up {
                     r#match.as_catch_up()
                 } else {

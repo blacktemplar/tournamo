@@ -1,11 +1,14 @@
 use std::num::NonZero;
 
-use itertools::Itertools;
+use itertools::{Itertools, iproduct};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::entities::{Bye, DivisionBuilder, DivisionData, Match};
+use crate::{
+    entities::{Bye, DivisionBuilder, DivisionData, Match},
+    plugins::phase_format::round_robin::sides::test_util::greatest_difference,
+};
 
 fn assert_every_pair_played_at_most_once(phase: &DivisionData) {
     assert!(phase.matches().values().all(|m| m.team_a().len() == 1));
@@ -117,4 +120,22 @@ fn more_rounds_keep_the_rounds_drawn_for_fewer() {
 
     assert_eq!(more.len(), 5 * 4);
     assert_eq!(fewer, more[..3 * 4]);
+}
+
+/// The first rounds of a table leave nobody more than two matches apart.
+#[test]
+fn everyone_has_both_sides_about_equally_often() {
+    for (players, rounds) in iproduct!(4..=30, 2..=9) {
+        let mut phase = DivisionBuilder::new()
+            .format(RandomRounds::new(rounds))
+            .add_players(players)
+            .build();
+
+        phase.create_new_matches();
+
+        assert!(
+            greatest_difference(phase.data()) <= 2,
+            "{players} rankings, {rounds} rounds"
+        );
+    }
 }

@@ -30,7 +30,8 @@ use tournament_engine::{
             RoundOfFirstLossCalculator, WinsDrawsLossesCalculator,
         },
         phase_format::{
-            DoubleElimination, Dutch, MonsterDyp, PhaseFormat, RoundRobin, SingleElimination,
+            DoubleElimination, Dutch, MonsterDyp, PhaseFormat, RandomRounds, RoundRobin,
+            SingleElimination,
         },
         ranker::SliceRanker,
         seeding::{GroupWinnersApart, SeededAtRandom, SeededInOrder, Seeding},
@@ -1028,6 +1029,16 @@ fn the_round_robin_is_serialized_under_its_id_and_version() {
     assert_eq!(
         serde_json::to_value(format).unwrap()["type"],
         "tournament_engine::round_robin@2"
+    );
+}
+
+#[test]
+fn the_random_rounds_are_serialized_under_their_id_and_version() {
+    let format: Box<dyn PhaseFormat> = Box::new(RandomRounds::new(5));
+
+    assert_eq!(
+        serde_json::to_value(format).unwrap()["type"],
+        "tournament_engine::random_rounds@2"
     );
 }
 

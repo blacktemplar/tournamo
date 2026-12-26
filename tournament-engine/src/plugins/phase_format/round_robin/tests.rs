@@ -4,8 +4,14 @@ use itertools::Itertools;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
-use super::*;
-use crate::entities::{Bye, DivisionBuilder, DivisionData, Match};
+use super::{
+    sides::test_util::{greatest_difference, sides_of},
+    *,
+};
+use crate::{
+    Seed,
+    entities::{Bye, DivisionBuilder, DivisionData, Match},
+};
 
 /// A format asking for no numbers gets its matches numbered in the order it scheduled them.
 #[test]
@@ -138,17 +144,54 @@ pub(in crate::plugins) fn meetings(
 }
 
 #[test]
-fn the_top_seed_meets_the_others_from_the_last_up_to_the_second() {
-    for players in 2..=13 {
+fn the_top_two_seeds_meet_in_the_last_round() {
+    for players in 2..=33 {
         let rounds = meetings(RoundRobin, players);
 
-        let players = players as usize;
         assert!(rounds.last().unwrap().contains(&(1, 2)), "{players}");
-        let of_top_seed = rounds
-            .iter()
-            .flatten()
-            .filter_map(|&(a, b)| (a == 1).then_some(b))
-            .collect_vec();
-        assert_eq!(of_top_seed, (2..=players).rev().collect_vec());
+    }
+}
+
+/// The numbers are drawn from the seed: the same field plays other matches with another.
+#[test]
+fn who_meets_whom_when_is_drawn_from_the_seed() {
+    let drawn = |seed: &[u8; 12]| {
+        let mut division = DivisionBuilder::new()
+            .add_players(8)
+            .seed(Seed::new(*seed))
+            .build();
+        division.create_new_matches();
+        let matches = division.data().matches().keys().copied();
+        matches.collect_vec()
+    };
+
+    assert_ne!(drawn(b"one draw!!!!"), drawn(b"another draw"));
+}
+
+/// With an odd number of rankings everyone alternates; with an even one that cannot be, but nobody
+/// has the same side three times in a row.
+#[test]
+fn everyone_has_both_sides_equally_often_but_for_one_match() {
+    for players in 2..=17 {
+        let mut phase = DivisionBuilder::new()
+            .format(RoundRobin)
+            .add_players(players)
+            .build();
+
+        phase.create_new_matches();
+
+        let data = phase.data();
+        assert!(greatest_difference(data) <= 1, "{players} rankings");
+        let longest_run = if players % 2 == 1 { 1 } else { 2 };
+        for ranking in data.rankings().keys() {
+            let sides = sides_of(data, *ranking);
+            assert!(
+                sides
+                    .iter()
+                    .dedup_with_count()
+                    .all(|(run, _)| run <= longest_run),
+                "{players} rankings: {sides:?}"
+            );
+        }
     }
 }

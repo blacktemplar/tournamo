@@ -327,7 +327,7 @@ impl Session {
 }
 
 /// `name` as it is compared to tell names that look alike, see [`Session::entrant_like`].
-fn folded(name: &str) -> String {
+pub(super) fn folded(name: &str) -> String {
     tidied(name).nfkc().collect::<String>().to_lowercase()
 }
 

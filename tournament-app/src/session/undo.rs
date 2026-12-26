@@ -1,11 +1,11 @@
 //! Undoing and redoing the actions of the session.
 
 use tournament_engine::{
-    CompetitionTransition, ReportMatchResult, Sides,
+    CompetitionTransition, ReportMatchResult, Sides, StartMatch,
     undoable_state_machine::{LogEntryKind, RedoLastError, TransitionId, UndoLastError},
 };
 
-use super::{Session, UndonePhase, rounds::round_changed};
+use super::{Session, UndonePhase, rounds::round_changed, views::number};
 use crate::{
     error::{RedoError, UndoError},
     view::{self, Action, DivisionRef, MatchRow},
@@ -151,7 +151,8 @@ impl Session {
             // it is shown as the unpairing
             [.., last] if self.unpairs(*last) => self.action_of_entry(*last),
             // reopening a corrected match undoes its corrections, newest first, then its report: it
-            // is shown as it was before, corrected last
+            // is shown as it was before, corrected last; so does taking back the start of a match
+            // moved since
             [first, ..]
                 if matches!(
                     self.machine.entry(*first).map(|entry| entry.kind()),
@@ -218,6 +219,11 @@ impl Session {
             }
         };
         let started = |phase| self.name_of_phase(phase).expect("a phase started is added");
+        // `None` once another session changed the round of the match, which a start taken back lets
+        let number_of = |start: &StartMatch| {
+            let (_, _, r#match) = self.match_of(start.phase_id(), start.match_id())?;
+            Some(number(r#match))
+        };
         match entry.kind() {
             LogEntryKind::Apply(transition) => match transition {
                 CompetitionTransition::AddEntrant(added) => {
@@ -263,6 +269,11 @@ impl Session {
                     let changed = round_changed(change);
                     Action::ChangeRound(changed.division, changed.round)
                 }
+                CompetitionTransition::SetPlaces(_) => Action::SetPlaces,
+                CompetitionTransition::StartMatch(start) => Action::StartMatch {
+                    number: number_of(start),
+                    place: start.place().map(str::to_owned),
+                },
             },
             LogEntryKind::Replace { target, with } => match with {
                 CompetitionTransition::AddPhase(added) => {
@@ -306,9 +317,13 @@ impl Session {
                     },
                     paired.round(),
                 ),
+                Some(CompetitionTransition::StartMatch(start)) => {
+                    Action::TakeBackStart(number_of(start))
+                }
                 _ => unreachable!(
                     "the only undo a session takes as an action reopens a match, removes a \
-                     phase, undoes a start, takes back an absence or a withdrawal"
+                     phase, undoes a start, takes back an absence, a withdrawal or the start of a \
+                     match"
                 ),
             },
         }

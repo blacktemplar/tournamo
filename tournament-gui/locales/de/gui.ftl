@@ -44,7 +44,7 @@ help-running-steps = Ein Turnier läuft in vier Schritten ab; bis zum Start zeig
 help-running-entrants = Trage unter „Teilnehmer“ die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
 help-running-phase = Wähle unter „Wie gespielt wird“, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
 help-running-start = Starte. Die Spiele werden angesetzt und die Auslosung gezeigt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
-help-running-results = Melde die Ergebnisse unter „Spiele“, wo die Spiele stehen, die jetzt gespielt werden können, die der Spieler mit den meisten offenen Spielen zuerst: bei jedem Spiel, im Feld über den Spielen (am Handy unter „Ergebnisse eintippen“), z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ über den Spielen verlangst, damit Abwesenheiten noch für sie zählen. Unter „Runden“ einer Phase stehen alle ihre Spiele, Runde für Runde.
+help-running-results = Melde die Ergebnisse unter „Spiele“, wo die Spiele stehen, die als Nächstes zu spielen sind, die der Spieler mit den meisten offenen Spielen zuerst: bei jedem Spiel, im Feld über den Spielen (am Handy unter „Ergebnisse eintippen“), z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ über den Spielen verlangst, damit Abwesenheiten noch für sie zählen. Unter „Runden“ einer Phase stehen alle ihre Spiele, Runde für Runde.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
 help-trouble = Wenn etwas schiefgeht
 help-trouble-mistakes = Ein falsch eingetragenes Ergebnis wird mit dem Stift bei seinem Spiel geändert. Wo das spätere Spiele ändern würde, fragt Tournamo vorher: „Spiele behalten“ ändert nur dieses Ergebnis; der Pfeil zurück neben dem Stift öffnet das Spiel wieder.
@@ -401,16 +401,57 @@ matches = Spiele
 ready-count = { $count } bereit
 matches-of = Phase
 all-phases = Alle Phasen
-ready-heading = Bereit ({ $count })
-nothing-ready = Gerade kann kein Spiel gespielt werden.
+playing-heading = Laufend ({ $count })
+playing-now = läuft
+playing-since = seit { $time }
+courts = Plätze und Tische
+courts-description = Sind sie eingetragen, lässt sich ein Spiel zu einem freien schicken. Wird einer entfernt, bleibt sein Spiel dort, bis es ein Ergebnis hat.
+court-name = Name
+court-count = Anzahl
+court-hint = z. B. „Platz“ und 6 für Platz 1 bis Platz 6. Ohne Anzahl einer mit genau diesem Namen, z. B. „Centre-Court“.
+add-courts = Hinzufügen
+remove-court = { $place } entfernen
+send-match = Spiel { $number } zu { $place } schicken
+send-match-title = Spiel { $number } schicken zu
+send-match-elsewhere = Schicken: Spiel { $number } zu einem anderen Platz oder Tisch
+move-match = Verlegen: Spiel { $number } von { $place }
+move-short = Verlegen…
+start-match = Starten: Spiel { $number }
+start-match-short = Starten
+take-back-start = Start zurücknehmen
+take-back-start-of = Zurücknehmen: Start von Spiel { $number }
+take-back-start-short = Zurücknehmen
+no-court-free = Kein anderer Platz oder Tisch ist frei.
+announce-added-court = { $place } ist hinzugefügt.
+announce-added-courts = { $first } bis { $last } sind hinzugefügt.
+announce-removed-court = { $place } ist entfernt.
+announce-sent-match = Spiel { $number }: { $place }.
+announce-started-match = Spiel { $number } ist gestartet.
+announce-took-back-start = Der Start von Spiel { $number } ist zurückgenommen.
+upcoming-heading = { $count ->
+        [0] Anstehend (0)
+       *[other] Anstehend ({ $count }) · { $ready } bereit
+    }
+nothing-upcoming = Alle offenen Spiele laufen bereits.
 nothing-to-play = Kein Spiel ist mehr offen.
-waiting-heading = Wartend ({ $count })
+show-more = Mehr anzeigen
+players-playing = { $count ->
+        [one] spielt gerade: { $players }
+       *[other] spielen gerade: { $players }
+    }
+player-in-match = { $player } (Spiel { $number })
 waits-for = { $count ->
         [one] nach Spiel { $numbers }
        *[other] nach den Spielen { $numbers }
     }
-matches-left-for = noch { $count } Spiele für { $team }
-matches-left-each = noch je { $count } Spiele
+matches-left-for = { $most ->
+        [yes] noch bis zu { $count } Spiele für { $team }
+       *[no] noch { $count } Spiele für { $team }
+    }
+matches-left-each = { $most ->
+        [yes] noch je bis zu { $count } Spiele
+       *[no] noch je { $count } Spiele
+    }
 rounds = Runden
 players = Spieler
 who-plays = Wer spielt
@@ -728,6 +769,19 @@ action-add-late-entrant = Hinzufügen des Nachzüglers { $name }
 action-pair-round = Auslosen von Runde { $round }
 action-unpair-round = Zurücknehmen der Auslosung von Runde { $round }
 action-change-round = Ändern der Spiele von Runde { $round }
+action-set-places = Ändern der Plätze und Tische
+action-send-match = { $number ->
+        [0] Schicken eines Spiels zu { $place }
+       *[other] Schicken von Spiel { $number } zu { $place }
+    }
+action-start-match = { $number ->
+        [0] Starten eines Spiels
+       *[other] Starten von Spiel { $number }
+    }
+action-take-back-start = { $number ->
+        [0] Zurücknehmen des Starts eines Spiels
+       *[other] Zurücknehmen des Starts von Spiel { $number }
+    }
 ## Names
 
 no-name = (ohne Namen)

@@ -42,7 +42,8 @@ struct Options {
 /// The button entering the result of the match `row` in a dialog, and the dialog; once reported,
 /// the focus moves to `after_report`. Beside the values of a [`QuickResult`], it opens with them,
 /// `from`, and only offers more, not taking the focus once a result is reported. If `edit`, the
-/// match is finished, and the dialog opens at its result and replaces it. With a `face`, the
+/// match is finished, and the dialog opens at its result and replaces it. With `other`, the button
+/// is only an ellipsis, named so. With a `face`, the
 /// button shows it rather than saying what it does, e.g. the pairing in a bracket.
 #[component]
 pub fn EnterResult(
@@ -51,7 +52,7 @@ pub fn EnterResult(
     after_report: Focus,
     from: Option<Signal<Option<ResultForm>>>,
     #[props(default)] edit: bool,
-    #[props(default)] other: bool,
+    other: Option<String>,
     face: Option<Element>,
 ) -> Element {
     let ctx = use_context::<Ctx>();
@@ -87,8 +88,8 @@ pub fn EnterResult(
         )
     } else if edit {
         ("", t!(tr, "edit-result-of", number = row.number))
-    } else if other {
-        ("", t!(tr, "other-result-of", number = row.number))
+    } else if let Some(name) = &other {
+        ("", name.clone())
     } else {
         ("open-result", t!(tr, "open-result-of", number = row.number))
     };
@@ -97,7 +98,7 @@ pub fn EnterResult(
         "pairing-entry"
     } else if more {
         "details quiet small"
-    } else if other {
+    } else if other.is_some() {
         "other-result quiet small"
     } else if edit {
         // quiet, so that a list of finished matches is no column of outlines
@@ -160,10 +161,10 @@ pub fn EnterResult(
             class: if waiting { "just-reported" },
             // what a face shows is part of its name, said after what the button does
             aria_label: (!faced).then(|| aria_label.clone()),
-            title: (edit || other || faced).then(|| aria_label.clone()),
+            title: (edit || other.is_some() || faced).then(|| aria_label.clone()),
             onmounted: move |event| {
                 // the focus goes to the buttons of the result, beside which this one is
-                if !more && !other {
+                if !more && other.is_none() {
                     on_mounted(event);
                 }
             },
@@ -191,7 +192,7 @@ pub fn EnterResult(
                 {face}
             } else if edit {
                 icons::Pencil {}
-            } else if other {
+            } else if other.is_some() {
                 // the ellipsis alone, which leaves the names the room; its name says what it does
                 "…"
             } else {

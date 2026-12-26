@@ -1,7 +1,9 @@
 //! What is in the way of a change, and what the change would draw anew.
 
+use std::collections::BTreeSet;
+
 use tournament_engine::{
-    CompetitionStateMachineExt as _, CompetitionTransition, PhaseId,
+    CompetitionStateMachineExt as _, CompetitionTransition, MatchId, PhaseId,
     transitions::{Change, Conflict, Conflicting, Effects, EffectsError, Gone, OverAbsenceError},
     undoable_state_machine::{TransitionError, TransitionId},
 };
@@ -13,10 +15,12 @@ use crate::view::{DivisionRef, PhaseName, Redraw, RoundOf, RoundsInTheWay};
 pub(super) enum Obstacle {
     /// The results of these matches, by phase and number, ascending by number and at least one.
     Results(Vec<(PhaseId, usize)>),
-    /// These rounds are paired, and no result is in the way.
-    Paired(RoundsInTheWay),
-    /// The matches of these rounds were changed by hand, and neither a result nor a pairing is in
+    /// The starts of the matches of these numbers, ascending and at least one, and no result is in
     /// the way.
+    Started(Vec<usize>),
+    /// These rounds are paired, and neither a result nor a start is in the way.
+    Paired(RoundsInTheWay),
+    /// The matches of these rounds were changed by hand, and none of the above is in the way.
     ChangedByHand {
         rounds: RoundsInTheWay,
         /// Whether unpairing the rounds, which takes the changes back too, clears the way: not
@@ -67,6 +71,14 @@ impl Session {
         };
         let results = self.results_among(&conflicts);
         if results.is_empty() {
+            let started = conflicts.iter().filter_map(|conflict| match conflict.what {
+                Conflicting::Start(id) => Some((conflict.phase_id, id)),
+                _ => None,
+            });
+            let started = self.numbers_of(started);
+            if !started.is_empty() {
+                return Obstacle::Started(started);
+            }
             return self
                 .paired(&conflicts)
                 .or_else(|| self.changed_by_hand(&conflicts))
@@ -148,6 +160,18 @@ impl Session {
         OverAbsenceRefusal::InTheWay(self.obstacle_of(conflicts))
     }
 
+    /// The numbers of `matches`, ascending, each once.
+    pub(super) fn numbers_of(
+        &self,
+        matches: impl IntoIterator<Item = (PhaseId, MatchId)>,
+    ) -> Vec<usize> {
+        let matches = matches.into_iter();
+        let numbers: BTreeSet<_> = matches
+            .filter_map(|(phase, id)| Some(views::number(self.match_of(phase, id)?.2)))
+            .collect();
+        numbers.into_iter().collect()
+    }
+
     /// The pairings among `conflicts`, if there are any.
     fn paired(&self, conflicts: &[Conflict]) -> Option<Obstacle> {
         let paired = conflicts.iter().filter_map(|conflict| match conflict.what {
@@ -158,7 +182,7 @@ impl Session {
                 },
                 round,
             }),
-            Conflicting::Result(_) | Conflicting::Change { .. } => None,
+            Conflicting::Result(_) | Conflicting::Start(_) | Conflicting::Change { .. } => None,
         });
         let paired = of_first_phase(paired);
         Some(Obstacle::Paired(self.rounds_in_the_way(&paired)?))

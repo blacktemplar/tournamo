@@ -21,6 +21,7 @@ mod competition;
 mod competitions;
 mod components;
 mod copy;
+mod courts;
 mod cross_table;
 mod floor;
 mod focus;
@@ -72,7 +73,7 @@ use crate::{
 const COMPONENTS_THEME: Asset = asset!("/assets/dx-components-theme.css");
 /// The page's own style, by screen (`assets/style/`), in the order of the cascade: where two rules
 /// of the same specificity meet, the later one wins.
-const STYLES: [Asset; 21] = [
+const STYLES: [Asset; 22] = [
     asset!("/assets/style/tokens.css"),
     asset!("/assets/style/page.css"),
     asset!("/assets/style/controls.css"),
@@ -87,6 +88,7 @@ const STYLES: [Asset; 21] = [
     asset!("/assets/style/toggletip.css"),
     asset!("/assets/style/phase.css"),
     asset!("/assets/style/matches.css"),
+    asset!("/assets/style/courts.css"),
     asset!("/assets/style/result.css"),
     asset!("/assets/style/bracket.css"),
     asset!("/assets/style/standings.css"),

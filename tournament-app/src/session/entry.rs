@@ -55,12 +55,12 @@ impl Session {
     ///   the number of the match and by `X` for a draw, in either order, and then by the scores,
     ///   the named side's first, each apart by whitespace, e.g. `"ali"`, `"ali X"`, `"ali 5"`,
     ///   `"ali 5 X"` or `"ali 21-17"`. It fits the open matches with an entrant of that name,
-    ///   those ready first, as [`Entered::found`] lists them, and says a result only if they are
-    ///   one side of one match (one match for a draw, on one side of it with scores), even if just
-    ///   one of several is ready: in a round robin a name needs the number of its match. A
-    ///   number, an `X` or scores at the end are read as a part of the name as long as a name
-    ///   contains them, e.g. `"Malcolm X"` is Malcolm X's win, and `"Malcolm X X"` a draw of his
-    ///   match.
+    ///   those played now first, then those ready, as [`Entered::found`] lists them, and says a
+    ///   result only if they are one side of one match (one match for a draw, on one side of it
+    ///   with scores), even if just one of several is ready: in a round robin a name needs the
+    ///   number of its match. A number, an `X` or scores at the end are read as a part of the name
+    ///   as long as a name contains them, e.g. `"Malcolm X"` is Malcolm X's win, and `"Malcolm X
+    ///   X"` a draw of his match.
     ///
     /// A score is one [`read_score`] reads, e.g. `21-17`, `21–17` or `9.5-10`: that of the match,
     /// or else one of each of its parts in order, e.g. its games, as [`ResultForm::enter_scores`]
@@ -97,13 +97,9 @@ impl Session {
             result,
         })) = numbered
         else {
-            // those playable now first, as the floor lists them
-            let (ready, waiting) = self.open_by_urgency(&divisions);
-            let open: Vec<_> = ready
-                .into_iter()
-                .map(|(row, _)| row)
-                .chain(waiting.into_iter().map(|waiting| waiting.row))
-                .collect();
+            // those played now first, then those upcoming, as the floor lists them
+            let mut open = self.matches_playing(&divisions);
+            open.extend(self.upcoming(&divisions).iter().map(|open| open.row(self)));
             let any_draws = open.iter().any(|row| row.draws);
             if entry.is_empty() {
                 return nothing(ReportEnteredError::Unreadable { draws: any_draws });
@@ -199,7 +195,7 @@ impl Session {
             return Err(ReportError::DrawNotAllowed.into());
         }
         let mut warnings = form.view().warnings();
-        warnings.extend(self.earlier_round(&row));
+        warnings.extend(self.not_ready(&row));
         let row = MatchRow {
             result: Some(result),
             scores,
@@ -208,35 +204,24 @@ impl Session {
         Ok((row, warnings))
     }
 
-    /// The warning that an entrant of the open match `row` still has a match of an earlier round
-    /// to play, which [`Self::playable`] would wait for: the first such entrant, side A's first,
-    /// and their earliest such match. `None` if the match can be played now.
-    fn earlier_round(&self, row: &MatchRow) -> Option<Text> {
-        let division = self.division(DivisionRef {
+    /// The warning that the match `row`, which has no result, is not ready, see [`Self::floor`]:
+    /// the first of its players who plays another match, or else who has another one to play
+    /// first. `None` if it is ready or played now.
+    fn not_ready(&self, row: &MatchRow) -> Option<Text> {
+        let division = DivisionRef {
             phase: row.phase,
             division: row.division,
-        })?;
-        let data = division.data();
-        let mut earlier: Vec<_> = data
-            .matches()
-            .values()
-            .filter(|other| !other.is_finished() && other.round() < row.round)
-            .collect();
-        earlier.sort_by_key(|other| (other.round(), other.number()));
-        row.a.iter().chain(&row.b).find_map(|entrant| {
-            let other = earlier.iter().find(|other| {
-                other
-                    .team_a()
-                    .iter()
-                    .chain(other.team_b())
-                    .any(|ranking| data.rankings()[ranking].entrants().contains(&entrant.id))
-            })?;
-            Some(
-                Text::new("warning-earlier-round")
-                    .with("name", entrant.name.as_deref().unwrap_or("?"))
-                    .with("earlier", super::views::number(other)),
-            )
-        })
+        };
+        let division = self.division(division)?;
+        let open = self.open_matches(&[(row.phase, row.division, division)]);
+        let open = open.iter().find(|open| open.id() == row.id)?;
+        let blocked = open.blocked_by.first().map(|by| ("warning-playing", by));
+        let out_of_turn = open.out_of_turn.first();
+        let (key, (player, number)) =
+            blocked.or_else(|| out_of_turn.map(|next| ("warning-out-of-turn", next)))?;
+        let name = self.people.name(player).unwrap_or("?");
+        let text = Text::new(key).with("name", name).with("number", *number);
+        Some(text)
     }
 }
 
@@ -748,6 +733,8 @@ mod tests {
             parts_won: None,
             details: false,
             catch_up: false,
+            playing: false,
+            place: None,
         }
     }
 

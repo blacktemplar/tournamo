@@ -61,7 +61,7 @@ help-running-steps = A competition is run in four steps; until the start, its ov
 help-running-entrants = Under “Entrants”, enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
 help-running-phase = Under “How it is played”, choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
 help-running-start = Start. The matches are scheduled and the draw is shown, and the entrants are fixed from then on, though their names can still be corrected.
-help-running-results = Report the results under “Matches”, which lists the matches that can be played now, those whose players have the most matches left first: by each match, in the field above the matches (on a phone under “Type in results”), e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
+help-running-results = Report the results under “Matches”, which lists the matches to play next, those whose players have the most matches left first: by each match, in the field above the matches (on a phone under “Type in results”), e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
 help-trouble = When something goes wrong
 help-trouble-mistakes = A result entered wrongly is changed with the pencil by its match. Where that would change later matches, Tournamo asks first: Keep the matches changes this result alone; the arrow back beside the pencil reopens the match.
@@ -514,21 +514,70 @@ ready-count = { $count } ready
 # the choice of the phase or group whose matches are shown, and the choice of all of them
 matches-of = Phase
 all-phases = All phases
-# the matches each of whose entrants has no other match to play first
-ready-heading = Ready ({ $count })
-nothing-ready = No match can be played now.
+# the matches started
+playing-heading = Playing ({ $count })
+# where a match is played that was started at no court or table
+playing-now = playing
+# $time: when the match was started, e.g. 14:05
+playing-since = since { $time }
+# the courts, tables or boards the matches are played at, a button and the dialog it opens
+courts = Courts and tables
+courts-description = List them, and a match can be sent to one that is free. One removed keeps its match until that has a result.
+court-name = Name
+court-count = How many
+court-hint = e.g. “Court” and 6 for Court 1 to Court 6. Leave the number empty for one with just its name, e.g. “Centre Court”.
+add-courts = Add
+remove-court = Remove { $place }
+# sending a match to a court or table; $place: its name, e.g. Court 3
+send-match = Send match { $number } to { $place }
+send-match-title = Send match { $number } to
+send-match-elsewhere = Send match { $number } to another court or table
+move-match = Move match { $number } from { $place }
+# the button opening the dialog of the one above; it must begin as that does
+move-short = Move…
+# starting a match where no courts or tables are listed, and a button of that; it must begin alike
+start-match = Start match { $number }
+start-match-short = Start
+# taking back that a match was started, in the dialog of the courts, and as a button in the row of
+# the match, each of whose texts must begin alike
+take-back-start = Take back the start
+take-back-start-of = Take back the start of match { $number }
+take-back-start-short = Take back
+no-court-free = No other court or table is free.
+announce-added-court = { $place } is added.
+announce-added-courts = { $first } to { $last } are added.
+announce-removed-court = { $place } is removed.
+announce-sent-match = Match { $number }: { $place }.
+announce-started-match = Match { $number } is started.
+announce-took-back-start = The start of match { $number } is taken back.
+# the matches to play next, in the order of play; $ready: how many of them can be played now, the
+# others waiting for a match of one of their players
+upcoming-heading = { $count ->
+        [0] Upcoming (0)
+       *[other] Upcoming ({ $count }) · { $ready } ready
+    }
+nothing-upcoming = Every match left is being played.
 nothing-to-play = No match is left to play.
-# the matches an entrant of which has another match to play first, folded
-waiting-heading = Waiting ({ $count })
-# $numbers: the numbers of the matches an entrant of it plays first, separated by commas
+show-more = Show more
+# why a match cannot be played yet; $players: those of its players who play now, separated by
+# commas, each as player-in-match says, $count of them
+players-playing = playing now: { $players }
+player-in-match = { $player } (match { $number })
+# $numbers: the numbers of the matches a player of it plays first, separated by commas
 waits-for = { $count ->
         [one] after match { $numbers }
        *[other] after matches { $numbers }
     }
 # why a match comes before others: a side, or each, has this many matches left to play, this one
-# included
-matches-left-for = { $count } matches left for { $team }
-matches-left-each = { $count } matches left each
+# included; $most: yes where they may be fewer, as in a knockout, else no
+matches-left-for = { $most ->
+        [yes] up to { $count } matches left for { $team }
+       *[no] { $count } matches left for { $team }
+    }
+matches-left-each = { $most ->
+        [yes] up to { $count } matches left each
+       *[no] { $count } matches left each
+    }
 # the matches of a phase, round by round
 rounds = Rounds
 # the view of a phase: who plays in it, its absences and late entrants
@@ -962,6 +1011,20 @@ action-add-late-entrant = adding { $name } late
 action-pair-round = pairing round { $round }
 action-unpair-round = unpairing round { $round }
 action-change-round = changing the matches of round { $round }
+action-set-places = changing the courts and tables
+# $number: the number of the match, 0 if it is not there any more; $place: e.g. Court 3
+action-send-match = { $number ->
+        [0] sending a match to { $place }
+       *[other] sending match { $number } to { $place }
+    }
+action-start-match = { $number ->
+        [0] starting a match
+       *[other] starting match { $number }
+    }
+action-take-back-start = { $number ->
+        [0] taking back the start of a match
+       *[other] taking back the start of match { $number }
+    }
 ## Names
 
 # an entrant without a name, e.g. of a competition entered elsewhere

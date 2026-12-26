@@ -25,8 +25,8 @@ pub use score::Score;
 pub use transitions::{
     AddEntrant, AddLateEntrant, AddPhase, ChangeMatches, CompetitionStateMachine,
     CompetitionStateMachineExt, CompetitionTransition, CorrectMatchResult, EntryMeta, MarkAbsent,
-    PairRound, RemoveEntrant, ReportMatchResult, SetCompetitionSeed, StartCompetition, StartPhase,
-    Timestamp, WithdrawEntrant,
+    PairRound, RemoveEntrant, ReportMatchResult, SetCompetitionSeed, SetPlaces, StartCompetition,
+    StartMatch, StartPhase, Timestamp, WithdrawEntrant,
 };
 pub use type_map::{TypeMap, TypeMapValue};
 // the crates the API of this one is written in, so that a user does not have to depend on them

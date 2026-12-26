@@ -1,6 +1,6 @@
 # Ergebnisse eintragen
 
-*Spiele* listet die Spiele, die jetzt zu spielen sind, und jede Phase ihre
+*Spiele* listet die Spiele, die als Nächstes zu spielen sind, und jede Phase ihre
 Spiele Runde für Runde unter *Runden* (siehe [Was eine Phase zeigt](views.md)).
 Ein Ergebnis lässt sich auf mehrere Arten melden:
 
@@ -31,6 +31,47 @@ Gruppe jedes Ergebnis, dass sie beendet ist, und welche Runde als Nächstes
 auszulosen ist, wo die Phase jede Runde auf Anfrage auslost; ist die Phase
 beendet, wer sie gewonnen hat.
 
+## Ein Spiel starten
+
+*Starten* in der Zeile eines Spiels sagt, dass es läuft: *Spiele* führt es
+zuerst auf, unter *Laufend* und mit der Zeit, zu der es begonnen hat, und die
+anderen Spiele der Beteiligten können erst beginnen, wenn es ein Ergebnis hat. Das Starten ist freiwillig; ein Ergebnis
+lässt sich für jedes Spiel melden.
+
+Wurde ein Spiel versehentlich gestartet oder abgebrochen, ist es nach
+*Zurücknehmen* in seiner Zeile wieder offen. Bis dahin lässt sich nichts ändern,
+wovon das Spiel abhängt: Etwa die Auslosung seiner Runde lässt sich nicht
+zurücknehmen und das Ergebnis nicht wieder öffnen, das entschieden hat, wer es
+spielt. Tournamo nennt dann die Spiele, deren Start zuerst zurückzunehmen ist.
+
+## Plätze und Tische
+
+Wo auf einigen Plätzen, Tischen oder Brettern gespielt wird, behält Tournamo im
+Blick, was wo läuft. Unter *Plätze und Tische*, vor dem Start auf der Seite *Wie
+gespielt wird*, danach in der Überschrift von *Spiele*, trägst du sie ein: einen
+Namen und die Anzahl, z. B. `Platz` und 6 für Platz 1 bis Platz 6, oder nur einen
+Namen, z. B. `Centre-Court`. Der Papierkorb daneben entfernt einen, z. B. wenn
+ein Platz früher schließt; ein Spiel darauf bleibt dort, bis es ein Ergebnis hat.
+
+Ein Spiel wird dann gestartet, indem du es auf einen Platz schickst, in den zwei
+Listen von *Spiele*:
+
+- **Laufend**: die Spiele auf einem Platz, und seit wann. Ihre Ergebnisse werden
+  dort wie überall gemeldet; mit dem Ergebnis ist der Platz wieder frei.
+  *Verlegen…* schickt ein Spiel auf einen anderen Platz oder nimmt seinen Start
+  zurück.
+- **Anstehend**: die Spiele, die als Nächstes zu spielen sind, die dringendsten
+  zuerst. Der Knopf mit dem Pfeil, z. B. *→ Platz 2*, schickt das Spiel auf den
+  ersten freien Platz, der daneben auf jeden anderen freien. Er ist blasser, wo
+  ein anderes Spiel zuerst gespielt werden sollte. Diese Knöpfe gibt es nicht,
+  solange alle Plätze belegt sind, und nicht bei einem Spiel, von dem jemand noch
+  spielt.
+
+Auch die *Runden* einer Phase und ihr *Turnierbaum* nennen den Platz eines
+laufenden Spiels. *Rückgängig* nimmt auch das Schicken eines Spiels zurück, und
+ein wieder geöffnetes Spiel ist wieder auf seinem Platz, auch wenn dort
+inzwischen ein anderes läuft; dann verlegst du eines von beiden.
+
 ## Spielstände und was sie entscheiden
 
 Ein [Spielformat](../reference/match-formats.md) mit Spielstand schlägt das
@@ -59,7 +100,7 @@ da nichts gespielt wurde. Ist eine Seite in einer Runde
 Ein Schweizer System (das [Holländische System](../reference/formats/dutch.md),
 ein [Monster DYP](../reference/formats/monster-dyp.md) nach Punkten) lost jede
 Runde nach den Ergebnissen der Runden davor aus, also erst, wenn du es
-verlangst: *Runde N auslosen* über den Spielen, die jetzt zu spielen sind, und
+verlangst: *Runde N auslosen* über den Spielen, die als Nächstes zu spielen sind, und
 unter der Runde davor, sobald jedes Spiel der Runde davor ein Ergebnis hat, und
 für Runde 1 gleich nach dem Start. Bis dahin lässt
 sich die Runde noch vorbereiten: [Abwesenheiten](absences.md) und beantragte
@@ -72,9 +113,9 @@ einzustellen, nimm zuerst die Runde ohne Paarung mit *Auslosung von Runde N
 zurücknehmen* im Menü der letzten Runde zurück.
 
 *Auslosung von Runde N zurücknehmen*, im Menü *Runde* über den Spielen in den
-*Runden* der Phase (bei Gruppen das *…* der Karte der Gruppe), nimmt die Auslosung zurück, solange kein Spiel der Runde ein
-Ergebnis hat, z. B. um jemanden, der inzwischen gegangen
-ist, als abwesend einzutragen; danach wird die Runde neu ausgelost. Ein
+*Runden* der Phase (bei Gruppen das *…* der Karte der Gruppe), nimmt die
+Auslosung zurück, solange kein Spiel der Runde ein Ergebnis hat oder läuft, z. B.
+um jemanden, der inzwischen gegangen ist, als abwesend einzutragen; danach wird die Runde neu ausgelost. Ein
 Ergebnis der Runde davor lässt sich erst wieder öffnen, wenn die Runde danach
 nicht mehr ausgelost ist, da sie auf ihm beruht;
 [ändern](mistakes.md#ein-falsch-eingetragenes-ergebnis) lässt es sich auch so.

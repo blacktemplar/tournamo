@@ -187,6 +187,17 @@ error-absence-depended-on-by = { $count ->
         [one] das Ergebnis von Spiel { $numbers } hängt von dieser Abwesenheit ab; zuerst muss Spiel { $numbers } wieder geöffnet werden
        *[other] die Ergebnisse der Spiele { $numbers } hängen von dieser Abwesenheit ab; zuerst müssen die Spiele { $numbers } wieder geöffnet werden
     }
+error-place-without-name = ein Platz oder Tisch braucht einen Namen
+error-place-twice = der Name „{ $place }“ kommt zweimal vor
+error-place-count = die Anzahl ist eine Zahl von 1 bis { $most } oder bleibt leer für einen mit genau diesem Namen
+error-started-match-gone = dieses Spiel gibt es nicht mehr
+error-no-such-place = „{ $place }“ ist nicht offen
+error-matches-started = { $count ->
+        [one] Spiel { $numbers } läuft schon; nimm zuerst seinen Start zurück
+       *[other] die Spiele { $numbers } laufen schon; nimm zuerst ihren Start zurück
+    }
+error-place-taken = auf „{ $place }“ läuft schon Spiel { $number }
+error-entrant-playing = ein Teilnehmer dieses Spiels spielt noch Spiel { $number }
 error-withdraw-not-started = der Wettbewerb hat noch nicht begonnen; stattdessen den Teilnehmer entfernen
 error-late-entrant-not-taken = diese Phase nimmt keine Nachzügler auf: sie muss laufen, Teilnehmer aus der Anmeldung nehmen, einzelne Teilnehmer statt Teams werten und ihre Runden einzeln auslosen, ein Rundenturnier oder zufällige Runden sein
 error-already-withdrawn = der Teilnehmer hat sich bereits zurückgezogen
@@ -283,7 +294,8 @@ group-places-worst = { $count ->
 group-place-between = Platz { $place } unter denen auf Platz { $rank } ihrer Gruppe
 group-places-between = die Plätze { $first }–{ $last } unter denen auf Platz { $rank } ihrer Gruppe
 list = { $first } und { $last }
-warning-earlier-round = { $name } hat noch Spiel { $earlier } aus einer früheren Runde zu spielen
+warning-out-of-turn = { $name } hat zuerst noch Spiel { $number } zu spielen
+warning-playing = { $name } spielt gerade in Spiel { $number }
 warning-below-winning-score = keine Seite hat { $winning }, die ein Sieger üblicherweise hat
 warning-winning-lead = ab { $winning } führt ein Sieger üblicherweise um eins oder zwei
 warning-result-disagrees = das ist nicht das Ergebnis, das der Spielstand nahelegt

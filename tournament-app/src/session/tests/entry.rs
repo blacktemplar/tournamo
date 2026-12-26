@@ -627,10 +627,7 @@ fn a_match_of_a_later_round_is_entered_with_a_warning() {
 
     assert!(entered.report.is_ok());
     assert_eq!(entered.warnings.len(), 1);
-    assert_eq!(entered.warnings[0].key(), "warning-earlier-round");
-    session
-        .report_entered(session.all(), &format!("{} 1", later.number))
-        .unwrap();
+    assert_eq!(entered.warnings[0].key(), "warning-out-of-turn");
     let first = matches(&session)
         .into_iter()
         .find(|row| row.round.get() == 1)
@@ -641,34 +638,31 @@ fn a_match_of_a_later_round_is_entered_with_a_warning() {
             .warnings
             .is_empty()
     );
+    session
+        .report_entered(session.all(), &format!("{} 1", later.number))
+        .unwrap();
 }
 
-/// The matches a name fits are listed with those playable now first, in the floor's order of
-/// urgency, then those waiting, and the refusal names the first: here "a", in every name, fits
-/// every open match, and a match of the second round whose entrants played theirs of the first
-/// comes before one of that round waiting for them.
+/// The matches a name fits are listed in the order of the floor, and the refusal names the first:
+/// here "a", in every name, fits every open match, and a match of the second round whose players
+/// played theirs of the first comes before one of that round out of turn.
 #[test]
-fn the_matches_of_a_name_playable_now_come_first() {
+fn the_matches_of_a_name_come_in_the_order_of_play() {
     let mut session = Given::new()
         .entrants(&["Anna", "Jan", "Kai", "Mara", "Paul", "Sam"])
         .started();
     // two of the three matches of the first round
     session.report_entered(session.all(), "1 1").unwrap();
     session.report_entered(session.all(), "2 1").unwrap();
-    let floor = session.floor(Scope::Competition, "");
-    let playable_first: Vec<usize> = floor
-        .ready
-        .iter()
-        .map(|ready| ready.listed.row.number)
-        .chain(floor.waiting.iter().map(|waiting| waiting.row.number))
-        .collect();
+    let floor = session.floor(Scope::Competition, "", usize::MAX);
+    let in_order: Vec<usize> = floor.upcoming.iter().map(|next| next.row.number).collect();
 
     let entered = session.read_entered(session.all(), "a");
 
-    assert_eq!(numbers(&entered.found), playable_first);
-    assert!(!playable_first.is_sorted(), "{playable_first:?}");
+    assert_eq!(numbers(&entered.found), in_order);
+    assert!(!in_order.is_sorted(), "{in_order:?}");
     assert!(matches!(
         entered.report,
-        Err(ReportEnteredError::SeveralMatches { number, .. }) if number == playable_first[0]
+        Err(ReportEnteredError::SeveralMatches { number, .. }) if number == in_order[0]
     ));
 }

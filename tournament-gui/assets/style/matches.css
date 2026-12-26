@@ -146,26 +146,9 @@
   margin: 0;
 }
 
-/* the matches waiting for others, folded below those to play */
-.waiting {
-  margin-top: var(--space-4);
-}
-
-.waiting > summary {
-  padding-block: var(--space-2);
-  color: var(--text-muted);
-  cursor: pointer;
-  font-weight: 600;
-}
-
-/* reported like those ready, below their fold */
-#waiting-list {
-  margin-top: var(--space-2);
-}
-
-/* what it waits for is no reason to play it first */
-#waiting-list .match .meta .note {
-  color: var(--text-muted);
+/* more of the matches to play next, below those shown */
+#show-more {
+  margin-top: var(--space-3);
 }
 
 /* why a match to play comes where it comes, e.g. the matches left to its players */
@@ -435,11 +418,18 @@ details.round[open] .pairings {
  * then its phase, group or round, where the list has matches of several */
 .match-heading {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  grid-area: head;
+}
+
+.match-where {
+  display: flex;
   flex-wrap: wrap;
   color: var(--text-muted);
   font-size: 0.8125rem;
   gap: 0 var(--space-3);
-  grid-area: head;
   line-height: 1.3;
 }
 
@@ -516,6 +506,42 @@ details.round[open] .pairings {
 /* a match with a result recedes, so that those still to play stand out; still a card with a
  * solid border, where a dashed one would be a placeholder, as in the bracket */
 .match:has(.result) {
+  background: var(--background);
+}
+
+/* A match to play next that another one of its players comes before recedes a little, one that
+ * cannot start since a player of it plays now more. Their notes say so in words, too, and only what
+ * can start has a button for it. */
+.match:is(.out-of-turn, .blocked) .side {
+  font-weight: 400;
+}
+
+.match:is(.out-of-turn, .blocked) .note,
+.match.out-of-turn .send-buttons button,
+.match.blocked .side {
+  color: var(--text-muted);
+}
+
+/* its note is longer than that of another match, and without quick buttons there is room for it */
+.match:is(.out-of-turn, .blocked) {
+  --head-width: min(14rem, 30cqi);
+}
+
+.match:is(.out-of-turn, .blocked) .meta {
+  display: contents;
+}
+
+.match.out-of-turn .send {
+  border-color: transparent;
+  background: transparent;
+}
+
+.match:is(.out-of-turn, .blocked) .versus {
+  display: block;
+  grid-area: draw;
+}
+
+.match.blocked {
   background: var(--background);
 }
 
@@ -637,6 +663,31 @@ details.round[open] .pairings {
   .match .draw ~ .other-result {
     grid-area: draw;
     justify-self: start;
+  }
+}
+
+/* with no buttons beside its names, they share a line even on a phone, unless it is too narrow for
+ * a long word of each */
+@container match-list (width < 34rem) {
+  .match:is(.out-of-turn, .blocked) {
+    grid-template:
+      "head head head head"
+      "a draw b end"
+      / fit-content(45%) auto minmax(0, 1fr) auto;
+  }
+}
+
+@container match-list (width < 18rem) {
+  .match:is(.out-of-turn, .blocked) {
+    grid-template:
+      "head head"
+      "a end"
+      "b end"
+      / minmax(0, 1fr) auto;
+  }
+
+  .match:is(.out-of-turn, .blocked) .versus {
+    display: none;
   }
 }
 

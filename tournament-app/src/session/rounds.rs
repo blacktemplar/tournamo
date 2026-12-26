@@ -160,7 +160,8 @@ impl Session {
     ///
     /// # Errors
     /// Returns an error if the division paired no round when asked, or results depend on the
-    /// pairing, those of the round first of all ([`UnpairError::DependedOnBy`], naming every one).
+    /// pairing, those of the round first of all ([`UnpairError::DependedOnBy`], naming every one),
+    /// or else matches of the round are started ([`UnpairError::MatchesStarted`], naming them).
     pub fn unpair_round(&mut self, division: DivisionRef) -> Result<RoundOf, UnpairError> {
         let meta = self.meta();
         let (_, round) = self
@@ -179,6 +180,7 @@ impl Session {
         let paired = self.machine.paired_by(division.phase, division.division);
         match self.obstacle(paired.map(|(target, _)| Change::Undo(target))) {
             Obstacle::Results(results) => UnpairError::DependedOnBy(numbers(results)),
+            Obstacle::Started(numbers) => UnpairError::MatchesStarted(numbers),
             _ => UnpairError::DependedOn,
         }
     }
@@ -285,9 +287,10 @@ impl Session {
     ///
     /// # Errors
     /// Returns an error if the phase has not started, an entrant plays in no team of the division,
-    /// the format takes no such change, the round is not paired yet, nothing changes, a team would
-    /// have two matches or byes in the round, two catch-ups, or none of them, or a catch-up added
-    /// replaces none or is a match the round has already.
+    /// the format takes no such change, the round is not paired yet, nothing changes, a match
+    /// that would change is started ([`ChangeRoundError::MatchesStarted`], naming every one), a
+    /// team would have two matches or byes in the round, two catch-ups, or none of them, or a
+    /// catch-up added replaces none or is a match the round has already.
     pub fn change_round(
         &mut self,
         of: RoundOf,
@@ -298,6 +301,16 @@ impl Session {
             .ok_or(ChangeRoundError::NotStarted)?
             .data();
         let change = round_change(data, of, pairing, |ranking| self.team(data, &[ranking]))?;
+        let mut started: Vec<_> = change
+            .dropped_matches()
+            .iter()
+            .filter(|id| self.competition().is_playing(of.division.phase, **id))
+            .map(|id| views::number(&data.matches()[id]))
+            .collect();
+        if !started.is_empty() {
+            started.sort_unstable();
+            return Err(ChangeRoundError::MatchesStarted(started));
+        }
         let meta = self.meta();
         self.history
             .apply_new(&mut self.machine, change.into(), meta)

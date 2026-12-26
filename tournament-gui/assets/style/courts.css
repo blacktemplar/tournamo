@@ -1,0 +1,86 @@
+/* The courts and tables matches are played at (courts.rs) */
+
+/* those listed in the dialog, and those free to send a match to: side by side */
+.court-list {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: var(--space-3) 0;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+/* one listed, its name and the button removing it in one frame */
+#court-list > li {
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* where a match is played, in a list of matches and in the bracket */
+.court {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pairing .court {
+  font-size: 0.9em;
+  grid-column: 2;
+}
+
+/* the buttons starting a match, e.g. at a court or table: at the right of its number, or, where the
+ * match is a line, below it, or at the end in a column of their own if the names leave room */
+.send-buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* room for the name of a court below the number */
+.match-lines:has(.meta):has(.send .court-name) {
+  --head-width: 10rem;
+}
+
+@container match-list (width >= 34rem) {
+  .match-heading {
+    flex-wrap: wrap;
+  }
+
+  @container names-room (width >= 26rem) {
+    .match:has(.send-buttons):not(.finished, :has(.quick-result)) {
+      grid-template:
+        "head a win-a draw win-b b end start"
+        / var(--head-width) minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto auto;
+    }
+
+    .match:has(.send-buttons):not(.finished, :has(.quick-result)) .match-heading {
+      display: contents;
+    }
+
+    .match:not(.finished, :has(.quick-result)) .match-where {
+      grid-area: head;
+    }
+
+    .match:not(.finished, :has(.quick-result)) .send-buttons {
+      grid-area: start;
+      justify-self: end;
+    }
+  }
+}
+
+/* a long name is cut rather than covering the number; the button's label says it in full */
+.send .court-name {
+  overflow: hidden;
+  max-width: 8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* where it is played stands out, not since when */
+#playing-list .match .meta .note {
+  color: var(--text-muted);
+  font-weight: 400;
+}

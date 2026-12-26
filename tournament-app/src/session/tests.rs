@@ -63,6 +63,7 @@ mod opening;
 mod overview;
 mod phase;
 mod phases;
+mod places;
 mod played;
 mod players;
 mod report;

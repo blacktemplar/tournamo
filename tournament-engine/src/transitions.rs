@@ -29,7 +29,9 @@ pub mod pair_round;
 pub mod remove_entrant;
 pub mod report_match_result;
 pub mod set_competition_seed;
+pub mod set_places;
 pub mod start_competition;
+pub mod start_match;
 pub mod start_phase;
 pub mod withdraw_entrant;
 
@@ -45,7 +47,9 @@ pub use pair_round::{PairRound, PairRoundError};
 pub use remove_entrant::{RemoveEntrant, RemoveEntrantError};
 pub use report_match_result::{ReportMatchResult, ReportMatchResultError};
 pub use set_competition_seed::SetCompetitionSeed;
+pub use set_places::SetPlaces;
 pub use start_competition::{StartCompetition, StartCompetitionError};
+pub use start_match::{StartMatch, StartMatchError};
 pub use start_phase::{StartPhase, StartPhaseError};
 pub use withdraw_entrant::{WithdrawEntrant, WithdrawEntrantError};
 
@@ -80,6 +84,8 @@ pub enum CompetitionTransition {
     AddLateEntrant(AddLateEntrant),
     PairRound(PairRound),
     ChangeMatches(ChangeMatches),
+    SetPlaces(SetPlaces),
+    StartMatch(StartMatch),
 }
 
 /// `$body` with `$transition` bound to the transition `$self`, a `CompetitionTransition`, holds,
@@ -100,6 +106,8 @@ macro_rules! with_transition {
             Self::AddLateEntrant($transition) => $body,
             Self::PairRound($transition) => $body,
             Self::ChangeMatches($transition) => $body,
+            Self::SetPlaces($transition) => $body,
+            Self::StartMatch($transition) => $body,
         }
     };
 }
@@ -137,7 +145,9 @@ from_transitions!(
     WithdrawEntrant,
     AddLateEntrant,
     PairRound,
-    ChangeMatches
+    ChangeMatches,
+    SetPlaces,
+    StartMatch
 );
 
 /// The state machine of a competition, driven by transitions that can be persisted, each entry of
@@ -259,6 +269,10 @@ pub enum UnstartPhaseError {
     /// Results are reported in these phases, which undoing the start would unstart.
     #[error("results are reported in the phase")]
     Played(Vec<PhaseId>),
+    /// These matches are started ([`StartMatch`]) in the phases undoing the start would unstart, at
+    /// least one, and none of the phases has a result.
+    #[error("matches of the phase are started")]
+    MatchesStarted(Vec<(PhaseId, MatchId)>),
     /// These phases have started, taking entrants from a phase undoing the start would unstart.
     #[error("phases taking entrants from the phase have started")]
     InUse(Vec<PhaseId>),
@@ -325,8 +339,9 @@ impl Change<'_> {
 /// [`CompetitionStateMachineExt::effects_of`].
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Effects {
-    /// What is in the way of the change: every result, pairing of a round and change of matches
-    /// that would no longer apply, in the order of the log. Empty if the change would be accepted.
+    /// What is in the way of the change: every result, start of a match, pairing of a round and
+    /// change of matches that would no longer apply, in the order of the log. Empty if the change
+    /// would be accepted.
     pub conflicts: Vec<Conflict>,
     /// What would no longer exist, by phase, in the order of the phases; none of a phase that keeps
     /// everything.
@@ -345,8 +360,8 @@ pub struct Gone {
     pub matches: Vec<MatchId>,
 }
 
-/// A reported result, a pairing of a round or a change of matches that would no longer apply after
-/// a [`Change`]: the one the log entry `entry` made in the phase `phase_id`.
+/// A reported result, the start of a match, a pairing of a round or a change of matches that would
+/// no longer apply after a [`Change`]: the one the log entry `entry` made in the phase `phase_id`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Conflict {
     pub entry: TransitionId,
@@ -359,6 +374,8 @@ pub struct Conflict {
 pub enum Conflicting {
     /// The result reported for this match.
     Result(MatchId),
+    /// The start of this match, see [`StartMatch`].
+    Start(MatchId),
     /// The pairing of a round of a division (by index), see [`PairRound`].
     Pairing { division: usize, round: NonZeroU32 },
     /// A change of the matches of a division (by index), see [`ChangeMatches`].
@@ -372,11 +389,11 @@ pub enum EffectsError {
     #[error("the entry to change is not in effect")]
     NotInEffect,
     /// The transition the [`LogEntryKind::Apply`] with this id runs, or the one a
-    /// [`Change::Replace`] runs in its place, would not apply, and reports no result, pairs no
-    /// round and changes no matches.
+    /// [`Change::Replace`] runs in its place, would not apply, and reports no result, starts no
+    /// match, pairs no round and changes no matches.
     #[error(
-        "a change that reports no result, pairs no round and changes no matches would no longer \
-         apply"
+        "a change that reports no result, starts no match, pairs no round and changes no matches \
+         would no longer apply"
     )]
     Other(TransitionId, #[source] TransitionError),
 }
@@ -719,6 +736,18 @@ pub trait CompetitionStateMachineExt {
     /// Returns why [`Self::unstart_phase`] would refuse to undo it, except for
     /// [`UnstartPhaseError::Rejected`], which only undoing it finds out.
     fn started_by(&self, phase_id: PhaseId) -> Result<TransitionId, UnstartPhaseError>;
+
+    /// Takes the start of the match `match_id` of the phase `phase_id` back, by undoing its
+    /// [`StartMatch`] in effect, or every one if it was moved, the latest first, as one action of
+    /// `history`. Returns the id of the last entry this appends; `None` if the match was not
+    /// started, and then nothing changed.
+    fn take_back_start(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        match_id: MatchId,
+        meta: EntryMeta,
+    ) -> Option<TransitionId>;
 
     /// Takes back `absence` of the phase `phase_id` by undoing the [`MarkAbsent`] in effect that
     /// marked it, as an action of the session of `history`, and returns the id of the undo entry
@@ -1145,6 +1174,14 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
         if !played.is_empty() {
             return Err(UnstartPhaseError::Played(played));
         }
+        let playing: Vec<_> = competition
+            .playing()
+            .filter(|(id, ..)| unstarted.iter().any(|phase| phase.id() == *id))
+            .map(|(id, r#match, _)| (id, r#match.id()))
+            .collect();
+        if !playing.is_empty() {
+            return Err(UnstartPhaseError::MatchesStarted(playing));
+        }
         self.rev_in_effect_applied()
             .find_map(|(id, transition)| match transition {
                 CompetitionTransition::StartPhase(start) if start.phase_id() == phase_id => {
@@ -1154,6 +1191,31 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
                 _ => None,
             })
             .ok_or(UnstartPhaseError::NotStarted)
+    }
+
+    fn take_back_start(
+        &mut self,
+        history: &mut SessionHistory,
+        phase_id: PhaseId,
+        match_id: MatchId,
+        meta: EntryMeta,
+    ) -> Option<TransitionId> {
+        let undos: Vec<_> = self
+            .rev_in_effect_applied()
+            .filter(|(_, transition)| {
+                matches!(
+                    transition,
+                    CompetitionTransition::StartMatch(start)
+                        if (start.phase_id(), start.match_id()) == (phase_id, match_id)
+                )
+            })
+            .map(|(target, _)| LogEntry::new(TransitionId::new(), LogEntryKind::Undo(target), meta))
+            .collect();
+        let id = undos.last()?.id();
+        history
+            .apply_all(self, undos)
+            .expect("nothing depends on the start of a match");
+        Some(id)
     }
 
     fn take_back_absence(
@@ -1370,9 +1432,9 @@ fn replayed_with(
         }
     }
     // as `StateMachine` replays its log, but with `changes` made, and skipping each report,
-    // pairing of a round or change of matches that does not apply rather than stopping there:
-    // the matches it would have scheduled are missing then, so the reports, pairings and
-    // changes depending on it are skipped as well
+    // start of a match, pairing of a round or change of matches that does not apply rather than
+    // stopping there: the matches it would have scheduled are missing then, so the reports,
+    // starts, pairings and changes depending on it are skipped as well
     let mut competition = Competition::default();
     let mut conflicts = Vec::new();
     for entry in machine.log() {
@@ -1402,6 +1464,9 @@ fn replayed_with(
                 CompetitionTransition::ReportMatchResult(report)
                 | CompetitionTransition::CorrectMatchResult(CorrectMatchResult(report)) => {
                     (report.phase_id(), Conflicting::Result(report.match_id()))
+                }
+                CompetitionTransition::StartMatch(start) => {
+                    (start.phase_id(), Conflicting::Start(start.match_id()))
                 }
                 CompetitionTransition::PairRound(paired) => (
                     paired.phase_id(),

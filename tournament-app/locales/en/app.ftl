@@ -229,6 +229,19 @@ error-absence-depended-on-by = { $count ->
         [one] the result of match { $numbers } depends on this absence; reopen that match first
        *[other] the results of matches { $numbers } depend on this absence; reopen those matches first
     }
+# places: courts, tables or boards, named by the operator, e.g. “Court 3”
+error-place-without-name = a court or table needs a name
+error-place-twice = the name “{ $place }” is given twice
+error-place-count = how many is a number from 1 to { $most }, or left empty for one with the name as it is
+error-started-match-gone = there is no such match anymore
+error-no-such-place = “{ $place }” is not open
+# $count: how many matches started are in the way of a change, $numbers: their numbers, e.g. "5, 7"
+error-matches-started = { $count ->
+        [one] match { $numbers } has started; take back its start first
+       *[other] matches { $numbers } have started; take back their starts first
+    }
+error-place-taken = match { $number } is on “{ $place }” already
+error-entrant-playing = an entrant of this match is still playing match { $number }
 error-withdraw-not-started = the competition has not started; remove the entrant instead
 error-late-entrant-not-taken = this phase takes no entrant arriving late: it has to be running, take entrants of the registration, rank single entrants and draw its rounds one at a time, be a round robin or random rounds
 error-already-withdrawn = the entrant has withdrawn already
@@ -344,8 +357,9 @@ group-places-between = places { $first }–{ $last } of those in place { $rank }
 list = { $first } and { $last }
 # what looks like a typo in a result entered, though it is taken
 # $winning: the score a winner usually has
-# $name: an entrant of the match entered, $earlier: a match of theirs of an earlier round, open
-warning-earlier-round = { $name } still has match { $earlier } of an earlier round to play
+# $name: a player of the match entered, $number: the match they play first, or now
+warning-out-of-turn = { $name } still has match { $number } to play first
+warning-playing = { $name } is playing in match { $number }
 warning-below-winning-score = neither side has { $winning }, which a winner usually has
 warning-winning-lead = at { $winning } or more, a winner usually leads by one or two
 warning-result-disagrees = this is not the result the score suggests

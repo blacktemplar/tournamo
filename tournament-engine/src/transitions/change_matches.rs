@@ -31,12 +31,11 @@ use crate::{
 /// (its catch-up gets another opponent, or becomes a match of its own, or the ranking a bye).
 ///
 /// Applying it fails with a [`ChangeMatchesError`] unless it changes something, every match
-/// dropped is open, every bye dropped is one the format left (not that of an absence),
-/// everything added is in a round paired already, of rankings of the division and no match there
-/// already, every catch-up
-/// added takes the place of one dropped as said, and, after the change, every round it touches
-/// has each ranking in at most one match or bye and at most one catch-up, and every ranking that
-/// had a match, catch-up or bye there before still in one.
+/// dropped is open and not started, every bye dropped is one the format left (not that of an
+/// absence), everything added is in a round paired already, of rankings of the division and no
+/// match there already, every catch-up added takes the place of one dropped as said, and, after the
+/// change, every round it touches has each ranking in at most one match or bye and at most one
+/// catch-up, and every ranking that had a match, catch-up or bye there before still in one.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChangeMatches {
     phase_id: PhaseId,
@@ -347,6 +346,10 @@ pub enum ChangeMatchesError {
     /// A match dropped has a result.
     #[error("match is finished")]
     MatchFinished(MatchId),
+    /// A match dropped is started; its start has to be taken back first, see
+    /// [`StartMatch`](crate::StartMatch).
+    #[error("match is started")]
+    MatchStarted(MatchId),
     /// A match is added to the round that the division has already, or that is added twice, e.g.
     /// as a catch-up next to the same match.
     #[error("a match added to round {0} is there already")]
@@ -391,6 +394,10 @@ impl Transition<Competition> for ChangeMatches {
             .accepts_changed_matches(division.data(), &self.added_matches)
         {
             return Err(Box::new(ChangeMatchesError::NotAccepted));
+        }
+        let started = |id: &&MatchId| competition.is_playing(self.phase_id, **id);
+        if let Some(id) = self.dropped_matches.iter().find(started) {
+            return Err(Box::new(ChangeMatchesError::MatchStarted(*id)));
         }
         Ok(self.check(division.data())?)
     }

@@ -76,6 +76,7 @@ impl Session {
         let withdrawn = self.machine.withdrawn_by(id);
         match self.obstacle(withdrawn.map(Change::Undo)) {
             Obstacle::Results(results) => WithdrawError::DependedOnBy(numbers(results)),
+            Obstacle::Started(numbers) => WithdrawError::MatchesStarted(numbers),
             Obstacle::Paired(rounds) => WithdrawError::PairedAfter(rounds),
             Obstacle::PhaseStarted(phase) => WithdrawError::PhaseStarted(phase),
             Obstacle::ChangedByHand { rounds, unpair } => {

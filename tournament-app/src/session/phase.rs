@@ -462,6 +462,7 @@ impl Session {
             Obstacle::Results(results) => {
                 return EditPhaseError::ResultDoesNotFit(self.by_phase(&results, id));
             }
+            Obstacle::Started(numbers) => return EditPhaseError::MatchesStarted(numbers),
             Obstacle::Paired(rounds) => return EditPhaseError::PairedAfter(rounds),
             Obstacle::PhaseStarted(phase) => return EditPhaseError::PhaseStarted(phase),
             Obstacle::ChangedByHand { rounds, unpair } => {

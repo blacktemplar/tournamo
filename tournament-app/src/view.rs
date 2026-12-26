@@ -5,7 +5,7 @@ use std::num::NonZeroU32;
 
 use tournament_engine::{
     Absence, AbsenceKind, Decision, Division, EnteredValue, EntrantId, Match, MatchId, MatchResult,
-    Part, PhaseId, Score, Sides, Source, SourceOf,
+    Part, PhaseId, Score, Sides, Source, SourceOf, Timestamp,
     plugins::{
         Phrase,
         draw::DivisionOrder,
@@ -270,6 +270,11 @@ pub struct MatchRow {
     /// Whether it is a catch-up of an entrant who joined late, played besides the match an
     /// entrant has in its round, see [`Match::is_catch_up`](tournament_engine::Match::is_catch_up).
     pub catch_up: bool,
+    /// Whether it is played now: started
+    /// ([`Session::start_match`](crate::session::Session::start_match)) and without a result.
+    pub playing: bool,
+    /// The name of the place it is played at, if it is played now at one.
+    pub place: Option<String>,
 }
 
 /// Why a side lost a match by not being there. The order is that of what to say where both come
@@ -805,12 +810,18 @@ pub struct Floor {
     /// What the phases need of the operator now, phase by phase: a round to pair, a phase to
     /// start.
     pub due: Vec<Due>,
-    /// The matches that can be played now, the most urgent first, each with the next one listed
-    /// to go on to.
-    pub ready: Vec<ReadyMatch>,
-    /// The other matches without a result, each waiting for another match of an entrant of it,
-    /// by number.
-    pub waiting: Vec<WaitingMatch>,
+    /// The matches played now, in the order of the places, those at no place last, each with the
+    /// next one listed among them.
+    pub playing: Vec<PlayingMatch>,
+    /// The names of the places open without a match, in their order, whatever part of the
+    /// competition the floor shows.
+    pub free: Vec<String>,
+    /// The first of the other matches without a result, as many as asked for, in the order of
+    /// play.
+    pub upcoming: Vec<UpcomingMatch>,
+    /// How many there are in all, and how many of them are ready.
+    pub open_count: usize,
+    pub ready_count: usize,
     /// The entry of a result typed, if it holds more than spaces; [`Self::found`] are then the
     /// matches it found.
     pub entry: Option<TypedEntry>,
@@ -832,29 +843,50 @@ pub enum Due {
     Start(PhaseId),
 }
 
-/// A match that can be played now, see [`Floor::ready`].
+/// A match played now, at the place its row names, if any, see [`Floor::playing`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ReadyMatch {
+pub struct PlayingMatch {
     pub listed: ListedMatch,
-    /// The most matches a side of it has left to play in its division, this one included, where
-    /// that puts it before others: where another ready match has fewer.
-    pub left: Option<MatchesLeft>,
+    /// When it was started, by the clock of the device that did, wherever it moved since; `None` if
+    /// not recorded.
+    pub since: Option<Timestamp>,
 }
 
-/// The matches a side has left to play, see [`ReadyMatch::left`].
+/// A match without a result that is not started, among those to play next, see
+/// [`Session::floor`](crate::session::Session::floor).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct UpcomingMatch {
+    pub row: MatchRow,
+    pub turn: Turn,
+}
+
+/// Whether a match can be played now, see [`Session::floor`](crate::session::Session::floor).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Turn {
+    Ready {
+        /// The most matches a player of it has left to play in the division, this one included,
+        /// where that puts it before others: where another ready match has fewer.
+        left: Option<MatchesLeft>,
+        /// The ready match to go on with once its result is reported: the next one listed, or
+        /// else the first; `None` if there is no other.
+        next_ready: Option<MatchId>,
+    },
+    /// Players of it have another match to play first: the numbers of those, ascending.
+    OutOfTurn { after: Vec<usize> },
+    /// These players of it play now, each with the number of their match.
+    Blocked(Vec<(EntrantRow, usize)>),
+}
+
+/// The matches the players of a side have left to play, see [`Turn::Ready`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MatchesLeft {
-    /// The side with the most, by its entrants; `None` where both have as many.
+    /// The side of the player with the most, by its entrants; `None` where both sides have one
+    /// with as many.
     pub team: Option<Vec<EntrantRow>>,
     pub matches: usize,
-}
-
-/// A match without a result that waits for other matches first, see [`Floor::waiting`].
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct WaitingMatch {
-    pub row: MatchRow,
-    /// The numbers of the matches without a result that its entrants play first, ascending.
-    pub after: Vec<usize>,
+    /// Whether they may be fewer, since rounds not scheduled yet count, which e.g. the loser of a
+    /// knockout does not play.
+    pub at_most: bool,
 }
 
 /// What a phase is called: the name it was given, or else its number and the label of its
@@ -1295,6 +1327,20 @@ pub enum Action {
     /// [`Session::change_round`](crate::session::Session::change_round): the earliest round the
     /// change touches.
     ChangeRound(DivisionRef, NonZeroU32),
+    /// The places changed, see [`Session::set_places`](crate::session::Session::set_places).
+    SetPlaces,
+    /// The match of this number started or moved, see
+    /// [`Session::start_match`](crate::session::Session::start_match), to a place if it has one.
+    /// The number is `None` if the match is not scheduled any more, e.g. since another session
+    /// unpaired its round.
+    StartMatch {
+        number: Option<usize>,
+        place: Option<String>,
+    },
+    /// The start of the match of this number taken back, see
+    /// [`Session::take_back_start`](crate::session::Session::take_back_start); `None` as for
+    /// [`Self::StartMatch`].
+    TakeBackStart(Option<usize>),
 }
 
 /// The round a division pairs next when asked, see

@@ -16,6 +16,7 @@ use crate::{
     absences::{MarkAbsentDialog, kind_name, rounds_text},
     announcement::Announcement,
     competition::Ctx,
+    courts::CourtsButton,
     focus::focus_later,
     help,
     i18n::t,
@@ -748,6 +749,8 @@ pub fn Phases() -> Element {
             } else {
                 HowPlayed {}
             }
+            // no step of the setup, which nothing asks for
+            p { CourtsButton {} }
             // apart from the phases above it, the card's primary action once a phase is added
             div { class: "start",
                 button {

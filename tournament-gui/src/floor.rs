@@ -1,20 +1,22 @@
-//! The floor: the matches to play now of every running phase, or of one, or of a group of one, the
-//! most urgent first (see [`Session::floor`](tournament_app::session::Session::floor)), what the
-//! phases need of the operator to go on, and the matches waiting for others, folded, which can be
-//! reported as well.
+//! The floor: what is played now of every running phase, or of one, or of a group of one, and below
+//! it what to play next, in the order of play (see
+//! [`Session::floor`](tournament_app::session::Session::floor)), with what the phases need of the
+//! operator to go on. A match is started from its row, at a court or table that is free where they
+//! are listed.
 
 use std::{collections::HashMap, num::NonZeroUsize};
 
 use dioxus::prelude::*;
 use tournament_app::{
-    i18n::Message as _,
-    view::{DivisionRef, Due, MatchesLeft, PhaseState, Scope},
+    i18n::{Message as _, Translator},
+    view::{DivisionRef, Due, MatchesLeft, PhaseState, Scope, Turn},
 };
 use tournament_engine::{MatchId, PhaseId};
 
 use crate::{
     competition::{Ctx, Finished},
-    focus::use_focus,
+    courts::{CourtsButton, SendDialog, StartButton, StartFrom, clock_time},
+    focus::{focus_later, use_focus},
     i18n::t,
     phases::StartPhaseButton,
     places::{Place, go_to_place},
@@ -29,6 +31,10 @@ use crate::{
 /// each of its divisions where it has several.
 type Names = HashMap<PhaseId, (String, Vec<Option<String>>)>;
 
+/// How many of the matches to play next are shown, and how many more each time more are asked for:
+/// a large round robin has thousands.
+const SHOWN_AT_ONCE: usize = 50;
+
 /// The floor of the phase numbered `phase` from 1, or of every phase for `None`, of its division
 /// `division` alone if given.
 #[component]
@@ -39,7 +45,9 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
     // whether the entry of results typed in is unfolded where it folds, and what is typed into it
     let typing = use_signal(|| remembered(RESULT_ENTRY_OPEN));
     let entry = use_signal(String::new);
-    let mut waiting_open = use_signal(|| false);
+    let mut shown = use_signal(|| SHOWN_AT_ONCE);
+    // the match the dialog sending it to a court or table is open for
+    let asked = use_signal(|| None);
     let typed = entry.read().clone();
     let session = ctx.session.read();
     let tr = ctx.translator.read();
@@ -67,8 +75,9 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             _ => Scope::Phase(shown.id),
         },
     };
-    let floor = session.floor(scope, &typed);
+    let floor = session.floor(scope, &typed, shown());
     let winners = session.competition_winners();
+    let with_courts = !session.places().is_empty();
     // what the filter offers: every phase played now, and the one shown alone
     let filters: Vec<(String, String)> = phases
         .iter()
@@ -92,6 +101,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             std::iter::once((number.to_string(), name.clone())).chain(groups)
         })
         .collect();
+    let finished = winners.is_some();
     drop(session);
     // the value of the option chosen: the number of the phase, and the index of its division
     let number = phase.map_or(1, NonZeroUsize::get);
@@ -100,7 +110,7 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
         Scope::Phase(_) => number.to_string(),
         Scope::Division(division) => format!("{number}/{}", division.division),
     };
-    let open = !floor.ready.is_empty() || !floor.waiting.is_empty();
+    let open = !floor.playing.is_empty() || floor.open_count > 0;
     let (entered, preview, warnings) = match floor.entry {
         Some(entry) => (
             Some(entry.text),
@@ -138,25 +148,48 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             (false, heading) => heading,
         }
     };
-    let waits_for = |after: &[usize]| {
-        let numbers: Vec<_> = after.iter().map(ToString::to_string).collect();
-        t!(
-            tr,
-            "waits-for",
-            count = after.len(),
-            numbers = numbers.join(", ")
-        )
+    let start = |first: Option<StartButton>, elsewhere: bool| {
+        Some(StartFrom {
+            first,
+            elsewhere,
+            asked,
+        })
+    };
+    // without courts listed a match is started at none; with them at one that is free
+    let start_open = match floor.free.as_slice() {
+        [] if !with_courts => start(Some(StartButton::Start), false),
+        [] => None,
+        [first, others @ ..] => start(Some(StartButton::SendTo(first.clone())), !others.is_empty()),
     };
     // where the focus goes once a result is reported by the buttons of a match
     let after = |next: Option<MatchId>| next.map_or(Focus::Heading, Focus::Report);
-    let left = |left: &MatchesLeft| match &left.team {
-        Some(team) => t!(
-            tr,
-            "matches-left-for",
-            count = left.matches,
-            team = team_name(&tr, team)
-        ),
-        None => t!(tr, "matches-left-each", count = left.matches),
+    // why a match comes where it comes, or cannot be played yet
+    let note = |turn: &Turn| match turn {
+        Turn::Ready { left, .. } => left.as_ref().map(|left| matches_left(&tr, left)),
+        Turn::OutOfTurn { after } => {
+            let numbers: Vec<_> = after.iter().map(ToString::to_string).collect();
+            Some(t!(
+                tr,
+                "waits-for",
+                count = after.len(),
+                numbers = numbers.join(", ")
+            ))
+        }
+        Turn::Blocked(by) => {
+            let players: Vec<_> = by
+                .iter()
+                .map(|(player, number)| {
+                    let player = team_name(&tr, std::slice::from_ref(player));
+                    t!(tr, "player-in-match", player = player, number = *number)
+                })
+                .collect();
+            Some(t!(
+                tr,
+                "players-playing",
+                count = by.len(),
+                players = players.join(", ")
+            ))
+        }
     };
     rsx! {
         if let Some(winners) = winners {
@@ -166,6 +199,9 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
             div { class: "card-heading",
                 // focused at the start
                 h2 { id: "matches", tabindex: "-1", {tr.get("matches")} }
+                if !finished {
+                    CourtsButton {}
+                }
                 if open {
                     ResultEntryToggle { open: typing, entry }
                 }
@@ -227,11 +263,44 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                     }
                 }
             }
+            // while a result is typed, those being played are among the matches it fits
+            if entered.is_none() && !floor.playing.is_empty() {
+                h3 { id: "playing", {t!(tr, "playing-heading", count = floor.playing.len())} }
+                MatchList { id: "playing-list",
+                    for playing in floor.playing {
+                        MatchLine {
+                            key: "{playing.listed.row.id:?}",
+                            division: None,
+                            with_round: true,
+                            with_stage: playing.listed.row.stage.is_some(),
+                            context: context(playing.listed.row.phase, playing.listed.row.division),
+                            note: playing
+                                .since
+                                .map(|since| t!(tr, "playing-since", time = clock_time(since))),
+                            // by the dialog, which offers the courts, where there are any
+                            start: if with_courts || playing.listed.row.place.is_some() {
+                                start(None, true)
+                            } else {
+                                start(Some(StartButton::TakeBack), false)
+                            },
+                            focus,
+                            after_report: after(playing.listed.next_open),
+                            to_report: false,
+                            row: playing.listed.row,
+                        }
+                    }
+                }
+            }
             // focused once no match shown is left without a result, so that the focus is not lost
-            h3 { id: "ready", tabindex: "-1", onmounted: on_heading_mounted,
+            h3 { id: "upcoming", tabindex: "-1", onmounted: on_heading_mounted,
                 match &entered {
                     Some(text) => t!(tr, "entry-found", text = text.as_str()),
-                    None => t!(tr, "ready-heading", count = floor.ready.len()),
+                    None => t!(
+                        tr,
+                        "upcoming-heading",
+                        count = floor.open_count,
+                        ready = floor.ready_count
+                    ),
                 }
             }
             if let Some(text) = &entered {
@@ -254,66 +323,76 @@ pub fn Floor(phase: Option<NonZeroUsize>, division: Option<usize>) -> Element {
                         }
                     }
                 }
-            } else {
-                if floor.ready.is_empty() {
-                    p { class: "empty",
-                        if open {
-                            {tr.get("nothing-ready")}
-                        } else {
-                            {tr.get("nothing-to-play")}
-                        }
+            } else if floor.upcoming.is_empty() {
+                p { class: "empty",
+                    if open {
+                        {tr.get("nothing-upcoming")}
+                    } else {
+                        {tr.get("nothing-to-play")}
                     }
-                } else {
-                    MatchList { id: "match-list",
-                        for ready in floor.ready {
-                            MatchLine {
-                                key: "{ready.listed.row.id:?}",
-                                division: None,
-                                with_round: true,
-                                with_stage: ready.listed.row.stage.is_some(),
-                                context: context(ready.listed.row.phase, ready.listed.row.division),
-                                note: ready.left.as_ref().map(left),
-                                focus,
-                                after_report: after(ready.listed.next_open),
-                                to_report: false,
-                                row: ready.listed.row,
-                            }
+                }
+            } else {
+                MatchList { id: "match-list",
+                    for upcoming in floor.upcoming {
+                        MatchLine {
+                            key: "{upcoming.row.id:?}",
+                            division: None,
+                            with_round: true,
+                            with_stage: upcoming.row.stage.is_some(),
+                            context: context(upcoming.row.phase, upcoming.row.division),
+                            note: note(&upcoming.turn),
+                            start: (!matches!(upcoming.turn, Turn::Blocked(_)))
+                                .then(|| start_open.clone())
+                                .flatten(),
+                            focus,
+                            after_report: match upcoming.turn {
+                                Turn::Ready { next_ready, .. } => after(next_ready),
+                                Turn::OutOfTurn { .. } | Turn::Blocked(_) => Focus::Heading,
+                            },
+                            to_report: false,
+                            turn: upcoming.turn,
+                            row: upcoming.row,
                         }
                     }
                 }
-                if !floor.waiting.is_empty() {
-                    details { class: "waiting", open: waiting_open(),
-                        summary {
-                            onclick: move |event| {
-                                // opened and closed by the page, which renders it so
-                                event.prevent_default();
-                                waiting_open.toggle();
-                            },
-                            {t!(tr, "waiting-heading", count = floor.waiting.len())}
-                        }
-                        // only while open: a large round robin has thousands
-                        if waiting_open() {
-                            // reported like those ready: their order is only a suggestion
-                            MatchList { id: "waiting-list",
-                                for waiting in floor.waiting {
-                                    MatchLine {
-                                        key: "{waiting.row.id:?}",
-                                        division: None,
-                                        with_round: true,
-                                        with_stage: waiting.row.stage.is_some(),
-                                        context: context(waiting.row.phase, waiting.row.division),
-                                        note: waits_for(&waiting.after),
-                                        focus,
-                                        after_report: Focus::Heading,
-                                        to_report: false,
-                                        row: waiting.row,
-                                    }
-                                }
-                            }
-                        }
+                if shown() < floor.open_count {
+                    button {
+                        id: "show-more",
+                        r#type: "button",
+                        onclick: move |_| {
+                            let first_new = shown() + 1;
+                            shown += SHOWN_AT_ONCE;
+                            let in_first_new = format!(
+                                "#match-list > li:nth-child({first_new}) button:enabled",
+                            );
+                            focus_later(&[&in_first_new, "#upcoming"]);
+                        },
+                        {tr.get("show-more")}
                     }
                 }
             }
+            SendDialog { asked }
         }
+    }
+}
+
+/// Says how many matches the players of a match have left.
+fn matches_left(tr: &Translator, left: &MatchesLeft) -> String {
+    // also the rounds not scheduled yet, which not everyone may play
+    let at_most = if left.at_most { "yes" } else { "no" };
+    match &left.team {
+        Some(team) => t!(
+            tr,
+            "matches-left-for",
+            count = left.matches,
+            most = at_most,
+            team = team_name(tr, team)
+        ),
+        None => t!(
+            tr,
+            "matches-left-each",
+            count = left.matches,
+            most = at_most
+        ),
     }
 }

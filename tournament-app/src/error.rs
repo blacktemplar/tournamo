@@ -192,6 +192,10 @@ pub enum EditPhaseError {
         phase: PhaseName,
         unfinished: Box<PhaseName>,
     },
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and would not be there in the edited phase; their
+    /// starts have to be taken back first.
+    MatchesStarted(Vec<usize>),
     /// The edited phase does not fit these rounds paired, e.g. one more than it plays; unpairing
     /// them allows the edit.
     PairedAfter(RoundsInTheWay),
@@ -308,6 +312,10 @@ pub enum UnstartPhaseError {
     NotStarted,
     /// These phases, which undoing the start would unstart, have results.
     Played(Vec<PhaseName>),
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and of a phase it would unstart; their
+    /// starts have to be taken back first.
+    MatchesStarted(Vec<usize>),
     /// These phases have started, taking entrants from a phase undoing the start would unstart.
     InUse(Vec<PhaseName>),
     /// The engine refused the undo for a reason this crate does not know.
@@ -476,6 +484,10 @@ pub enum UndoReportError {
     /// this one, e.g. that of the final the undone semifinal decided the participants of; they
     /// have to be undone first.
     DependedOnBy(Vec<usize>),
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and depend on this result; their
+    /// starts have to be taken back first.
+    MatchesStarted(Vec<usize>),
     /// A phase taking entrants from the phase of the match has started; undoing its start allows
     /// the undo.
     PhaseStarted(PhaseName),
@@ -513,6 +525,10 @@ pub enum EditReportError {
         /// be undone first.
         in_the_way: Vec<usize>,
     },
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and would not be there with the result entered;
+    /// their starts have to be taken back first.
+    MatchesStarted(Vec<usize>),
     /// A phase taking entrants from the phase of the match has started, and could not start with
     /// the result entered, e.g. as results in the phase of the match no longer apply; undoing its
     /// start comes first.
@@ -575,6 +591,10 @@ pub enum AbsenceError {
     /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
     /// the absence as it is; they have to be undone first.
     DependedOnBy(Vec<usize>),
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and depend on the absence as it is; their
+    /// starts have to be taken back first.
+    MatchesStarted(Vec<usize>),
     /// A later result depends on the absence as it is.
     DependedOn,
     /// These rounds were paired with the absence as it is, and would no longer apply without it,
@@ -620,6 +640,10 @@ pub enum WithdrawError {
     /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
     /// the withdrawal; they have to be undone first.
     DependedOnBy(Vec<usize>),
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and depend on the withdrawal; their
+    /// starts have to be taken back first.
+    MatchesStarted(Vec<usize>),
     /// A later change depends on the withdrawal.
     DependedOn,
     /// These rounds were paired after the withdrawal, and would no longer apply without it;
@@ -635,6 +659,37 @@ pub enum WithdrawError {
     PhaseStarted(PhaseName),
     /// The engine refused for a reason this crate does not know.
     Rejected(TransitionError),
+}
+
+/// Why the places were not changed, see
+/// [`Session::set_places`](crate::session::Session::set_places).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum PlacesError {
+    EmptyName,
+    /// A name is longer than [`MAX_NAME`](crate::session::MAX_NAME) characters.
+    NameTooLong,
+    /// Two places have this name.
+    Twice(String),
+    /// The number of places to open is none from 1 to
+    /// [`MAX_PLACES_ADDED`](crate::session::MAX_PLACES_ADDED).
+    Count,
+}
+
+/// Why a match was not started, see [`Session::start_match`](crate::session::Session::start_match).
+#[derive(Debug, Error)]
+#[error("{}", english(self))]
+pub enum StartMatchError {
+    /// The match is not scheduled, e.g. since its round was unpaired.
+    NoMatch,
+    /// The match has a result.
+    Finished,
+    /// No place of this name is open.
+    NoPlace(String),
+    /// The match of this number is played at the place.
+    Taken { place: String, number: usize },
+    /// An entrant of the match plays the match of this number.
+    Playing(usize),
 }
 
 /// The numbers of matches as a message lists them: `5, 7, 9`.
@@ -668,6 +723,10 @@ pub enum UnpairError {
     /// [`MatchRow::number`](crate::view::MatchRow::number)), ascending and at least one, depend on
     /// the pairing, those of the round first of all; they have to be undone first.
     DependedOnBy(Vec<usize>),
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and are of the round or depend on it; their
+    /// starts have to be taken back first.
+    MatchesStarted(Vec<usize>),
     /// A later change depends on the pairing.
     DependedOn,
 }
@@ -686,6 +745,10 @@ pub enum ChangeRoundError {
     NotChangeable,
     /// The round has no match or bye yet.
     NotPaired(NonZeroU32),
+    /// The matches of these numbers (see [`MatchRow::number`](crate::view::MatchRow::number)),
+    /// ascending and at least one, are started and would change; their starts have to be taken
+    /// back first.
+    MatchesStarted(Vec<usize>),
     /// The matches and byes given are those of the round already.
     Unchanged,
     /// This team would have two matches or byes in the round, e.g. since it has a result or an
@@ -953,12 +1016,13 @@ impl Refusal {
                 engine::ChangeMatchesError::MatchTwice(_) => {
                     Some(Self::Change(ChangeRefusal::MatchTwice))
                 }
-                // the session drops only open matches and byes the format left, and adds only
-                // rankings of the division
+                // the session drops only open matches not started and byes the format left, and
+                // adds only rankings of the division
                 engine::ChangeMatchesError::PhaseDoesNotExist
                 | engine::ChangeMatchesError::DivisionDoesNotExist
                 | engine::ChangeMatchesError::MatchDoesNotExist(_)
                 | engine::ChangeMatchesError::MatchFinished(_)
+                | engine::ChangeMatchesError::MatchStarted(_)
                 | engine::ChangeMatchesError::ByeDoesNotExist(_)
                 | engine::ChangeMatchesError::ByeOfAbsence(_)
                 | engine::ChangeMatchesError::RankingDoesNotExist(_) => None,
@@ -1200,6 +1264,7 @@ impl Message for RemovePhaseError {
 impl Message for UnstartPhaseError {
     fn text(&self) -> Text {
         match self {
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::NoSuchPhase => Text::new("error-no-such-phase"),
             Self::NotStarted => Text::new("error-phase-not-started"),
             Self::Played(phases) => Text::new("error-unstart-played")
@@ -1236,6 +1301,7 @@ impl Message for NoPhase {
 impl Message for EditPhaseError {
     fn text(&self) -> Text {
         match self {
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::NoPhase(no_phase) => no_phase.text(),
             Self::Invalid(_) => Text::new("error-invalid-phase"),
             Self::NotTaken => Text::new("error-value-not-taken"),
@@ -1397,6 +1463,7 @@ impl Message for ReportEnteredError {
 impl Message for UndoReportError {
     fn text(&self) -> Text {
         match self {
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::NotStarted => Text::new("error-not-started"),
             Self::UnknownMatch => Text::new("error-unknown-match"),
             Self::NotReported => Text::new("error-match-not-reported"),
@@ -1415,6 +1482,7 @@ impl Message for UndoReportError {
 impl Message for EditReportError {
     fn text(&self) -> Text {
         match self {
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::NotStarted => Text::new("error-not-started"),
             Self::UnknownMatch => Text::new("error-unknown-match"),
             Self::NotReported => Text::new("error-match-not-reported-to-edit"),
@@ -1447,6 +1515,7 @@ impl Message for EditReportError {
 impl Message for AbsenceError {
     fn text(&self) -> Text {
         match self {
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::NotStarted => Text::new("error-phase-not-started"),
             Self::UnknownEntrant => Text::new("error-absent-unknown-entrant"),
             Self::NoRounds => Text::new("error-absent-no-rounds"),
@@ -1494,6 +1563,7 @@ impl Message for LateEntrantError {
 impl Message for WithdrawError {
     fn text(&self) -> Text {
         match self {
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::NotStarted => Text::new("error-withdraw-not-started"),
             Self::UnknownEntrant => Text::new("error-unknown-entrant"),
             Self::AlreadyWithdrawn => Text::new("error-already-withdrawn"),
@@ -1512,9 +1582,37 @@ impl Message for WithdrawError {
     }
 }
 
+impl Message for PlacesError {
+    fn text(&self) -> Text {
+        match self {
+            Self::EmptyName => Text::new("error-place-without-name"),
+            Self::NameTooLong => name_too_long(),
+            Self::Twice(name) => Text::new("error-place-twice").with("place", name.as_str()),
+            Self::Count => {
+                Text::new("error-place-count").with("most", crate::session::MAX_PLACES_ADDED)
+            }
+        }
+    }
+}
+
+impl Message for StartMatchError {
+    fn text(&self) -> Text {
+        match self {
+            Self::NoMatch => Text::new("error-started-match-gone"),
+            Self::Finished => Text::new("error-match-finished-already"),
+            Self::NoPlace(place) => Text::new("error-no-such-place").with("place", place.as_str()),
+            Self::Taken { place, number } => Text::new("error-place-taken")
+                .with("place", place.as_str())
+                .with("number", *number),
+            Self::Playing(number) => Text::new("error-entrant-playing").with("number", *number),
+        }
+    }
+}
+
 impl Message for UnpairError {
     fn text(&self) -> Text {
         match self {
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::NothingToUnpair => Text::new("error-nothing-to-unpair"),
             Self::DependedOnBy(numbers) => Text::new("error-pairing-depended-on-by")
                 .with("count", numbers.len())
@@ -1546,6 +1644,13 @@ fn phases_redrawn(phases: &[PhaseName]) -> Text {
     Text::new("error-redraws-phases")
         .with("count", phases.len())
         .with("phases", Arg::Phases(phases.to_vec()))
+}
+
+/// What a refusal for the started matches of these numbers says: to take their starts back first.
+fn matches_started(numbers: &[usize]) -> Text {
+    Text::new("error-matches-started")
+        .with("count", numbers.len())
+        .with("numbers", listed(numbers))
 }
 
 /// What a refusal for `paired` says: which rounds are paired, to be unpaired first.
@@ -1609,6 +1714,7 @@ impl Message for ChangeRoundError {
             Self::NotPaired(round) => {
                 Text::new("error-round-not-paired").with("round", round.get())
             }
+            Self::MatchesStarted(numbers) => matches_started(numbers),
             Self::Unchanged => Text::new("error-round-unchanged"),
             Self::Twice(team) => {
                 Text::new("error-round-twice").with("name", names(std::slice::from_ref(team)))

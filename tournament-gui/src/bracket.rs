@@ -22,6 +22,7 @@ use tournament_engine::MatchResult;
 use crate::{
     announcement::Announcement,
     competition::{Ctx, use_just_reported},
+    courts::where_played,
     focus::{move_focus, use_focus},
     i18n::t,
     icons, lost_by_text,
@@ -211,6 +212,8 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
         Some(BracketLine::Up) => "line-up",
     };
     let line_in = if pairing.line_in { "line-in" } else { "" };
+    let played = pairing.r#match.as_ref();
+    let played = played.and_then(|row| where_played(&tr, row));
     let result = pairing.r#match.as_ref().and_then(|row| row.result);
     // a match with a result recedes, as in the list of matches, and so does a pairing against a
     // bye, which has nothing to play
@@ -331,6 +334,12 @@ fn Pairing(pairing: BracketPairing, focus: Signal<Option<Focus>>) -> Element {
                 }
                 if let Some(scores) = scores {
                     span { class: "scores", {scores} }
+                }
+                if let Some(place) = played {
+                    span { class: "court",
+                        span { class: "visually-hidden", ", " }
+                        "{place}"
+                    }
                 }
                 if pairing.only_if_needed {
                     span { class: "if-needed", {tr.get("if-needed")} }

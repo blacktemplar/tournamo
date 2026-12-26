@@ -189,7 +189,7 @@ pub enum View {
     Standings,
     /// Its bracket or its cross table, as its format has one.
     Chart,
-    /// Its matches, round by round, and those that can be played now.
+    /// Its matches, round by round, and what to play next.
     Rounds,
     /// Who plays in it: its absences, who joined it late, its teams.
     Players,

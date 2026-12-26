@@ -987,9 +987,10 @@ A start is an offer: a result is reported without one just the same.
   out.
 - **The screen** calls them *Courts and tables*, since a place is a rank
   elsewhere (`tournament-gui/src/courts.rs`). They are listed in a dialog from
-  the heading of *Matches*, where they are used and change while playing;
-  before the start there is no such page, and the setup does not mention what
-  few need. The floor lists the matches played first, by court, since the next
+  the heading of *Matches*, where they open and close while playing, and before
+  the start from the page *How it is played*, as they are part of that. There
+  the button is quiet and optional: no step of the checklist, and nothing asks
+  for what few need. The floor lists the matches played first, by court, since the next
   result is mostly one of theirs, then those to play next. A row says
   the court and since when with its round; one upcoming has a button naming the
   first court free, the others a step away in the dialog that also moves a match

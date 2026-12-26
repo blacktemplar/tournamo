@@ -47,11 +47,11 @@ spielt. Tournamo nennt dann die Spiele, deren Start zuerst zurückzunehmen ist.
 ## Plätze und Tische
 
 Wo auf einigen Plätzen, Tischen oder Brettern gespielt wird, behält Tournamo im
-Blick, was wo läuft. Sobald das Turnier begonnen hat, trägst du sie unter
-*Plätze und Tische* in der Überschrift von *Spiele* ein: einen Namen und die
-Anzahl, z. B. `Platz` und 6 für Platz 1 bis Platz 6, oder nur einen Namen, z. B.
-`Centre-Court`. Der Papierkorb daneben entfernt einen, z. B. wenn ein Platz
-früher schließt; ein Spiel darauf bleibt dort, bis es ein Ergebnis hat.
+Blick, was wo läuft. Unter *Plätze und Tische*, vor dem Start auf der Seite *Wie
+gespielt wird*, danach in der Überschrift von *Spiele*, trägst du sie ein: einen
+Namen und die Anzahl, z. B. `Platz` und 6 für Platz 1 bis Platz 6, oder nur einen
+Namen, z. B. `Centre-Court`. Der Papierkorb daneben entfernt einen, z. B. wenn
+ein Platz früher schließt; ein Spiel darauf bleibt dort, bis es ein Ergebnis hat.
 
 Ein Spiel wird dann gestartet, indem du es auf einen Platz schickst, in den zwei
 Listen von *Spiele*:

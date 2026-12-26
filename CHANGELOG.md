@@ -13,7 +13,8 @@ later one: a file whose `"format"` changes is migrated, not refused.
 
 - **Matches are started, at courts and tables too.** *Start* in the row of a
   match lists it as being played, first in *Matches* and since when. *Courts and
-  tables*, in the heading of *Matches*, lists where the matches are played, by a
+  tables*, before the start under *How it is played* and then in the heading of
+  *Matches*, lists where the matches are played, by a
   word and how many ("Court" and 6) or one by one ("Centre Court"). Each match
   then has a button sending it to the first one free instead, any other a
   click away; a result frees the court, and a match can be moved. A phase's

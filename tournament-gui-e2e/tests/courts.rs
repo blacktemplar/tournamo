@@ -51,6 +51,35 @@ async fn courts_are_listed_by_a_word_and_a_number_or_one_by_one() {
     .await;
 }
 
+/// The courts are part of how a competition is played, so they can be listed before the start,
+/// which asks for none.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn courts_listed_before_the_start_are_played_at() {
+    run_in_new_competition(async |gui| {
+        for name in ["Alice", "Bob"] {
+            gui.add_entrant(name).await?;
+        }
+        gui.choose_format("Round robin").await?;
+        gui.add_phase().await?;
+        gui.expect_announcement("The phase is added.").await?;
+        gui.click("Courts and tables").await?;
+        gui.type_court("Court", "2").await?;
+        gui.click_in_dialog("Add").await?;
+        gui.expect_courts(&["Court 1", "Court 2"]).await?;
+        gui.click_in_dialog("Close").await?;
+        gui.expect_focus_on("#courts-button").await?;
+        gui.page.check_accessibility().await?;
+
+        gui.start().await?;
+        gui.show_floor().await?;
+        gui.click_labelled("Send match 1 to Court 1").await?;
+
+        gui.expect_playing(&["Court 1"]).await
+    })
+    .await;
+}
+
 /// A match sent is listed first, by its court, until its result frees the court.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]

@@ -44,11 +44,11 @@ it. Tournamo then names the matches whose starts to take back first.
 ## Courts and tables
 
 Where matches are played on a few courts, tables or boards, Tournamo can keep
-track of what is played where. Once the competition has started, choose *Courts
-and tables* in the heading of *Matches* and list them: a name and how many, e.g.
-`Court` and 6 for Court 1 to Court 6, or a name alone, e.g. `Centre Court`. The
-bin beside one removes it, e.g. when a court closes early; a match on it stays
-there until it has a result.
+track of what is played where. Choose *Courts and tables*, before the start on
+the page *How it is played*, afterwards in the heading of *Matches*, and list
+them: a name and how many, e.g. `Court` and 6 for Court 1 to Court 6, or a name
+alone, e.g. `Centre Court`. The bin beside one removes it, e.g. when a court
+closes early; a match on it stays there until it has a result.
 
 A match is then started by sending it to a court, in the two lists of
 *Matches*:

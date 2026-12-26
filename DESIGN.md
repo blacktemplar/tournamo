@@ -1476,7 +1476,8 @@ order of the new list: `PhasePlugins::teams`).
   takes places by unique rank, so the engine always has an answer and never
   refuses a start; where rows sharing a rank end up on both sides of a cut, the
   app names them and whom the lot favours (`StartPhaseError::CutThroughTie`),
-  and the operator starts anyway or adds a criterion first.
+  and the operator starts anyway or adds a criterion first. Rows a started
+  phase took are left out: the lot decides nothing about them any more.
 - **Match numbers are unique in the competition.** The competition keeps the
   highest number given so far, handed down to a division when it schedules. A
   match that asks for no number gets the next one. A format that numbers its

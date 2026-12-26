@@ -656,6 +656,41 @@ fn a_cut_through_a_tie_is_warned_of_and_started_all_the_same() {
     session.start_phase(last).unwrap();
 }
 
+/// With everyone tied, each start warns only of what it leaves to the lot: not of who plays the
+/// phase started before, and of nothing where that leaves it no choice.
+#[test]
+fn a_start_warns_of_no_tie_that_an_earlier_start_decided() {
+    let six = ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"];
+    let mut session = Given::new().entrants(&six).added();
+    let first = session.first();
+    for (from, to) in [("1", "2"), ("3", "4"), ("5", "6")] {
+        let mut form = session.phase_form().unwrap();
+        form.choose_source(0, Some(first));
+        form.enter_place(0, End::From, from);
+        form.enter_place(0, End::To, to);
+        session.add_phase(&form).unwrap();
+    }
+    session.start().unwrap();
+    while let Some(open) = session.playable(MatchesOf::phase(first)).first().cloned() {
+        session.report(first, open.id, MatchResult::Draw).unwrap();
+    }
+    let tied = |session: &Session, number| match session.start_phase_refusal(phase(session, number))
+    {
+        Some(StartPhaseError::CutThroughTie(ties)) => ties
+            .iter()
+            .map(|tie| (tie.favoured.len(), tie.others.len()))
+            .collect(),
+        None => Vec::new(),
+        Some(refusal) => panic!("{refusal}"),
+    };
+
+    assert_eq!(tied(&session, 2), [(2, 4)]);
+    session.start_phase(phase(&session, 2)).unwrap();
+    assert_eq!(tied(&session, 3), [(2, 2)]);
+    session.start_phase(phase(&session, 3)).unwrap();
+    assert_eq!(tied(&session, 4), []);
+}
+
 #[test]
 fn the_rows_that_go_on_are_marked_with_the_phase_they_go_to() {
     let mut session = qualification_and_final();

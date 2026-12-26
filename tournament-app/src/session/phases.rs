@@ -251,32 +251,37 @@ impl Session {
         Ok(scheduled(self.phase(id)))
     }
 
-    /// The ties the cuts of the sources of `phase` go through: for each source of a phase, at its
-    /// first and its last place, the rows sharing a rank on both sides of the cut, and of parallel
-    /// divisions those sharing a rank in their division, which the overall standings set apart
-    /// by its lots.
+    /// The ties the cuts of the sources of `phase`, not started, go through: for each phase it
+    /// takes rows of, wherever the rows going on to it start or end, the rows sharing a rank on
+    /// both sides of the cut, and of parallel divisions those sharing a rank in their division,
+    /// which the overall standings set apart by its lots. The rows a started phase took on are
+    /// left out: nothing is decided about them any more.
     fn ties_at_cuts(&self, phase: &Phase) -> Vec<Tie> {
+        let competition = self.competition();
         let mut ties = Vec::new();
-        for source in phase.sources() {
-            let SourceOf::Phase(from) = source.of() else {
-                continue;
-            };
-            let Some(from_phase) = self.phase(from) else {
-                continue;
-            };
+        let feeds = |from: &&Phase| {
+            let from = SourceOf::Phase(from.id());
+            phase.sources().iter().any(|source| source.of() == from)
+        };
+        for from_phase in competition.phases().values().filter(feeds) {
+            let takers = competition.takers_of(&from_phase.id());
+            let taker = |row: &PhaseStanding| takers.get(&row.ranking().id()).copied();
             let standings = from_phase.standings();
-            let rows: Vec<PhaseStanding> = standings.iter().copied().collect();
+            let rows: Vec<PhaseStanding> = standings
+                .iter()
+                .filter(|row| {
+                    taker(row).is_none_or(|taker| !competition.phases()[&taker].is_started())
+                })
+                .copied()
+                .collect();
             let parallel = side_by_side(from_phase);
             let team = |standing: &PhaseStanding| {
                 let data = from_phase.divisions()[standing.division()].data();
                 self.team(data, &[standing.ranking().id()])
             };
-            let cuts = [
-                source.from().get().checked_sub(1).and_then(NonZeroU32::new),
-                source.to(),
-            ];
-            for last_above in cuts.into_iter().flatten() {
-                let at = (last_above.get() as usize).min(rows.len());
+            let goes_on = |row: &PhaseStanding| taker(row) == Some(phase.id());
+            let cuts = (1..rows.len()).filter(|&at| goes_on(&rows[at - 1]) != goes_on(&rows[at]));
+            for at in cuts {
                 let (above, below) = rows.split_at(at);
                 if let (Some(last), Some(first)) = (above.last(), below.first())
                     && last.rank() == first.rank()

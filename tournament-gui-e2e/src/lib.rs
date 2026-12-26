@@ -939,6 +939,45 @@ impl Gui {
             .await
     }
 
+    /// Waits until the dialog open lies over a part of the element `beneath` (a CSS selector) and
+    /// nothing of the page covers the dialog.
+    ///
+    /// # Panics
+    /// Panics if it does not in time, with what covers it.
+    pub async fn expect_dialog_above(&self, beneath: &str) -> WebDriverResult<()> {
+        self.page
+            .expect_script(
+                r"
+                const dialog = document.querySelector('[role=dialog]');
+                const below = document.querySelector(arguments[0]);
+                if (!dialog || !below) return `there is no ${dialog ? 'such element' : 'dialog'}`;
+                const box = dialog.getBoundingClientRect();
+                const other = below.getBoundingClientRect();
+                if (box.left >= other.right || other.left >= box.right
+                    || box.top >= other.bottom || other.top >= box.bottom) {
+                    return `it is beside it: ${JSON.stringify([box, other])}`;
+                }
+                // a grid over the dialog up to its edges, without its corners, which are rounded
+                const steps = 40, inset = 1;
+                for (let i = 0; i <= steps; i++) {
+                    for (let j = 0; j <= steps; j++) {
+                        if (i % steps === 0 && j % steps === 0) continue;
+                        const x = box.left + inset + (box.width - 2 * inset) * i / steps;
+                        const y = box.top + inset + (box.height - 2 * inset) * j / steps;
+                        const top = document.elementFromPoint(x, y);
+                        if (!dialog.contains(top)) {
+                            return `at ${x}, ${y} is ${top?.outerHTML.slice(0, 80)}`;
+                        }
+                    }
+                }
+                return null;
+                ",
+                vec![beneath.into()],
+                &format!("the dialog must lie above {beneath} and the rest of the page"),
+            )
+            .await
+    }
+
     /// Waits until no dialog asking to confirm (`alertdialog`) is open, whether or not another
     /// dialog is.
     ///

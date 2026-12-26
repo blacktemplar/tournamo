@@ -24,6 +24,17 @@ later one: a file whose `"format"` changes is migrated, not refused.
   are now saved in format 7: older versions refuse them as too new, and older
   files open as they did.
 
+- **A round is played at once, by board**, as in chess, bridge or a quiz, if
+  chosen in *Courts and tables*. *Matches* and *Rounds* then name the board of
+  each match, from 1 for the first, *Matches* lists them by round and board
+  rather than by urgency, and nothing needs to be started. The courts or tables
+  listed name the boards in their order. Two players swapped by hand leave
+  everyone else at their boards. Without that choice, one match is played after
+  another as before.
+
+- **The Dutch system numbers the matches of a round from the top board down**:
+  the pairing with the highest score first, rather than by starting number.
+
 - **A competition played otherwise than stored says so.** Should a newer
   version play a stored or imported competition through into other matches,
   results or ranks than it was stored with, it names the phases that differ on

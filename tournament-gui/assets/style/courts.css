@@ -84,3 +84,11 @@
   color: var(--text-muted);
   font-weight: 400;
 }
+
+/* the board of a match of a round played at once, which stands out before the match's number */
+.match .board {
+  margin-inline-end: var(--space-2);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+}

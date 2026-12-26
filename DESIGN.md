@@ -913,7 +913,9 @@ for a round changed by hand.
   format may refuse matches it would never schedule: of one ranking against
   one, or of two against two for the Monster DYP.
 - **The matches added are numbered after every match**, as scheduled matches
-  are; a bye dropped that had counted recalculates the metrics of the division
+  are, but each stands in the round where one dropped stood, in the order of
+  both, so that the others keep their boards ([Places](#places)); a bye dropped
+  that had counted recalculates the metrics of the division
   (`Division::recount`), a bye added counts once reached.
 - **Unpairing a round takes back the changes of its division's matches since
   its pairing** (`CompetitionStateMachineExt::unpair_round`), in the same
@@ -1002,6 +1004,36 @@ A start is an offer: a result is reported without one just the same.
   names. Starting moves the focus to the next match to start, and like a report
   it ignores the second click of a double click, under which the next match has
   moved.
+
+**A round at once.** Chess, bridge and a quiz start every match of a round
+together, each at its board. That is a setting of the competition,
+`SetPlaces::round_at_once`, off by default and chosen in the dialog of the
+places, where one match after another is the other choice.
+
+- **Its matches need no start**, and none is offered. One started before that
+  was chosen stays started, since it still stands in the way of unpairing its
+  round: its row says so and takes the start back, but names no court, as the
+  board says where it is played. Changed back, it is played at its court again.
+- **Boards are derived, never logged** (`session/boards.rs`,
+  `ListedMatch::board`): the k-th match of a round is at the k-th place listed,
+  or at board k beyond them. So pairing a round starts nothing, and unpairing it
+  leaves nothing behind. The order is that of scheduling, the top pairing first
+  in the Dutch system (*The criteria of the Dutch system*), or that of the
+  numbers where the format numbers its matches itself, as a bracket does. A match
+  changed by hand stands where the one it replaces stood, though its number is
+  new, so that nobody else changes seats.
+- **A group keeps its boards**: it begins after as many as the groups before it
+  could need, everyone playing, not after the matches they have in that round.
+  Groups pair and finish their rounds each on their own, so counting those would
+  move a group in the middle of its round or give a board twice. The price is a
+  gap where a group plays fewer, e.g. parallel knockouts after their first round.
+  Two phases side by side both begin at board 1; their names tell them apart.
+- **The floor stays the same screen**, only that the matches to play next come by
+  round, then by board, since the order of the boards is that of the hall, and
+  that none offers a start. A match of a later round is out of turn as ever, so
+  the round being played is what is ready.
+- **The board leads the row, the number follows it**, each by its name (*Board
+  2*, *Match 17*), since a typed result goes by the number.
 
 Rejected: a start that always applies and stands in the way of nothing (a round
 is then unpaired under the people playing it); adding, closing and renaming a
@@ -2970,6 +3002,11 @@ to 61 players and 5 to 11 rounds, and 2500 competitions of ours of 2 to 80
 players) has no mismatch, so no finding of a difference between the rules and
 bbpPairings is recorded yet.
 
+The matches of a round are scheduled from the top board down, in FIDE's order:
+the higher score of the pair, then the sum of both, then the pairing number of
+the higher player. So their numbers and [boards](#places) follow it; bbpPairings
+lists its pairs in an order of its own, which the comparison ignores.
+
 ### How many rounds the Dutch system plays
 
 `PhaseFormat::length` says before the start how many rounds and matches a
@@ -3583,7 +3620,8 @@ The home of a competition, what an organiser looks at first: what is left to do.
   Urgency comes before being blocked on purpose: a blocked match may be at the
   very top. A ready line says the matches left only where another ready match has
   fewer. The rule is the app's, free to change; later perhaps an axis, if hosts
-  want others. Rejected: a view of the round at once with its number in the
+  want others; where a round is played at once (*Places*) they come by round,
+  then by board. Rejected: a view of the round at once with its number in the
   heading (groups are in different rounds, and what comes next is the same
   question everywhere); the matches not ready folded apart (the one to prepare
   is among them); a minimum rest between matches.

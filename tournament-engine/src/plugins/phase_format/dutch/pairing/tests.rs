@@ -121,6 +121,13 @@ fn an_even_number_of_players_is_paired_without_a_bye() {
     assert_eq!(Field::of(&[]).pairing().unwrap().pairs, []);
 }
 
+/// The top board first: by the higher score, then by the sum of both, then by pairing number.
+#[test]
+fn the_pairs_are_in_the_order_of_the_boards() {
+    let field = Field::of(&[0.0, 0.0, 1.0, 1.0, 2.0, 1.0, 2.0, 2.0]);
+    assert_eq!(field.pairs(), [(4, 6), (2, 7), (3, 5), (0, 1)]);
+}
+
 #[test]
 fn a_score_group_pairs_its_top_half_against_its_bottom_half() {
     assert_eq!(
@@ -128,7 +135,7 @@ fn a_score_group_pairs_its_top_half_against_its_bottom_half() {
         [(0, 4), (1, 5), (2, 6), (3, 7)]
     );
     let field = Field::of(&[1.0, 0.0, 1.0, 0.0, 1.0, 1.0]).in_round(2);
-    assert_eq!(field.pairs(), [(0, 4), (1, 3), (2, 5)]);
+    assert_eq!(field.pairs(), [(0, 4), (2, 5), (1, 3)]);
 }
 
 // the absolute criteria

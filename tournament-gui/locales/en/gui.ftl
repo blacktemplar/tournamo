@@ -522,7 +522,15 @@ playing-now = playing
 playing-since = since { $time }
 # the courts, tables or boards the matches are played at, a button and the dialog it opens
 courts = Courts and tables
-courts-description = List them, and a match can be sent to one that is free. One removed keeps its match until that has a result.
+courts-description = Where the matches are played, and in which order.
+# the choice in that dialog how the matches of the competition are played, and what each means
+how-matches-are-played = How matches are played
+one-after-another = One match after another
+one-after-another-hint = The most urgent match first. List courts or tables, and a match can be sent to one that is free.
+round-at-once = A round at once, by board
+round-at-once-hint = As in chess: every match of a round has a board, from Board 1 for the first. Courts or tables listed name the boards in their order.
+# the board a match of a round played at once is played at, where no court or table is listed for it
+board = Board { $number }
 court-name = Name
 court-count = How many
 court-hint = e.g. “Court” and 6 for Court 1 to Court 6. Leave the number empty for one with just its name, e.g. “Centre Court”.
@@ -547,6 +555,8 @@ no-court-free = No other court or table is free.
 announce-added-court = { $place } is added.
 announce-added-courts = { $first } to { $last } are added.
 announce-removed-court = { $place } is removed.
+announce-round-at-once = A round is played at once, by board.
+announce-one-after-another = One match is played after another.
 announce-sent-match = Match { $number }: { $place }.
 announce-started-match = Match { $number } is started.
 announce-took-back-start = The start of match { $number } is taken back.

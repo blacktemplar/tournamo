@@ -472,6 +472,7 @@ fn places_and_the_matches_started_are_saved_under_their_pinned_tags() {
     let to =
         |place: Option<&str>| StartMatch::new(phase_id(), r#final, place.map(str::to_owned)).into();
     let applied = [
+        SetPlaces::new(["Board 1"]).with_round_at_once(true).into(),
         SetPlaces::new(["Court 2", "Court 1", "Court 2"]).into(),
         to(None),
         to(Some("Court 1")),
@@ -490,7 +491,8 @@ fn places_and_the_matches_started_are_saved_under_their_pinned_tags() {
     assert_eq!(
         transitions,
         [
-            json!({ "SetPlaces": { "places": ["Court 2", "Court 1"] } }),
+            json!({ "SetPlaces": { "places": ["Board 1"], "round_at_once": true } }),
+            json!({ "SetPlaces": { "places": ["Court 2", "Court 1"], "round_at_once": false } }),
             started(Value::Null),
             started(json!("Court 1")),
         ]

@@ -864,7 +864,8 @@ impl Division {
     /// Changes the matches of this division by hand as `change` says (see
     /// [`ChangeMatches`](crate::ChangeMatches)), as [`Self::replan`] changes them: the matches
     /// added numbered after `highest` (see [`Self::start`]), `calculators` as configured for the
-    /// phase.
+    /// phase. Each stands where a match dropped of its round stood, in the order of both, so that
+    /// the others keep their places in the round; one more than were dropped stands last.
     ///
     /// # Panics
     /// Panics if a match or bye dropped does not exist, or a match dropped is finished; with debug
@@ -881,6 +882,13 @@ impl Division {
             .iter()
             .map(crate::transitions::AddedMatch::scheduled);
         let byes = change.added_byes().iter();
+        let mut dropped: Vec<(usize, NonZeroU32)> = change
+            .dropped_matches()
+            .iter()
+            .filter_map(|id| self.data.matches.get_full(id))
+            .map(|(place, _, r#match)| (place, r#match.round()))
+            .collect();
+        dropped.sort_unstable();
         let replan = Replan {
             dropped_matches: change.dropped_matches().iter().copied().collect(),
             dropped_byes: change.dropped_byes().iter().copied().collect(),
@@ -889,7 +897,17 @@ impl Division {
                 byes: byes.map(|bye| Bye::new(bye.ranking, bye.round)).collect(),
             },
         };
-        self.replan(replan, calculators, highest);
+        let mut added = self.replan(replan, calculators, highest);
+        let matches = &mut self.data.matches;
+        let mut left_out = 0;
+        for (place, round) in dropped {
+            if let Some(next) = added.iter().position(|id| matches[id].round() == round) {
+                let r#match = matches.remove(&added.remove(next)).expect("it was added");
+                matches.insert_at(place - left_out, r#match);
+            } else {
+                left_out += 1;
+            }
+        }
     }
 
     /// Marks `absence` as [`Self::mark_absent`] says, as what `marked` says it is.

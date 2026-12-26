@@ -66,6 +66,28 @@ A phase's *Rounds* and its *Bracket* name the court of a match being played too.
 *Undo* takes back sending a match like anything else, and a match reopened is on
 its court again, even if another is played there by now; then move one of them.
 
+## A round at once, by board
+
+In chess, bridge or a quiz, all matches of a round start together, each at its
+board or table. Choose *A round at once, by board* in *Courts and tables* for
+that, before the start or later:
+
+- Each match shows its board, from *Board 1* for the first; in a [Dutch
+  system](../reference/formats/dutch.md) that is the top pairing. The smaller
+  number beside it, e.g. *Match 17*, is the one to type a result with. A phase's
+  *Rounds* name the boards as well.
+- *Matches* lists the upcoming matches by round, then by board, instead of the
+  most urgent first.
+- Nothing needs to be started, so there is no *Start*. A match started before is
+  still *playing* until it has a result, or *Take back* in its row takes its
+  start back.
+- Each group has boards of its own, which it keeps for the whole phase, e.g.
+  boards 1 to 4 for group A and 5 to 8 for group B.
+
+If you list courts or tables, they name the boards in their order. To go back,
+choose *One match after another*; a match started before is played at its court
+again.
+
 ## Scores and what they decide
 
 A [match format](../reference/match-formats.md) that enters scores suggests the

@@ -2,7 +2,7 @@
 
 mod criteria;
 
-use std::num::NonZeroU32;
+use std::{cmp::Reverse, num::NonZeroU32};
 
 use criteria::{Criteria, Player, Wide};
 
@@ -28,7 +28,9 @@ pub struct Round {
 /// their index among those paired.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pairing {
-    /// The pairs, each in the order of the players paired, ordered by their first player.
+    /// The pairs, each in the order of the players paired, from the top board down, as FIDE orders
+    /// them: by the higher score of the two, then by the sum of both, then by the pairing number
+    /// of the higher player (the one of the higher score, or else of the lower number).
     pub pairs: Vec<(usize, usize)>,
     /// The player with the bye, [`None`] with an even number of players.
     pub bye: Option<usize>,
@@ -97,7 +99,11 @@ pub fn pair(players: &[(RankingId, &PlayerState)], round: Round) -> Option<Pairi
             None => return None,
         }
     }
-    pairs.sort_unstable();
+    pairs.sort_by_cached_key(|&(first, second)| {
+        let [a, b] = [first, second].map(|index| players[index].1.score());
+        let higher = if b > a { second } else { first };
+        (Reverse((a.max(b), a + b)), higher)
+    });
     Some(Pairing { pairs, bye })
 }
 

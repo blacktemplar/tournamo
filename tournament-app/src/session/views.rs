@@ -18,6 +18,7 @@ use tournament_engine::{
 
 use super::{
     Session,
+    boards::in_board_order,
     phases::{medals_by_place, side_by_side},
 };
 use crate::{
@@ -163,16 +164,15 @@ impl Session {
         let mut matches: Vec<_> = divisions
             .iter()
             .flat_map(|&(index, division)| {
-                division
-                    .data()
-                    .matches()
-                    .values()
+                in_board_order(division)
+                    .into_iter()
                     .filter(|r#match| r#match.round() == round)
                     .map(move |r#match| self.match_row(of.phase, index, division, r#match))
             })
             .collect();
-        // a bracket numbers its matches before it schedules them, in another order
-        matches.sort_by_key(|row| row.number);
+        if !self.plays_round_at_once() {
+            matches.sort_by_key(|row| row.number);
+        }
         let byes_of_round: Vec<_> = divisions
             .iter()
             .flat_map(|&(_, division)| {
@@ -258,13 +258,14 @@ impl Session {
             .iter()
             .map(|(_, _, matches, _)| matches.len())
             .collect();
-        let mut listed = listed(
-            rounds
-                .iter()
-                .flat_map(|(_, _, matches, _)| matches.iter().cloned())
-                .collect(),
-        )
-        .into_iter();
+        let mut listed = self
+            .listed(
+                rounds
+                    .iter()
+                    .flat_map(|(_, _, matches, _)| matches.iter().cloned())
+                    .collect(),
+            )
+            .into_iter();
         let rounds = rounds
             .into_iter()
             .zip(counts)
@@ -369,7 +370,7 @@ impl Session {
         };
         let with_round = entry.is_some();
         let with_stage = rows.iter().any(|row| row.stage.is_some());
-        let matches = listed(rows);
+        let matches = self.listed(rows);
         let to_unpair = self
             .rounds_to_unpair(of.phase)
             .into_iter()
@@ -594,6 +595,24 @@ impl Session {
             .collect()
     }
 
+    /// `rows` as a list of matches, in their order, each with its board: each without a result with
+    /// the next one without after it, or else before it.
+    pub(super) fn listed(&self, rows: Vec<MatchRow>) -> Vec<ListedMatch> {
+        let mut boards = self.boards(&rows);
+        let open: Vec<_> = rows
+            .iter()
+            .filter(|row| row.result.is_none())
+            .map(|row| row.id)
+            .collect();
+        rows.into_iter()
+            .map(|row| ListedMatch {
+                next_open: next_after(&open, row.id),
+                board: boards.remove(&row.number),
+                row,
+            })
+            .collect()
+    }
+
     /// The row of `r#match`, a match of `division`, the division `index` of the phase `phase`.
     pub(super) fn match_row(
         &self,
@@ -627,6 +646,7 @@ impl Session {
             place: self
                 .competition()
                 .place_of(phase, r#match.id())
+                .filter(|_| !self.plays_round_at_once())
                 .map(str::to_owned),
         }
     }
@@ -689,22 +709,6 @@ pub(super) fn by_names(mut teams: Vec<Vec<EntrantRow>>) -> Vec<Vec<EntrantRow>> 
             .collect::<Vec<_>>()
     });
     teams
-}
-
-/// `rows` as a list of matches, in their order: each without a result with the next one without
-/// after it, or else before it.
-pub(super) fn listed(rows: Vec<MatchRow>) -> Vec<ListedMatch> {
-    let open: Vec<_> = rows
-        .iter()
-        .filter(|row| row.result.is_none())
-        .map(|row| row.id)
-        .collect();
-    rows.into_iter()
-        .map(|row| ListedMatch {
-            next_open: next_after(&open, row.id),
-            row,
-        })
-        .collect()
 }
 
 /// The one of `matches` after `id`, or else the first; `None` if `id` is the only one or not one of

@@ -79,6 +79,8 @@ pub enum Announcement {
     AddedPlaces(Vec<String>),
     /// A court or table removed from the list.
     RemovedPlace(String),
+    /// Whether a round is played at once from now on, or one match after another.
+    PlaysRoundAtOnce(bool),
     /// The match of this number started or moved, to the court or table of this name if it is at
     /// one.
     StartedMatch(usize, Option<String>),
@@ -326,6 +328,8 @@ impl Announcement {
             Self::RemovedPlace(place) => {
                 t!(tr, "announce-removed-court", place = place.as_str())
             }
+            Self::PlaysRoundAtOnce(true) => tr.get("announce-round-at-once"),
+            Self::PlaysRoundAtOnce(false) => tr.get("announce-one-after-another"),
             Self::StartedMatch(number, Some(place)) => t!(
                 tr,
                 "announce-sent-match",

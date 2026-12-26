@@ -71,8 +71,32 @@ impl Session {
         if self.competition().open_places().eq(&places) {
             return Ok(false);
         }
-        self.apply_checked(SetPlaces::new(places));
+        let round_at_once = self.plays_round_at_once();
+        self.apply_checked(SetPlaces::new(places).with_round_at_once(round_at_once));
         Ok(true)
+    }
+
+    /// Whether the matches of a round are played at once, each at its board, rather than one after
+    /// another at the places falling free, see [`Self::set_round_at_once`].
+    pub fn plays_round_at_once(&self) -> bool {
+        self.competition().round_at_once()
+    }
+
+    /// Plays the matches of a round at once if `round_at_once`, as chess does, or else one after
+    /// another, as a competition does at first, and returns whether that changed anything.
+    ///
+    /// At once, the lists of matches give each its board ([`ListedMatch::board`]), the floor orders
+    /// them by round, then by board ([`Self::floor`]), and they need no start; one started before
+    /// is still played, but no row names its place until this is changed back.
+    ///
+    /// [`ListedMatch::board`]: crate::view::ListedMatch::board
+    pub fn set_round_at_once(&mut self, round_at_once: bool) -> bool {
+        if self.plays_round_at_once() == round_at_once {
+            return false;
+        }
+        let places = self.places();
+        self.apply_checked(SetPlaces::new(places).with_round_at_once(round_at_once));
+        true
     }
 
     /// Opens as many more places as `count` says, as typed, named `name` and a number, e.g. "Court

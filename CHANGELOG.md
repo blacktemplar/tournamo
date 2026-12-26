@@ -488,11 +488,11 @@ later one: a file whose `"format"` changes is migrated, not refused.
   shows of a phase was decided once: places or groups chosen at the advanced
   settings, before the phases were added, did not show on coming back to the
   basic ones, nor did what was wrong with the places. Now they do.
-- **A number that repeats a ranking criterion says so.** Typing a number that
-  makes two criteria the same, e.g. a second Buchholz leaving out the lowest
-  1, turned back into the number before without a word. Now it stays, with
-  *This is chosen twice*, and counts once the two differ, so that two criteria
-  can swap their numbers.
+- **A ranking criterion that repeats another says so.** Adding Buchholz again
+  next to one with its default settings did nothing without a word, and a
+  setting that made two criteria the same turned back. Now both stay, the later
+  one with *This is chosen twice*, and the phase can be added once the two
+  differ.
 - **Removing a criterion the ranking holds twice no longer stops the page.**
   With e.g. two Buchholz in the ranking, removing one of them froze the page
   until it was loaded again.

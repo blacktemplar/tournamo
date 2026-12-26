@@ -36,7 +36,7 @@ use crate::{
     catalog::{AnyAxis, PluginEntry},
     compatibility::{self, Declaration, Declared, Incompatibility, OpenFacts, RequiredFact},
     config::{self, Config, ConfigError, Path, PluginAnswer, PluginConfig, Segment, Value},
-    schema::{Configurable, FieldKind, Schema},
+    schema::{self, Configurable, Schema},
 };
 
 /// The answers to the schema of the composite `T` given so far, see the [module](self).
@@ -246,31 +246,19 @@ impl<T: Configurable> Draft<T> {
     /// Answers the position at `path` with `answer`: a field, a position in a list, or the
     /// position just past its end, which appends `answer` to the list.
     ///
-    /// The answer may leave fields of the plugins in it unanswered. What a plugin rejects is not
-    /// checked here but reported as an [issue](Self::issues).
+    /// The answer may leave fields of the plugins in it unanswered. What a plugin rejects, and an
+    /// ordered list repeating an answer, is not checked here but reported as an
+    /// [issue](Self::issues).
     ///
     /// # Errors
     /// Returns [`ConfigError::UnknownField`] if `path` addresses nothing in the answers or the
     /// answer answers a field a schema does not have, [`ConfigError::WrongKind`] if an answer is
     /// not one its field takes, [`ConfigError::UnknownPlugin`] if a plugin in it is not
     /// registered for the axis of its field, and [`ConfigError::Duplicate`] if a plugin it puts
-    /// into a list is in that list already, with paths seen from the root. Nothing is changed
+    /// into a set is in that set already, with paths seen from the root. Nothing is changed
     /// then.
     pub fn set(&mut self, path: &Path, answer: impl Into<Value>) -> Result<(), ConfigError> {
-        self.set_all([(path.clone(), answer.into())])
-    }
-
-    /// Answers several positions at once, each as [`Self::set`] does, one after the other, but
-    /// checks whether a list has a plugin twice only with all of them answered, so that two
-    /// plugins of a list can swap their answers.
-    ///
-    /// # Errors
-    /// Returns what [`Self::set`] returns. Nothing is changed then.
-    pub fn set_all(
-        &mut self,
-        answers: impl IntoIterator<Item = (Path, Value)>,
-    ) -> Result<(), ConfigError> {
-        set_in(&self.schema, &mut self.answers, answers)
+        set_in(&self.schema, &mut self.answers, path, &answer.into())
     }
 
     /// Takes back the answer at `path`: a field is unanswered again, and a position in a list is
@@ -344,7 +332,7 @@ impl<T: Configurable> Draft<T> {
             // an ordered list takes a plugin again configured otherwise, which only a plugin with
             // fields can be
             Position::Item { list, index, .. } => {
-                let ordered = matches!(list.field.kind(), FieldKind::List { ordered: true, .. });
+                let ordered = list.field.kind().is_ordered_list();
                 list.plugins()
                     .into_iter()
                     .enumerate()
@@ -364,9 +352,10 @@ impl<T: Configurable> Draft<T> {
     }
 
     /// Everything currently wrong with the answers, each at the path where it is fixed, in no
-    /// particular order: an answer a plugin rejects, a plugin that does not fit next to the
-    /// others, and a fact a plugin requires that nothing provides and no unanswered field's axis
-    /// could provide. No feasible future completion is predicted.
+    /// particular order: an answer a plugin rejects, an answer an ordered list repeats (at each
+    /// position after the first), a plugin that does not fit next to the others, and a fact a
+    /// plugin requires that nothing provides and no unanswered field's axis could provide. No
+    /// feasible future completion is predicted.
     ///
     /// An unanswered field is no issue, but still to be answered. A plugin with an unanswered field
     /// counts with its static declaration only.
@@ -404,7 +393,8 @@ impl<T: Configurable> Draft<T> {
                 set_in(
                     &self.schema,
                     &mut answers,
-                    [(path.clone(), PluginConfig::new(id).into())],
+                    path,
+                    &PluginConfig::new(id).into(),
                 )
                 .is_ok()
                     && issues_in(&self.context, &Tree::of(&self.schema, &answers), false)
@@ -555,6 +545,19 @@ fn issues_in(context: &Declaration, tree: &Tree, complete: bool) -> Vec<Issue> {
             });
         }
     }
+    for question in &tree.questions {
+        if let Some(Value::Array(items)) = question.answer
+            && question.field.kind().is_ordered_list()
+        {
+            issues.extend(schema::repeated(items, PartialEq::eq).map(|position| {
+                let path = question.path.clone().index(position);
+                Issue {
+                    path: path.clone(),
+                    problem: Problem::Invalid(ConfigError::Duplicate { path }),
+                }
+            }));
+        }
+    }
     for placed in &tree.plugins {
         if let Err(error) = &placed.instance
             && !matches!(error, ConfigError::Unanswered { .. })
@@ -564,7 +567,7 @@ fn issues_in(context: &Declaration, tree: &Tree, complete: bool) -> Vec<Issue> {
                 problem: Problem::Invalid(error.clone()),
             };
             // a plugin is built with the plugins answering its fields, so an error of one of
-            // those is found again building the plugin holding it
+            // those, or a list of them repeating one, is found again building the plugin holding it
             if !issues.contains(&issue) {
                 issues.push(issue);
             }
@@ -860,7 +863,8 @@ impl Display for Issue {
 /// What is wrong, see [`Issue`].
 #[derive(Debug, PartialEq, Eq)]
 pub enum Problem {
-    /// The plugin an answer configures rejects it. The issue is at the path of the error.
+    /// The plugin an answer configures rejects it, or an ordered list repeats it. The issue is at
+    /// the path of the error.
     Invalid(ConfigError),
     /// The plugin at the issue's path does not fit next to the others.
     Incompatible(Incompatibility),
@@ -946,20 +950,19 @@ impl Display for Problem {
     }
 }
 
-/// [`Draft::set_all`] on `answers`, the answers to `schema`, with `new` ones.
+/// [`Draft::set`] on `answers`, the answers to `schema`.
 fn set_in(
     schema: &Schema,
     answers: &mut Config,
-    new: impl IntoIterator<Item = (Path, Value)>,
+    path: &Path,
+    answer: &Value,
 ) -> Result<(), ConfigError> {
+    let answer = locate(schema, answers, path)?
+        .kind()
+        .walk(answer, path, false)?;
     let mut edited = answers.clone();
-    for (path, answer) in new {
-        let answer = locate(schema, &edited, &path)?
-            .kind()
-            .walk(&answer, &path, false)?;
-        edit(&mut edited, &path, Some(answer));
-    }
-    // a plugin put into a list repeats one of the list only next to the rest of it; the other
+    edit(&mut edited, path, Some(answer));
+    // a plugin put into a set repeats one of the set only next to the rest of it; the other
     // answers were checked when they were set, so this finds nothing else
     schema.walk(&edited, &Path::ROOT, false)?;
     *answers = edited;

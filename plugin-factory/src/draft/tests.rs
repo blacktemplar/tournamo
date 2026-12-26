@@ -7,7 +7,12 @@ use serde_json::json;
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
-use crate::{Plugin, PluginType, axis, compatibility::Fact, register, schema::FieldKind};
+use crate::{
+    Plugin, PluginType, axis,
+    compatibility::Fact,
+    register,
+    schema::{DependencyOrderedSet, FieldKind},
+};
 
 #[derive(Debug)]
 struct Points;
@@ -591,66 +596,60 @@ fn an_answer_that_is_not_one_its_field_takes_is_not_set() {
     assert_eq!(draft.answers(), &Config::new());
 }
 
-#[test]
-fn a_plugin_already_in_a_list_is_not_set_into_it_again_with_the_same_answer() {
-    let wins = || plugin::<Wins>().with("for_win", 2);
-    let mut draft = answered(&[("metrics", json!([wins(), plugin::<Buchholz>()]))]);
-    let before = draft.answers().clone();
-    let duplicate = |at: &str| Err(ConfigError::Duplicate { path: path(at) });
-
-    // appended or in another position
-    assert_eq!(
-        draft.set(&path("metrics[2]"), wins()),
-        duplicate("metrics[2]")
-    );
-    assert_eq!(
-        draft.set(&path("metrics[1]"), wins()),
-        duplicate("metrics[1]")
-    );
-    assert_eq!(
-        draft.set(&path("metrics"), json!([wins(), wins()])),
-        duplicate("metrics[1]")
-    );
-    assert_eq!(draft.answers(), &before);
-
-    // the list is ordered, so the plugin configured otherwise is another answer
-    let other = plugin::<Wins>().with("for_win", 3);
-    draft.set(&path("metrics[2]"), other.clone()).unwrap();
-    assert_eq!(
-        draft.answers().get("metrics"),
-        Some(&json!([wins(), plugin::<Buchholz>(), other]))
-    );
-
-    // a plugin replacing itself is no repeat
-    draft.set(&path("metrics[0]"), plugin::<Wins>()).unwrap();
-    assert_eq!(
-        draft.answers().get("metrics"),
-        Some(&json!([plugin::<Wins>(), plugin::<Buchholz>(), other]))
-    );
+/// The paths of those of `issues` for a repeated answer.
+fn repeats(issues: &[Issue]) -> Vec<String> {
+    issues
+        .iter()
+        .filter(|issue| {
+            matches!(
+                issue.problem(),
+                Problem::Invalid(ConfigError::Duplicate { .. })
+            )
+        })
+        .map(|issue| issue.path().to_string())
+        .collect()
 }
 
 #[test]
-fn plugins_of_a_list_swap_their_answers_set_at_once() {
-    let wins = |points: i32| plugin::<Wins>().with("for_win", points);
-    let mut draft = answered(&[("metrics", json!([wins(1), wins(2)]))]);
-    let set = |first: i32, second: i32| {
-        [
-            (path("metrics[0].for_win"), Value::from(first)),
-            (path("metrics[1].for_win"), Value::from(second)),
-        ]
-    };
+fn an_answer_repeated_in_an_ordered_list_is_an_issue_until_they_differ() {
+    let wins = || plugin::<Wins>().with("for_win", 2);
+    let mut draft = answered(&[
+        ("format", plugin::<RoundRobin>().into()),
+        ("metrics", json!([wins(), wins(), wins()])),
+        ("tie_break", Value::Null),
+    ]);
 
-    draft.set_all(set(2, 1)).unwrap();
-    let swapped = json!([wins(2), wins(1)]);
-    assert_eq!(draft.answers().get("metrics"), Some(&swapped));
+    assert_eq!(repeats(&draft.issues()), ["metrics[1]", "metrics[2]"]);
+    assert_eq!(
+        repeats(&draft.build().unwrap_err()),
+        ["metrics[1]", "metrics[2]"]
+    );
+
+    draft.set(&path("metrics[0].for_win"), 3).unwrap();
+    assert_eq!(repeats(&draft.issues()), ["metrics[2]"]);
+    draft.unset(&path("metrics[1]")).unwrap();
+    assert_eq!(repeats(&draft.issues()), [""; 0]);
+}
+
+#[test]
+fn a_plugin_already_in_a_set_is_not_set_into_it_again() {
+    #[derive(Debug, Deserialize, Configurable)]
+    struct Pool {
+        #[plugin(label = "Metrics")]
+        metrics: DependencyOrderedSet<dyn Metric>,
+    }
+    let mut draft = Draft::<Pool>::new(|_| {})
+        .with("metrics", json!([plugin::<Wins>().with("for_win", 2)]))
+        .unwrap();
+    let before = draft.answers().clone();
 
     assert_eq!(
-        draft.set_all(set(3, 3)),
+        draft.set(&path("metrics[1]"), plugin::<Wins>().with("for_win", 3)),
         Err(ConfigError::Duplicate {
             path: path("metrics[1]")
         })
     );
-    assert_eq!(draft.answers().get("metrics"), Some(&swapped));
+    assert_eq!(draft.answers(), &before);
 }
 
 #[test]

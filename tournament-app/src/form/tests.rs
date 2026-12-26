@@ -3,11 +3,11 @@ use tournament_engine::plugins::{
     draw::Random,
     match_format::{BestOf, Scored, WinnerOnly},
     metrics_calculator::{
-        BuchholzCalculator, FewerLosses, LaterElimination, LaterFirstLoss, MoreBuchholz,
-        MorePoints, MorePointsInDirectEncounters, MorePointsPerMatch, MoreSonnebornBerger,
-        MoreWins, PointsBalanceCalculator, PointsCalculator, PointsDifferenceCalculator,
-        RoundOfEliminationCalculator, RoundOfFirstLossCalculator, SonnebornBergerCalculator,
-        WinsDrawsLossesCalculator,
+        BuchholzCalculator, EarlierStartingPlace, FewerLosses, LaterElimination, LaterFirstLoss,
+        MoreBuchholz, MorePoints, MorePointsInDirectEncounters, MorePointsPerMatch,
+        MoreSonnebornBerger, MoreWins, PointsBalanceCalculator, PointsCalculator,
+        PointsDifferenceCalculator, RoundOfEliminationCalculator, RoundOfFirstLossCalculator,
+        SonnebornBergerCalculator, WinsDrawsLossesCalculator,
     },
     phase_format::{
         DoubleElimination, Dutch, MonsterDyp, RandomRounds, RoundRobin, SingleElimination,
@@ -615,44 +615,61 @@ fn answer(form: &PhaseForm, at: &str) -> Option<Value> {
     form.draft().answers().get_at(&path(at)).cloned()
 }
 
-#[test]
-fn a_number_repeating_a_criterion_is_kept_with_why() {
-    let mut form = ranked_by_buchholz_twice("1", "0");
-    let second = path("ranking[1].lowest");
-
-    let typing = form.issue_entering(&second, "1").unwrap();
-    assert_eq!(english_all(typing.as_slice()), ["this is chosen twice"]);
-    assert!(form.view().complete);
-
-    form.enter(&second, "1").unwrap();
-    let view = form.view();
-    assert_eq!(refused(&form, "ranking[1].lowest").as_deref(), Some("1"));
-    assert_eq!(
-        english_all(&field(&view, "ranking[1].lowest").issues),
-        ["this is chosen twice"]
-    );
-    assert!(!view.complete);
-
-    form.enter(&second, "2").unwrap();
-    assert_eq!(refused(&form, "ranking[1].lowest"), None);
-    assert_eq!(answer(&form, "ranking[1].lowest"), Some(2.into()));
-    assert!(form.view().complete);
+/// What is said at each criterion of the list at `path`.
+fn said_at_each(form: &PhaseForm, path: &str) -> Vec<Vec<String>> {
+    list(&form.view(), path)
+        .items
+        .iter()
+        .map(|item| english_all(&item.issues))
+        .collect()
 }
 
+/// Added again with the settings it offers, a criterion shows with why until the two differ,
+/// whichever is changed or removed.
 #[test]
-fn a_number_kept_is_taken_once_the_other_criterion_differs() {
-    let mut kept = ranked_by_buchholz_twice("1", "0");
-    kept.enter(&path("ranking[1].lowest"), "1").unwrap();
+fn a_criterion_repeated_is_shown_with_why_until_the_two_differ() {
+    let repeated = ranked_by_buchholz_twice("0", "0");
+    assert_eq!(
+        said_at_each(&repeated, "ranking"),
+        [vec![], vec!["this is chosen twice".to_owned()]]
+    );
+    assert!(!repeated.view().complete);
 
-    let mut changed = kept.clone();
-    changed.enter(&path("ranking[0].highest"), "1").unwrap();
-    assert_eq!(answer(&changed, "ranking[1].lowest"), Some(1.into()));
-    assert!(changed.view().complete);
+    for index in [0, 1] {
+        let mut changed = repeated.clone();
+        changed
+            .enter(&path(&format!("ranking[{index}].lowest")), "1")
+            .unwrap();
+        assert!(changed.view().complete);
 
-    let mut removed = kept;
-    removed.remove(&path("ranking[0]")).unwrap();
-    assert_eq!(answer(&removed, "ranking[0].lowest"), Some(1.into()));
-    assert!(removed.view().complete);
+        let mut removed = repeated.clone();
+        removed.remove(&path(&format!("ranking[{index}]"))).unwrap();
+        assert!(removed.view().complete);
+    }
+}
+
+/// A yes or no that repeats a criterion says so like a number, and in the comparison across groups
+/// as in the ranking.
+#[test]
+fn a_yes_or_no_repeating_a_criterion_is_taken_and_said() {
+    let mut form = new_form();
+    for _ in 0..2 {
+        form.add(&path("across"), EarlierStartingPlace::ID).unwrap();
+    }
+    let reversed = path("across[1].reversed");
+
+    form.set_bool(&reversed, true).unwrap();
+    assert_eq!(
+        said_at_each(&form, "across"),
+        [Vec::<String>::new(), vec![]]
+    );
+
+    form.set_bool(&reversed, false).unwrap();
+    assert_eq!(answer(&form, "across[1].reversed"), Some(false.into()));
+    assert_eq!(
+        said_at_each(&form, "across"),
+        [vec![], vec!["this is chosen twice".to_owned()]]
+    );
 }
 
 /// Text another field did not take survives the swap.
@@ -663,11 +680,11 @@ fn two_criteria_swap_their_numbers_by_typing() {
         form.enter(&path("ranking[0].highest"), "x").unwrap();
 
         for index in order {
-            let at = path(&format!("ranking[{index}].lowest"));
-            let entered = ["0", "1"][index];
-            let issue = form.issue_entering(&at, entered).unwrap();
-            assert_eq!(issue.is_some(), index == order[0], "{order:?}");
-            form.enter(&at, entered).unwrap();
+            form.enter(
+                &path(&format!("ranking[{index}].lowest")),
+                ["0", "1"][index],
+            )
+            .unwrap();
         }
 
         assert_eq!(answer(&form, "ranking[0].lowest"), Some(0.into()));
@@ -747,7 +764,10 @@ fn a_number_entered_keeps_text_the_standings_did_not_take() {
 fn a_failed_edit_does_not_stop_following_suggestions() {
     let mut form = new_form();
     let before = form.draft().answers().clone();
-    assert!(form.add(&path("ranking"), MorePoints::ID).is_err());
+    assert!(
+        form.add(&path("metrics"), PointsCalculator::ID).is_err(),
+        "a set holds it already"
+    );
     assert!(form.view().following_suggestions);
     assert_eq!(form.draft().answers(), &before);
 }

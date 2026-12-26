@@ -538,8 +538,7 @@ async fn the_criteria_of_the_ranking_are_added_and_moved() {
     .await;
 }
 
-/// A criterion the ranking holds twice is removed like any other, and a number that repeats it is
-/// kept until then.
+/// A criterion added again as it is says so until the two differ, and is removed like any other.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_criterion_held_twice_is_removed() {
@@ -547,9 +546,11 @@ async fn a_criterion_held_twice_is_removed() {
         gui.choose_level("Expert").await?;
         gui.click_labelled("Remove more Sonneborn-Berger").await?;
         gui.choose_plugin("ranking", "More Buchholz").await?;
-        gui.enter("ranking[1].lowest", "1").await?;
         gui.choose_plugin("ranking", "More Buchholz").await?;
+        gui.expect_issues(&["This is chosen twice."]).await?;
         gui.enter("ranking[2].lowest", "1").await?;
+        gui.expect_issues(&[]).await?;
+        gui.enter("ranking[1].lowest", "1").await?;
         gui.expect_issues(&["This is chosen twice."]).await?;
 
         // the first of the two

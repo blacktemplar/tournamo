@@ -1899,14 +1899,15 @@ standings only.
   numbers cover the four. A metric per modifier was rejected: a calculator and
   a column per variant. **An ordered list takes a plugin again configured
   otherwise** (`plugin-factory`: a set, the metrics, still refuses a plugin
-  twice, an ordered list only the same answer twice, and offers a plugin with
-  fields again; a form keeps a number that would repeat one, with why, until
-  the two differ), so that the ranking holds more Buchholz cut 1 and more
-  Buchholz. The settings are at the expert level: where a phase is described,
-  a setting hidden by the level shows where it differs from what it offers, so
-  the summary tells the two apart ("lowest left out: 1") without listing the
-  settings of every criterion. A criterion leaving rounds out shows what it
-  ranks by in a column of its own (*What the standings show*).
+  twice; an ordered list offers a plugin with fields again, and a draft holds
+  one given twice with the same answer as an issue until the two differ, since
+  it is added with the settings it offers and changed only then), so that the
+  ranking holds more Buchholz cut 1 and more Buchholz. The settings are at the
+  expert level: where a phase is described, a setting hidden by the level shows
+  where it differs from what it offers, so the summary tells the two apart
+  ("lowest left out: 1") without listing the settings of every criterion. A
+  criterion leaving rounds out shows what it ranks by in a column of its own
+  (*What the standings show*).
 - **The points of a draw come from the points calculator**, which a calculator
   reads through `Calculator::prepare`: every calculator is handed all the
   calculators of its division before anything is counted (when the division
@@ -3490,10 +3491,11 @@ rather than snapshotting fields before they have been chosen.
   also when another format recommends other metrics.
 - **All registered options, recommended first**. Compatibility does not hide a
   choice. Selecting an incompatible combination shows issues where they can be
-  fixed; adding or saving a phase requires a valid configuration. Duplicate list
-  entries remain excluded. Partial library issues postpone a missing fact while
-  an unanswered field's axis could provide it, without recursively proving a
-  feasible completion. The CLI checks a completed copy with implied providers
+  fixed; adding or saving a phase requires a valid configuration. A plugin
+  repeated in an ordered list is such an issue; a set does not offer one again.
+  Partial library issues postpone a missing fact while an unanswered field's
+  axis could provide it, without recursively proving a feasible completion. The
+  CLI checks a completed copy with implied providers
   before returning, and retries unresolved conflicts and missing dependencies.
   Its lists start with recommendations or existing answers, without sole-supplier
   preselection. The recursive completion predictor was removed rather than kept

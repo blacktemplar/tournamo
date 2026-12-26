@@ -940,9 +940,16 @@ action-unstart = undoing the start
 action-unstart-phase = undoing the start of { $phase }
 # $result: as `won` or `draw` say it
 action-report = the result of match { $number } ({ $result })
-action-reopen = reopening match { $number }
-# $result: as `won` or `draw` say it, with the scores
-action-edit-result = correcting match { $number } ({ $result })
+# $number: 0 for a match no longer there
+action-reopen = { $number ->
+        [0] reopening a match
+       *[other] reopening match { $number }
+    }
+# $result: as `won` or `draw` say it, with the scores; $number: 0 for a match no longer there
+action-edit-result = { $number ->
+        [0] correcting a match
+       *[other] correcting match { $number } ({ $result })
+    }
 
 
 ## Absences

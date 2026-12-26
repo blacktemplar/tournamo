@@ -354,7 +354,10 @@ fn a_result_is_corrected_in_place_keeping_the_next_phase_as_it_started() {
     assert_eq!(corrected.row.result, form.view().root.result);
     assert_eq!(standing(&session, qualification)[..2], ["Alice", "Carol"]);
     assert_eq!(standing(&session, r#final), finalists);
-    assert_eq!(session.undo().unwrap(), Action::EditResult(corrected.row));
+    assert_eq!(
+        session.undo().unwrap(),
+        Action::EditResult(Some(corrected.row))
+    );
     assert_eq!(standing(&session, qualification)[..2], ["Alice", "Bob"]);
 }
 

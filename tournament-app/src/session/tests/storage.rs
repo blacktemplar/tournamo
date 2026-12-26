@@ -1,7 +1,9 @@
+use tournament_engine::plugins::phase_format::Dutch;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
+use crate::result_form::Forfeit;
 
 /// A file without a name, or with a blank one, is named after the file, or else by a name of its
 /// own, never by nothing, which the list could not show.
@@ -433,6 +435,66 @@ fn a_result_another_session_reported_again_leaves_nothing_to_redo() {
 
     assert!(!session.actions().redo);
     assert!(matches!(session.undo().unwrap(), Action::Report(row) if row.number == 1));
+}
+
+/// A round paired whose match 1 has a result.
+fn paired_with_a_result() -> Session {
+    let mut session = Given::new().format(Dutch::ID).started();
+    pair(&mut session);
+    let first = numbered(&session, 1);
+    session
+        .report(session.first(), first, MatchResult::AWins)
+        .unwrap();
+    session
+}
+
+/// Unpairs the round of `session` in another one, reopening match 1 there if it has a result, and
+/// catches up with it.
+fn unpaired_elsewhere(session: &mut Session) {
+    let storage = MemoryStorage::default();
+    let mut other = shared(session, &storage);
+    if matches(&other).iter().any(|row| row.result.is_some()) {
+        other
+            .undo_report(other.first(), numbered(&other, 1))
+            .unwrap();
+    }
+    other.unpair_round(other.only()).unwrap();
+    now(other.save(&storage)).unwrap();
+    now(session.catch_up(&storage)).unwrap();
+}
+
+#[test]
+fn reopening_a_match_no_longer_there_is_named_without_its_number() {
+    let mut session = paired_with_a_result();
+    let first = numbered(&session, 1);
+    session.undo_report(session.first(), first).unwrap();
+    unpaired_elsewhere(&mut session);
+
+    assert_eq!(session.next_undo(), Some(Action::Reopen(None)));
+    assert!(matches!(session.undo(), Err(UndoError::ChangedElsewhere)));
+}
+
+/// The edit can still be undone and redone, though it changes nothing while its result is undone.
+#[test]
+fn editing_the_result_of_a_match_no_longer_there_is_named_without_it() {
+    let edited = || {
+        let mut session = paired_with_a_result();
+        let first = numbered(&session, 1);
+        let mut form = session.edit_form(session.first(), first).unwrap();
+        form.set_forfeit(Some(Forfeit::By(tournament_engine::Team::A)));
+        session.edit_report(&form).unwrap();
+        session
+    };
+
+    let mut session = edited();
+    unpaired_elsewhere(&mut session);
+    assert_eq!(session.next_undo(), Some(Action::EditResult(None)));
+    assert_eq!(session.undo().unwrap(), Action::EditResult(None));
+
+    let mut session = edited();
+    session.undo().unwrap();
+    unpaired_elsewhere(&mut session);
+    assert_eq!(session.redo().unwrap(), Action::EditResult(None));
 }
 
 #[test]

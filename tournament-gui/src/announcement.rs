@@ -395,12 +395,16 @@ fn action_text(tr: &Translator, action: &Action) -> String {
             number = row.number,
             result = result_text(tr, row).unwrap_or_default(),
         ),
-        Action::Reopen(row) => t!(tr, "action-reopen", number = row.number),
+        // 0 stands for a match no longer there
+        Action::Reopen(number) => t!(tr, "action-reopen", number = number.unwrap_or_default()),
         Action::EditResult(row) => t!(
             tr,
             "action-edit-result",
-            number = row.number,
-            result = result_with_scores(tr, row).unwrap_or_default(),
+            number = row.as_ref().map_or(0, |row| row.number),
+            result = row
+                .as_ref()
+                .and_then(|row| result_with_scores(tr, row))
+                .unwrap_or_default(),
         ),
         Action::MarkAbsent(row) => t!(
             tr,

@@ -431,7 +431,6 @@ mod players;
 mod template;
 pub use basic::{Dyp, MatchFormats};
 pub(crate) use phase::completed;
-pub(crate) use template::sources_of;
 pub use template::{BasedOn, RemovedPhase};
 mod report;
 mod rounds;

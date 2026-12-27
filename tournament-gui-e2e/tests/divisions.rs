@@ -32,7 +32,7 @@ async fn groups_and_knockout(gui: &Gui) -> WebDriverResult<()> {
     )
     .await?;
     gui.add_phase().await?;
-    gui.expect_announcement("The phase is added.").await
+    gui.expect_announcement("The 2 phases are saved.").await
 }
 
 #[tokio::test]

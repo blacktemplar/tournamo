@@ -76,6 +76,15 @@ later one: a file whose `"format"` changes is migrated, not refused.
   are, as in a double elimination whose grand final may be played again, and in
   a phase started with an earlier version of its format, the number is left
   out.
+- **The phases are set up in one form, and saved together.** Before the start,
+  *How it is played* shows the form of all phases, at every level the same for a
+  template and for phases of your own: change them, add and remove some, then
+  *Save*. Saved, they are a summary to read, which also names the match format
+  and drawn pairs and marks what differs from the template; *Edit* opens the form
+  of all of them again. Nothing counts before it is saved, so changes need not
+  fit one by one, and one *Undo* takes back all that was saved at once. *Cancel*
+  asks before it loses changes; *Start*, *Undo* and *Redo* wait until they are
+  saved. After the start, each phase is added and edited in its dialog as before.
 - **A score counts in the standings by default.** With the match format *Score*,
   a round robin, random rounds and a Monster DYP break ties of the points by the
   points (or goals) difference, then the points scored, before the tie breaks
@@ -85,11 +94,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   order was changed by hand. Swiss systems and knockouts rank as before, and so
   do phases added before, whose settings now count as changed where they differ
   from this.
-- **Each phase of a template says how long it takes before it is added.** Below
+- **Each phase says how long it takes before it is saved.** Below
   its settings stands how many rounds and matches it takes with the entrants
   entered, or why it cannot start with them, e.g. too few for its groups, and
-  a warning above 50 rounds; it changes as the settings do. The phases of the
-  basic view say the same once added.
+  a warning above 50 rounds; it changes as the settings do.
 - **Round robins and random rounds play FIDE's Berger tables.** The pairings, the
   order of the rounds and the sides are those of the printed tables, the numbers
   drawn by lot. So everyone is about equally often on side A and on side B, e.g.
@@ -112,8 +120,7 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **The Swiss system template adds a phase called "Swiss system".** Its phase
   was named by its format, the Dutch system; the format stays the same.
 - **The setup's phases are headed "Phases" throughout.** The card of *How it is
-  played* was headed "Phase" until there were several. In German, the phases of
-  a template are headed "Phasen dieser Vorlage".
+  played* was headed "Phase" until there were several.
 - **German names each bracket of a double elimination alike throughout.** They
   are "Gewinnerseite" and "Verliererseite" in the names of the rounds, the
   messages and the manual too, as in the headings of the bracket, and a round
@@ -124,10 +131,9 @@ later one: a file whose `"format"` changes is migrated, not refused.
 - **Ending an absence earlier is labelled.** In a phase's *Players*, the field
   of an absence's last round says *Last round* and what leaving it empty means,
   and its button is called *Change last round*.
-- **The start names the phases still to add.** While the phases of a template,
-  or a phase of your own, are set up under *How it is played* but not added,
-  *Start* says to add them first rather than that the competition has no
-  phase, and leads to *Add phases* (*Add phase*).
+- **The start names the phases still to save.** While phases are set up under
+  *How it is played* but not saved, *Start* says to save them first rather than
+  that the competition has no phase, and leads to *Save*.
 - **The start shows the draw.** Starting a competition shows the phase it
   started in its *Bracket*, its *Cross table* or its *Rounds*, whichever shows
   who meets whom (the *Overview* where several start at once); starting a later
@@ -358,9 +364,7 @@ later one: a file whose `"format"` changes is migrated, not refused.
   after one of drawn pairs it also says that the advanced settings can split the
   pairs for that phase alone.
 - **Unticking *Draw your partner (DYP)* keeps the Monster DYP just chosen.** For
-  phases already added, the format went back to the one before without a word. So
-  did that of a phase the drawn pairs go on to, where it does not take them; now
-  the setup says so.
+  phases already added, the format went back to the one before without a word.
 
 - **Starting a Swiss says to pair round 1.** The message of the start said
   "0 matches to play". It now says to pair round 1 to get the first matches,

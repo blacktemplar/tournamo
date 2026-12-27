@@ -11,6 +11,7 @@ theme-dark = Dunkel
 undo = Rückgängig
 redo = Wiederherstellen
 undo-since-opened = Rückgängig umfasst, was hier seit dem Öffnen dieses Turniers getan wurde. Um ein Ergebnis von davor zu ändern, ändere es bei seinem Spiel.
+undo-unsaved = Erst die Änderungen der Phasen speichern oder abbrechen.
 undo-start-title = Start rückgängig machen?
 undo-start-description = Das Turnier kehrt zur Vorbereitung zurück, wo Teilnehmer und Phase geändert werden können. Wiederherstellen startet es wieder.
 undo-start = Start rückgängig machen
@@ -42,7 +43,7 @@ page-menu = Mehr
 help-running = Ein Turnier durchführen
 help-running-steps = Ein Turnier läuft in vier Schritten ab; bis zum Start zeigt seine Übersicht die ersten drei, jeden abgehakt, sobald er erledigt ist:
 help-running-entrants = Trage unter „Teilnehmer“ die Teilnehmer mit ihren Namen ein oder füge eine Liste mit einem Namen pro Zeile ein; nach einem Namen kann hinter einem „;“ eine Wertungszahl folgen, z. B. „Alice;1500“.
-help-running-phase = Wähle unter „Wie gespielt wird“, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Füge dann die Phasen hinzu.
+help-running-phase = Wähle unter „Wie gespielt wird“, wie sie spielen: eine Vorlage, die alle Phasen auf einmal einrichtet, z. B. Gruppen und K.-o.-Phase, oder eine eigene Phase. Speichere sie dann; bis zum Start lässt sich das ändern.
 help-running-start = Starte. Die Spiele werden angesetzt und die Auslosung gezeigt, und die Teilnehmer stehen von da an fest; ihre Namen lassen sich aber noch berichtigen.
 help-running-results = Melde die Ergebnisse unter „Spiele“, wo die Spiele stehen, die als Nächstes zu spielen sind, die der Spieler mit den meisten offenen Spielen zuerst: bei jedem Spiel, im Feld über den Spielen (am Handy unter „Ergebnisse eintippen“), z. B. „3 1“ für einen Sieg der linken Seite von Spiel 3, oder im Turnierbaum. Die Tabelle folgt jedem Ergebnis. Ein Schweizer System lost jede Runde aus, wenn du es mit „Runde auslosen“ über den Spielen verlangst, damit Abwesenheiten noch für sie zählen. Unter „Runden“ einer Phase stehen alle ihre Spiele, Runde für Runde.
 help-manual = Diese Hilfe ist die Kurzfassung und funktioniert auch offline. Das Handbuch beschreibt alles im Detail: jedes Format und jede Einstellung, Abwesenheiten, Nachzügler und mehr; es braucht eine Internetverbindung.
@@ -212,19 +213,16 @@ added-to-template = Zur Vorlage hinzugefügt: { $phases }.
 removed-from-template = Aus der Vorlage entfernt: { $phases }.
 # a phase of a template without a name, by its position among them
 template-phase-number = Phase { $number }
-template-phases = Phasen dieser Vorlage
-template-refined = Ändere sie hier so, wie sie gespielt werden sollen, und füge sie dann hinzu; einmal hinzugefügt, kann jede auch geändert oder entfernt werden, und weitere können folgen.
-add-phases = Phasen hinzufügen
 finished = Beendet
 medal-gold = Goldmedaille,
 medal-silver = Silbermedaille,
 medal-bronze = Bronzemedaille,
 add-phase = Phase hinzufügen
 add-phase-description = Die Phase nimmt ihre Teilnehmer aus der Anmeldung oder von Plätzen der Phasen vor ihr.
-new-phase = Neue Phase
-discard-phase = Verwerfen
 phases = Phasen
 remove-phase = Phase entfernen
+edit-phases = Bearbeiten
+save-phases = Speichern
 edit-phase-named = Phase bearbeiten: { $phase }
 remove-phase-named = Phase entfernen: { $phase }
 only-some-places = Nur einige Plätze
@@ -244,9 +242,7 @@ scale-matches-range = { $least } bis { $most } Spielen
 scale-rounds-up-to = bis zu { $count } Runden
 scale-matches-up-to = bis zu { $count } Spielen
 start = Starten
-start-new-phase-open = Erst die neue Phase hinzufügen oder verwerfen.
-start-template-unadded = Erst die Phasen oben hinzufügen.
-start-phase-unadded = Erst die Phase oben hinzufügen.
+start-unsaved = Erst die Phasen speichern.
 
 ## Configuring the phase
 
@@ -659,9 +655,10 @@ announce-added-entrants = { $count } Teilnehmer hinzugefügt.
 announce-removed-entrant = { $name } entfernt.
 announce-renamed-entrant = { $name } in { $new_name } umbenannt.
 announce-added-phase = Die Phase ist hinzugefügt.
-announce-added-phases = { $count ->
-        [one] Die Phase ist hinzugefügt.
-       *[other] { $count } Phasen sind hinzugefügt.
+announce-saved-phases = { $count ->
+        [0] Die Phasen sind entfernt.
+        [one] Die Phase ist gespeichert.
+       *[other] Die { $count } Phasen sind gespeichert.
     }
 announce-edited-phase = Die Phase ist geändert.
 announce-removed-phase = Die Phase ist entfernt.

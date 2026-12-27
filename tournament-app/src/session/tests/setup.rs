@@ -5,6 +5,7 @@ use tournament_engine::{
     Columns, CompetitionStateMachineExt as _, Phase, Table,
     plugins::{
         phase_format::Dutch,
+        seeding::SeededInOrder,
         teams::RandomPairs,
         template::{GroupsAndKnockout, SwissTemplate},
     },
@@ -15,7 +16,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     error::{RemovePhaseError, SavePhasesError},
-    form::{Editable, PhasesForm},
+    form::{Editable, FormView, PhasesForm},
     i18n::Translator,
 };
 
@@ -338,4 +339,54 @@ fn the_phases_of_a_started_competition_are_not_saved_together() {
         Err(SavePhasesError::Started)
     ));
     assert_eq!(session.changes(), changes);
+}
+
+/// Own phases start out at one phase, valid as offered, which is saved as any.
+#[test]
+fn own_phases_start_out_at_one_phase() {
+    let mut session = Session::new("cup");
+    let form = session.own_phases_form().unwrap();
+
+    assert_eq!(form.ids().len(), 1);
+    assert!(form.changed_since(&session.phases_form()));
+    assert!(form.complete());
+    assert!(session.save_phases(&form).unwrap());
+    assert_eq!(session.phases().len(), 1);
+    assert!(session.based_on(&english()).is_none());
+}
+
+/// At the basic level a summary of the phases tells in each neither the match format nor drawn
+/// pairs, which it says once for all, but the groups and what was changed from the template; above
+/// it, or for a phase alone, all of it is told of the phase.
+#[test]
+fn a_summary_of_the_phases_tells_in_each_what_the_form_does_not_set_for_all() {
+    const BASIC: [&str; 2] = [PhasePlugins::FORMAT, PhasePlugins::DIVISIONS];
+    let names = |view: &FormView| -> Vec<_> {
+        let fields = view.summary();
+        fields.iter().map(|field| field.name).collect()
+    };
+    let mut session = groups_and_knockout();
+    let mut form = session.phases_form();
+    form.set_dyp(true).unwrap();
+    change(&mut form, 1, |knockout| {
+        let seeding = ConfigPath::ROOT.field(PhasePlugins::SEEDING);
+        knockout.choose(&seeding, Some(SeededInOrder::ID)).unwrap();
+    });
+    session.save_phases(&form).unwrap();
+    let form = session.phases_form();
+
+    assert_eq!(names(&form.view_told(0, Level::Basic)), BASIC);
+    assert_eq!(
+        names(&form.view_told(1, Level::Basic)),
+        [PhasePlugins::FORMAT, PhasePlugins::SEEDING]
+    );
+    for told in [
+        form.view_told(0, Level::Advanced),
+        form.form(0).view_told(Level::Basic),
+    ] {
+        let told = names(&told);
+        for field in [PhasePlugins::MATCH_FORMAT, PhasePlugins::TEAMS] {
+            assert!(told.contains(&field), "{field} in {told:?}");
+        }
+    }
 }

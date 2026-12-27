@@ -2,7 +2,7 @@
 //! and once finished the podium. Before the start it is a checklist, see `setup.rs`.
 
 use tournament_gui_e2e::{
-    Gui, run_in_competition_to_set_up, run_in_new_competition,
+    Gui, run_in_new_competition,
     thirtyfour::{By, error::WebDriverResult, stringmatch::StringMatch},
 };
 
@@ -205,7 +205,7 @@ async fn a_finished_competition_shows_its_podium() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_checklist_fits_the_narrowest_phone_in_german() {
-    run_in_competition_to_set_up(async |gui| {
+    run_in_new_competition(async |gui| {
         gui.page.resize(320, 640).await?;
         gui.choose_language("Deutsch").await?;
 

@@ -1,10 +1,12 @@
 //! The phase: the form configuring it, generated from the [`FormView`] of a [`PhaseForm`], a
-//! summary of how it is played, and the dialog changing it once added.
+//! summary of how it is played, before the start the form of all phases together, and after it the
+//! dialogs adding a phase and changing one.
 
 mod basic;
 mod entry;
 mod fields;
 mod lists;
+mod set_up;
 mod summary;
 mod template;
 
@@ -21,15 +23,15 @@ use tournament_engine::{
     plugins::phase_format::{Extent, Length},
 };
 
-pub use self::{
-    basic::BasicView,
-    summary::answer,
-    template::{BasedOn, HowPlayed, Played, Unadded},
-};
 use self::{
     entry::Entry,
     fields::{EditedForm, Fields, Issues, OfTemplate},
     summary::Summary,
+};
+pub use self::{
+    set_up::{PhasesSetUp, PhasesSummary, SetUp},
+    summary::answer,
+    template::{BasedOn, HowPlayed},
 };
 use crate::{
     announcement::Announcement,
@@ -44,38 +46,12 @@ use crate::{
     play::NoPairing,
 };
 
-/// The form of a new phase, `form` or else one of its own, and the button adding it; once added,
-/// `on_added` runs. With `on_discarded`, a button beside it discards the form, which then runs.
+/// The form of a new phase, `form`, and the button adding it; once added, `on_added` runs.
 #[component]
-pub fn NewPhase(
-    form: Option<Signal<PhaseForm>>,
-    on_added: Option<EventHandler<()>>,
-    on_discarded: Option<EventHandler<()>>,
-    /// Whether it is in a dialog, which then offers the choice of the level of its settings,
-    /// which the page offers otherwise.
-    #[props(default)]
-    in_dialog: bool,
-) -> Element {
+fn NewPhase(form: Signal<PhaseForm>, on_added: EventHandler<()>) -> Element {
     let ctx = use_context::<Ctx>();
-    let created = use_hook(|| match form {
-        Some(form) => Ok(form),
-        None => ctx
-            .session
-            .peek()
-            .phase_form()
-            .map(Signal::new)
-            .map_err(|error| error.text()),
-    });
     let actions = ctx.actions();
     let tr = ctx.translator.read();
-    let form = match created {
-        Ok(form) => form,
-        Err(error) => {
-            return rsx! {
-                p { class: "error", {tr.sentence(&error)} }
-            };
-        }
-    };
     rsx! {
         form {
             id: "new-phase",
@@ -87,24 +63,12 @@ pub fn NewPhase(
                 }
                 if ctx.act(|session| session.add_phase(&form.read())).is_some() {
                     ctx.announce(Announcement::AddedPhase);
-                    match on_added {
-                        Some(on_added) => on_added.call(()),
-                        // the form is gone, and with it what had the focus
-                        None => focus_later(&["#start:enabled", "#phase"]),
-                    }
+                    on_added.call(());
                 }
             },
-            Form { form, disabled: !actions.add_phase, level_choice: in_dialog }
+            Form { form, disabled: !actions.add_phase, level_choice: true }
             PhaseScale { of: ScaleOf::Form(form) }
             div { class: "form-actions",
-                if let Some(on_discarded) = on_discarded {
-                    button {
-                        id: "discard-phase",
-                        r#type: "button",
-                        onclick: move |_| on_discarded.call(()),
-                        {tr.get("discard-phase")}
-                    }
-                }
                 button {
                     class: "primary",
                     r#type: "submit",
@@ -160,7 +124,7 @@ pub fn AddPhaseDialog() -> Element {
             match form {
                 Some(Ok(form)) => rsx! {
                     div { class: "dialog-form",
-                        NewPhase { form, on_added: move |()| close(), in_dialog: true }
+                        NewPhase { form, on_added: move |()| close() }
                         div { class: "dialog-buttons",
                             button {
                                 r#type: "button",
@@ -180,15 +144,16 @@ pub fn AddPhaseDialog() -> Element {
     }
 }
 
-/// Whether a dialog holding the form of a phase asks if the changes made in it are to be
+/// Whether the form of a phase, or of all phases, asks if the changes made in it are to be
 /// discarded, in a dialog on top of it, see [`DiscardChanges`].
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct Discarding {
     asked: Signal<bool>,
 }
 
-/// Whether a dialog holding the form of a phase asks if the changes made in it are to be
-/// discarded: it does when asked to close (Escape, or a click beside it) with changes made.
+/// Whether the form of a phase, or of all phases, asks if the changes made in it are to be
+/// discarded: it does when asked to close with changes made, a dialog by Escape or a click beside
+/// it.
 pub(super) fn use_discarding() -> Discarding {
     Discarding {
         asked: use_signal(|| false),
@@ -196,7 +161,7 @@ pub(super) fn use_discarding() -> Discarding {
 }
 
 impl Discarding {
-    /// What the dialog with the form does when asked to close: closes by `close` if nothing is
+    /// What the form does when asked to close: closes by `close` if nothing is
     /// `changed`, else asks whether to discard the changes. While it asks, a request comes from
     /// the question on top (a press or the focus there, outside the form's dialog), which
     /// answers it itself.
@@ -221,7 +186,7 @@ impl Discarding {
     }
 }
 
-/// The dialog asking, on top of the dialog with the form of a phase, whether to discard the
+/// The dialog asking, on top of what holds the form of a phase, or of all, whether to discard the
 /// changes made in it, while `discarding` asks: discarding by `on_discard`, else, by its button,
 /// Escape or a click beside it, keeping on editing.
 #[component]
@@ -265,8 +230,8 @@ pub enum ScaleOf {
     Added(PhaseId),
     /// The phase a form configures, which takes places only of phases added.
     Form(Signal<PhaseForm>),
-    /// The phase at a position of a template not added yet.
-    Template(Signal<PhasesForm>, usize),
+    /// The phase at a position of the form of all phases.
+    SetUp(Signal<PhasesForm>, usize),
 }
 
 /// How many rounds and matches the phase `of` takes with the entrants its sources take, as many
@@ -276,11 +241,10 @@ pub enum ScaleOf {
 pub fn PhaseScale(of: ScaleOf) -> Element {
     let ctx = use_context::<Ctx>();
     let session = ctx.session.read();
-    let scale_of =
-        |form: &PhaseForm, unadded: Option<&PhasesForm>| match session.unfit(form, unadded) {
-            Some(unfit) => Some(Err(unfit)),
-            None => session.scale(form, unadded).map(Ok),
-        };
+    let scale_of = |form: &PhaseForm, among: Option<&PhasesForm>| match session.unfit(form, among) {
+        Some(unfit) => Some(Err(unfit)),
+        None => session.scale(form, among).map(Ok),
+    };
     let scale = match of {
         ScaleOf::Added(phase) => session
             .competition()
@@ -289,9 +253,9 @@ pub fn PhaseScale(of: ScaleOf) -> Element {
             .and_then(|_| session.phase_form_to_edit(phase).ok())
             .and_then(|form| scale_of(&form, None)),
         ScaleOf::Form(form) => scale_of(&form.read(), None),
-        ScaleOf::Template(template, index) => {
-            let template = template.read();
-            scale_of(template.form(index), Some(&template))
+        ScaleOf::SetUp(phases, index) => {
+            let phases = phases.read();
+            scale_of(phases.form(index), Some(&phases))
         }
     };
     drop(session);
@@ -360,8 +324,25 @@ pub fn PhaseScale(of: ScaleOf) -> Element {
     }
 }
 
-/// How the phase `phase` is played, where it takes its entrants from where the competition has
-/// several phases, and the buttons changing it and removing it, or undoing its start once started.
+/// What `view` tells of how the phase `phase` of the competition is played, and how long it takes;
+/// if `marked`, each answer marked where it differs from the template the phase is of.
+#[component]
+fn PhaseAnswers(phase: PhaseId, view: FormView, #[props(default)] marked: bool) -> Element {
+    let ctx = use_context::<Ctx>();
+    use_context_provider(|| OfTemplate(true));
+    let columns = summary::columns(&ctx.translator.read(), &view);
+    rsx! {
+        Summary {
+            fields: view.summary(),
+            columns,
+            marked: marked.then_some(phase),
+        }
+        PhaseScale { of: ScaleOf::Added(phase) }
+    }
+}
+
+/// How the phase `phase` of a competition started is played, and the buttons changing it and
+/// removing it, or undoing its start once it is started too.
 #[component]
 pub fn PhaseSummary(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
@@ -369,9 +350,6 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
         return rsx! {};
     };
     let actions = ctx.actions();
-    // as far as the level of the settings shows them, or they differ from what they offer
-    let view = form.view_told(*ctx.level.read());
-    let columns = summary::columns(&ctx.translator.read(), &view);
     let started = ctx
         .session
         .read()
@@ -381,8 +359,7 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
     // before the start more entrants may still be entered, so only the start asks about it
     let may_end_early = started && ctx.session.read().may_end_early(phase);
     rsx! {
-        Summary { fields: view.summary(), columns }
-        PhaseScale { of: ScaleOf::Added(phase) }
+        PhaseAnswers { phase, view: form.view_told(*ctx.level.read()) }
         if may_end_early {
             p { class: "warnings", {ctx.translator.read().get("may-end-early")} }
         }
@@ -401,18 +378,15 @@ pub fn PhaseSummary(phase: PhaseId) -> Element {
     }
 }
 
-/// A phase that has not started: how it is played, where its entrants come from, and once the
-/// competition is started the button starting it.
+/// A phase that has not started, of a competition that has: how it is played, where its entrants
+/// come from, and the button starting it.
 #[component]
 pub fn PendingPhase(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
-    let session = ctx.session.read();
-    let phases = session.phases();
-    let started = session.competition().is_started();
+    let phases = ctx.session.read().phases();
     let Some(overview) = phases.iter().find(|overview| overview.id == phase).cloned() else {
         return rsx! {};
     };
-    drop(session);
     let tr = ctx.translator.read();
     rsx! {
         div { class: "narrow-page",
@@ -420,10 +394,8 @@ pub fn PendingPhase(phase: PhaseId) -> Element {
                 h2 { id: "phase", tabindex: "-1", {tr.phase_name(&overview.name)} }
                 p { class: "sources", {sources_text(&tr, &phases, &overview.sources)} }
                 PhaseSummary { phase }
-                if started {
-                    div { class: "start",
-                        StartPhaseButton { phase, primary: true }
-                    }
+                div { class: "start",
+                    StartPhaseButton { phase, primary: true }
                 }
             }
         }
@@ -434,13 +406,8 @@ pub fn PendingPhase(phase: PhaseId) -> Element {
 #[component]
 fn EditPhase(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
-    // the form while the dialog is open, and the form as it opened: at once with a change the
-    // basic view could not make
-    let mut editing = use_signal(|| {
-        let form = ctx.unadded.take_edited(phase)?;
-        let opened = ctx.session.peek().phase_form_to_edit(phase).ok()?;
-        Some((Signal::new(form), opened))
-    });
+    // the form while the dialog is open, and the form as it opened
+    let mut editing = use_signal(|| None::<(Signal<PhaseForm>, PhaseForm)>);
     let mut error = use_signal(|| None::<Text>);
     // the later phases the edit would start anew, asked about, and the form it was asked for
     let mut asked = use_signal(|| None::<(Vec<PhaseName>, PhaseForm)>);
@@ -568,38 +535,56 @@ fn EditPhase(phase: PhaseId) -> Element {
     }
 }
 
-/// The button removing the phase `phase`, without a question, since undo brings it back:
-/// `aria-disabled` with the reason while it cannot be removed.
+/// The button removing the phase `phase`, without a question, since undo brings it back.
 #[component]
 fn RemovePhase(phase: PhaseId) -> Element {
     let ctx = use_context::<Ctx>();
-    let refusal = ctx
-        .session
-        .read()
+    let session = ctx.session.read();
+    let refusal = session
         .remove_phase_refusal(phase)
         .map(|refusal| refusal.text());
-    let name = ctx.session.read().name_of_phase(phase);
-    let several = ctx.session.read().phases().len() > 1;
+    let name = session
+        .name_of_phase(phase)
+        .filter(|_| session.phases().len() > 1)
+        .map(|name| ctx.translator.read().phase_name(&name));
+    drop(session);
+    rsx! {
+        RemoveButton {
+            phase,
+            name,
+            refusal,
+            on_remove: move |()| {
+                if ctx.act(|session| session.remove_phase(phase)).is_some() {
+                    ctx.announce(Announcement::RemovedPhase);
+                    focus_later(&["#phase", "#phase-list-heading"]);
+                }
+            },
+        }
+    }
+}
+
+/// A button removing the phase `phase` by `on_remove`, said to be of the phase called `name`
+/// where there are others: `aria-disabled` with `refusal`, why it cannot be removed, if so.
+#[component]
+fn RemoveButton(
+    phase: PhaseId,
+    name: Option<String>,
+    refusal: Option<Text>,
+    on_remove: EventHandler<()>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let described = format!("remove-refusal-{}", phase_id_text(phase));
     let disabled = refusal.is_some();
     rsx! {
         button {
+            r#type: "button",
             aria_disabled: disabled.then_some("true"),
             aria_describedby: disabled.then(|| described.clone()),
-            aria_label: several
-                .then(|| {
-                    name.as_ref()
-                        .map(|name| t!(tr, "remove-phase-named", phase = tr.phase_name(name)))
-                })
-                .flatten(),
+            aria_label: name.map(|name| t!(tr, "remove-phase-named", phase = name)),
             onclick: move |_| {
-                if disabled {
-                    return;
-                }
-                if ctx.act(|session| session.remove_phase(phase)).is_some() {
-                    ctx.announce(Announcement::RemovedPhase);
-                    focus_later(&["#phases", "#phase"]);
+                if !disabled {
+                    on_remove.call(());
                 }
             },
             icons::Trash {}
@@ -890,10 +875,9 @@ pub(crate) fn HiddenSettings(id: String, hidden: Hidden) -> Element {
 }
 
 /// That there are errors in settings the level shown hides, which `level` shows, if there are any,
-/// without naming them: a link showing that level, which moves the focus to the first of them;
-/// `on_show` runs before.
+/// without naming them: a link showing that level, which moves the focus to the first of them.
 #[component]
-pub(super) fn HiddenIssues(level: Option<Level>, on_show: Option<EventHandler<()>>) -> Element {
+pub(super) fn HiddenIssues(level: Option<Level>) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     let Some(level) = level else {
@@ -905,12 +889,8 @@ pub(super) fn HiddenIssues(level: Option<Level>, on_show: Option<EventHandler<()
                 class: "text-link",
                 r#type: "button",
                 onclick: move |_| {
-                    if let Some(on_show) = on_show {
-                        on_show.call(());
-                    }
                     ctx.choose_level(level);
-                    // a dialog lies above the forms of the page
-                    let forms = ["edit-phase", "new-template", "new-phase"].map(issues_of);
+                    let forms = ["edit-phase", "new-phase", "phases-form"].map(issues_of);
                     focus_later(&forms.each_ref().map(String::as_str));
                 },
                 {t!(tr, "hidden-issues", level = level_name(level))}

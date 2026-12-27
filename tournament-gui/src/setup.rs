@@ -1,4 +1,4 @@
-//! What is done before the start: entering the entrants, adding the phase, starting; and the
+//! What is done before the start: entering the entrants, setting up the phases, starting; and the
 //! entrants after it: their names corrected, their absences, withdrawals and late entrants.
 
 use std::num::NonZeroUsize;
@@ -9,7 +9,7 @@ use tournament_app::{
     session::{MAX_NAME, Session},
     view::{AbsenceRow, EntrantRow},
 };
-use tournament_engine::{EntrantId, plugin_factory::schema::Level};
+use tournament_engine::EntrantId;
 use wasm_bindgen::JsCast as _;
 
 use crate::{
@@ -23,9 +23,9 @@ use crate::{
     icons,
     late_entrants::LateEntrantDialog,
     notices::use_cleared_on_language_change,
-    phase::{BasedOn, BasicView, HowPlayed, LevelChoice, NewPhase, PhaseSummary, Played},
-    phases::{EarlyEndDialog, sources_text},
-    places::{Place, View, go_to_opening},
+    phase::{HowPlayed, LevelChoice, PhasesSetUp, PhasesSummary},
+    phases::EarlyEndDialog,
+    places::{Place, View, go_to_opening, go_to_place},
     team_name,
 };
 
@@ -640,161 +640,97 @@ fn scroll_to_field() {
     );
 }
 
-/// The phases: the form of the first until it is added, then how each is played, where its
-/// entrants come from, and a button opening the form of another; and the start.
+/// How the competition is played before its start: the form of all its phases while it is open,
+/// below the choice of a template or own phases where it has none, else a summary of them; and the
+/// start.
 #[component]
 pub fn Phases() -> Element {
     let ctx = use_context::<Ctx>();
-    let actions = ctx.actions();
-    let asking = use_signal(|| false);
-    let phases = ctx.session.read().phases();
-    // the form of a further phase, while it is open
-    let further = ctx.unadded.further();
-    // what keeps the competition from starting, said only to the tab that could start it
-    let refusal = ctx
-        .changes()
-        .then(|| ctx.session.read().start_refusal())
-        .flatten()
-        .map(|refusal| refusal.text());
-    // the start would leave the form of a further phase behind, and what was entered in it, so it
-    // waits until the phase is added or discarded; focusable, so that why is said
-    let waiting = further.is_some() && actions.start;
-    let has_phase = !phases.is_empty();
-    // the phases set up under how it is played but not added yet: the start names that step,
-    // and a click goes to the button adding them
-    let unadded = (!has_phase && ctx.changes())
-        .then(|| ctx.unadded.shown(&ctx.session.read()))
-        .flatten()
-        .map(|played| match played {
-            Played::Template(_) => ("start-template-unadded", "#add-template-phases"),
-            Played::OwnPhases => ("start-phase-unadded", "#new-phase button[type='submit']"),
-        });
+    let open = ctx.set_up.open();
+    let has_phase = !ctx.session.read().phases().is_empty();
+    let choosing = open.map_or(!has_phase, |open| open.is_choosing());
     let tr = ctx.translator.read();
-    let hint = if waiting {
-        Some(tr.get("start-new-phase-open"))
-    } else if let Some((key, _)) = unadded {
-        Some(tr.get(key))
-    } else {
-        refusal.map(|refusal| tr.sentence(&refusal))
-    };
-    let several = phases.len() > 1;
-    let basic = *ctx.level.read() == Level::Basic;
+    let hint = start_hint(ctx);
     rsx! {
         section { class: "card", aria_labelledby: "phase",
             div { class: "card-heading",
-                // focused once the phase is added, unless it can start
+                // focused once the phases are saved, unless they can start
                 h2 { id: "phase", tabindex: "-1", {tr.get("phases")} }
                 LevelChoice {}
             }
             p {
                 help::HelpButton { section: help::FORMATS, text: tr.get("formats-explained") }
             }
-            if has_phase {
-                BasedOn {}
-                if basic {
-                    BasicView {}
-                } else {
-                    ol {
-                        id: "phases",
-                        class: if several { "phases numbered" } else { "phases" },
-                        tabindex: "-1",
-                        for phase in phases.iter() {
-                            li { key: "{phase.id:?}",
-                                if several {
-                                    h3 { {tr.phase_name(&phase.name)} }
-                                    p { class: "sources",
-                                        {sources_text(&tr, &phases, &phase.sources)}
-                                    }
-                                }
-                                PhaseSummary { phase: phase.id }
-                            }
-                        }
-                    }
-                }
-                if let Some(form) = further {
-                    h3 { id: "new-phase-heading", {tr.get("new-phase")} }
-                    NewPhase {
-                        form,
-                        on_added: move |()| {
-                            ctx.unadded.close_further();
-                            focus_later(&["#phases"]);
-                        },
-                        on_discarded: move |()| {
-                            ctx.unadded.close_further();
-                            focus_later(&["#add-phase"]);
-                        },
-                    }
-                } else if actions.add_phase {
-                    button {
-                        id: "add-phase",
-                        onclick: move |_| {
-                            let form = match ctx.session.peek().phase_form() {
-                                Ok(form) => form,
-                                Err(error) => {
-                                    ctx.act(|_| Err::<(), _>(error));
-                                    return;
-                                }
-                            };
-                            // a phase set up by hand needs its name and sources
-                            if *ctx.level.peek() < Level::Advanced {
-                                ctx.choose_level(Level::Advanced);
-                            }
-                            ctx.unadded.open_further(form);
-                            focus_later(&["#field-name"]);
-                        },
-                        icons::Plus {}
-                        {tr.get("add-phase")}
-                    }
-                }
-            } else {
+            if choosing {
                 HowPlayed {}
+            }
+            // made anew for another choice, whose form is another
+            for open in open {
+                PhasesSetUp { key: "{open.played:?}", open }
+            }
+            if has_phase && open.is_none() {
+                PhasesSummary {}
             }
             // no step of the setup, which nothing asks for
             p { CourtsButton {} }
-            // apart from the phases above it, the card's primary action once a phase is added
+            // apart from the phases above it, the card's primary action once they are saved
             div { class: "start",
-                button {
-                    id: "start",
-                    class: if has_phase { "primary" },
-                    disabled: !actions.start && unadded.is_none(),
-                    aria_disabled: (waiting || unadded.is_some()).then_some("true"),
-                    aria_describedby: hint.is_some().then_some("start-refusal"),
-                    onclick: move |_| {
-                        if let Some((_, add)) = unadded {
-                            focus_later(&[add]);
-                        } else if !waiting {
-                            ask_or_start(ctx, asking);
-                        }
-                    },
-                    {tr.get("start")}
-                }
-                AskToStart { open: asking }
-                if let Some(hint) = &hint {
+                StartButton { primary: has_phase && open.is_none() }
+                if let Some(hint) = hint {
                     " "
-                    span { id: "start-refusal", class: "hint", {hint.clone()} }
+                    span { id: "start-refusal", class: "hint", {hint} }
                 }
             }
         }
     }
 }
 
-/// Starts the competition, or opens the question `asking` first, [`AskToStart`], where a phase
-/// starting may end early.
-pub fn ask_or_start(ctx: Ctx, mut asking: Signal<bool>) {
-    if ctx.session.peek().early_ends_at_start().is_empty() {
-        start(ctx);
-    } else {
-        asking.set(true);
+/// What keeps the competition from starting, said only to the tab that could start it, to be shown
+/// as `#start-refusal`, which describes the [`StartButton`]: the phases set up and not saved, else
+/// why the session would refuse it.
+pub fn start_hint(ctx: Ctx) -> Option<String> {
+    if !ctx.changes() {
+        return None;
     }
+    let tr = ctx.translator.read();
+    if ctx.set_up.unsaved() {
+        return Some(tr.get("start-unsaved"));
+    }
+    let refusal = ctx.session.read().start_refusal()?;
+    Some(tr.sentence(&refusal.text()))
 }
 
-/// The question, while `open`, whether to start the competition although a phase may end early.
+/// The button starting the competition, which asks first where a phase starting may end early;
+/// while phases set up are not saved, it leads to the button saving them.
 #[component]
-pub fn AskToStart(open: Signal<bool>) -> Element {
+pub fn StartButton(primary: bool) -> Element {
     let ctx = use_context::<Ctx>();
+    let mut asking = use_signal(|| false);
+    let unsaved = ctx.set_up.unsaved();
+    let tr = ctx.translator.read();
     rsx! {
+        button {
+            id: "start",
+            class: if primary { "primary" },
+            disabled: !ctx.actions().start && !unsaved,
+            aria_disabled: unsaved.then_some("true"),
+            aria_describedby: start_hint(ctx).is_some().then_some("start-refusal"),
+            onclick: move |_| {
+                if unsaved {
+                    if ctx.place() != Place::Phases {
+                        go_to_place(ctx, Place::Phases);
+                    }
+                    focus_later(&["#save-phases"]);
+                } else if ctx.session.peek().early_ends_at_start().is_empty() {
+                    start(ctx);
+                } else {
+                    asking.set(true);
+                }
+            },
+            {tr.get("start")}
+        }
         EarlyEndDialog {
-            open,
+            open: asking,
             phases: ctx.session.read().early_ends_at_start(),
             settings: Place::Phases,
             on_start: move |()| start(ctx),
@@ -806,6 +742,8 @@ pub fn AskToStart(open: Signal<bool>) -> Element {
 /// gives way to.
 fn start(ctx: Ctx) {
     if let Some(started) = ctx.act(Session::start) {
+        // opened, but nothing changed in it
+        ctx.set_up.close();
         let opening = ctx.session.peek().opening_after_start();
         go_to_opening(ctx, opening);
         ctx.announce(Announcement::Started(started));

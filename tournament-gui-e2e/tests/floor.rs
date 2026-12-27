@@ -15,7 +15,7 @@ async fn two_groups(gui: &Gui) -> WebDriverResult<()> {
     gui.choose_format("Round robin").await?;
     gui.enter("divisions", "2").await?;
     gui.add_phase().await?;
-    gui.expect_announcement("The phase is added.").await
+    gui.expect_announcement("The phase is saved.").await
 }
 
 /// The matches are one list: those to play first of the group of four (B, dealt back and forth),

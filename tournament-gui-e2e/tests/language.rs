@@ -31,7 +31,7 @@ async fn everything_is_said_in_the_language_chosen() {
         gui.add_entrant("Bob").await?;
         gui.go_to_how_played().await?;
         gui.choose_format("Jeder gegen jeden").await?;
-        gui.click("Phase hinzufügen").await?;
+        gui.click("Speichern").await?;
         gui.click("Starten").await?;
         gui.show_view("Runden").await?;
         gui.click_labelled("Alice gewinnt").await?;
@@ -56,7 +56,7 @@ async fn the_stages_are_said_in_the_language_chosen() {
         }
         gui.go_to_how_played().await?;
         gui.choose_format("K.-o.-System").await?;
-        gui.click("Phase hinzufügen").await?;
+        gui.click("Speichern").await?;
 
         gui.click("Starten").await?;
         gui.show_view("Runden").await?;

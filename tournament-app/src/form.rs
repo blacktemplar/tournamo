@@ -232,7 +232,7 @@ impl FormView {
     /// The fields a summary of the phase shows: those the form shows, but neither the teams where
     /// everyone plays as they come in, nor the divisions where it is played in one, so that it
     /// reads as a phase without teams and divisions, nor the seeding where it is in order, nor the
-    /// roles of the sides where they have none.
+    /// roles of the sides where they have none; one of them that is marked is shown all the same.
     pub fn summary(&self) -> Vec<FormField> {
         let chosen = |field: &FormField, id: &str| {
             matches!(
@@ -243,6 +243,7 @@ impl FormView {
         self.fields
             .iter()
             .filter(|field| match field.name {
+                _ if field.mark.is_some() => true,
                 PhasePlugins::TEAMS => !chosen(field, <Keep as PluginType>::ID),
                 PhasePlugins::DIVISIONS => {
                     !matches!(field.input, Input::Integer { value: Some(1), .. })
@@ -1163,9 +1164,20 @@ impl PhaseForm {
 
     /// What an operator of `level` is told of the phase where it is described rather than edited,
     /// e.g. in its summary or beside a column of its standings: the fields the form shows at
-    /// `level`, and those it hides that differ from what is expected of them.
+    /// `level`, the match format, the groups where the basic view shows them, and those it hides
+    /// that differ from what is expected of them.
     pub fn view_told(&self, level: Level) -> FormView {
-        self.view_showing(level, &[], &[], true, None)
+        self.view_told_without(level, &[])
+    }
+
+    /// [`Self::view_told`] without the fields `elsewhere`, which are told for several phases at
+    /// once.
+    fn view_told_without(&self, level: Level, elsewhere: &[Path]) -> FormView {
+        let mut anyway = vec![Path::ROOT.field(PhasePlugins::MATCH_FORMAT)];
+        if self.basic_fields().divisions {
+            anyway.push(Path::ROOT.field(PhasePlugins::DIVISIONS));
+        }
+        self.view_showing(level, &anyway, elsewhere, true, None)
     }
 
     /// What the form shows now to an operator of `level`: the fields up to it, of the plugins

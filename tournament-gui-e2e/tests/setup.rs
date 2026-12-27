@@ -1,6 +1,4 @@
-use tournament_gui_e2e::{
-    Key, OWN_PHASES, run_in_competition_to_set_up, run_in_new_competition, thirtyfour::By,
-};
+use tournament_gui_e2e::{Key, OWN_PHASES, run_in_new_competition, thirtyfour::By};
 
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
@@ -95,7 +93,7 @@ async fn a_name_like_one_entered_is_pointed_out_and_refused() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_new_competition_opens_at_its_checklist() {
-    run_in_competition_to_set_up(async |gui| {
+    run_in_new_competition(async |gui| {
         gui.expect_place("Overview").await?;
         gui.expect_steps_done(&[]).await?;
         gui.page.check_accessibility().await?;
@@ -113,7 +111,7 @@ async fn a_new_competition_opens_at_its_checklist() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_checklist_follows_the_setup_up_to_the_start() {
-    run_in_competition_to_set_up(async |gui| {
+    run_in_new_competition(async |gui| {
         gui.add_entrant("Alice").await?;
         gui.go_to("Overview").await?;
         gui.expect_steps_done(&[]).await?;
@@ -224,7 +222,7 @@ async fn the_start_shows_the_draw() {
             gui.add_entrant(name).await?;
         }
         gui.add_phase().await?;
-        gui.expect_announcement("The phase is added.").await?;
+        gui.expect_announcement("The phase is saved.").await?;
 
         gui.start().await?;
 
@@ -295,32 +293,90 @@ async fn the_start_says_why_it_is_not_possible_yet() {
     .await;
 }
 
-/// While the phases of a template, or a phase of the operator's own, are set up but not added,
-/// the start says to add them, and a click on it goes to the button adding them.
+/// While the phases of a template, or a phase of the operator's own, are set up but not saved, the
+/// start says to save them, and a click on it goes to the button saving them, from the overview
+/// too.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_start_leads_to_the_phases_set_up_but_not_added() {
-    run_in_competition_to_set_up(async |gui| {
+async fn the_start_leads_to_the_phases_set_up_but_not_saved() {
+    run_in_new_competition(async |gui| {
         gui.paste_entrant_names("Alice\nBob\nCarol\nDave\nEve\nFrank")
             .await?;
         gui.choose_how_played("Groups and knockout").await?;
-        gui.expect_start_refusal(Some("Add the phases above first."))
+        gui.expect_start_refusal(Some("Save the phases first."))
             .await?;
         gui.expect_disabled("Start").await?;
         gui.page.check_accessibility().await?;
         gui.start().await?;
-        gui.expect_focus("Add phases").await?;
+        gui.expect_focus("Save").await?;
 
         gui.choose_how_played(OWN_PHASES).await?;
-        gui.expect_start_refusal(Some("Add the phase above first."))
+        gui.go_to("Overview").await?;
+        gui.expect_start_refusal(Some("Save the phases first."))
             .await?;
-        gui.start().await?;
-        gui.expect_focus("Add phase").await?;
+        gui.page.check_accessibility().await?;
+        gui.click("Start").await?;
+        gui.expect_focus("Save").await?;
         gui.add_phase().await?;
 
+        gui.expect_focus("Start").await?;
         gui.expect_start_refusal(None).await?;
         gui.start().await?;
         gui.expect_place("1 · Round robin").await
+    })
+    .await;
+}
+
+/// Cancelling the form of the phases asks before it loses changes, and goes back to the phases as
+/// they are saved, or to the choice of how the competition is played where there are none.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn cancelling_the_phases_asks_before_it_loses_changes() {
+    run_in_new_competition(async |gui| {
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.click("Cancel").await?;
+        gui.expect_alert_dialog("Discard the changes?").await?;
+        gui.page.check_accessibility().await?;
+        gui.press(Key::Escape).await?;
+        gui.expect_no_alert_dialog().await?;
+        gui.expect_basic_phases(&["Group phase", "Knockout"])
+            .await?;
+        gui.click("Cancel").await?;
+        gui.click("Discard changes").await?;
+        gui.expect_basic_phases(&[]).await?;
+        gui.expect_how_played(true).await?;
+
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.save_phases().await?;
+        gui.edit_phases().await?;
+        gui.expect_focus_on("#phase").await?;
+        // nothing is changed
+        gui.click("Cancel").await?;
+        gui.expect_focus("Edit").await
+    })
+    .await;
+}
+
+/// Undo and Redo wait while the form of the phases has changes, and take back what was saved as
+/// soon as it has none.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn undo_waits_for_the_phases_to_be_saved() {
+    run_in_new_competition(async |gui| {
+        gui.add_entrant("Alice").await?;
+        gui.expect_enabled("Undo").await?;
+        gui.choose_how_played("Groups and knockout").await?;
+        gui.expect_disabled("Undo").await?;
+        gui.click("Undo").await?;
+        gui.expect_basic_phases(&["Group phase", "Knockout"])
+            .await?;
+
+        gui.save_phases().await?;
+        gui.expect_announcement("The 2 phases are saved.").await?;
+        gui.edit_phases().await?;
+        gui.click("Undo").await?;
+        gui.expect_announcement("Undone: adding 2 phases.").await?;
+        gui.expect_how_played(true).await
     })
     .await;
 }

@@ -14,7 +14,7 @@ use tournament_engine::{
     uuid::Uuid,
 };
 
-use super::{Context, Groups, PhaseForm};
+use super::{Context, FormView, Groups, PhaseForm};
 use crate::{
     error::{EditPhasesError, PhaseDraftError, RemovePhaseError},
     i18n::Language,
@@ -191,6 +191,26 @@ impl PhasesForm {
                 _ => form.view_at(level).hidden_issues,
             })
             .max()
+    }
+
+    /// What an operator of `level` is told of the phase at `index` in a summary of all phases, see
+    /// [`PhaseForm::view_told`]: at the basic level without what such a summary says once for all
+    /// of them, as the form does, their match format ([`Self::match_formats`]) and that they play
+    /// in teams ([`Self::dyp`]).
+    ///
+    /// # Panics
+    /// Panics if there is no form at `index`.
+    pub fn view_told(&self, index: usize, level: Level) -> FormView {
+        let mut elsewhere = Vec::new();
+        if level == Level::Basic {
+            elsewhere.push(Path::ROOT.field(PhasePlugins::MATCH_FORMAT));
+            if matches!(self.dyp(), Some(Dyp::On | Dyp::Other))
+                && self.of_registration().contains(&index)
+            {
+                elsewhere.push(Path::ROOT.field(PhasePlugins::TEAMS));
+            }
+        }
+        self.form(index).view_told_without(level, &elsewhere)
     }
 
     /// Replaces the form at `index` with `form`, a changed copy of it, and lets the other forms

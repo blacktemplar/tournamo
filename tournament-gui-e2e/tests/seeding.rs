@@ -145,8 +145,8 @@ async fn removing_a_source_moves_the_focus_on() {
     run_in_new_competition(async |gui| {
         gui.choose_format("Round robin").await?;
         gui.click("Only some places").await?;
-        gui.click("Add source").await?;
-        gui.click("Add source").await?;
+        gui.add_source().await?;
+        gui.add_source().await?;
 
         gui.click_labelled("Remove source 1").await?;
         gui.expect_focus_labelled("Remove source 1").await?;
@@ -178,7 +178,7 @@ async fn the_best_rated_go_straight_to_the_main_phase() {
         // the best four of the registration first, then the best four of the qualification
         gui.choose_source(0, "the registration").await?;
         gui.enter_place(0, "to", "4").await?;
-        gui.click("Add source").await?;
+        gui.add_source().await?;
         gui.enter_place(1, "to", "4").await?;
         gui.page.check_accessibility().await?;
         gui.add_phase().await?;

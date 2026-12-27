@@ -13,7 +13,7 @@ async fn four_playing(gui: &Gui) -> WebDriverResult<()> {
     }
     gui.choose_format("Round robin").await?;
     gui.add_phase().await?;
-    gui.expect_announcement("The phase is added.").await?;
+    gui.expect_announcement("The phase is saved.").await?;
     gui.start().await?;
     gui.show_floor().await?;
     gui.expect_floor_headings(&["Upcoming (6) · 2 ready"]).await
@@ -62,7 +62,7 @@ async fn courts_listed_before_the_start_are_played_at() {
         }
         gui.choose_format("Round robin").await?;
         gui.add_phase().await?;
-        gui.expect_announcement("The phase is added.").await?;
+        gui.expect_announcement("The phase is saved.").await?;
         gui.click("Courts and tables").await?;
         gui.type_court("Court", "2").await?;
         gui.click_in_dialog("Add").await?;

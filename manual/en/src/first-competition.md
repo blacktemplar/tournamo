@@ -12,7 +12,7 @@ else once.
    and give each a rating, or type it after the name: `Alice;1500`.
 3. **Choose how they play.** By *How it is played*, choose *Choose*. Under “How
    is it played?” choose the template
-   *Round robin* and *Add phases*. A [template](reference/templates.md) sets
+   *Round robin* and *Save*. A [template](reference/templates.md) sets
    up all phases at once, e.g. groups followed by a knockout; you can also build
    a phase of your own from a [format](reference/formats.md).
 4. **Start.** Choose *Start*, below the phases or on the overview: Tournamo

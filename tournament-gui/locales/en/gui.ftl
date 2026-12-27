@@ -17,6 +17,8 @@ undo = Undo
 redo = Redo
 # under the pointer on Undo while there is nothing to undo, e.g. after a reload
 undo-since-opened = Undo covers what was done here since this competition was opened. To change a result reported before, edit it by its match.
+# under the pointer on Undo and Redo while changes of the phases before the start are not saved
+undo-unsaved = Save the changes of the phases first, or cancel them.
 # undoing the start leaves play, so it is asked about first
 undo-start-title = Undo the start?
 undo-start-description = The competition goes back to its setup, where the entrants and the phase can be changed. Redo starts it again.
@@ -59,7 +61,7 @@ page-menu = More
 help-running = Running a competition
 help-running-steps = A competition is run in four steps; until the start, its overview lists the first three, each ticked once done:
 help-running-entrants = Under “Entrants”, enter the entrants by name, or paste a list with a name on each line; a rating may follow a name after a “;”, e.g. “Alice;1500”.
-help-running-phase = Under “How it is played”, choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then add the phases.
+help-running-phase = Under “How it is played”, choose how they play: a template, which sets up all phases at once, e.g. groups and a knockout, or a phase of your own. Then save it; it can be changed until the start.
 help-running-start = Start. The matches are scheduled and the draw is shown, and the entrants are fixed from then on, though their names can still be corrected.
 help-running-results = Report the results under “Matches”, which lists the matches to play next, those whose players have the most matches left first: by each match, in the field above the matches (on a phone under “Type in results”), e.g. “3 1” for a win of the left side of match 3, or in the bracket. The standings follow every result. A Swiss system pairs each round when you ask for it, with “Pair round” above the matches, so that absences still count for it. A phase's “Rounds” keep every match, round by round.
 help-manual = This help is the short version, and works offline. The manual describes everything in detail: every format and setting, absences, late entrants and more; it needs an internet connection.
@@ -256,10 +258,6 @@ added-to-template = Added to the template: { $phases }.
 removed-from-template = Removed from the template: { $phases }.
 # a phase of a template without a name, by its position among them
 template-phase-number = phase { $number }
-# below the phases a template adds
-template-phases = Its phases
-template-refined = Change them here as they should be played, then add them; each can also be changed, removed, or followed by more once added.
-add-phases = Add phases
 # the heading once every match is played
 finished = Finished
 # the medals of the first three ranks in the standings, before the rank
@@ -268,12 +266,12 @@ medal-silver = Silver medal,
 medal-bronze = Bronze medal,
 add-phase = Add phase
 add-phase-description = The phase takes its entrants from the registration or from places of the phases before it.
-new-phase = New phase
-# the button discarding the form of a new phase, before it is added
-discard-phase = Discard
 # the heading of the phases of a competition, however many it has, also where they are set up
 phases = Phases
 remove-phase = Remove phase
+# the buttons of the phases before the start: opening the form of all of them, and saving it
+edit-phases = Edit
+save-phases = Save
 # $phase: what a phase is called, its name or else its number and format
 edit-phase-named = Edit phase: { $phase }
 remove-phase-named = Remove phase: { $phase }
@@ -299,12 +297,8 @@ scale-matches-range = { $least } to { $most } matches
 scale-rounds-up-to = up to { $count } rounds
 scale-matches-up-to = up to { $count } matches
 start = Start
-# why the start waits while the form of a further phase is open
-start-new-phase-open = Add the new phase, or discard it, first.
-# why the start waits while the phases of a template chosen are not added yet
-start-template-unadded = Add the phases above first.
-# why the start waits while the first phase set up is not added yet
-start-phase-unadded = Add the phase above first.
+# why the start waits while the phases set up are not saved; a click on it leads to their button
+start-unsaved = Save the phases first.
 
 ## Configuring the phase
 
@@ -461,7 +455,7 @@ edit-phase-description = The results reported so far stay. A change that does no
 save-changes = Save changes
 cancel = Cancel
 
-# a dialog with the form of a phase asking, on Escape or a click beside it, before it loses what was changed
+# a dialog with the form of a phase asking, on Escape or a click beside it, or the form of all phases, on Cancel, before it loses what was changed
 discard-changes-title = Discard the changes?
 discard-changes-description = What was changed in the form is lost.
 discard-changes = Discard changes
@@ -883,9 +877,11 @@ announce-added-entrants = Added { $count } entrants.
 announce-removed-entrant = Removed { $name }.
 announce-renamed-entrant = Renamed { $name } to { $new_name }.
 announce-added-phase = The phase is added.
-announce-added-phases = { $count ->
-        [one] The phase is added.
-       *[other] { $count } phases are added.
+# the phases set up together before the start, $count as many as there are now
+announce-saved-phases = { $count ->
+        [0] The phases are removed.
+        [one] The phase is saved.
+       *[other] The { $count } phases are saved.
     }
 announce-edited-phase = The phase is changed.
 announce-removed-phase = The phase is removed.

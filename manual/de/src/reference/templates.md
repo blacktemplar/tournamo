@@ -1,9 +1,9 @@
 # Vorlagen
 
 Eine Vorlage richtet ein ganzes Turnier auf einmal ein, solange es keine Phase
-hat: unter „Wie wird gespielt?“ wählen und *Phasen hinzufügen*. Die Phasen, die
-sie hinzufügt, sind gewöhnliche Phasen, jede wie jede andere änderbar oder
-entfernbar; das Formular jeder Phase markiert, was von der Vorlage abweicht.
+hat: unter „Wie wird gespielt?“ wählen, ihre Phasen nach Wunsch ändern und
+*Speichern*. Es sind gewöhnliche Phasen, jede wie jede andere änderbar oder
+entfernbar; ein Punkt markiert, was von der Vorlage abweicht.
 Vorlagen haben keine eigenen Einstellungen: Was sie einrichten, wird in ihren
 Phasen geändert.
 

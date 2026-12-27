@@ -30,6 +30,12 @@ und *Starten*, *Rückgängig* und *Wiederherstellen* warten. Was noch nicht pass
 angemerkt, und *Speichern* führt dorthin. *Abbrechen* lässt die Phasen, wie sie
 zuletzt gespeichert wurden.
 
+Verlässt du die Seite mit ungespeicherten Änderungen, über *Abbrechen*, einen Link
+oder die Zurück-Taste des Browsers, wirst du erst gefragt: *Speichern* und
+*Änderungen verwerfen* führen danach dorthin, wohin du wolltest, *Weiter
+bearbeiten* bleibt. Solange etwas noch nicht passt, wird *Speichern* nicht
+angeboten. Beim Schließen oder Neuladen der Seite fragt der Browser.
+
 Gespeichert sind die Phasen eine Übersicht zum Lesen, in der ein Punkt markiert,
 was von der Vorlage abweicht. *Bearbeiten* öffnet das Formular aller Phasen wieder,
 vor dem Start beliebig oft. Ein *Rückgängig* nimmt alles zurück, was auf einmal

@@ -362,6 +362,9 @@ discard-changes-title = Änderungen verwerfen?
 discard-changes-description = Was im Formular geändert wurde, geht verloren.
 discard-changes = Änderungen verwerfen
 keep-editing = Weiter bearbeiten
+unsaved-changes-title = Änderungen speichern?
+unsaved-changes-description = Die Phasen wurden geändert. Was nicht gespeichert wird, geht verloren.
+unsaved-changes-conflict = Die Phasen lassen sich noch nicht speichern, da einige ihrer Einstellungen nicht passen. Bearbeite sie weiter oder verwirf die Änderungen.
 
 ## After the start
 

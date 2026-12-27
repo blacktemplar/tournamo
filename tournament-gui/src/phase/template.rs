@@ -7,7 +7,7 @@ use tournament_app::{
     session::Session,
 };
 
-use super::set_up::{Played, choose};
+use super::set_up::{Played, SetUp, choose};
 use crate::{
     competition::Ctx,
     i18n::{collation_key, t},
@@ -19,7 +19,8 @@ use crate::{
 #[component]
 pub fn HowPlayed() -> Element {
     let ctx = use_context::<Ctx>();
-    let shown = ctx.set_up.open().and_then(|open| open.played);
+    let set_up = use_context::<SetUp>();
+    let shown = set_up.open().and_then(|open| open.played);
     let tr = ctx.translator.read();
     let mut templates: Vec<_> = Session::templates()
         .into_iter()
@@ -44,7 +45,7 @@ pub fn HowPlayed() -> Element {
                                 .description
                                 .is_some()
                                 .then(|| format!("about-{}", template.id.replace("::", "-"))),
-                            onchange: move |_| choose(ctx, Played::Template(template.id)),
+                            onchange: move |_| choose(ctx, set_up, Played::Template(template.id)),
                         }
                         " "
                         {label}
@@ -69,7 +70,7 @@ pub fn HowPlayed() -> Element {
                         name: "how-played",
                         id: "own-phases",
                         checked: shown == Some(Played::OwnPhases),
-                        onchange: move |_| choose(ctx, Played::OwnPhases),
+                        onchange: move |_| choose(ctx, set_up, Played::OwnPhases),
                     }
                     " "
                     {tr.get("own-phases")}

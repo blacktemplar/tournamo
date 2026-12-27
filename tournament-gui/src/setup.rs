@@ -23,9 +23,9 @@ use crate::{
     icons,
     late_entrants::LateEntrantDialog,
     notices::use_cleared_on_language_change,
-    phase::{HowPlayed, LevelChoice, PhasesSetUp, PhasesSummary},
+    phase::{HowPlayed, LevelChoice, PhasesSetUp, PhasesSummary, SetUp},
     phases::EarlyEndDialog,
-    places::{Place, View, go_to_opening, go_to_place},
+    places::{Place, View, go_to_opening},
     team_name,
 };
 
@@ -646,7 +646,9 @@ fn scroll_to_field() {
 #[component]
 pub fn Phases() -> Element {
     let ctx = use_context::<Ctx>();
-    let open = ctx.set_up.open();
+    // the form lives as long as this page of the setup shows, which asks before it is left
+    let set_up = use_context_provider(SetUp::new);
+    let open = set_up.open();
     let has_phase = !ctx.session.read().phases().is_empty();
     let choosing = open.map_or(!has_phase, |open| open.is_choosing());
     let tr = ctx.translator.read();
@@ -693,7 +695,7 @@ pub fn start_hint(ctx: Ctx) -> Option<String> {
         return None;
     }
     let tr = ctx.translator.read();
-    if ctx.set_up.unsaved() {
+    if ctx.leaving.unsaved() {
         return Some(tr.get("start-unsaved"));
     }
     let refusal = ctx.session.read().start_refusal()?;
@@ -706,7 +708,7 @@ pub fn start_hint(ctx: Ctx) -> Option<String> {
 pub fn StartButton(primary: bool) -> Element {
     let ctx = use_context::<Ctx>();
     let mut asking = use_signal(|| false);
-    let unsaved = ctx.set_up.unsaved();
+    let unsaved = ctx.leaving.unsaved();
     let tr = ctx.translator.read();
     rsx! {
         button {
@@ -717,9 +719,6 @@ pub fn StartButton(primary: bool) -> Element {
             aria_describedby: start_hint(ctx).is_some().then_some("start-refusal"),
             onclick: move |_| {
                 if unsaved {
-                    if ctx.place() != Place::Phases {
-                        go_to_place(ctx, Place::Phases);
-                    }
                     focus_later(&["#save-phases"]);
                 } else if ctx.session.peek().early_ends_at_start().is_empty() {
                     start(ctx);
@@ -742,8 +741,6 @@ pub fn StartButton(primary: bool) -> Element {
 /// gives way to.
 fn start(ctx: Ctx) {
     if let Some(started) = ctx.act(Session::start) {
-        // opened, but nothing changed in it
-        ctx.set_up.close();
         let opening = ctx.session.peek().opening_after_start();
         go_to_opening(ctx, opening);
         ctx.announce(Announcement::Started(started));

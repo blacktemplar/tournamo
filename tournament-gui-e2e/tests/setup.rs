@@ -294,8 +294,7 @@ async fn the_start_says_why_it_is_not_possible_yet() {
 }
 
 /// While the phases of a template, or a phase of the operator's own, are set up but not saved, the
-/// start says to save them, and a click on it goes to the button saving them, from the overview
-/// too.
+/// start says to save them, and a click on it goes to the button saving them.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_start_leads_to_the_phases_set_up_but_not_saved() {
@@ -311,12 +310,6 @@ async fn the_start_leads_to_the_phases_set_up_but_not_saved() {
         gui.expect_focus("Save").await?;
 
         gui.choose_how_played(OWN_PHASES).await?;
-        gui.go_to("Overview").await?;
-        gui.expect_start_refusal(Some("Save the phases first."))
-            .await?;
-        gui.page.check_accessibility().await?;
-        gui.click("Start").await?;
-        gui.expect_focus("Save").await?;
         gui.add_phase().await?;
 
         gui.expect_focus("Start").await?;
@@ -335,7 +328,7 @@ async fn cancelling_the_phases_asks_before_it_loses_changes() {
     run_in_new_competition(async |gui| {
         gui.choose_how_played("Groups and knockout").await?;
         gui.click("Cancel").await?;
-        gui.expect_alert_dialog("Discard the changes?").await?;
+        gui.expect_alert_dialog("Save the changes?").await?;
         gui.page.check_accessibility().await?;
         gui.press(Key::Escape).await?;
         gui.expect_no_alert_dialog().await?;

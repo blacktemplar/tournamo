@@ -2532,8 +2532,9 @@ form of all of them. Nothing counts until it is saved: so a change need not fit
 at every step, as a Monster DYP chosen before the drawn pairs are taken back,
 and what several changes lead to is one undo. Saving with a conflict goes to the
 first one; cancelling asks before it loses changes. *Start*, *Undo* and *Redo*
-wait while there are any, each saying so; without any, they close the form.
-The form stays as it is while another place is shown. The choice of how the
+wait while there are any, each saying so; without any, an undo or redo that
+changes the phases closes the form. The form goes with its page, which asks
+before it is left with changes (*The overview*). The choice of how the
 competition is played shows above it while it has no phase, or those just chosen.
 The summary marks what differs from the template, like the form, and is laid out
 like it: at the basic level the match format and drawn pairs stand once above
@@ -3583,10 +3584,23 @@ The home of a competition, what an organiser looks at first: what is left to do.
   else how long the first phase takes (`Session::scale`). Each step leads to a
   page of its own, so that a phone sets up a club night one step at a time; the
   start stays at the end of the setup of the phases too, where the last step
-  ends. What is set up of the phases and not added yet (the choice of a
-  template or own phases, its forms, a further phase) is kept by the screen of
-  the competition rather than by the page, so that a look at the entrants loses
-  nothing.
+  ends.
+- **The form of the phases is not left with changes** that are not saved: it asks
+  whether to save them, discard them or keep editing, by *Cancel*, a link or
+  going back alike, so nothing unsaved is kept for a place not shown, where it
+  would be forgotten. Then the page goes on to where the operator was going.
+  Saving is not offered while the phases do not fit, and the question says so. A
+  template or own phases just chosen count as a change. The page notices a link or
+  a step back only once the URL changed (`hashchange`, the one place where the
+  page follows it), so it goes back first and repeats the move once answered:
+  the entries of the history are numbered in their state (`leaving.rs`), which
+  says how many steps that is and leaves the history as it was. Closing or
+  reloading the tab gets the browser's own question (`beforeunload`, listened to
+  only while there are changes). Rejected: keeping the form while other places are
+  looked at (what is not saved would be out of sight while the start, undo and
+  redo wait for it); the Navigation API (not every browser lets a page cancel going back with it);
+  putting the form's URL back as a new entry (the place left to would then lie
+  before the form in the history, and going back lead there).
 - **While running, *Needs you now* beside the phases**: what the phases need
   (`Session::due`, the floor's `Due`: rounds to pair, phases that can start,
   each with the tie at its cut the lot would decide), and how many matches are

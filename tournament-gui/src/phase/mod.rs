@@ -144,27 +144,26 @@ pub fn AddPhaseDialog() -> Element {
     }
 }
 
-/// Whether the form of a phase, or of all phases, asks if the changes made in it are to be
-/// discarded, in a dialog on top of it, see [`DiscardChanges`].
+/// Whether the dialog with the form of a phase asks if the changes made in it are to be discarded,
+/// in a dialog on top of it, see [`DiscardChanges`].
 #[derive(Clone, Copy, PartialEq)]
-pub(super) struct Discarding {
+struct Discarding {
     asked: Signal<bool>,
 }
 
-/// Whether the form of a phase, or of all phases, asks if the changes made in it are to be
-/// discarded: it does when asked to close with changes made, a dialog by Escape or a click beside
-/// it.
-pub(super) fn use_discarding() -> Discarding {
+/// Whether the dialog with the form of a phase asks if the changes made in it are to be discarded:
+/// it does when asked to close, by Escape or a click beside it, with changes made.
+fn use_discarding() -> Discarding {
     Discarding {
         asked: use_signal(|| false),
     }
 }
 
 impl Discarding {
-    /// What the form does when asked to close: closes by `close` if nothing is
+    /// What the dialog does when asked to close: closes by `close` if nothing is
     /// `changed`, else asks whether to discard the changes. While it asks, a request comes from
-    /// the question on top (a press or the focus there, outside the form's dialog), which
-    /// answers it itself.
+    /// the question on top (a press or the focus there, outside this dialog), which answers it
+    /// itself.
     fn close_asked(mut self, changed: bool, close: impl FnOnce()) {
         if *self.asked.peek() {
             return;
@@ -186,11 +185,11 @@ impl Discarding {
     }
 }
 
-/// The dialog asking, on top of what holds the form of a phase, or of all, whether to discard the
-/// changes made in it, while `discarding` asks: discarding by `on_discard`, else, by its button,
+/// The dialog asking, on top of the one with the form of a phase, whether to discard the changes
+/// made in it, while `discarding` asks: discarding by `on_discard`, else, by its button,
 /// Escape or a click beside it, keeping on editing.
 #[component]
-pub(super) fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()>) -> Element {
+fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()>) -> Element {
     let ctx = use_context::<Ctx>();
     let tr = ctx.translator.read();
     rsx! {

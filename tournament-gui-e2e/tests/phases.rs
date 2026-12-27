@@ -214,7 +214,7 @@ async fn the_start_waits_for_a_new_phase_to_be_saved_or_discarded() {
         gui.start().await?;
         gui.expect_focus("Save").await?;
         gui.click("Cancel").await?;
-        gui.expect_alert_dialog("Discard the changes?").await?;
+        gui.expect_alert_dialog("Save the changes?").await?;
         gui.click("Discard changes").await?;
         gui.expect_focus("Edit").await?;
         gui.expect_phase_list(&[

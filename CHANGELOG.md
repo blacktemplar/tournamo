@@ -82,8 +82,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   *Save*. Saved, they are a summary to read, which also names the match format
   and drawn pairs and marks what differs from the template; *Edit* opens the form
   of all of them again. Nothing counts before it is saved, so changes need not
-  fit one by one, and one *Undo* takes back all that was saved at once. *Cancel*
-  asks before it loses changes; *Start*, *Undo* and *Redo* wait until they are
+  fit one by one, and one *Undo* takes back all that was saved at once. Leaving the
+  form with changes, by *Cancel*, a link or the browser's Back, asks whether to
+  save them, discard them or keep editing, and then goes on; closing or reloading
+  the page has the browser ask. *Start*, *Undo* and *Redo* wait until they are
   saved. After the start, each phase is added and edited in its dialog as before.
 - **A score counts in the standings by default.** With the match format *Score*,
   a round robin, random rounds and a Monster DYP break ties of the points by the

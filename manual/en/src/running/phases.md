@@ -27,6 +27,11 @@ take places of the phases before it, e.g. places 1–4 of the group phase.
 *Start*, *Undo* and *Redo* wait. What does not fit yet is pointed out, and *Save*
 leads to it. *Cancel* leaves the phases as they were saved last.
 
+Going elsewhere with changes that are not saved, by *Cancel*, a link or the
+browser's Back, asks first: *Save* and *Discard changes* then go on to where you
+were going, *Keep editing* stays. While something does not fit yet, *Save* is not
+offered. Closing or reloading the page, the browser asks.
+
 Once saved, the phases are a summary to read, in which a dot marks what differs
 from the template. *Edit* opens the form of all of them again, as often as you
 like before the start. One *Undo* takes back all that was saved at once.

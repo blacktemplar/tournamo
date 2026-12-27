@@ -2200,6 +2200,17 @@ impl Gui {
         self.click("Save").await
     }
 
+    /// Answers the question whether to save the changes of the form of all phases, asked as it is
+    /// left, by the button `answer`: `"Save"`, `"Discard changes"` or `"Keep editing"`.
+    ///
+    /// # Panics
+    /// Panics if it is not asked in time.
+    pub async fn answer_leaving(&self, answer: &str) -> WebDriverResult<()> {
+        self.expect_alert_dialog("Save the changes?").await?;
+        self.click_in_dialog(answer).await?;
+        self.expect_no_alert_dialog().await
+    }
+
     /// Types `name` as the name of the phase of the form shown.
     pub async fn type_phase_name(&self, name: &str) -> WebDriverResult<()> {
         self.to_form().await?;

@@ -1,5 +1,5 @@
 use tournament_gui_e2e::{
-    Gui, Key, OWN_PHASES, run_in_new_phase,
+    Gui, Key, OWN_PHASES, run_in_new_competition, run_in_new_phase,
     thirtyfour::{By, error::WebDriverResult},
 };
 
@@ -75,6 +75,8 @@ async fn the_settings_shown_are_those_of_the_level_chosen() {
         gui.page.check_accessibility().await?;
 
         gui.choose_level("Expert").await?;
+        gui.click("Cancel").await?;
+        gui.answer_leaving("Discard changes").await?;
         gui.page.reload().await?;
         // without a phase, it opens at basic; own phases are set up at advanced
         gui.choose_how_played(OWN_PHASES).await?;
@@ -107,7 +109,7 @@ async fn a_field_for_draws_is_left_out_without_draws() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_swiss_of_too_many_rounds_is_asked_about_at_its_start() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         for name in ["Alice", "Bob", "Carol", "Dave", "Erin", "Frank"] {
             gui.add_entrant(name).await?;
         }
@@ -155,14 +157,17 @@ async fn a_swiss_of_too_many_rounds_is_asked_about_at_its_start() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_phase_says_how_long_it_takes() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         gui.add_entrant("Alice").await?;
-        gui.go_to_how_played().await?;
+        gui.choose_how_played(OWN_PHASES).await?;
         gui.expect_phase_scale(None).await?;
+        gui.go_to("Entrants").await?;
+        gui.answer_leaving("Discard changes").await?;
+        gui.expect_place("Entrants").await?;
         for name in ["Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }
-        gui.go_to_how_played().await?;
+        gui.choose_how_played(OWN_PHASES).await?;
 
         gui.expect_phase_scale(Some(
             "With 4 entrants, the phase takes 3 rounds and 6 matches.",
@@ -604,7 +609,7 @@ async fn escape_closes_the_list_of_a_choice() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn escape_in_a_choice_of_the_dialog_leaves_the_dialog_open() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
@@ -628,7 +633,7 @@ async fn escape_in_a_choice_of_the_dialog_leaves_the_dialog_open() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_dialog_editing_a_phase_closes_beside_it_not_in_it() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
@@ -652,7 +657,7 @@ async fn the_dialog_editing_a_phase_closes_beside_it_not_in_it() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_dialog_editing_a_phase_asks_before_discarding_changes() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
@@ -958,7 +963,7 @@ async fn a_tap_on_the_info_of_an_option_shows_its_description_without_choosing_i
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn what_is_said_about_a_field_at_the_right_of_the_dialog_shows_whole() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.show_view("Settings").await?;
         gui.click("Edit phase").await?;
@@ -978,7 +983,7 @@ async fn what_is_said_about_a_field_at_the_right_of_the_dialog_shows_whole() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_phase_is_edited_after_the_start_in_a_dialog() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.click_labelled("Alice wins").await?;
         gui.show_view("Settings").await?;
@@ -1024,7 +1029,7 @@ async fn the_phase_is_edited_after_the_start_in_a_dialog() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn an_edit_a_result_does_not_fit_is_refused_in_the_dialog() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         start_round_robin(&gui).await?;
         gui.click_labelled("Alice wins").await?;
         gui.show_view("Settings").await?;
@@ -1060,7 +1065,7 @@ async fn an_edit_a_result_does_not_fit_is_refused_in_the_dialog() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_single_elimination_changed_to_a_double_one_keeps_its_first_results() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         for name in ["Alice", "Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }
@@ -1100,7 +1105,7 @@ async fn a_single_elimination_changed_to_a_double_one_keeps_its_first_results() 
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_round_chosen_stays_shown_after_the_phase_is_edited() {
-    run_in_new_phase(async |gui| {
+    run_in_new_competition(async |gui| {
         for name in ["Alice", "Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }

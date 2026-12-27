@@ -6,17 +6,19 @@ use tournament_app::{form::PhasesForm, i18n::Message as _, session::Session};
 use tournament_engine::{PhaseId, plugin_factory::schema::Level};
 
 use super::{
-    BasedOn, DiscardChanges, Form, HiddenIssues, PhaseAnswers, PhaseScale, RemoveButton, ScaleOf,
+    BasedOn, Form, HiddenIssues, PhaseAnswers, PhaseScale, RemoveButton, ScaleOf,
     basic::{BasicFieldsOf, CompetitionAnswers, CompetitionSettings},
     fields::{MarkDot, OfTemplate},
-    focus_first_issue, use_discarding,
+    focus_first_issue,
 };
 use crate::{
     announcement::Announcement,
-    competition::Ctx,
+    competition::{Ctx, is_repeated},
+    components::dialog::{Dialog, DialogDescription, DialogTitle},
     focus::focus_later,
     i18n::t,
     icons,
+    leaving::Way,
     phases::{phase_id_text, sources_text},
 };
 
@@ -28,13 +30,12 @@ pub enum Played {
     OwnPhases,
 }
 
-/// The form of all phases before the start, while it is open; kept while the operator looks at
-/// another place. Only the tab changing the competition opens it.
+/// The form of all phases before the start, while it is open; it goes with the page showing it.
+/// Only the tab changing the competition opens it.
 #[derive(Clone, Copy)]
 pub struct SetUp {
     open: Signal<Option<Open>>,
-    unsaved: Memo<bool>,
-    /// The scope owning the forms, that of the screen of the competition.
+    /// The scope owning the forms, that of the page.
     owner: ScopeId,
 }
 
@@ -57,16 +58,11 @@ impl Open {
 }
 
 impl SetUp {
-    /// No form open; one opened is kept as long as the scope this is made in, that of the screen
-    /// of the competition.
+    /// No form open; one opened is kept as long as the scope this is made in, that of the page
+    /// showing it.
     pub fn new() -> Self {
-        let open = Signal::new(None::<Open>);
         Self {
-            open,
-            unsaved: Memo::new(move || {
-                open.read()
-                    .is_some_and(|open| open.form.read().changed_since(&open.saved.read()))
-            }),
+            open: Signal::new(None),
             owner: dioxus::core::current_scope_id(),
         }
     }
@@ -76,14 +72,8 @@ impl SetUp {
         *self.open.read()
     }
 
-    /// Whether the form says anything that is not saved; a template or own phases just chosen
-    /// count.
-    pub fn unsaved(&self) -> bool {
-        *self.unsaved.read()
-    }
-
     /// Closes the form, and with it what is not saved.
-    pub fn close(mut self) {
+    fn close(mut self) {
         self.open.set(None);
     }
 
@@ -99,7 +89,7 @@ impl SetUp {
 
 /// Opens the form of the phases of `played`, in place of those of the form open, if any. Own phases
 /// show the advanced settings, which setting up phases by hand needs.
-pub(super) fn choose(ctx: Ctx, played: Played) {
+pub(super) fn choose(ctx: Ctx, set_up: SetUp, played: Played) {
     let form = match played {
         Played::Template(id) => {
             ctx.act(|session| session.template_form(id, &ctx.translator.peek()))
@@ -110,7 +100,7 @@ pub(super) fn choose(ctx: Ctx, played: Played) {
         }
     };
     if let Some(form) = form {
-        ctx.set_up.show(&ctx.session.peek(), Some(played), form);
+        set_up.show(&ctx.session.peek(), Some(played), form);
     }
 }
 
@@ -124,17 +114,48 @@ fn show_advanced(ctx: Ctx) {
 
 /// The form `open` of all phases: the settings of the whole competition at the basic level, each
 /// phase at the level shown, a button adding one, and those saving the phases as they stand and
-/// closing the form, which asks first if that would lose anything.
+/// closing the form. While it says anything that is not saved, closing it or leaving the page asks
+/// first, see [`UnsavedChanges`].
 #[component]
 pub fn PhasesSetUp(open: Open) -> Element {
     let ctx = use_context::<Ctx>();
-    let discarding = use_discarding();
+    let set_up = use_context::<SetUp>();
     let Open {
-        played, mut form, ..
+        played,
+        mut form,
+        saved,
     } = open;
-    let close = move || {
-        ctx.set_up.close();
+    // a template or own phases just chosen count as a change
+    let changed = use_memo(move || form.read().changed_since(&saved.read()));
+    use_effect(move || ctx.leaving.set_unsaved(changed()));
+    use_drop(move || ctx.leaving.set_unsaved(false));
+    // Undo and Redo, which wait while there are changes, may change the phases under the form
+    use_effect(move || {
+        if ctx
+            .session
+            .read()
+            .phases_form()
+            .changed_since(&saved.peek())
+        {
+            set_up.close();
+        }
+    });
+    let discard = move || {
+        set_up.close();
         focus_later(&["#edit-phases", ".how-played input"]);
+    };
+    // saves the phases, which closes the form, and returns whether they are saved
+    let save = move || {
+        let Some(changed) = ctx.act(|session| session.save_phases(&form.peek())) else {
+            return false;
+        };
+        if changed {
+            ctx.announce(Announcement::SavedPhases(form.peek().ids().len()));
+        }
+        set_up.close();
+        // the form is gone, and with it what had the focus
+        focus_later(&["#start:enabled", "#phase"]);
+        true
     };
     let level = *ctx.level.read();
     let basic = level == Level::Basic;
@@ -184,7 +205,13 @@ pub fn PhasesSetUp(open: Open) -> Element {
                 button {
                     id: "cancel-phases",
                     r#type: "button",
-                    onclick: move |_| discarding.close_asked(ctx.set_up.unsaved(), close),
+                    onclick: move |_| {
+                        if ctx.leaving.unsaved() {
+                            ctx.leaving.ask(Way::Closing);
+                        } else {
+                            discard();
+                        }
+                    },
                     {tr.get("cancel")}
                 }
                 button {
@@ -196,27 +223,98 @@ pub fn PhasesSetUp(open: Open) -> Element {
                             focus_first_issue("phases-form");
                             return;
                         }
-                        let Some(changed) = ctx.act(|session| session.save_phases(&form.peek()))
-                        else {
-                            return;
-                        };
-                        if changed {
-                            ctx.announce(Announcement::SavedPhases(form.peek().ids().len()));
-                        }
-                        ctx.set_up.close();
-                        // the form is gone, and with it what had the focus
-                        focus_later(&["#start:enabled", "#phase"]);
+                        save();
                     },
                     {tr.get("save-phases")}
                 }
             }
         }
-        DiscardChanges {
-            discarding,
-            on_discard: move |()| {
-                discarding.keep_editing();
-                close();
+        UnsavedChanges { phases: form, save, discard }
+    }
+}
+
+/// The question whether to save the changes made in the form of `phases` before it is left, while
+/// [`Leaving`](crate::leaving::Leaving) asks it: saving them by `save`, which returns whether it
+/// did, or discarding them, then going on to where the operator was going, or else, also by Escape
+/// or a click beside it, keeping on editing. Saving is not offered while the phases cannot be.
+#[component]
+fn UnsavedChanges(
+    phases: Signal<PhasesForm>,
+    save: Callback<(), bool>,
+    discard: Callback<()>,
+) -> Element {
+    let ctx = use_context::<Ctx>();
+    let leaving = ctx.leaving;
+    let asked = leaving.asked().is_some();
+    use_effect(move || {
+        if leaving.asked().is_some() {
+            // what is safe is what a second Enter does
+            focus_later(&["#keep-editing"]);
+        }
+    });
+    let complete = use_memo(move || phases.read().complete());
+    // the form is closed, and what it focused instead goes with this page where that is left
+    let leave = move || {
+        if let Some(Way::Steps(_)) = leaving.leave() {
+            focus_later(&["main"]);
+        }
+    };
+    let tr = ctx.translator.read();
+    rsx! {
+        Dialog {
+            role: "alertdialog",
+            class: "discard-changes",
+            open: Some(asked),
+            on_open_change: move |open: bool| {
+                if !open {
+                    leaving.stay();
+                }
             },
+            DialogTitle { {tr.get("unsaved-changes-title")} }
+            DialogDescription {
+                if complete() {
+                    {tr.get("unsaved-changes-description")}
+                } else {
+                    {tr.get("unsaved-changes-conflict")}
+                }
+            }
+            div { class: "dialog-buttons",
+                if complete() {
+                    button {
+                        class: "primary",
+                        r#type: "button",
+                        onclick: move |click| {
+                            if is_repeated(&click) {
+                                return;
+                            }
+                            if save.call(()) {
+                                leave();
+                            } else {
+                                // why it is refused shows above the form
+                                leaving.stay();
+                            }
+                        },
+                        {tr.get("save-phases")}
+                    }
+                }
+                button {
+                    r#type: "button",
+                    onclick: move |click| {
+                        if is_repeated(&click) {
+                            return;
+                        }
+                        discard.call(());
+                        leave();
+                    },
+                    {tr.get("discard-changes")}
+                }
+                button {
+                    id: "keep-editing",
+                    r#type: "button",
+                    onclick: move |_| leaving.stay(),
+                    {tr.get("keep-editing")}
+                }
+            }
         }
     }
 }
@@ -302,6 +400,7 @@ fn PhaseSetUp(phases: Signal<PhasesForm>, id: PhaseId, basic: bool, removable: b
 #[component]
 pub fn PhasesSummary() -> Element {
     let ctx = use_context::<Ctx>();
+    let set_up = use_context::<SetUp>();
     let phases = ctx.session.read().phases();
     let several = phases.len() > 1;
     let form = ctx.session.read().phases_form();
@@ -340,7 +439,7 @@ pub fn PhasesSummary() -> Element {
                 id: "edit-phases",
                 onclick: move |_| {
                     let session = ctx.session.peek();
-                    ctx.set_up.show(&session, None, session.phases_form());
+                    set_up.show(&session, None, session.phases_form());
                     // the form starts right below it
                     focus_later(&["#phase"]);
                 },

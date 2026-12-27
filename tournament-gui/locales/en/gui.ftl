@@ -455,11 +455,16 @@ edit-phase-description = The results reported so far stay. A change that does no
 save-changes = Save changes
 cancel = Cancel
 
-# a dialog with the form of a phase asking, on Escape or a click beside it, or the form of all phases, on Cancel, before it loses what was changed
+# a dialog with the form of a phase asking, on Escape or a click beside it, before it loses what was changed
 discard-changes-title = Discard the changes?
 discard-changes-description = What was changed in the form is lost.
 discard-changes = Discard changes
 keep-editing = Keep editing
+# the form of all phases asking before it is left with changes, whose buttons are save-phases, discard-changes and keep-editing
+unsaved-changes-title = Save the changes?
+unsaved-changes-description = The phases were changed. What is not saved is lost.
+# in place of the description while the phases cannot be saved, and save-phases is not offered
+unsaved-changes-conflict = The phases cannot be saved yet, since some of their settings do not fit. Keep editing to change them, or discard the changes.
 
 ## After the start
 

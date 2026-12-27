@@ -43,9 +43,10 @@ use crate::{
     go_to,
     i18n::t,
     icons,
+    leaving::Leaving,
     overview::Overview,
     page_links::PageMenu,
-    phase::{PendingPhase, PhaseSummary, SetUp},
+    phase::{PendingPhase, PhaseSummary},
     phases::{Ranking, StartPhaseButton},
     places::{DivisionChips, PhaseList, PhaseTabs, Place, Sidebar, TabBar, View},
     play::{Rounds, Standings, divisions_of},
@@ -129,8 +130,9 @@ pub struct Ctx {
     /// How many settings of a phase the forms and the setup show: those of the level the
     /// competition opened at, until the operator chooses another.
     pub level: Signal<Level>,
-    /// The form of the phases before the start, while it is open.
-    pub set_up: SetUp,
+    /// Whether the place shown holds changes not saved, i.e. the form of the phases before the
+    /// start.
+    pub leaving: Leaving,
 }
 
 /// Whether `click` is the second one of a double click, which was meant for what was there before
@@ -586,7 +588,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
                 phase_numbered(&session.read(), number)
             }),
             seen: Signal::new(HashMap::new()),
-            set_up: SetUp::new(),
+            leaving: page.leaving,
         }
     });
     use_hook(move || ctx.save());
@@ -668,7 +670,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
     // the label of Undo under the pointer as well, where only its icon shows; while there is
     // nothing to undo, why, since the history is gone after a reload, for one; both wait while the
     // form of the phases holds changes, which an undo could take the phases from under
-    let unsaved = ctx.set_up.unsaved();
+    let unsaved = ctx.leaving.unsaved();
     let undo_title = if unsaved {
         tr.get("undo-unsaved")
     } else if changes && !actions.undo {
@@ -721,7 +723,6 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
                         return;
                     }
                     if let Some(action) = ctx.act(Session::redo) {
-                        ctx.set_up.close();
                         ctx.announce(Announcement::Redone(action));
                     }
                 },
@@ -859,11 +860,9 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
     }
 }
 
-/// Undoes the latest action of the session, and says what it undid. The form of the phases closes,
-/// without changes as it is then, so that the phases show as they are now.
+/// Undoes the latest action of the session, and says what it undid.
 fn undo(ctx: Ctx) {
     if let Some(action) = ctx.act(Session::undo) {
-        ctx.set_up.close();
         ctx.announce(Announcement::Undone(action));
     }
 }

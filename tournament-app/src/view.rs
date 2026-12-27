@@ -1305,9 +1305,6 @@ pub enum Action {
     /// [`Session::save_phases`](crate::session::Session::save_phases).
     AddPhases(Vec<PhaseName>),
     EditPhase(PhaseName),
-    /// Several phases changed at once, by a setting of the whole competition, in order: one
-    /// action, see [`Session::set_match_format`](crate::session::Session::set_match_format).
-    EditPhases(Vec<PhaseName>),
     /// The phases set up anew, some changed or several removed: one action, see
     /// [`Session::save_phases`](crate::session::Session::save_phases).
     ChangePhases,

@@ -928,7 +928,6 @@ action-add-phase = adding { $phase }
 # $count: at least two
 action-add-phases = adding { $count } phases
 action-edit-phase = editing { $phase }
-action-edit-phases = editing { $count } phases
 action-change-phases = changing the phases
 action-remove-phase = removing { $phase }
 action-start-phase = the start of { $phase }

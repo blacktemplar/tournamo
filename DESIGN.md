@@ -3447,17 +3447,18 @@ rather than snapshotting fields before they have been chosen.
   set beyond the basic fields, which is part of what the template is; the
   setup names the template ("Based on the template …").
 - **Settings of the whole competition** in the basic view, each a view of the
-  phases not started, never saved, set on each of them as one action
-  (`Action::EditPhases`), through its form, so that what follows a change follows
-  (`PhaseForm::with_answer`): the match format (`Session::match_formats`), shown
+  forms of the phases (`PhasesForm`), never saved, set on each of them, so that
+  what follows a change follows
+  (`PhaseForm::with_answer`): the match format (`PhasesForm::match_formats`), shown
   only where every phase has the same with the same settings, else "mixed …,
-  see the advanced settings"; and drawn pairs (`Session::dyp`), `RandomPairs`
+  see the advanced settings"; and drawn pairs (`PhasesForm::dyp`), `RandomPairs`
   as the teams of the phases taking the registration, offered where each of
   their drafts with it builds, the generic form of "the format takes pairs",
-  so not for a Monster DYP. In the forms of a template, which take a format
-  that does not fit yet, pairs drawn already stay offered, to take them back.
-  A match format that does not fit a phase is refused naming the phase, rather
-  than leaving that phase at another one.
+  so not for a Monster DYP. The forms take a format that does not fit yet, so
+  pairs drawn already stay offered, to take them back. A match format that does
+  not fit a phase is refused naming the phase, rather than leaving that phase at
+  another one. A number of it that is not taken is kept by the first form, whose
+  match format the setting shows, so that saving leads to it.
 - **Visibility does not change what follows**. The levels expose different
   fields without changing what they hold or follow. Suggestion outputs are
   ranking, metrics and `across`; other basic settings remain inputs, the match
@@ -3479,12 +3480,8 @@ rather than snapshotting fields before they have been chosen.
   says too that unticking is for all phases, and that the advanced settings
   split the pairs for this phase alone, without the link to them, which would
   say the same again. The basic view counts what is wrong
-  with a source beyond its last place, which has no input there, and the setup
-  of a template says it once, below all phases. A change of a phase already
-  added that does not fit is not made, but stays shown as the competition changes
-  and is made once it fits (`PhaseForm::with_settings_of`), e.g. as the drawn
-  pairs are taken back; its link opens the phase's dialog with
-  the change as it stands. Rejected: naming the hidden field and what is wrong
+  with a source beyond its last place, which has no input there, and the form of all phases
+  says it once, below them. Rejected: naming the hidden field and what is wrong
   with it in the lower view; saying at a field shown only what it needs, as that
   is a text of the plugin, which may name anything; forgetting what was typed
   when the level changes.

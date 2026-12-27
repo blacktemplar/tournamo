@@ -16,9 +16,9 @@ use tournament_engine::{
 
 use super::{Context, FormView, Groups, PhaseForm};
 use crate::{
-    error::{EditPhasesError, PhaseDraftError, RemovePhaseError},
+    error::{PhaseDraftError, RemovePhaseError, SettingDoesNotFit},
     i18n::Language,
-    session::{Dyp, MatchFormats, completed},
+    session::completed,
     view::{PhaseName, Plugin},
 };
 
@@ -33,6 +33,28 @@ use crate::{
 pub struct PhasesForm {
     phases: Vec<PhaseSetUp>,
     language: Language,
+}
+
+/// The match format of the phases of a [`PhasesForm`], see [`PhasesForm::match_formats`].
+#[derive(Clone)]
+pub enum MatchFormats {
+    /// They have the same match format with the same settings: a form of the first of them,
+    /// whose match format a screen shows, see [`PhaseForm::match_format_field`], and hands to
+    /// [`PhasesForm::set_match_format`] once changed.
+    Same(Box<PhaseForm>),
+    /// They differ.
+    Mixed,
+}
+
+/// Whether the phases taking the registration are played by drawn pairs, see [`PhasesForm::dyp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dyp {
+    /// Each forms drawn pairs.
+    On,
+    /// Each lets everyone play on their own.
+    Off,
+    /// They form other teams, or not all the same.
+    Other,
 }
 
 /// A phase of a [`PhasesForm`].
@@ -185,9 +207,15 @@ impl PhasesForm {
     /// the basic level those the basic view hides.
     pub fn hidden_issues(&self, level: Level) -> Option<Level> {
         let dyp = self.dyp();
+        // the basic view shows the match format of all phases from the first form
+        let same = matches!(self.match_formats(), Some(MatchFormats::Same(_)));
         self.forms()
-            .filter_map(|form| match level {
-                Level::Basic => form.view_basic(form.basic_fields(), dyp).hidden_issues,
+            .enumerate()
+            .filter_map(|(index, form)| match level {
+                Level::Basic => {
+                    form.view_basic_among(form.basic_fields(), dyp, same && index == 0)
+                        .hidden_issues
+                }
                 _ => form.view_at(level).hidden_issues,
             })
             .max()
@@ -302,13 +330,14 @@ impl PhasesForm {
         })
     }
 
-    /// Plays every phase in the match format `form` answers, and returns whether that changed
-    /// anything.
+    /// Plays every phase in the match format `form` answers, and returns whether that changed any.
+    /// What was typed into it and not taken is kept at the first phase, which shows it, so that
+    /// the phases are not [complete](Self::complete) before it is corrected.
     ///
     /// # Errors
     /// Returns an error naming the first phase the match format does not fit, e.g. one allowing
     /// draws for a knockout; then no form changes.
-    pub fn set_match_format(&mut self, form: &PhaseForm) -> Result<bool, EditPhasesError> {
+    pub fn set_match_format(&mut self, form: &PhaseForm) -> Result<bool, SettingDoesNotFit> {
         let Some(answer) = form
             .draft()
             .answers()
@@ -318,7 +347,12 @@ impl PhasesForm {
             return Ok(false);
         };
         let all: Vec<_> = (0..self.phases.len()).collect();
-        self.answer_all(&all, PhasePlugins::MATCH_FORMAT, &answer)
+        let changed = self.answer_all(&all, PhasePlugins::MATCH_FORMAT, &answer)?;
+        if let Some(first) = self.phases.first_mut() {
+            first.form.reject_match_format_as(form);
+            first.revision += 1;
+        }
+        Ok(changed)
     }
 
     /// The forms of phases taking places of the registration, by their positions.
@@ -390,7 +424,7 @@ impl PhasesForm {
     ///
     /// # Errors
     /// Returns an error naming the first phase that cannot be played so; then no form changes.
-    pub fn set_dyp(&mut self, on: bool) -> Result<bool, EditPhasesError> {
+    pub fn set_dyp(&mut self, on: bool) -> Result<bool, SettingDoesNotFit> {
         let teams = if on {
             PluginConfig::of::<RandomPairs>()
         } else {
@@ -407,7 +441,7 @@ impl PhasesForm {
         indices: &[usize],
         field: &str,
         answer: &Value,
-    ) -> Result<bool, EditPhasesError> {
+    ) -> Result<bool, SettingDoesNotFit> {
         let mut changed = Vec::new();
         for &index in indices {
             let form = self.form(index);
@@ -418,7 +452,7 @@ impl PhasesForm {
             let edited = form
                 .with_answer(field, answer)
                 .filter(|edited| !fitted || completed(edited.draft()).is_ok())
-                .ok_or_else(|| EditPhasesError::DoesNotFit(self.name(index)))?;
+                .ok_or_else(|| SettingDoesNotFit(self.name(index)))?;
             changed.push((index, edited));
         }
         let any = !changed.is_empty();

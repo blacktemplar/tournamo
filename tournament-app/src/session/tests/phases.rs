@@ -795,7 +795,6 @@ fn a_phase_whose_adding_is_undone_comes_back_with_its_name_and_sources() {
 
 /// Asserts that the form of a new phase of `session` starts out at no undone phase.
 fn assert_fresh_form(session: &Session) {
-    assert!(!session.has_undone_phase());
     let form = session.phase_form().unwrap();
     assert_eq!(form.name(), "");
     assert!(form.view().complete);
@@ -807,7 +806,6 @@ fn an_undone_phase_is_offered_while_the_phases_stay() {
     session.undo().unwrap();
     session.add_entrant("Erin").unwrap();
 
-    assert!(session.has_undone_phase());
     assert_eq!(session.phase_form().unwrap().name(), "Final");
 }
 
@@ -834,7 +832,6 @@ fn an_undone_phase_is_offered_until_it_is_added_again() {
 fn an_undone_phase_is_offered_until_a_template_is_added() {
     let mut session = Given::new().added();
     session.undo().unwrap();
-    assert!(session.has_undone_phase());
     session
         .add_template(
             GroupsAndKnockout::ID,

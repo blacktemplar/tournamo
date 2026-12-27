@@ -638,7 +638,7 @@ impl Gui {
     pub async fn expect_issues(&self, issues: &[&str]) -> WebDriverResult<()> {
         self.page
             .expect_texts(
-                By::Css(".phase-form .issues li, .phases.basic .issues li"),
+                By::Css(":is(.phase-form, .phases.basic, .competition-settings) .issues li"),
                 issues,
             )
             .await

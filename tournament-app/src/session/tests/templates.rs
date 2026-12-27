@@ -13,9 +13,8 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     error::{AddTemplateError, SavePhasesError},
-    form::{Editable, End, Mark, PhasesForm},
+    form::{Dyp, Editable, End, Mark, MatchFormats, PhasesForm},
     i18n::{Language, Translator},
-    session::{Dyp, MatchFormats},
 };
 
 fn english() -> Translator {
@@ -736,11 +735,12 @@ fn drawn_pairs_differ_from_a_template_without_them() {
     assert!(template.dyp_differs());
 
     session.save_phases(&template).unwrap();
-    assert!(session.dyp_differs());
-    session.set_dyp(false).unwrap();
-    assert!(!session.dyp_differs());
+    let mut saved = session.phases_form();
+    assert!(saved.dyp_differs());
+    saved.set_dyp(false).unwrap();
+    assert!(!saved.dyp_differs());
 
-    let mut own = Given::new().added();
+    let mut own = Session::new("cup").own_phases_form().unwrap();
     assert!(!own.dyp_differs());
     own.set_dyp(true).unwrap();
     assert!(own.dyp_differs());

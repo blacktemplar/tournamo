@@ -77,6 +77,33 @@ async fn a_place_not_taken_is_described_by_why() {
     .await;
 }
 
+/// A number of the match format of all phases that is not taken keeps them from being saved, which
+/// leads to it, and stays shown whatever the level.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn a_number_of_the_match_format_not_taken_is_corrected_first() {
+    run_in_new_competition(async |gui| {
+        choose(&gui, "Groups and knockout").await?;
+        gui.choose_plugin("match_format", "Best of games").await?;
+        gui.enter("match_format.games", "abc").await?;
+        gui.expect_issues(&["“abc” is no number."]).await?;
+        gui.save_phases().await?;
+        gui.expect_focus_on_invalid("match_format.games").await?;
+        gui.page.check_accessibility().await?;
+
+        gui.choose_level("Advanced").await?;
+        gui.expect_issues(&["“abc” is no number."]).await?;
+        gui.choose_level("Basic").await?;
+        gui.expect_entered("match_format.games", "abc").await?;
+        gui.enter("match_format.games", "5").await?;
+        gui.expect_issues(&[]).await?;
+        save(&gui).await?;
+        gui.expect_phase(&["Best of games", "Round robin", "2", "Single elimination"])
+            .await
+    })
+    .await;
+}
+
 /// Some places chosen for the first phase of a template at the advanced settings show in the basic
 /// view on coming back to it, with what is wrong with them.
 #[tokio::test]

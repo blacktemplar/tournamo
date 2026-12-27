@@ -46,7 +46,6 @@ use crate::{
     error::SourcesError,
     i18n::{Arg, Language, Text},
     rejected::Rejections,
-    session::Dyp,
 };
 
 mod edit;
@@ -61,7 +60,7 @@ use edit::{Answering, Generator};
 pub use marks::Mark;
 pub use metrics::{MetricOption, MetricRow};
 pub(crate) use phases::PhaseSetUp;
-pub use phases::PhasesForm;
+pub use phases::{Dyp, MatchFormats, PhasesForm};
 pub use sections::{Section, by_section};
 
 /// The plugins of a phase being configured, see the [module](self), with its name and where it
@@ -638,22 +637,18 @@ impl PhaseForm {
         Some(form)
     }
 
-    /// This form of an added phase with the match format and teams `stored` has, the form of the
-    /// phase as it is by now, and knowing the competition as `stored` does: so a change that did
-    /// not fit yet is kept, and may fit now.
-    #[must_use]
-    pub fn with_settings_of(&self, stored: &Self) -> Self {
-        let mut form = self.clone();
-        form.set_context(stored.context.clone());
-        for field in [PhasePlugins::MATCH_FORMAT, PhasePlugins::TEAMS] {
-            let answer = stored.draft.answers().get(field);
-            if answer != form.draft.answers().get(field)
-                && let Some(answered) = answer.and_then(|answer| form.with_answer(field, answer))
-            {
-                form = answered;
-            }
+    /// Holds what was typed into the fields of the match format of `form` and not taken, in place
+    /// of what this form holds of them.
+    pub(super) fn reject_match_format_as(&mut self, form: &Self) {
+        let in_match_format = |at: &Path| {
+            matches!(at.segments().first(), Some(Segment::Field(field))
+                if field == PhasePlugins::MATCH_FORMAT)
+        };
+        self.rejected.retain(|at| !in_match_format(at));
+        for (at, rejected) in form.rejected.iter().filter(|(at, _)| in_match_format(at)) {
+            self.rejected
+                .reject(at.clone(), &rejected.entered, rejected.problem.clone());
         }
-        form
     }
 }
 
@@ -1073,7 +1068,18 @@ impl PhaseForm {
     /// does not take the drawn pairs says at the format to take those back, or, where they come in
     /// from an earlier phase, to split them; that is no hidden issue then.
     pub fn view_basic(&self, basic: BasicFields, dyp: Option<Dyp>) -> FormView {
-        let mut view = self.view_at_basic(basic, dyp);
+        self.view_basic_among(basic, dyp, false)
+    }
+
+    /// [`Self::view_basic`], showing the match format of the phase too if `match_format`, as the
+    /// basic view does once for all of them.
+    fn view_basic_among(
+        &self,
+        basic: BasicFields,
+        dyp: Option<Dyp>,
+        match_format: bool,
+    ) -> FormView {
+        let mut view = self.view_at_basic(basic, dyp, match_format);
         let entry = &view.entry;
         if !entry.issues.is_empty() || entry.rows.iter().any(|row| row.from_rejected.is_some()) {
             view.hidden_issues = view.hidden_issues.max(Some(Level::Advanced));
@@ -1082,10 +1088,19 @@ impl PhaseForm {
     }
 
     /// [`Self::view_basic`] for a screen showing the whole of [`FormView::entry`].
-    fn view_at_basic(&self, basic: BasicFields, dyp: Option<Dyp>) -> FormView {
-        let divisions = [Path::ROOT.field(PhasePlugins::DIVISIONS)];
-        let anyway: &[Path] = if basic.divisions { &divisions } else { &[] };
-        let mut elsewhere = vec![Path::ROOT.field(PhasePlugins::MATCH_FORMAT)];
+    fn view_at_basic(&self, basic: BasicFields, dyp: Option<Dyp>, match_format: bool) -> FormView {
+        let anyway: Vec<_> = [
+            (basic.divisions, PhasePlugins::DIVISIONS),
+            (match_format, PhasePlugins::MATCH_FORMAT),
+        ]
+        .into_iter()
+        .filter(|(shown, _)| *shown)
+        .map(|(_, field)| Path::ROOT.field(field))
+        .collect();
+        let mut elsewhere = Vec::new();
+        if !match_format {
+            elsewhere.push(Path::ROOT.field(PhasePlugins::MATCH_FORMAT));
+        }
         if self
             .sources()
             .iter()
@@ -1096,7 +1111,7 @@ impl PhaseForm {
         let draws_partners = (dyp == Some(Dyp::On))
             .then(|| self.draws_partners())
             .flatten();
-        self.view_showing(Level::Basic, anyway, &elsewhere, false, draws_partners)
+        self.view_showing(Level::Basic, &anyway, &elsewhere, false, draws_partners)
     }
 
     /// What a Monster DYP says of the drawn pairs of the competition, which it does not take as it
@@ -1188,7 +1203,7 @@ impl PhaseForm {
     /// suggestions.
     pub fn view_at(&self, level: Level) -> FormView {
         if level == Level::Basic {
-            return self.view_at_basic(self.basic_fields(), None);
+            return self.view_at_basic(self.basic_fields(), None, false);
         }
         self.view_showing(level, &[], &[], false, None)
     }

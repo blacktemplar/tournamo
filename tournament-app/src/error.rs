@@ -222,17 +222,12 @@ pub enum EditPhaseError {
     DoesNotFit(TransitionError),
 }
 
-/// Why a setting of the whole competition was not set on its phases, see
-/// [`Session::set_match_format`](crate::session::Session::set_match_format); then no phase
-/// changed.
+/// The phase a setting of the whole competition does not fit, e.g. a match format allowing draws a
+/// knockout, see [`PhasesForm::set_match_format`](crate::form::PhasesForm::set_match_format); then
+/// no phase changed.
 #[derive(Debug, Error)]
 #[error("{}", english(self))]
-pub enum EditPhasesError {
-    /// The setting does not fit this phase, e.g. a match format allowing draws for a knockout.
-    DoesNotFit(PhaseName),
-    /// The engine refused a phase for a reason this crate does not know.
-    Rejected(TransitionError),
-}
+pub struct SettingDoesNotFit(pub PhaseName);
 
 /// Matches of one phase, see [`EditPhaseError::ResultDoesNotFit`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1351,14 +1346,9 @@ impl Message for EditPhaseError {
     }
 }
 
-impl Message for EditPhasesError {
+impl Message for SettingDoesNotFit {
     fn text(&self) -> Text {
-        match self {
-            Self::DoesNotFit(phase) => {
-                Text::new("error-setting-does-not-fit").with("phase", phase.clone())
-            }
-            Self::Rejected(error) => rejected(error),
-        }
+        Text::new("error-setting-does-not-fit").with("phase", self.0.clone())
     }
 }
 

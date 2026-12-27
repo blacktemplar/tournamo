@@ -4,9 +4,8 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    form::{End, Mark, PhaseForm, PhasesForm},
+    form::{Dyp, End, Mark, MatchFormats, PhaseForm, PhasesForm},
     i18n::{Message as _, Text},
-    session::{Dyp, MatchFormats},
     view::PhaseName,
 };
 use tournament_engine::{PhaseId, PhasePlugins, plugin_factory::schema::Level};
@@ -188,22 +187,15 @@ fn MatchFormat(
     error: Signal<Option<Text>>,
 ) -> Element {
     let mut form = use_signal(|| initial.0.clone());
-    let answer = |form: &PhaseForm| {
-        form.draft()
-            .answers()
-            .get(PhasePlugins::MATCH_FORMAT)
-            .cloned()
-    };
-    // set on every phase, once the operator changed it and every number typed is taken
+    let field = |form: &PhaseForm| form.match_format_field(Level::Basic);
+    // set on every phase once the operator changed it, with what was typed and not taken
     use_effect(move || {
         let edited = form.read().clone();
-        let field = edited.match_format_field(Level::Basic);
-        let taken = field.is_some_and(|field| field.issues.is_empty()) && edited.view().complete;
         let changed = match phases.peek().match_formats() {
-            Some(MatchFormats::Same(shown)) => answer(&shown) != answer(&edited),
+            Some(MatchFormats::Same(shown)) => field(&shown) != field(&edited),
             _ => false,
         };
-        if taken && changed {
+        if changed {
             let set = phases.write().set_match_format(&edited);
             error.set(set.err().map(|refused| refused.text()));
         }
@@ -211,14 +203,13 @@ fn MatchFormat(
     // what a refusal, or a change of the phases, made of it
     use_effect(move || {
         if let Some(MatchFormats::Same(shown)) = phases.read().match_formats()
-            && answer(&shown) != answer(&form.peek())
+            && field(&shown) != field(&form.peek())
         {
             form.set(*shown);
         }
     });
-    let field = form.read().match_format_field(Level::Basic);
     rsx! {
-        if let Some(field) = field {
+        if let Some(field) = field(&form.read()) {
             Fields { form: EditedForm::new(form), fields: vec![field], disabled: false }
         }
     }

@@ -63,12 +63,6 @@ impl Session {
         )?)
     }
 
-    /// Whether this session undid adding a phase by hand, which [`Self::phase_form`] brings back,
-    /// and the competition still has the phases the undo left.
-    pub fn has_undone_phase(&self) -> bool {
-        self.undone_phase().is_some()
-    }
-
     /// The phase the form of a new phase starts out at: the one whose adding this session undid
     /// last, while the phases are those the undo left, so not once it is redone or added again.
     fn undone_phase(&self) -> Option<&UndonePhase> {
@@ -79,7 +73,7 @@ impl Session {
 
     /// A form of a new phase of this competition, answered as the phase was played whose adding
     /// this session undid last, so that adding it again adds the same phase; if it undid none, or
-    /// the phases changed since ([`Self::has_undone_phase`]), with every field answered as offered:
+    /// the phases changed since, with every field answered as offered:
     /// in the format a phase offers, with what that recommends, following suggestions until
     /// customized, taking every entrant registered if it is the first phase, else every place of
     /// the phase before, whose match format it takes over with its settings where that leaves the

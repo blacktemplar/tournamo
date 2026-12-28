@@ -4,7 +4,7 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    form::{PhaseForm, TemplateForm},
+    form::{PhaseForm, PhasesForm},
     i18n::{Message as _, PluginText, capitalized, sentence},
     session::Session,
 };
@@ -37,7 +37,7 @@ pub enum Played {
 pub struct Unadded {
     chosen: Signal<Option<Played>>,
     phase: Signal<Option<Signal<PhaseForm>>>,
-    template: Signal<Option<(&'static str, Signal<TemplateForm>)>>,
+    template: Signal<Option<(&'static str, Signal<PhasesForm>)>>,
     further: Signal<Option<Signal<PhaseForm>>>,
     /// A phase already added with a change of it the basic view could not make, until its dialog
     /// opens with that.
@@ -262,7 +262,7 @@ fn TemplateSetup(id: &'static str) -> Element {
         }
     };
     let basic = *ctx.level.read() == Level::Basic;
-    let ids = template.read().ids().to_vec();
+    let ids = template.read().ids();
     let disabled = !actions.add_phase;
     rsx! {
         div { id: "new-template",
@@ -297,10 +297,8 @@ fn TemplateSetup(id: &'static str) -> Element {
                             focus_first_issue("new-template");
                             return;
                         }
-                        if let Some(ids) = ctx
-                            .act(|session| session.add_template_form(&template.peek()))
-                        {
-                            ctx.announce(Announcement::AddedPhases(ids.len()));
+                        if ctx.act(|session| session.save_phases(&template.peek())).is_some() {
+                            ctx.announce(Announcement::AddedPhases(template.peek().ids().len()));
                             unadded.added();
                             // the choice is gone, and with it what had the focus
                             focus_later(&["#start:enabled", "#phase"]);
@@ -316,16 +314,16 @@ fn TemplateSetup(id: &'static str) -> Element {
 /// The phase at `index` of `template`: in the basic view's layout if `basic`, else its whole form
 /// at the level shown. It edits a copy of its form, which
 /// it hands back to the template after every change, and takes anew once the other forms change
-/// it (see [`TemplateForm::revision`]).
+/// it (see [`PhasesForm::revision`]).
 #[component]
 fn TemplatePhase(
-    template: Signal<TemplateForm>,
+    template: Signal<PhasesForm>,
     index: usize,
     basic: bool,
     disabled: bool,
 ) -> Element {
     let ctx = use_context::<Ctx>();
-    let mut form = use_signal(|| template.peek().forms()[index].clone());
+    let mut form = use_signal(|| template.peek().form(index).clone());
     let mut seen = use_signal(|| template.peek().revision(index));
     use_effect(move || {
         let edited = form.read().clone();
@@ -336,7 +334,7 @@ fn TemplatePhase(
         let revision = template.revision(index);
         if revision != *seen.peek() {
             seen.set(revision);
-            form.set(template.forms()[index].clone());
+            form.set(template.form(index).clone());
         }
     });
     let tr = ctx.translator.read();

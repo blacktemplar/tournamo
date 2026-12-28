@@ -139,6 +139,17 @@ impl Groups {
     }
 }
 
+impl Context {
+    /// The sources a new phase starts out at: every entrant registered for the first phase, else
+    /// every place of the phase before.
+    pub(crate) fn sources_of_new_phase(&self) -> Vec<Source> {
+        vec![match self.earlier.last() {
+            Some((before, _)) => Source::everyone(SourceOf::Phase(*before)),
+            None => Source::registration(),
+        }]
+    }
+}
+
 impl Default for Context {
     /// The context of the first phase of a competition that has none.
     fn default() -> Self {

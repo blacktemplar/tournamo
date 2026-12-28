@@ -114,16 +114,12 @@ impl Session {
         }
     }
 
-    /// Whether the log entry `id` undoes the pairing of a round.
-    fn unpairs(&self, id: TransitionId) -> bool {
-        let Some(LogEntryKind::Undo(target)) = self.machine.entry(id).map(|entry| entry.kind())
-        else {
-            return false;
-        };
-        matches!(
-            self.applied(*target),
-            Some(CompetitionTransition::PairRound(_))
-        )
+    /// The transition whose entry the log entry `id` undoes, if it undoes one.
+    fn undoes(&self, id: TransitionId) -> Option<&CompetitionTransition> {
+        match self.machine.entry(id)?.kind() {
+            LogEntryKind::Undo(target) => self.applied(*target),
+            _ => None,
+        }
     }
 
     /// The action of this session whose entries in the log are `ids`, oldest first, as the
@@ -149,7 +145,24 @@ impl Session {
             }
             // unpairing a round undoes the changes of its matches, newest first, then its pairing:
             // it is shown as the unpairing
-            [.., last] if self.unpairs(*last) => self.action_of_entry(*last),
+            [.., last]
+                if matches!(
+                    self.undoes(*last),
+                    Some(CompetitionTransition::PairRound(_))
+                ) =>
+            {
+                self.action_of_entry(*last)
+            }
+            // saving the phases set up together takes some back before adding them anew; one alone
+            // removed is shown so, above
+            [first, ..]
+                if matches!(
+                    self.undoes(*first),
+                    Some(CompetitionTransition::AddPhase(_))
+                ) =>
+            {
+                Action::ChangePhases
+            }
             // reopening a corrected match undoes its corrections, newest first, then its report: it
             // is shown as it was before, corrected last; so does taking back the start of a match
             // moved since

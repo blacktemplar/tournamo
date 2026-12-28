@@ -4,7 +4,7 @@
 
 use dioxus::prelude::*;
 use tournament_app::{
-    form::{End, Mark, PhaseForm, TemplateForm},
+    form::{End, Mark, PhaseForm, PhasesForm},
     i18n::{Message as _, Text},
     session::{Dyp, MatchFormats},
     view::PhaseName,
@@ -40,7 +40,7 @@ pub fn BasicView() -> Element {
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Phases {
     Added,
-    Template(Signal<TemplateForm>),
+    Template(Signal<PhasesForm>),
 }
 
 impl Phases {
@@ -48,7 +48,7 @@ impl Phases {
     fn match_formats(self, ctx: Ctx) -> Option<MatchFormats> {
         match self {
             Self::Added => ctx.session.read().match_formats(),
-            Self::Template(template) => Some(template.read().match_formats()),
+            Self::Template(template) => template.read().match_formats(),
         }
     }
 
@@ -56,7 +56,7 @@ impl Phases {
     fn match_formats_now(self, ctx: Ctx) -> Option<MatchFormats> {
         match self {
             Self::Added => ctx.session.peek().match_formats(),
-            Self::Template(template) => Some(template.peek().match_formats()),
+            Self::Template(template) => template.peek().match_formats(),
         }
     }
 

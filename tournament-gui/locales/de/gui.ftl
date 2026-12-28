@@ -702,6 +702,7 @@ action-add-phase = Hinzufügen von { $phase }
 action-add-phases = Hinzufügen von { $count } Phasen
 action-edit-phase = Bearbeiten von { $phase }
 action-edit-phases = Bearbeiten von { $count } Phasen
+action-change-phases = Ändern der Phasen
 action-remove-phase = Entfernen von { $phase }
 action-start-phase = Start von { $phase }
 action-start = Start

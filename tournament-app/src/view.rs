@@ -1301,13 +1301,16 @@ pub enum Action {
     AddEntrants(Vec<EntrantRow>),
     RemoveEntrant(EntrantRow),
     AddPhase(PhaseName),
-    /// Several phases added at once, by a template, in the order added: one action, see
-    /// [`Session::add_template`](crate::session::Session::add_template).
+    /// Several phases added at once, e.g. by a template, in the order added: one action, see
+    /// [`Session::save_phases`](crate::session::Session::save_phases).
     AddPhases(Vec<PhaseName>),
     EditPhase(PhaseName),
     /// Several phases changed at once, by a setting of the whole competition, in order: one
     /// action, see [`Session::set_match_format`](crate::session::Session::set_match_format).
     EditPhases(Vec<PhaseName>),
+    /// The phases set up anew, some changed or several removed: one action, see
+    /// [`Session::save_phases`](crate::session::Session::save_phases).
+    ChangePhases,
     /// A phase removed, as it was called.
     RemovePhase(PhaseName),
     /// The competition started.

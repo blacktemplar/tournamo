@@ -69,6 +69,7 @@ mod players;
 mod report;
 mod rounds;
 mod scale;
+mod setup;
 mod storage;
 mod teams;
 mod templates;

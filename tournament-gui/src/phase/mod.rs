@@ -11,7 +11,7 @@ mod template;
 use dioxus::prelude::*;
 use tournament_app::{
     error::{EditPhaseError, PhaseDraftError},
-    form::{FormView, Hidden, Path, PhaseForm, Section, TemplateForm, by_section},
+    form::{FormView, Hidden, Path, PhaseForm, PhasesForm, Section, by_section},
     i18n::{Arg, Message as _, Text},
     view::{MatchesOf, PhaseName},
 };
@@ -266,7 +266,7 @@ pub enum ScaleOf {
     /// The phase a form configures, which takes places only of phases added.
     Form(Signal<PhaseForm>),
     /// The phase at a position of a template not added yet.
-    Template(Signal<TemplateForm>, usize),
+    Template(Signal<PhasesForm>, usize),
 }
 
 /// How many rounds and matches the phase `of` takes with the entrants its sources take, as many
@@ -277,7 +277,7 @@ pub fn PhaseScale(of: ScaleOf) -> Element {
     let ctx = use_context::<Ctx>();
     let session = ctx.session.read();
     let scale_of =
-        |form: &PhaseForm, unadded: Option<&TemplateForm>| match session.unfit(form, unadded) {
+        |form: &PhaseForm, unadded: Option<&PhasesForm>| match session.unfit(form, unadded) {
             Some(unfit) => Some(Err(unfit)),
             None => session.scale(form, unadded).map(Ok),
         };
@@ -291,7 +291,7 @@ pub fn PhaseScale(of: ScaleOf) -> Element {
         ScaleOf::Form(form) => scale_of(&form.read(), None),
         ScaleOf::Template(template, index) => {
             let template = template.read();
-            scale_of(&template.forms()[index], Some(&template))
+            scale_of(template.form(index), Some(&template))
         }
     };
     drop(session);

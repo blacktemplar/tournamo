@@ -24,7 +24,7 @@ use tournament_engine::{
 use crate::{
     clock,
     error::{DoesNotFit, NoPhase, Refusal, StartError},
-    form::TemplateForm,
+    form::PhasesForm,
     i18n::Language,
     people::People,
     storage::CompetitionKey,
@@ -359,15 +359,14 @@ impl Session {
 
     /// What `sources` take as things stand, without those withdrawn, and the entrants they stand
     /// for: what a phase of these sources starts with, or would. A phase not started counts with
-    /// the teams it forms of what its sources take in turn, one of the template `unadded` as its
-    /// form stands.
-    fn field_taken(&self, sources: &[Source], unadded: Option<&TemplateForm>) -> Taken {
+    /// the teams it forms of what its sources take in turn, one of `set_up` as its form stands.
+    fn field_taken(&self, sources: &[Source], set_up: Option<&PhasesForm>) -> Taken {
         let competition = self.competition();
         sources.iter().fold(Taken::default(), |taken, source| {
             // the sources of the phase taken from, unless it has started, and the size of its teams
             let (before, size) = match source.of() {
                 SourceOf::Registration => (None, None),
-                SourceOf::Phase(id) => match unadded.and_then(|template| template.form(id)) {
+                SourceOf::Phase(id) => match set_up.and_then(|phases| phases.form_of(id)) {
                     Some(form) => (Some(form.sources()), form.teams_of_one_size()),
                     None => (
                         self.phase(id)
@@ -378,7 +377,7 @@ impl Session {
                 },
             };
             let qualifiers = match before {
-                Some(before) => source.count(teams_formed(self.field_taken(before, unadded), size)),
+                Some(before) => source.count(teams_formed(self.field_taken(before, set_up), size)),
                 None => competition.count_taken(source),
             };
             let per_qualifier = size.map_or(1, |size| size.get() as usize);
@@ -428,6 +427,7 @@ mod phase;
 mod phases;
 mod places;
 mod players;
+mod setup;
 mod template;
 pub use basic::{Dyp, MatchFormats};
 pub(crate) use phase::completed;

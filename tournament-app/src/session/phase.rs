@@ -2,16 +2,13 @@
 
 use std::iter;
 
-use plugin_factory::{
-    catalog::AnyAxis,
-    config::{PluginConfig, Value},
-    draft::Draft,
-};
+use plugin_factory::{catalog::AnyAxis, config::PluginConfig, draft::Draft};
 use tournament_engine::{
-    AddPhase, Columns, CompetitionStateMachineExt as _, PhaseId, PhasePlugins, Source, SourceOf,
+    AddPhase, Columns, CompetitionStateMachineExt as _, Phase, PhaseId, PhasePlugins, Source,
+    SourceOf,
     plugins::{
-        draw::DivisionOrder, match_format::MatchFormat, metrics_calculator::MetricsCalculator,
-        phase_format::PhaseFormat, ranker::SliceRanker,
+        draw::DivisionOrder, metrics_calculator::MetricsCalculator, phase_format::PhaseFormat,
+        ranker::SliceRanker,
     },
     transitions::{Change, Effects, EffectsError, ReconfigurePhaseError},
     undoable_state_machine::StateMachineError,
@@ -106,48 +103,18 @@ impl Session {
                     )
             }
             None => {
-                let draft = self.competition().phase_draft(&self.sources_of_new_phase());
-                let carried = self
-                    .carried_match_format()
-                    .and_then(|answer| draft.clone().with(PhasePlugins::MATCH_FORMAT, answer).ok())
-                    .and_then(|draft| self.new_phase_form(draft).ok())
-                    .filter(|form| form.draft().issues().is_empty());
-                match carried {
-                    Some(form) => form,
-                    None => self.new_phase_form(draft)?,
-                }
+                let before = self
+                    .competition()
+                    .phases()
+                    .values()
+                    .last()
+                    .map(Phase::config);
+                let match_format = before
+                    .as_ref()
+                    .and_then(|config| config.get(PhasePlugins::MATCH_FORMAT));
+                PhaseForm::of_new_phase(context, match_format, self.language)?
             }
         })
-    }
-
-    /// A form of a new phase answered by `draft`, following suggestions.
-    fn new_phase_form(&self, draft: Draft<PhasePlugins>) -> Result<PhaseForm, PhaseDraftError> {
-        let mut form = self
-            .phase_form_with(draft, None)
-            .expect("no phase is named");
-        form.apply_suggestions()?;
-        Ok(form)
-    }
-
-    /// The match format, with its settings, of the phase a new phase takes its places from at
-    /// first, the last one, unless it is an earlier version of a match format.
-    fn carried_match_format(&self) -> Option<Value> {
-        let before = self.competition().phases().values().last()?;
-        let answer = before.config().get(PhasePlugins::MATCH_FORMAT)?.clone();
-        let id = PluginConfig::from_answer(&answer)?;
-        AnyAxis::of::<dyn MatchFormat>()
-            .successor(id.plugin())
-            .is_none()
-            .then_some(answer)
-    }
-
-    /// The sources a new phase starts out at: every entrant registered for the first phase, else
-    /// every place of the phase before.
-    fn sources_of_new_phase(&self) -> Vec<Source> {
-        vec![match self.competition().phases().values().last() {
-            Some(before) => Source::everyone(SourceOf::Phase(before.id())),
-            None => Source::registration(),
-        }]
     }
 
     /// A form answered by `draft`, a draft of this competition's phase: of the phase `id` with its
@@ -182,7 +149,10 @@ impl Session {
                     phase.columns().clone(),
                 )
             }
-            None => form.of_phase(context, None, self.sources_of_new_phase(), Columns::new()),
+            None => {
+                let sources = context.sources_of_new_phase();
+                form.of_phase(context, None, sources, Columns::new())
+            }
         })
     }
 

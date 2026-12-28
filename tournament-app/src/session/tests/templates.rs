@@ -12,8 +12,8 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
-    error::AddTemplateError,
-    form::{Editable, End, Mark},
+    error::{AddTemplateError, SavePhasesError},
+    form::{Editable, End, Mark, PhasesForm},
     i18n::{Language, Translator},
     session::{Dyp, MatchFormats},
 };
@@ -59,7 +59,7 @@ fn the_forms_of_a_template_know_the_phases_before_them() {
         ]
     );
 
-    let knockout = template.forms()[1].entry_view();
+    let knockout = template.form(1).entry_view();
     assert_eq!(knockout.rows[0].of, Some(template.ids()[0]));
     assert_eq!(knockout.rows[0].to, "4");
     assert!(
@@ -85,7 +85,7 @@ fn the_phases_of_a_template_are_added_as_their_forms_were_changed() {
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
     let knockout = template.revision(1);
-    let mut groups = template.forms()[0].clone();
+    let mut groups = template.form(0).clone();
     groups.enter(&"divisions".parse().unwrap(), "3").unwrap();
     template.replace(0, groups);
     assert!(
@@ -93,7 +93,8 @@ fn the_phases_of_a_template_are_added_as_their_forms_were_changed() {
         "the knockout knows the groups"
     );
 
-    let ids = session.add_template_form(&template).unwrap();
+    session.save_phases(&template).unwrap();
+    let ids = template.ids();
     assert_eq!(
         session.competition().phases()[&ids[0]]
             .plugins()
@@ -114,23 +115,26 @@ fn the_settings_of_the_whole_competition_are_set_on_the_forms() {
     let mut template = session
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
-    assert!(matches!(template.match_formats(), MatchFormats::Same(_)));
+    assert!(matches!(
+        template.match_formats(),
+        Some(MatchFormats::Same(_))
+    ));
     assert_eq!(template.dyp(), Some(Dyp::Off));
 
     assert!(template.set_dyp(true).unwrap());
     assert_eq!(template.dyp(), Some(Dyp::On));
     assert_eq!(
-        template.forms()[1].entrants_per_qualifier(),
+        template.form(1).entrants_per_qualifier(),
         NonZeroU32::new(2),
         "the knockout takes the pairs"
     );
 
-    let mut best_of = template.forms()[0].clone();
+    let mut best_of = template.form(0).clone();
     best_of
         .choose(&"match_format".parse().unwrap(), Some(BestOf::ID))
         .unwrap();
     assert!(template.set_match_format(&best_of).unwrap());
-    let MatchFormats::Same(form) = template.match_formats() else {
+    let Some(MatchFormats::Same(form)) = template.match_formats() else {
         panic!("one match format");
     };
     assert_eq!(
@@ -147,14 +151,14 @@ fn drawn_pairs_that_do_not_fit_are_taken_back() {
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
     template.set_dyp(true).unwrap();
-    let mut groups = template.forms()[0].clone();
+    let mut groups = template.form(0).clone();
     groups
         .choose(&"format".parse().unwrap(), Some(MonsterDyp::ID))
         .unwrap();
     template.replace(0, groups);
-    assert!(!template.forms()[0].view().complete);
+    assert!(!template.form(0).view().complete);
     assert_eq!(template.dyp(), Some(Dyp::On));
-    let groups = &template.forms()[0];
+    let groups = template.form(0);
     let view = groups.view_basic(groups.basic_fields(), template.dyp());
     let format = view.fields.iter().find(|field| field.name == "format");
     assert_eq!(
@@ -174,7 +178,7 @@ fn drawn_pairs_that_do_not_fit_are_taken_back() {
 
     assert!(template.set_dyp(false).unwrap());
 
-    assert!(template.forms()[0].view().complete);
+    assert!(template.form(0).view().complete);
     assert_eq!(template.dyp(), None);
 }
 
@@ -186,13 +190,13 @@ fn a_monster_dyp_after_drawn_pairs_says_to_untick_or_split_them() {
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
     template.set_dyp(true).unwrap();
-    let mut knockout = template.forms()[1].clone();
+    let mut knockout = template.form(1).clone();
     knockout
         .choose(&"format".parse().unwrap(), Some(MonsterDyp::ID))
         .unwrap();
     template.replace(1, knockout);
 
-    let knockout = &template.forms()[1];
+    let knockout = template.form(1);
     let view = knockout.view_basic(knockout.basic_fields(), template.dyp());
     let format = view.fields.iter().find(|field| field.name == "format");
     let issues = &format.unwrap().issues;
@@ -217,7 +221,7 @@ fn a_template_with_a_phase_that_cannot_be_played_is_not_added() {
     let mut template = session
         .template_form(MonsterDypTemplate::ID, &english())
         .unwrap();
-    let mut pairs = template.forms()[0].clone();
+    let mut pairs = template.form(0).clone();
     pairs
         .choose(&"teams".parse().unwrap(), Some(RandomPairs::ID))
         .unwrap();
@@ -225,8 +229,8 @@ fn a_template_with_a_phase_that_cannot_be_played_is_not_added() {
     assert!(!template.complete());
 
     assert!(matches!(
-        session.add_template_form(&template),
-        Err(AddTemplateError::Invalid(phase)) if phase.number == 1
+        session.save_phases(&template),
+        Err(SavePhasesError::Invalid(phase)) if phase.number == 1
     ));
     assert!(session.competition().phases().is_empty());
 }
@@ -239,18 +243,19 @@ fn a_template_with_a_number_not_taken_is_not_added() {
     let mut template = session
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
-    let mut knockout = template.forms()[1].clone();
+    let mut knockout = template.form(1).clone();
     knockout.enter(&divisions, "x").unwrap();
     template.replace(1, knockout.clone());
 
     assert!(matches!(
-        session.add_template_form(&template),
-        Err(AddTemplateError::Invalid(phase)) if phase.number == 2
+        session.save_phases(&template),
+        Err(SavePhasesError::Invalid(phase)) if phase.number == 2
     ));
     assert!(session.competition().phases().is_empty());
     knockout.enter(&divisions, "1").unwrap();
     template.replace(1, knockout);
-    assert_eq!(session.add_template_form(&template).unwrap().len(), 2);
+    session.save_phases(&template).unwrap();
+    assert_eq!(session.phases().len(), 2);
 }
 
 /// How long each phase of a template takes is known before it is added, the knockout's from the
@@ -262,8 +267,8 @@ fn the_scale_of_the_phases_of_a_template_is_known_before_they_are_added() {
     let mut template = session
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
-    let scales = |template: &TemplateForm| -> Vec<_> {
-        let forms = template.forms().iter();
+    let scales = |template: &PhasesForm| -> Vec<_> {
+        let forms = template.forms();
         forms
             .map(|form| {
                 assert_eq!(session.unfit(form, Some(template)), None);
@@ -279,7 +284,7 @@ fn the_scale_of_the_phases_of_a_template_is_known_before_they_are_added() {
     ];
     assert_eq!(scales(&template), proposed);
 
-    let mut groups = template.forms()[0].clone();
+    let mut groups = template.form(0).clone();
     groups
         .enter(&ConfigPath::ROOT.field(PhasePlugins::DIVISIONS), "4")
         .unwrap();
@@ -304,7 +309,8 @@ fn the_scale_of_the_phases_of_a_template_is_known_before_they_are_added() {
 
     template = pairs;
     let before = scales(&template);
-    let ids = session.add_template_form(&template).unwrap();
+    session.save_phases(&template).unwrap();
+    let ids = template.ids();
     let added: Vec<_> = ids
         .iter()
         .map(|id| {
@@ -326,7 +332,7 @@ fn a_phase_of_a_template_says_before_it_is_added_why_it_cannot_start() {
             .template_form(GroupsAndKnockout::ID, &english())
             .unwrap();
         template.set_dyp(dyp).unwrap();
-        let groups = &template.forms()[0];
+        let groups = template.form(0);
         assert_eq!(session.scale(groups, Some(&template)), None);
         session
             .unfit(groups, Some(&template))
@@ -530,7 +536,7 @@ fn knockout() -> PhaseForm {
     let template = session
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
-    template.forms()[1].clone()
+    template.form(1).clone()
 }
 
 fn seeding(form: &PhaseForm) -> Option<String> {
@@ -685,7 +691,7 @@ fn a_format_the_template_leaves_as_offered_is_marked_once_changed() {
     let mut template = session
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
-    let mut groups = template.forms()[0].clone();
+    let mut groups = template.form(0).clone();
     let match_format = ConfigPath::ROOT.field(PhasePlugins::MATCH_FORMAT);
     assert_eq!(groups.match_format_field(Level::Basic).unwrap().mark, None);
 
@@ -729,7 +735,7 @@ fn drawn_pairs_differ_from_a_template_without_them() {
     template.set_dyp(true).unwrap();
     assert!(template.dyp_differs());
 
-    session.add_template_form(&template).unwrap();
+    session.save_phases(&template).unwrap();
     assert!(session.dyp_differs());
     session.set_dyp(false).unwrap();
     assert!(!session.dyp_differs());
@@ -748,7 +754,7 @@ fn the_name_and_sources_changed_differ_from_the_template() {
     let template = session
         .template_form(GroupsAndKnockout::ID, &english())
         .unwrap();
-    let mut knockout = template.forms()[1].clone();
+    let mut knockout = template.form(1).clone();
     let entry = knockout.entry_view();
     assert_eq!(
         (
@@ -773,7 +779,8 @@ fn the_name_and_sources_changed_differ_from_the_template() {
     );
     assert!(knockout.view().marked);
 
-    let ids = session.add_template_form(&template).unwrap();
+    session.save_phases(&template).unwrap();
+    let ids = template.ids();
     for id in &ids {
         let entry = session.phase_form_to_edit(*id).unwrap().entry_view();
         assert_eq!(

@@ -85,13 +85,6 @@ later one: a file whose `"format"` changes is migrated, not refused.
   order was changed by hand. Swiss systems and knockouts rank as before, and so
   do phases added before, whose settings now count as changed where they differ
   from this.
-- **Groups and knockout fits its groups to the entrants.** The template
-  proposed 2 groups and a knockout of the best 4 for any number of entrants. It
-  now plays 2, 4, 8, ... groups, as many as leave each at least four, and the
-  best two of each go on: 4 groups and the best 8 from 16 entrants, 8 groups and
-  the best 16 from 32. Until its phases are added, the proposal follows the
-  entrants added and removed, and drawn pairs, unless it was changed; the phases
-  added stay as they are, and a dot marks where the template would now differ.
 - **Each phase of a template says how long it takes before it is added.** Below
   its settings stands how many rounds and matches it takes with the entrants
   entered, or why it cannot start with them, e.g. too few for its groups, and

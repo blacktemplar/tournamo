@@ -91,45 +91,6 @@ async fn the_phases_of_a_template_are_changed_before_they_are_added() {
     .await;
 }
 
-/// Entrants entered once a template is chosen, and drawn pairs, move its groups and how many go on,
-/// on coming back to it as well as while it is shown.
-#[tokio::test]
-#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_groups_of_a_template_follow_the_entrants() {
-    run_in_competition_to_set_up(async |gui| {
-        let expect = async |groups, best| {
-            gui.expect_in_phase("Group phase", "divisions", groups)
-                .await?;
-            gui.expect_last_place_in_phase("Knockout", best).await
-        };
-        gui.choose_how_played("Groups and knockout").await?;
-        expect("2", "4").await?;
-
-        let names: Vec<_> = (1..=16).map(|number| format!("Player {number}")).collect();
-        gui.paste_entrant_names(&names.join("\n")).await?;
-        gui.go_to_how_played().await?;
-        expect("4", "8").await?;
-        gui.expect_marks(&[]).await?;
-
-        gui.click("Undo").await?;
-        expect("2", "4").await?;
-        gui.click("Redo").await?;
-        expect("4", "8").await?;
-
-        const DYP: &str = "Draw your partner (DYP): the entrants play in pairs drawn by lot";
-        gui.toggle(DYP).await?;
-        expect("2", "4").await?;
-        gui.toggle(DYP).await?;
-        expect("4", "8").await?;
-
-        gui.click("Add phases").await?;
-        gui.expect_announcement("2 phases are added.").await?;
-        expect("4", "8").await?;
-        gui.expect_marks(&[]).await
-    })
-    .await;
-}
-
 /// Each phase of a template says how many rounds and matches it takes before it is added, at every
 /// level, and in the basic view once added; a change of the groups changes, and has a screen
 /// reader say, the line of the group phase alone.
@@ -140,16 +101,16 @@ async fn the_phases_of_a_template_say_how_long_they_take() {
         let names: Vec<_> = (1..=16).map(|number| format!("Player {number}")).collect();
         gui.paste_entrant_names(&names.join("\n")).await?;
         gui.choose_how_played("Groups and knockout").await?;
-        let knockout = "With 8 entrants, the phase takes 3 rounds and 8 matches.";
+        let knockout = "With 4 entrants, the phase takes 2 rounds and 4 matches.";
         gui.expect_phase_scales(&[
-            "With 16 entrants, the phase takes 3 rounds and 24 matches.",
+            "With 16 entrants, the phase takes 7 rounds and 56 matches.",
             knockout,
         ])
         .await?;
 
         gui.watch_phase_scales().await?;
-        gui.enter_in_phase("Group phase", "divisions", "2").await?;
-        let groups = "With 16 entrants, the phase takes 7 rounds and 56 matches.";
+        gui.enter_in_phase("Group phase", "divisions", "4").await?;
+        let groups = "With 16 entrants, the phase takes 3 rounds and 24 matches.";
         gui.expect_phase_scales(&[groups, knockout]).await?;
         gui.expect_changed_phase_scales(&[0]).await?;
         gui.enter_in_phase("Group phase", "divisions", "20").await?;
@@ -159,7 +120,7 @@ async fn the_phases_of_a_template_say_how_long_they_take() {
         ])
         .await?;
         gui.page.check_accessibility().await?;
-        gui.enter_in_phase("Group phase", "divisions", "2").await?;
+        gui.enter_in_phase("Group phase", "divisions", "4").await?;
         gui.expect_phase_scales(&[groups, knockout]).await?;
 
         gui.choose_level("Advanced").await?;
@@ -168,9 +129,9 @@ async fn the_phases_of_a_template_say_how_long_they_take() {
         gui.click("Add phases").await?;
         gui.expect_announcement("2 phases are added.").await?;
         gui.expect_phase_scales(&[groups, knockout]).await?;
-        gui.enter_in_phase("Group phase", "divisions", "4").await?;
+        gui.enter_in_phase("Group phase", "divisions", "2").await?;
         gui.expect_phase_scales(&[
-            "With 16 entrants, the phase takes 3 rounds and 24 matches.",
+            "With 16 entrants, the phase takes 7 rounds and 56 matches.",
             knockout,
         ])
         .await

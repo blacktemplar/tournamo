@@ -62,25 +62,27 @@ The games won minus those lost.
 
 The points of all opponents, as chess counts it: whoever met stronger opponents has more.
 
+In a [Monster DYP](formats/monster-dyp.md), where partners change and everyone is ranked on their own, each match counts the points of both opponents less those of the partner: a strong partner makes a match easier. Whoever was a partner or an opponent twice counts twice. The value can be negative.
+
 Rounds not played count as FIDE's tie-break rules (in force since 1 March 2026) count them:
 
 - A **bye** counts as a game against an opponent with the player's own points, but at most the points of a draw in every round.
-- A **forfeit**, won or lost, counts as a game against an opponent with the player's own points, but at most those of the opponent drawn.
+- A **forfeit**, won or lost, counts as a game against an opponent with the player's own points, but at most those of the opponent drawn (in a Monster DYP, what the match drawn would have counted).
 - For the Buchholz of their opponents, a **bye a player asked for** after which they played no more (or in the last round) counts as a draw, whatever it gave them.
 
-A phase of a competition saved with an earlier version counts as it did then, a bye as no opponent and a forfeit as a game played, until the phase is edited.
+A phase of a competition saved with an earlier version counts as it did then, until the phase is edited: one of 0.6.0 every opponent of a Monster DYP and no partner, an older one also a bye as no opponent and a forfeit as a game played.
 
 {{#include ../generated/settings/tournament_engine-buchholz.md}}
 
 ## Buchholz of Buchholz
 
-The Buchholz of all opponents.
+The Buchholz of all opponents. It is of no use in a Monster DYP, where it takes no account of the partners and often favours the weaker of two players.
 
 {{#include ../generated/settings/tournament_engine-buchholz_of_buchholz.md}}
 
 ## Sonneborn-Berger
 
-The points of the opponents that were beaten, plus half of those of the opponents played to a draw (the weights below).
+The points of the opponents that were beaten, plus half of those of the opponents played to a draw (the weights below). In a Monster DYP, the partner's points are subtracted from those of the opponents first, as for the Buchholz.
 
 Rounds not played count as for the Buchholz above, each weighted by the result its points correspond to: a bye worth a win counts its opponent fully, one worth a draw half, one worth less not at all.
 

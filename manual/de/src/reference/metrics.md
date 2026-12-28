@@ -63,25 +63,27 @@ Die gewonnenen Sätze minus die verlorenen.
 
 Die Punkte aller Gegner, wie im Schach gezählt: Wer auf stärkere Gegner traf, hat mehr.
 
+In einem [Monster-DYP](formats/monster-dyp.md), in dem die Partner wechseln und jeder für sich gewertet wird, zählt jedes Spiel die Punkte beider Gegner abzüglich derer des Partners: Ein starker Partner macht ein Spiel leichter. Wer zweimal Partner oder Gegner war, zählt zweimal. Der Wert kann negativ sein.
+
 Nicht gespielte Runden zählen so, wie die Feinwertungsregeln der FIDE (gültig seit 1. März 2026) sie zählen:
 
 - Ein **Freilos** zählt als Partie gegen einen Gegner mit den eigenen Punkten, aber höchstens den Punkten eines Remis in jeder Runde.
-- Eine **kampflose Partie**, gewonnen oder verloren, zählt als Partie gegen einen Gegner mit den eigenen Punkten, aber höchstens denen des zugelosten Gegners.
+- Eine **kampflose Partie**, gewonnen oder verloren, zählt als Partie gegen einen Gegner mit den eigenen Punkten, aber höchstens denen des zugelosten Gegners (in einem Monster-DYP dem, was das zugeloste Spiel gezählt hätte).
 - Für die Buchholz der Gegner zählt ein **beantragtes Freilos**, nach dem der Spieler nicht mehr gespielt hat (oder in der letzten Runde), als Remis, gleich was es ihm eingebracht hat.
 
-Eine Phase eines Wettbewerbs, der mit einer früheren Version gespeichert wurde, zählt wie damals, ein Freilos als kein Gegner und eine kampflose Partie als gespielte, bis die Phase bearbeitet wird.
+Eine Phase eines Wettbewerbs, der mit einer früheren Version gespeichert wurde, zählt wie damals, bis die Phase bearbeitet wird: eine der Version 0.6.0 in einem Monster-DYP jeden Gegner und keinen Partner, eine ältere außerdem ein Freilos als kein Gegner und eine kampflose Partie als gespielte.
 
 {{#include ../generated/settings/tournament_engine-buchholz.md}}
 
 ## Fein-Buchholz
 
-Die Buchholz-Wertung aller Gegner.
+Die Buchholz-Wertung aller Gegner. In einem Monster-DYP ist sie nutzlos: Sie berücksichtigt die Partner nicht und bevorzugt oft den schwächeren von zwei Spielern.
 
 {{#include ../generated/settings/tournament_engine-buchholz_of_buchholz.md}}
 
 ## Sonneborn-Berger
 
-Die Punkte der besiegten Gegner plus die Hälfte der Punkte der Gegner, gegen die unentschieden gespielt wurde (die Gewichte unten).
+Die Punkte der besiegten Gegner plus die Hälfte der Punkte der Gegner, gegen die unentschieden gespielt wurde (die Gewichte unten). In einem Monster-DYP werden wie bei der Buchholz zuerst die Punkte des Partners von denen der Gegner abgezogen.
 
 Nicht gespielte Runden zählen wie bei der Buchholz oben, jede gewichtet mit dem Ergebnis, dem ihre Punkte entsprechen: Ein Freilos, das so viel wie ein Sieg wert ist, zählt seinen Gegner voll, eines, das so viel wie ein Remis wert ist, zur Hälfte, eines, das weniger wert ist, gar nicht.
 

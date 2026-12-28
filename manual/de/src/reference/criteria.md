@@ -72,21 +72,21 @@ Eine Feinwertung, die die gewonnenen Sätze zählt, nicht die verlorenen. Brauch
 
 ## Höhere Buchholz-Wertung
 
-Eine Feinwertung zugunsten derer, die auf stärkere Gegner trafen: die Punkte aller Gegner.
+Eine Feinwertung zugunsten derer, die auf stärkere Gegner trafen: die Punkte aller Gegner, in einem Monster-DYP abzüglich derer der Partner.
 
-Sie kann die Runden gegen die schwächsten und die stärksten Gegner auslassen, wie es die Modifikatoren der FIDE tun: Buchholz mit Streichwertung 1 lässt die niedrigste aus, Streichwertung 2 die beiden niedrigsten, Median 1 die niedrigste und die höchste, Median 2 je die beiden. Eine Runde, die der Spieler nicht spielen wollte (ein beantragtes Freilos, eine kampflos verlorene Partie), wird zuerst ausgelassen. Wer erst nach der gestrichenen und dann nach der ganzen Buchholz-Wertung reihen will, nimmt das Kriterium zweimal. Eine gestrichene Buchholz-Wertung zeigt die Tabelle in einer eigenen Spalte an der Stelle des Kriteriums (Bh S1 für Streichwertung 1, Bh M1 für Median 1), überall dort, wo sie die Buchholz-Wertung zeigt.
+Sie kann die Runden gegen die schwächsten und die stärksten Gegner auslassen, wie es die Modifikatoren der FIDE tun: Buchholz mit Streichwertung 1 lässt die niedrigste aus, Streichwertung 2 die beiden niedrigsten, Median 1 die niedrigste und die höchste, Median 2 je die beiden. Eine Runde, die der Spieler nicht spielen wollte (ein beantragtes Freilos, eine kampflos verlorene Partie), wird zuerst ausgelassen. In einem Monster-DYP ist eine Runde das ganze Spiel, beide Gegner und der Partner. Wer erst nach der gestrichenen und dann nach der ganzen Buchholz-Wertung reihen will, nimmt das Kriterium zweimal. Eine gestrichene Buchholz-Wertung zeigt die Tabelle in einer eigenen Spalte an der Stelle des Kriteriums (Bh S1 für Streichwertung 1, Bh M1 für Median 1), überall dort, wo sie die Buchholz-Wertung zeigt.
 
 {{#include ../generated/settings/tournament_engine-more_buchholz.md}}
 
 ## Höhere durchschnittliche Buchholz-Wertung der Gegner
 
-Eine Feinwertung zugunsten derer, deren Gegner auf stärkere Gegner trafen: der Durchschnitt der Buchholz-Wertungen der gespielten Gegner, ohne kampflose Partien, wie der Durchschnitt der Buchholz-Wertungen der Gegner der FIDE (AOB), in einer eigenen Spalte, auf zwei Nachkommastellen gerundet; gereiht wird nach dem genauen Durchschnitt. Wer gegen niemanden spielte, wird zuletzt gereiht. Über Gruppen hinweg verglichene Reihen bleiben gleich.
+Eine Feinwertung zugunsten derer, deren Gegner auf stärkere Gegner trafen: der Durchschnitt der Buchholz-Wertungen der gespielten Gegner, ohne kampflose Partien, wie der Durchschnitt der Buchholz-Wertungen der Gegner der FIDE (AOB), in einer eigenen Spalte, auf zwei Nachkommastellen gerundet; gereiht wird nach dem genauen Durchschnitt. Wer gegen niemanden spielte, wird zuletzt gereiht. Über Gruppen hinweg verglichene Reihen bleiben gleich. Nicht für ein Monster-DYP, in dem sie oft den schwächeren Spieler bevorzugt.
 
 {{#include ../generated/settings/tournament_engine-higher_average_buchholz_of_opponents.md}}
 
 ## Höhere Fein-Buchholz-Wertung
 
-Eine Feinwertung, wenn auch die Buchholz-Wertung gleich ist, nach den Gegnern der Gegner.
+Eine Feinwertung, wenn auch die Buchholz-Wertung gleich ist, nach den Gegnern der Gegner. Nicht für ein Monster-DYP, in dem sie oft den schwächeren Spieler bevorzugt.
 
 {{#include ../generated/settings/tournament_engine-more_buchholz_of_buchholz.md}}
 

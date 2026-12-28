@@ -17,11 +17,15 @@ use crate::{
 };
 
 /// How a tie-break based on the opponents' scores counts the rounds a ranking did not play: its
-/// byes and its matches decided by a forfeit.
+/// byes and its matches decided by a forfeit; and, where a team has several rankings, its matches.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) enum UnplayedRounds {
-    /// As FIDE's tie-break regulations count them (C.07 of 2026, Article 16), see [`Rounds`].
+    /// As FIDE's tie-break regulations count them (C.07 of 2026, Article 16), see [`Rounds`]; a
+    /// match counts once, its opponents less the partners.
     #[default]
+    FideLessPartners,
+    /// As FIDE's regulations count them, but each opponent of a match counts and no partner, for
+    /// the phases of competitions saved then.
     Fide,
     /// As before those rules were followed, for the phases of competitions saved then: a forfeit
     /// counts as a match played, a bye counts no opponent.
@@ -63,12 +67,14 @@ impl FideRounds {
     /// Its rankings are calculated anew from all their rounds, and, if it is in a new last round,
     /// every ranking with a bye, whose dummy that caps. Every other ranking that played one of its
     /// rankings only counts that ranking's adjusted score otherwise, so only that round of it is
-    /// replaced, unless it was a forfeit, whose dummy that caps.
+    /// replaced, unless it was a forfeit, whose dummy that caps, or is less the partners, where
+    /// everyone of the match is calculated anew.
     pub(crate) fn changes<M: OfTally>(
         &mut self,
         data: &DivisionData,
         old_metrics: &OldMetrics,
         counted: Counted<'_>,
+        counting: UnplayedRounds,
         value: impl Fn(Opponent) -> Score,
     ) -> Vec<(RankingId, M)> {
         let changed: Vec<RankingId> = match counted {
@@ -78,7 +84,7 @@ impl FideRounds {
         let round = counted.round();
         let new_last = round > self.rounds;
         self.rounds = self.rounds.max(round);
-        let rounds = Rounds::new(data, self.points, self.rounds);
+        let rounds = Rounds::new(data, self.points, self.rounds, counting);
         let mut anew = changed.clone();
         if new_last {
             let with_byes: Vec<_> = rounds
@@ -107,6 +113,14 @@ impl FideRounds {
                     continue;
                 };
                 if counted.is(r#match) {
+                    continue;
+                }
+                if rounds.is_less_partners(r#match) {
+                    for other in r#match.rankings() {
+                        if !anew.contains(other) {
+                            anew.push(*other);
+                        }
+                    }
                     continue;
                 }
                 for opponent in r#match.rankings_of(team.opponent()) {
@@ -248,13 +262,13 @@ impl Tally {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Opponent {
     /// A match played against an opponent of the [adjusted score](Rounds::adjusted) `score`, of
-    /// the result `result` for the ranking; a match of several rankings a side counts each.
+    /// the result `result` for the ranking; of several rankings a side, the scores of all opponents
+    /// less those of the partners.
     Played { score: Score, result: ResultOfTeam },
     /// A round not played, as if played against a dummy of the score `score` with the result
     /// `result`, the one the points the ranking got for it correspond to (Article 16.4): a match
-    /// decided by a forfeit, against a dummy for each scheduled opponent, or a bye, against one;
-    /// `voluntary` if the ranking was not available to play (Article 16.1.2): a bye it asked for
-    /// or a forfeit it lost.
+    /// decided by a forfeit, or a bye; `voluntary` if the ranking was not available to play
+    /// (Article 16.1.2): a bye it asked for or a forfeit it lost.
     Dummy {
         score: Score,
         result: ResultOfTeam,
@@ -391,6 +405,7 @@ pub(crate) struct Rounds<'a> {
     /// exceed (Article 16.4.2), if the points are known.
     most_for_a_bye: Option<Score>,
     points: Option<PointsCalculator>,
+    counting: UnplayedRounds,
 }
 
 impl<'a> Rounds<'a> {
@@ -401,6 +416,7 @@ impl<'a> Rounds<'a> {
         data: &'a DivisionData,
         points: Option<PointsCalculator>,
         rounds: u32,
+        counting: UnplayedRounds,
     ) -> Self {
         let mut byes: Map<RankingId, Vec<(u32, ByeKind)>> = Map::default();
         for bye in data.byes().values().filter(|bye| bye.is_reached()) {
@@ -414,7 +430,13 @@ impl<'a> Rounds<'a> {
             most_for_a_bye: points
                 .map(|points| points.points_for_draw() * Score::new(f64::from(rounds))),
             points,
+            counting,
         }
+    }
+
+    /// Whether `match` counts once for each of its rankings, less the partners there are.
+    fn is_less_partners(&self, r#match: &Match) -> bool {
+        self.counting == UnplayedRounds::FideLessPartners && r#match.rankings().count() > 2
     }
 
     /// The rankings that have a bye.
@@ -519,19 +541,33 @@ impl<'a> Rounds<'a> {
                 continue;
             };
             let result = result.for_team(team);
-            for opponent in r#match.rankings_of(team.opponent()) {
-                let score = self.adjusted(*opponent);
+            let opponents = r#match
+                .rankings_of(team.opponent())
+                .iter()
+                .map(|opponent| self.adjusted(*opponent));
+            let mut count = |score: Score| {
                 counted.push(if r#match.was_played() {
                     Opponent::Played { score, result }
                 } else {
-                    // a forfeit: a dummy of the ranking's own score, but not above the scheduled
-                    // opponent's adjusted score (Article 16.4.1)
+                    // a forfeit: a dummy of the ranking's own score, but not above that of the
+                    // match as scheduled (Article 16.4.1)
                     Opponent::Dummy {
                         score: own.min(score),
                         result,
                         voluntary: result != ResultOfTeam::Win,
                     }
                 });
+            };
+            if self.is_less_partners(r#match) {
+                let partners: Score = r#match
+                    .rankings_of(team)
+                    .iter()
+                    .filter(|&partner| *partner != ranking)
+                    .map(|partner| self.adjusted(*partner))
+                    .sum();
+                count(opponents.sum::<Score>() - partners);
+            } else {
+                opponents.for_each(count);
             }
         }
         for &(_, kind) in self.byes.get(&ranking).into_iter().flatten() {

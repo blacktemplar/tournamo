@@ -1,5 +1,6 @@
-//! Benchmarks large Monster DYPs: drawing all rounds at the start, and playing one through in the
-//! Swiss system, where every round is drawn once the one before it is finished.
+//! Benchmarks large Monster DYPs: drawing all rounds at the start, playing one through in the
+//! Swiss system, where every round is drawn once the one before it is finished, and reporting every
+//! result of one ranked by Buchholz and Sonneborn-Berger too.
 //!
 //! The number of entrants defaults to 2000 and can be configured through the `BENCH_ENTRANTS`
 //! environment variable, which takes a comma separated list of entrant counts that are all
@@ -14,7 +15,10 @@ use tournament_engine::{
     PairRound, PhaseId, PhasePluginsBuilder, ReportMatchResult, Score, Seed, SetCompetitionSeed,
     StartCompetition,
     plugins::{
-        metrics_calculator::{MorePoints, PointsCalculator, WinsDrawsLossesCalculator},
+        metrics_calculator::{
+            BuchholzCalculator, MoreBuchholz, MorePoints, MoreSonnebornBerger, PointsCalculator,
+            SonnebornBergerCalculator, WinsDrawsLossesCalculator,
+        },
         phase_format::MonsterDyp,
     },
     uuid::Uuid,
@@ -48,9 +52,19 @@ fn entrant_counts() -> Vec<usize> {
         .collect()
 }
 
-/// A competition of `entrants` entrants and a single phase of `format`, ranked by points, not
-/// started yet.
-fn competition(entrants: usize, format: MonsterDyp) -> CompetitionStateMachine {
+/// The plugins of a phase of `format`, ranked by points.
+fn plugins(format: MonsterDyp) -> PhasePluginsBuilder {
+    PhasePluginsBuilder::new()
+        .format(format)
+        .add_ranking(MorePoints)
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(
+            PointsCalculator::new(Score::ONE, Score::new(0.5)).with_points_for_bye(Score::ONE),
+        )
+}
+
+/// A competition of `entrants` entrants and a single phase of `plugins`, not started yet.
+fn competition(entrants: usize, plugins: PhasePluginsBuilder) -> CompetitionStateMachine {
     let mut sm = CompetitionStateMachine::default();
     sm.apply_new(SetCompetitionSeed::new(SEED).into(), EntryMeta::default())
         .unwrap();
@@ -62,17 +76,8 @@ fn competition(entrants: usize, format: MonsterDyp) -> CompetitionStateMachine {
         )
         .unwrap();
     }
-    let plugins = PhasePluginsBuilder::new()
-        .format(format)
-        .add_ranking(MorePoints)
-        .add_metric(WinsDrawsLossesCalculator)
-        .add_metric(
-            PointsCalculator::new(Score::ONE, Score::new(0.5)).with_points_for_bye(Score::ONE),
-        )
-        .build()
-        .unwrap();
     sm.apply_new(
-        AddPhase::new(phase_id(), plugins).into(),
+        AddPhase::new(phase_id(), plugins.build().unwrap()).into(),
         EntryMeta::default(),
     )
     .unwrap();
@@ -126,7 +131,7 @@ fn draw_all_rounds(c: &mut Criterion) {
             &entrants,
             |b, &entrants| {
                 b.iter_batched(
-                    || competition(entrants, MonsterDyp::new(ROUNDS)),
+                    || competition(entrants, plugins(MonsterDyp::new(ROUNDS))),
                     |mut sm| {
                         start(&mut sm);
                         sm
@@ -151,7 +156,7 @@ fn play_swiss(c: &mut Criterion) {
             &entrants,
             |b, &entrants| {
                 b.iter_batched(
-                    || competition(entrants, MonsterDyp::new(ROUNDS).swiss()),
+                    || competition(entrants, plugins(MonsterDyp::new(ROUNDS).swiss())),
                     |mut sm| {
                         start(&mut sm);
                         play_out(&mut sm);
@@ -165,5 +170,41 @@ fn play_swiss(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, draw_all_rounds, play_swiss);
+/// Reporting every result of a phase whose rounds are all drawn, calculating the Buchholz and the
+/// Sonneborn-Berger.
+fn report_with_buchholz(c: &mut Criterion) {
+    let mut group = c.benchmark_group("monster_dyp_report_with_buchholz");
+    group.sample_size(10);
+    for entrants in entrant_counts() {
+        group.bench_with_input(
+            BenchmarkId::from_parameter(entrants),
+            &entrants,
+            |b, &entrants| {
+                b.iter_batched(
+                    || {
+                        let plugins = plugins(MonsterDyp::new(ROUNDS))
+                            .add_ranking(MoreBuchholz::default())
+                            .add_ranking(MoreSonnebornBerger::default())
+                            .add_metric(BuchholzCalculator::new())
+                            .add_metric(SonnebornBergerCalculator::new(
+                                Score::ONE,
+                                Score::new(0.5),
+                            ));
+                        let mut sm = competition(entrants, plugins);
+                        start(&mut sm);
+                        sm
+                    },
+                    |mut sm| {
+                        play_out(&mut sm);
+                        sm
+                    },
+                    criterion::BatchSize::LargeInput,
+                );
+            },
+        );
+    }
+    group.finish();
+}
+
+criterion_group!(benches, draw_all_rounds, play_swiss, report_with_buchholz);
 criterion_main!(benches);

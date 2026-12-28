@@ -76,6 +76,12 @@ later one: a file whose `"format"` changes is migrated, not refused.
   are, as in a double elimination whose grand final may be played again, and in
   a phase started with an earlier version of its format, the number is left
   out.
+- **Buchholz and Sonneborn-Berger count the partners of a Monster DYP.** Each
+  match counts the points of the two opponents less those of the partner, as a
+  strong partner makes a match easier; before, partners did not count. A cut
+  leaves out a whole match rather than one of its two opponents. Where everyone
+  plays with a fixed team or alone, nothing changes. Phases saved before keep
+  counting as they did until they are edited.
 - **The phases are set up in one form, and saved together.** Before the start,
   *How it is played* shows the form of all phases, at every level the same for a
   template and for phases of your own: change them, add and remove some, then

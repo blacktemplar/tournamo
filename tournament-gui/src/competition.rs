@@ -43,9 +43,10 @@ use crate::{
     go_to,
     i18n::t,
     icons,
+    leaving::Leaving,
     overview::Overview,
     page_links::PageMenu,
-    phase::{PendingPhase, PhaseSummary, Unadded},
+    phase::{PendingPhase, PhaseSummary},
     phases::{Ranking, StartPhaseButton},
     places::{DivisionChips, PhaseList, PhaseTabs, Place, Sidebar, TabBar, View},
     play::{Rounds, Standings, divisions_of},
@@ -129,8 +130,9 @@ pub struct Ctx {
     /// How many settings of a phase the forms and the setup show: those of the level the
     /// competition opened at, until the operator chooses another.
     pub level: Signal<Level>,
-    /// What is set up of the phases before the start but not added yet.
-    pub unadded: Unadded,
+    /// Whether the place shown holds changes not saved, i.e. the form of the phases before the
+    /// start.
+    pub leaving: Leaving,
 }
 
 /// Whether `click` is the second one of a double click, which was meant for what was there before
@@ -586,7 +588,7 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
                 phase_numbered(&session.read(), number)
             }),
             seen: Signal::new(HashMap::new()),
-            unadded: Unadded::new(),
+            leaving: page.leaving,
         }
     });
     use_hook(move || ctx.save());
@@ -634,8 +636,10 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
             Place::Overview => (tr.get("overview"), None),
             Place::Matches { .. } => (tr.get("matches"), None),
             Place::Entrants => (tr.get("entrants"), None),
-            Place::Phases if session.competition().is_started() => (tr.get("phases"), None),
-            Place::Phases => (tr.get("how-it-is-played"), None),
+            Place::Phases | Place::Phase { .. } if !session.competition().is_started() => {
+                (tr.get("how-it-is-played"), None)
+            }
+            Place::Phases => (tr.get("phases"), None),
             Place::Ranking => (tr.get("ranking"), Some(ctx.fragment(Place::Phases))),
             Place::Phase { .. } => (
                 ctx.phase()
@@ -664,8 +668,12 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
     let mut undoing_start = use_signal(|| false);
     let tr = ctx.translator.read();
     // the label of Undo under the pointer as well, where only its icon shows; while there is
-    // nothing to undo, why, since the history is gone after a reload, for one
-    let undo_title = if changes && !actions.undo {
+    // nothing to undo, why, since the history is gone after a reload, for one; both wait while the
+    // form of the phases holds changes, which an undo could take the phases from under
+    let unsaved = ctx.leaving.unsaved();
+    let undo_title = if unsaved {
+        tr.get("undo-unsaved")
+    } else if changes && !actions.undo {
         tr.get("undo-since-opened")
     } else {
         tr.get("undo")
@@ -689,9 +697,9 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
             // button that undid or redid the last action
             button {
                 class: "quiet",
-                aria_disabled: (!actions.undo).then_some("true"),
+                aria_disabled: (!actions.undo || unsaved).then_some("true"),
                 onclick: move |_| {
-                    if !actions.undo {
+                    if !actions.undo || unsaved {
                         return;
                     }
                     // leaving play, which is asked about first; the start of a phase is not, since
@@ -709,16 +717,16 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
             }
             button {
                 class: "quiet",
-                aria_disabled: (!actions.redo).then_some("true"),
+                aria_disabled: (!actions.redo || unsaved).then_some("true"),
                 onclick: move |_| {
-                    if !actions.redo {
+                    if !actions.redo || unsaved {
                         return;
                     }
                     if let Some(action) = ctx.act(Session::redo) {
                         ctx.announce(Announcement::Redone(action));
                     }
                 },
-                title: tr.get("redo"),
+                title: if unsaved { tr.get("undo-unsaved") } else { tr.get("redo") },
                 icons::Redo {}
                 span { class: "bar-label", {tr.get("redo")} }
             }
@@ -801,12 +809,12 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
                 Place::Entrants => rsx! {
                     div { class: "narrow-page", Entrants {} }
                 },
-                Place::Phases if started => rsx! {
-                    div { class: "narrow-page", PhaseList { adding: true } }
-                },
-                // before the start how the competition is played, set up
-                Place::Phases => rsx! {
+                // before the start how the competition is played, set up, all phases together
+                Place::Phases | Place::Phase { .. } if !started => rsx! {
                     div { class: "narrow-page", Phases {} }
+                },
+                Place::Phases => rsx! {
+                    div { class: "narrow-page", PhaseList { adding: true } }
                 },
                 Place::Ranking if started => rsx! {
                     if let Some(winners) = ctx.session.read().competition_winners() {
@@ -821,10 +829,8 @@ fn Screen(competition: CompetitionKey, loaded: Loaded, opened: Option<OpenedAs>)
                     if let Some(phase) = ctx.phase() {
                         // made anew for another phase, so that what it shows starts out anew
                         PhasePage { key: "{phase:?}", phase }
-                    } else if started {
-                        div { class: "narrow-page", PhaseList { adding: true } }
                     } else {
-                        div { class: "narrow-page", Phases {} }
+                        div { class: "narrow-page", PhaseList { adding: true } }
                     }
                 },
             }

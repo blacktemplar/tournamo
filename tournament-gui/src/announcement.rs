@@ -27,8 +27,8 @@ pub enum Announcement {
     /// An entrant renamed, as it was and as it is.
     RenamedEntrant(EntrantRow, EntrantRow),
     AddedPhase,
-    /// The phases of a template added, as many as there are.
-    AddedPhases(usize),
+    /// The phases set up together saved, as many as there are now.
+    SavedPhases(usize),
     /// The phase changed, with the number of matches that have a result after the change.
     EditedPhase(usize),
     /// The start, with what it scheduled.
@@ -118,7 +118,7 @@ impl Announcement {
                 new_name = entrant(is),
             ),
             Self::AddedPhase => tr.get("announce-added-phase"),
-            Self::AddedPhases(count) => t!(tr, "announce-added-phases", count = *count),
+            Self::SavedPhases(count) => t!(tr, "announce-saved-phases", count = *count),
             Self::EditedPhase(results) => {
                 let mut sentences = vec![tr.get("announce-edited-phase")];
                 if *results > 0 {
@@ -379,7 +379,6 @@ fn action_text(tr: &Translator, action: &Action) -> String {
         Action::AddPhase(phase) => t!(tr, "action-add-phase", phase = tr.phase_name(phase)),
         Action::AddPhases(phases) => t!(tr, "action-add-phases", count = phases.len()),
         Action::EditPhase(phase) => t!(tr, "action-edit-phase", phase = tr.phase_name(phase)),
-        Action::EditPhases(phases) => t!(tr, "action-edit-phases", count = phases.len()),
         Action::ChangePhases => tr.get("action-change-phases"),
         Action::RemovePhase(phase) => {
             t!(tr, "action-remove-phase", phase = tr.phase_name(phase))

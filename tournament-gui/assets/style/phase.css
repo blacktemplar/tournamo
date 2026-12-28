@@ -272,7 +272,7 @@ fieldset.field.choice legend {
   display: block;
 }
 
-/* the button adding the phase; not sticky, which would hide the field with the focus behind it */
+/* the buttons below a form of phases; not sticky, which would hide the field with the focus behind it */
 .form-actions {
   display: flex;
   justify-content: flex-end;
@@ -314,6 +314,8 @@ dl.summary {
   gap: var(--space-1) var(--space-4);
   /* a value never narrower than its longest word, so that a long label wraps instead */
   grid-template-columns: auto minmax(min-content, 1fr);
+  /* a mark makes its label higher than the answer */
+  align-items: baseline;
 }
 
 dl.summary dt {

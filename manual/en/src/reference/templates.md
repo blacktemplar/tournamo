@@ -1,8 +1,8 @@
 # Templates
 
 A template sets up a whole competition at once, while it has no phase: choose
-it under “How is it played?” and *Add phases*. The phases it adds are ordinary
-phases, each refined or removed like any other; the form of each marks what
+it under “How is it played?”, change its phases as you like, and *Save*. They
+are ordinary phases, each refined or removed like any other; a dot marks what
 differs from the template. Templates have no settings of their own: what they
 set up is changed in their phases.
 

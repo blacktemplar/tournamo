@@ -2000,11 +2000,9 @@ fields) is a quick start: the phases of a whole competition
 (`TemplatePhase`: a name as a `Phrase` or none, sources naming earlier phases
 of the template by position, and answers to the draft of the phase), which
 applying it adds as ordinary phases. Before they are added, its phases are
-forms (`PhasesForm`), changed as the form of a new phase is: in the basic
-view's layout, or above it each in its whole form, all shown at once, so that
-nothing is a click away (a summary with a dialog per phase, as for an added
-phase, hid what the form of a new phase shows); "Add phases" adds them as they
-stand, as one action (`Session::save_phases`, see [below](#saving-the-phases-together)).
+forms (`PhasesForm`), changed as the form of a new phase is; "Save" adds them
+as they stand, as one action (`Session::save_phases`), and "Edit" opens them
+again, all together (see [below](#saving-the-phases-together)).
 `PhasesForm` holds the phases of any competition before its start, those added
 too (`Session::phases_form`), each with its id and the phase of the template it
 is. A form of a later phase knows the
@@ -2526,6 +2524,27 @@ is checked on its own, so a result that fits is refused on the way: two phases
 exchanging the places they take overlap after the first replacement, in either
 order. A transition setting all phases at once: a second way to add a phase, in
 every saved log from then on.
+
+In the GUI, "How it is played" is before the start either that form
+(`phase/set_up.rs`), the same for a template, own phases and an edit at every
+level, or a summary of the phases saved, to read, with one button opening the
+form of all of them. Nothing counts until it is saved: so a change need not fit
+at every step, as a Monster DYP chosen before the drawn pairs are taken back,
+and what several changes lead to is one undo. Saving with a conflict goes to the
+first one; cancelling asks before it loses changes. *Start*, *Undo* and *Redo*
+wait while there are any, each saying so; without any, an undo or redo that
+changes the phases closes the form. The form goes with its page, which asks
+before it is left with changes (*The overview*). The choice of how the
+competition is played shows above it while it has no phase, or those just chosen.
+The summary marks what differs from the template, like the form, and is laid out
+like it: at the basic level the match format and drawn pairs stand once above
+the phases, or that the phases differ in them, else in each phase
+(`PhasesForm::view_told`). Rejected: in each phase at the basic level too, which
+repeats the same line per phase.
+
+Rejected: a form per phase, each change of the basic view made at once and the
+rest in a dialog per phase, as it was. The same settings were then edited in two
+ways, one of which had to refuse, or keep aside, a change that did not fit yet.
 
 After the start each phase is changed on its own, see
 [Changing a phase after it was added](#changing-a-phase-after-it-was-added), by
@@ -3407,7 +3426,8 @@ rather than snapshotting fields before they have been chosen.
   what it shows for every phase at once: the match format, and the teams of
   the phases taking the registration. Where a phase is described rather than
   edited (its summary, the settings told beside a column of its standings),
-  it shows the fields of the level and the hidden ones that differ
+  it shows the fields of the level, the match format, its groups where the basic
+  view shows them, and the hidden ones that differ
   (`PhaseForm::view_told`): what differs is what matters to a reader, and a
   summary listing every expert field at its default (the points of a loss)
   reads as noise. Rejected: a level
@@ -3415,7 +3435,7 @@ rather than snapshotting fields before they have been chosen.
   chosen last kept in the browser, as the theme is (one advanced change made
   a basic operator advanced for every competition after it); hiding own
   phases at basic (the choice says it is advanced instead).
-- **The basic view** (the GUI's setup at level basic) reads only the phases, not the template they came from, so it
+- **The basic view** (the GUI's form of all phases at level basic) reads only the phases, not the template they came from, so it
   works for any competition and survives a reload. Each phase shows its name,
   where its entrants come from (a line per source with the last place taken
   editable; none for a phase taking everyone registered), its format and the
@@ -3424,22 +3444,22 @@ rather than snapshotting fields before they have been chosen.
   robin's matches grow with the square of the group size, so groups are its
   lever). Which of these show is decided when it opens
   (`PhaseForm::basic_fields`), not on every change, so a field does not go
-  while it is edited (groups set to one). Each change is made at once, as an
-  edit of the phase. No ranking or metrics, and no note about what a template
+  while it is edited (groups set to one). No ranking or metrics, and no note about what a template
   set beyond the basic fields, which is part of what the template is; the
   setup names the template ("Based on the template …").
 - **Settings of the whole competition** in the basic view, each a view of the
-  phases not started, never saved, set on each of them as one action
-  (`Action::EditPhases`), through its form, so that what follows a change follows
-  (`PhaseForm::with_answer`): the match format (`Session::match_formats`), shown
+  forms of the phases (`PhasesForm`), never saved, set on each of them, so that
+  what follows a change follows
+  (`PhaseForm::with_answer`): the match format (`PhasesForm::match_formats`), shown
   only where every phase has the same with the same settings, else "mixed …,
-  see the advanced settings"; and drawn pairs (`Session::dyp`), `RandomPairs`
+  see the advanced settings"; and drawn pairs (`PhasesForm::dyp`), `RandomPairs`
   as the teams of the phases taking the registration, offered where each of
   their drafts with it builds, the generic form of "the format takes pairs",
-  so not for a Monster DYP. In the forms of a template, which take a format
-  that does not fit yet, pairs drawn already stay offered, to take them back.
-  A match format that does not fit a phase is refused naming the phase, rather
-  than leaving that phase at another one.
+  so not for a Monster DYP. The forms take a format that does not fit yet, so
+  pairs drawn already stay offered, to take them back. A match format that does
+  not fit a phase is refused naming the phase, rather than leaving that phase at
+  another one. A number of it that is not taken is kept by the first form, whose
+  match format the setting shows, so that saving leads to it.
 - **Visibility does not change what follows**. The levels expose different
   fields without changing what they hold or follow. Suggestion outputs are
   ranking, metrics and `across`; other basic settings remain inputs, the match
@@ -3461,12 +3481,8 @@ rather than snapshotting fields before they have been chosen.
   says too that unticking is for all phases, and that the advanced settings
   split the pairs for this phase alone, without the link to them, which would
   say the same again. The basic view counts what is wrong
-  with a source beyond its last place, which has no input there, and the setup
-  of a template says it once, below all phases. A change of a phase already
-  added that does not fit is not made, but stays shown as the competition changes
-  and is made once it fits (`PhaseForm::with_settings_of`), e.g. as the drawn
-  pairs are taken back; its link opens the phase's dialog with
-  the change as it stands. Rejected: naming the hidden field and what is wrong
+  with a source beyond its last place, which has no input there, and the form of all phases
+  says it once, below them. Rejected: naming the hidden field and what is wrong
   with it in the lower view; saying at a field shown only what it needs, as that
   is a text of the plugin, which may name anything; forgetting what was typed
   when the level changes.
@@ -3482,7 +3498,7 @@ rather than snapshotting fields before they have been chosen.
   Its lists start with recommendations or existing answers, without sole-supplier
   preselection. The recursive completion predictor was removed rather than kept
   behind a visibility switch; the levels of the fields are separate.
-- **The form of a new phase starts at the phase undone last**, so adding it again
+- **The form of a new phase, after the start, starts at the phase undone last**, so adding it again
   adds the same phase, as long as the phases are those the undo left: once it is
   redone or added again, or other phases are added, the form starts afresh.
 - **A new phase takes over the match format of the phase before**, with its
@@ -3505,8 +3521,9 @@ rather than snapshotting fields before they have been chosen.
 - **The focus stays with the operator's work** after a change moves or removes
   what had it (`focus::focus_later`); buttons that become unavailable while
   focused are `aria-disabled`.
-- **Once added, the phase is a summary** edited in a dialog starting at its
-  config; a refusal shows in the dialog. A dialog holding a form of a phase
+- **Once saved, a phase is a summary**, edited before the start in the form of
+  all phases, after it in a dialog starting at its config; a refusal shows in
+  the dialog. A dialog holding a form of a phase
   closes as any other (its buttons, Escape, a click beside it), but asks, in
   a dialog on top of it, before discarding changes made in it
   (`PhaseForm::changed_since` the form as it opened), since Escape or a click
@@ -3567,10 +3584,23 @@ The home of a competition, what an organiser looks at first: what is left to do.
   else how long the first phase takes (`Session::scale`). Each step leads to a
   page of its own, so that a phone sets up a club night one step at a time; the
   start stays at the end of the setup of the phases too, where the last step
-  ends. What is set up of the phases and not added yet (the choice of a
-  template or own phases, its forms, a further phase) is kept by the screen of
-  the competition rather than by the page, so that a look at the entrants loses
-  nothing.
+  ends.
+- **The form of the phases is not left with changes** that are not saved: it asks
+  whether to save them, discard them or keep editing, by *Cancel*, a link or
+  going back alike, so nothing unsaved is kept for a place not shown, where it
+  would be forgotten. Then the page goes on to where the operator was going.
+  Saving is not offered while the phases do not fit, and the question says so. A
+  template or own phases just chosen count as a change. The page notices a link or
+  a step back only once the URL changed (`hashchange`, the one place where the
+  page follows it), so it goes back first and repeats the move once answered:
+  the entries of the history are numbered in their state (`leaving.rs`), which
+  says how many steps that is and leaves the history as it was. Closing or
+  reloading the tab gets the browser's own question (`beforeunload`, listened to
+  only while there are changes). Rejected: keeping the form while other places are
+  looked at (what is not saved would be out of sight while the start, undo and
+  redo wait for it); the Navigation API (not every browser lets a page cancel going back with it);
+  putting the form's URL back as a new entry (the place left to would then lie
+  before the form in the history, and going back lead there).
 - **While running, *Needs you now* beside the phases**: what the phases need
   (`Session::due`, the floor's `Due`: rounds to pair, phases that can start,
   each with the tie at its cut the lot would decide), and how many matches are
@@ -3899,7 +3929,8 @@ the same overview as a large one.
   there as well, at the end of the last step), once started the matches to
   play (the floor, its filter a choice of a phase or one of its groups,
   shown where there is more than one), the entrants, each phase, and the
-  ranking once started. A phase not started shows how it is played; a started one its
+  ranking once started. Before the start the address of a phase shows
+  the setup, which has all of them. A phase not started shows how it is played; a started one its
   views as tabs (*Standings*, *Bracket* or *Cross table*, *Rounds*,
   *Settings*), all of them on the page and hidden while not shown, so that what
   a view was left at (the round chosen, a result typed) stays while another is
@@ -3911,9 +3942,9 @@ the same overview as a large one.
   bracket), which takes the stroke.
 - **Where there is room (64rem) a sidebar** of the places: back to the list,
   the competition's name and state, the overview, the matches with how many
-  are ready, the entrants with their count, before the start how it is played,
-  each phase with its state (by icon
-  and colour) and matches played, adding a phase, the ranking. **Narrower, one
+  are ready, the entrants with their count, before the start how it is played, after it
+  each phase with its state (by icon and colour) and matches played, adding a
+  phase, the ranking. **Narrower, one
   bar at the bottom**, the same on every place: the overview, the matches (a
   badge of those ready), the phases (before the start how they are set up, then
   straight to the only one, else their list) and the entrants; the arrow of the bar on top leads from a phase up to

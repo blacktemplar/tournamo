@@ -9,18 +9,37 @@ der Phasen vor ihr.
 
 Solange das Turnier keine Phase hat, bietet „Wie wird gespielt?“
 [Vorlagen](../reference/templates.md) an: Jede richtet alle Phasen auf einmal ein,
-z. B. *Gruppen und K.-o.-Phase*. Eine wählen und *Phasen hinzufügen*. Es sind
-gewöhnliche Phasen: Jede lässt sich wie jede andere ändern oder entfernen, z. B.
-um in mehr Gruppen zu spielen. Ein *Rückgängig* nimmt alle zurück.
+z. B. *Gruppen und K.-o.-Phase*. Wähle eine, und das Formular ihrer Phasen öffnet
+sich. Es sind gewöhnliche Phasen: Jede lässt sich wie jede andere ändern oder
+entfernen, z. B. um in mehr Gruppen zu spielen.
 
 Unter ihren Einstellungen sagt jede Phase, wie viele Runden und Spiele sie mit
 den bisher eingetragenen Teilnehmern dauert oder warum sie mit ihnen nicht
-starten kann, auch schon vor dem Hinzufügen: Ändere die Gruppen oder wie viele
+starten kann: Ändere die Gruppen oder wie viele
 weiterkommen, bis es in deine Zeit passt.
 
-Statt einer Vorlage kannst du eigene Phasen hinzufügen: ein Format wählen, ändern,
-was du willst, und *Phase hinzufügen*. Die nächste Phase kann Plätze der Phasen
-vor ihr nehmen, z. B. die Plätze 1–4 der Gruppenphase.
+Statt einer Vorlage kannst du eigene Phasen einrichten: ein Format wählen und
+ändern, was du willst. *Phase hinzufügen* fügt die nächste hinzu, auch zu einer
+Vorlage; sie kann Plätze der Phasen vor ihr nehmen, z. B. die Plätze 1–4 der
+Gruppenphase.
+
+## Die Phasen speichern
+
+*Speichern* speichert alle Phasen zusammen; bis dahin gilt nichts, was du änderst,
+und *Starten*, *Rückgängig* und *Wiederherstellen* warten. Was noch nicht passt, wird
+angemerkt, und *Speichern* führt dorthin. *Abbrechen* lässt die Phasen, wie sie
+zuletzt gespeichert wurden.
+
+Verlässt du die Seite mit ungespeicherten Änderungen, über *Abbrechen*, einen Link
+oder die Zurück-Taste des Browsers, wirst du erst gefragt: *Speichern* und
+*Änderungen verwerfen* führen danach dorthin, wohin du wolltest, *Weiter
+bearbeiten* bleibt. Solange etwas noch nicht passt, wird *Speichern* nicht
+angeboten. Beim Schließen oder Neuladen der Seite fragt der Browser.
+
+Gespeichert sind die Phasen eine Übersicht zum Lesen, in der ein Punkt markiert,
+was von der Vorlage abweicht. *Bearbeiten* öffnet das Formular aller Phasen wieder,
+vor dem Start beliebig oft. Ein *Rückgängig* nimmt alles zurück, was auf einmal
+gespeichert wurde.
 
 ## Einstellungen
 
@@ -66,13 +85,13 @@ ist. Unter der geänderten Einstellung sagt die Phase, was sich angepasst hat.
 
 Eine Einstellung, die nicht zu den anderen passt (z. B. ein Kriterium, das einen
 Spielstand braucht, bei einem Spielformat, das nur den Sieger einträgt), wird
-dort angemerkt; eine Phase mit einem solchen Problem lässt sich nicht hinzufügen
-oder speichern.
+dort angemerkt; eine Phase mit einem solchen Problem lässt sich nicht speichern.
 
 ## Eine Phase später ändern
 
-Eine Phase lässt sich nach dem Hinzufügen ändern, auch nach dem Start: *Phase
-bearbeiten*. Die bisher gemeldeten Ergebnisse bleiben; eine Änderung, die nicht
+Vor dem Start ändert *Bearbeiten* die Phasen, siehe
+[Die Phasen speichern](#die-phasen-speichern). Danach wird jede Phase für sich
+geändert, in ihren *Einstellungen*: *Phase bearbeiten*. Die bisher gemeldeten Ergebnisse bleiben; eine Änderung, die nicht
 zu ihnen passt, wird abgelehnt, und die Ablehnung nennt die Spiele, die im Weg
 sind. Wo eine spätere Phase schon begonnen hat und mit anderen Teams, Spielen
 oder Seiten begänne, fragt Tournamo vorher: *Neu beginnen* macht die Änderung und

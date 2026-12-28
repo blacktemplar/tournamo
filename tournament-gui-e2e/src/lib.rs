@@ -22,12 +22,12 @@ pub use e2e_harness::{Rect, failures, thirtyfour, thirtyfour::Key};
 /// The name of the competition [`run_in_new_competition`] creates.
 pub const COMPETITION: &str = "Cup";
 
-/// Runs `test` on a new competition named [`COMPETITION`], open on the page freshly opened, its
-/// phases set up one by one ([`OWN_PHASES`]), see [`run`].
+/// Runs `test` on a new competition named [`COMPETITION`], open on the page freshly opened, with
+/// the form of its first own phase ([`OWN_PHASES`]) open, not saved yet, see [`run`].
 ///
 /// # Panics
 /// Panics as [`run`] does.
-pub async fn run_in_new_competition(test: impl AsyncFnOnce(Gui) -> WebDriverResult<()>) {
+pub async fn run_in_new_phase(test: impl AsyncFnOnce(Gui) -> WebDriverResult<()>) {
     run(async move |gui| {
         gui.new_competition(COMPETITION).await?;
         gui.choose_how_played(OWN_PHASES).await?;
@@ -41,11 +41,12 @@ pub async fn run_in_new_competition(test: impl AsyncFnOnce(Gui) -> WebDriverResu
 }
 
 /// Runs `test` on a new competition named [`COMPETITION`], open on the page freshly opened, which
-/// offers how it is played, none chosen yet, see [`run`].
+/// offers how it is played, none chosen yet; what edits the form of a phase chooses
+/// [`OWN_PHASES`] first, see [`run`].
 ///
 /// # Panics
 /// Panics as [`run`] does.
-pub async fn run_in_competition_to_set_up(test: impl AsyncFnOnce(Gui) -> WebDriverResult<()>) {
+pub async fn run_in_new_competition(test: impl AsyncFnOnce(Gui) -> WebDriverResult<()>) {
     run(async move |gui| {
         gui.new_competition(COMPETITION).await?;
         test(gui).await
@@ -425,13 +426,16 @@ impl Gui {
     /// Opens the list of the plugins the field at `path` of the form of the phase can take, or
     /// those that can be added to the list at `path`, as [`Self::choose_plugin`] does.
     pub async fn open_choice(&self, path: &str) -> WebDriverResult<()> {
-        self.to_phases().await?;
-        let id = field_id(path);
-        let trigger = match self.driver.find(By::Id(format!("{id}-add"))).await {
+        self.to_form().await?;
+        let field = field_id(path);
+        let id = in_form(&field);
+        let add = in_form(&format!("{field}-add"));
+        let add_metric = in_form(&format!("{field}-add-metric"));
+        let trigger = match self.driver.find(By::Css(add)).await {
             Ok(add) => add,
-            Err(_) => match self.driver.find(By::Id(format!("{id}-add-metric"))).await {
+            Err(_) => match self.driver.find(By::Css(add_metric)).await {
                 Ok(add) => add,
-                Err(_) => self.page.query(By::Id(id)).first().await?,
+                Err(_) => self.page.query(By::Css(id)).first().await?,
             },
         };
         // in sight, as below a long list of entrants it may be under the bar
@@ -503,8 +507,8 @@ impl Gui {
     /// Enters `text` into the number field at `path` of the form of the phase, e.g.
     /// `"format.rounds"`, and leaves the field, which takes it.
     pub async fn enter(&self, path: &str, text: &str) -> WebDriverResult<()> {
-        self.to_phases().await?;
-        let input = self.page.query(By::Id(field_id(path))).first().await?;
+        self.to_form().await?;
+        let input = self.page.query(By::Css(in_field(path))).first().await?;
         input.clear().await?;
         input.send_keys(text).await?;
         Page::pause().await;
@@ -516,15 +520,15 @@ impl Gui {
     /// Scrolls the field at `path` of the form of the phase into the middle of the window, as an
     /// operator looks at the field they type into.
     pub async fn scroll_to_field(&self, path: &str) -> WebDriverResult<()> {
-        let input = self.page.query(By::Id(field_id(path))).first().await?;
+        let input = self.page.query(By::Css(in_field(path))).first().await?;
         self.bring_in_sight(&input).await
     }
 
     /// Types `text` into the field at `path` of the form of the phase in place of what it shows,
     /// and stays there, e.g. to press Enter next.
     pub async fn type_into(&self, path: &str, text: &str) -> WebDriverResult<()> {
-        self.to_phases().await?;
-        let input = self.page.query(By::Id(field_id(path))).first().await?;
+        self.to_form().await?;
+        let input = self.page.query(By::Css(in_field(path))).first().await?;
         input.clear().await?;
         input.send_keys(text).await?;
         Page::pause().await;
@@ -568,10 +572,10 @@ impl Gui {
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_choice_open(&self, path: &str, open: bool) -> WebDriverResult<()> {
-        let id = field_id(path);
+        let field = in_field(path);
         self.page
             .expect(
-                By::Css(format!("#{id}[aria-expanded={open}]")),
+                By::Css(format!("{field}[aria-expanded={open}]")),
                 |query| query,
                 &format!("the list of the choice {path} open: {open}"),
             )
@@ -634,7 +638,7 @@ impl Gui {
     pub async fn expect_issues(&self, issues: &[&str]) -> WebDriverResult<()> {
         self.page
             .expect_texts(
-                By::Css(".phase-form .issues li, .phases.basic .issues li"),
+                By::Css(":is(.phase-form, .phases.basic, .competition-settings) .issues li"),
                 issues,
             )
             .await
@@ -669,7 +673,7 @@ impl Gui {
     /// Panics if they are not in time, with those shown instead.
     pub async fn expect_list(&self, path: &str, labels: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css(format!("#{} > li > .name", field_id(path))), labels)
+            .expect_texts(By::Css(format!("{} > li > .name", in_field(path))), labels)
             .await
     }
 
@@ -683,8 +687,8 @@ impl Gui {
         self.page
             .expect_texts(
                 By::Css(format!(
-                    "#{} > li > label:has(> input:checked)",
-                    field_id(path)
+                    "{} > li > label:has(> input:checked)",
+                    in_field(path)
                 )),
                 labels,
             )
@@ -699,7 +703,7 @@ impl Gui {
     pub async fn expect_entered(&self, path: &str, text: &str) -> WebDriverResult<()> {
         self.page
             .expect(
-                By::Id(field_id(path)),
+                By::Css(in_field(path)),
                 |query| query.with_value(text.to_owned()),
                 &format!("the value {text:?}"),
             )
@@ -768,10 +772,10 @@ impl Gui {
         self.page
             .expect(
                 By::XPath(format!(
-                    "//*[@id='{list}']//*[self::li[label[{text}='{metric}']] or \
+                    "//*[{list}]//*[self::li[label[{text}='{metric}']] or \
                      self::th[span[@class='name'][{text}='{metric}']]]\
                      /span[@class='needed'][{text}='{needed}']",
-                    list = field_id("metrics"),
+                    list = id_ends_in(&field_id("metrics")),
                     text = without_isolation_marks("normalize-space()"),
                 )),
                 |query| query,
@@ -795,8 +799,8 @@ impl Gui {
         self.page
             .expect_accessible_names(
                 By::XPath(format!(
-                    "//*[@id='{list}']//button[{label}='{name}']",
-                    list = field_id("metrics"),
+                    "//*[{list}]//button[{label}='{name}']",
+                    list = id_ends_in(&field_id("metrics")),
                     label = without_isolation_marks("@aria-label"),
                 )),
                 names,
@@ -820,10 +824,10 @@ impl Gui {
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_focus_on_invalid(&self, path: &str) -> WebDriverResult<()> {
-        let id = field_id(path);
+        let field = in_field(path);
         self.page
             .expect(
-                By::Css(format!("#{id}:focus[aria-invalid=true]")),
+                By::Css(format!("{field}:focus[aria-invalid=true]")),
                 |query| query,
                 &format!("the focus on the field {path} marked as invalid"),
             )
@@ -838,7 +842,7 @@ impl Gui {
     pub async fn expect_focus_in_list(&self, path: &str, label: &str) -> WebDriverResult<()> {
         self.page
             .expect_texts(
-                By::Css(format!("#{} > li:has(:focus) > .name", field_id(path))),
+                By::Css(format!("{} > li:has(:focus) > .name", in_field(path))),
                 &[label],
             )
             .await
@@ -850,18 +854,19 @@ impl Gui {
     /// # Panics
     /// Panics if it is not in time.
     pub async fn expect_focus_on_choice(&self, path: &str) -> WebDriverResult<()> {
-        let id = field_id(path);
+        let field = in_field(path);
+        let add = in_form(&format!("{}-add", field_id(path)));
         self.page
-            .query(By::Css(format!("#{id}:focus, #{id}-add:focus")))
+            .query(By::Css(format!("{field}:focus, {add}:focus")))
             .first()
             .await?;
         Ok(())
     }
 
     /// Waits until how the phase, or the phases one after the other, are played reads `answers`,
-    /// the answers of their fields in order,
-    /// e.g. `"round robin"`, with the plugins of a list joined by commas, or each an answer of its
-    /// own if any of them has fields.
+    /// what is said once for all of them at the basic level, then the answers of their fields in
+    /// order, e.g. `"round robin"`, with the plugins of a list joined by commas, or each an answer
+    /// of its own if any of them has fields.
     ///
     /// # Panics
     /// Panics if it does not in time, with what it reads instead.
@@ -869,7 +874,9 @@ impl Gui {
         self.page
             .expect_texts(
                 By::Css(
-                    "[aria-labelledby=phase] > dl > dd > .answer, \
+                    "[aria-labelledby=phase] > .competition-settings > dl > dd > .answer, \
+                     [aria-labelledby=phase] > .competition-settings > p > .answer, \
+                     [aria-labelledby=phase] > dl > dd > .answer, \
                      [aria-labelledby=phase] > dl > dd > ul > li > .answer, \
                      #phases > li > dl > dd > .answer, \
                      #phases > li > dl > dd > ul > li > .answer",
@@ -1396,7 +1403,7 @@ impl Gui {
     /// Moves the pointer onto the choice of the field at `path` of the form of the phase, with the
     /// list closed.
     pub async fn hover_choice(&self, path: &str) -> WebDriverResult<()> {
-        let trigger = self.page.query(By::Id(field_id(path))).first().await?;
+        let trigger = self.page.query(By::Css(in_field(path))).first().await?;
         self.bring_in_sight(&trigger).await?;
         self.driver
             .action_chain()
@@ -1418,12 +1425,12 @@ impl Gui {
         path: &str,
         text: Option<&str>,
     ) -> WebDriverResult<()> {
-        let id = format!("{}-chosen", field_id(path));
+        let chosen = in_form(&format!("{}-chosen", field_id(path)));
         match text {
             Some(text) => {
                 self.page
                     .expect(
-                        By::Id(id),
+                        By::Css(chosen),
                         |query| query.with_text(text.to_owned()).and_displayed(),
                         &format!("what the plugin chosen does shown: {text:?}"),
                     )
@@ -1432,7 +1439,7 @@ impl Gui {
             None => {
                 self.page
                     .expect(
-                        By::Id(id),
+                        By::Css(chosen),
                         |query| query.and_not_displayed(),
                         "what the plugin chosen does not shown",
                     )
@@ -1778,7 +1785,7 @@ impl Gui {
     pub async fn expect_chosen(&self, path: &str, label: &str) -> WebDriverResult<()> {
         self.page
             .expect_texts(
-                By::Css(format!("#{} > span:first-child", field_id(path))),
+                By::Css(format!("{} > span:first-child", in_field(path))),
                 &[label],
             )
             .await
@@ -1818,7 +1825,10 @@ impl Gui {
     /// Panics if it does not in time, with what it says instead.
     pub async fn expect_hidden_settings(&self, text: Option<&str>) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Id("hidden-settings"), text.as_slice())
+            .expect_texts(
+                By::Css("#hidden-settings, #phases-form .hidden-settings"),
+                text.as_slice(),
+            )
             .await
     }
 
@@ -1829,7 +1839,7 @@ impl Gui {
     /// Panics if they do not in time, with what they say instead.
     pub async fn expect_basic_hidden_settings(&self, texts: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css("#phases .hidden-settings"), texts)
+            .expect_texts(By::Css("#phases-form .hidden-settings"), texts)
             .await
     }
 
@@ -1847,22 +1857,21 @@ impl Gui {
             .await
     }
 
-    /// Waits until the basic view of the phases before the start, or of the phases of a template
-    /// before they are added, shows the phases named `names`, in order.
+    /// Waits until the form of the phases before the start shows the phases named `names`, in
+    /// order, in the basic view.
     ///
     /// # Panics
     /// Panics if it does not in time, with what it shows instead.
     pub async fn expect_basic_phases(&self, names: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css("ol.basic > li > h3, ol.basic > li > h4"), names)
+            .expect_texts(By::Css("#phases-form ol.basic > li > h3"), names)
             .await
     }
 
-    /// The input of the basic view of the phase named `phase`, added or of a template, whose id
-    /// ends in `id`.
+    /// The input of the basic view of the phase named `phase` whose id ends in `id`.
     fn basic_input(phase: &str, id: &str) -> By {
         By::XPath(format!(
-            "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
+            "//ol[contains(@class, 'basic')]/li[h3[{}='{phase}']]\
                  //input[substring(@id, \
                  string-length(@id) - string-length('{id}') + 1) = '{id}']",
             without_isolation_marks("normalize-space()")
@@ -1873,7 +1882,7 @@ impl Gui {
     /// view.
     fn last_place(phase: &str) -> By {
         By::XPath(format!(
-            "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
+            "//ol[contains(@class, 'basic')]/li[h3[{}='{phase}']]\
              //p[contains(@class, 'basic-source')]//input",
             without_isolation_marks("normalize-space()")
         ))
@@ -1935,7 +1944,7 @@ impl Gui {
     }
 
     /// Chooses the plugin labelled `label` for the field at `path` of the phase named `phase` in
-    /// the basic view, as [`Self::choose_plugin`] does in the form of a phase.
+    /// the form of all phases, as [`Self::choose_plugin`] does in the form of a phase.
     pub async fn choose_in_phase(
         &self,
         phase: &str,
@@ -1946,7 +1955,7 @@ impl Gui {
         let trigger = self
             .page
             .query(By::XPath(format!(
-                "//ol[contains(@class, 'basic')]/li[*[self::h3 or self::h4][{}='{phase}']]\
+                "//ol[contains(@class, 'phases')]/li[h3[{}='{phase}']]\
                  //*[substring(@id, string-length(@id) - string-length('{id}') + 1) = '{id}']",
                 without_isolation_marks("normalize-space()")
             )))
@@ -2039,7 +2048,7 @@ impl Gui {
         let input = self
             .page
             .query(By::XPath(format!(
-                "//ol/li[*[self::h3 or self::h4][{}='{phase}']]\
+                "//ol/li[h3[{}='{phase}']]\
                  //input[substring(@id, string-length(@id) - string-length('-{id}') + 1) \
                  = '-{id}']",
                 without_isolation_marks("normalize-space()")
@@ -2082,18 +2091,18 @@ impl Gui {
             .await
     }
 
-    /// Waits until the phases of a template, before they are added and above the basic level,
-    /// show the forms of the phases named `names`, in order.
+    /// Waits until the form of the phases before the start shows the forms of the phases named
+    /// `names`, in order, above the basic level.
     ///
     /// # Panics
     /// Panics if they do not in time, with what they show instead.
-    pub async fn expect_template_phases(&self, names: &[&str]) -> WebDriverResult<()> {
+    pub async fn expect_phase_forms(&self, names: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css("#new-template ol.phases > li > h4"), names)
+            .expect_texts(By::Css("#phases-form ol.phases > li > h3"), names)
             .await?;
         self.page
             .expect(
-                By::Css("#new-template ol.phases > li > .phase-form"),
+                By::Css("#phases-form ol.phases > li > .phase-form"),
                 |query| query,
                 "the forms of the phases",
             )
@@ -2116,7 +2125,7 @@ impl Gui {
         self.page
             .expect_texts(
                 By::XPath(format!(
-                    "//ol/li[*[self::h3 or self::h4][{}='{phase}']]\
+                    "//ol/li[h3[{}='{phase}']]\
                      //*[substring(@id, string-length(@id) - string-length('{id}') + 1) = \
                      '{id}']/span[1]",
                     without_isolation_marks("normalize-space()")
@@ -2126,8 +2135,8 @@ impl Gui {
             .await
     }
 
-    /// Waits until the list of phases before the start shows the phases `phases`, as
-    /// [`Self::expect_template_phases`] says them.
+    /// Waits until the summary of the phases before the start shows the phases `phases`, each its
+    /// name and where its entrants come from.
     ///
     /// # Panics
     /// Panics if it does not in time, with what it shows instead.
@@ -2138,16 +2147,19 @@ impl Gui {
             .collect();
         self.page
             .expect_texts(
-                By::Css("#phases > li > h3, #phases > li > p.sources"),
+                By::Css("#phases > li > h3, #phases > li > p.sources > .from"),
                 &texts,
             )
             .await
     }
 
-    /// Opens the form of a further phase, in place before the start, else in a dialog, and names
-    /// the phase `name`; it starts out at every place of the phase before.
+    /// Adds a further phase, to the form of all phases before the start, which this opens, else in
+    /// a dialog, and names it `name`; it starts out at every place of the phase before.
     pub async fn open_new_phase(&self, name: &str) -> WebDriverResult<()> {
         self.to_phases().await?;
+        if self.shown(By::Id("edit-phases")).await? {
+            self.edit_phases().await?;
+        }
         let button = self
             .page
             .query(By::Css("#add-phase, button.add-phase"))
@@ -2155,15 +2167,56 @@ impl Gui {
             .first()
             .await?;
         self.click_in_sight(&button).await?;
+        // until then the last phase of the form is another one
+        self.page
+            .expect(
+                By::Css(
+                    "[role=dialog] #field-name, \
+                     #phases-form ol.phases > li:last-child [id$='-field-name']:focus",
+                ),
+                |query| query,
+                "the name of the new phase to enter",
+            )
+            .await?;
         self.type_phase_name(name).await
+    }
+
+    /// Opens the form of all phases, before the start, once they are saved.
+    pub async fn edit_phases(&self) -> WebDriverResult<()> {
+        self.to_phases().await?;
+        self.click("Edit").await?;
+        self.page
+            .expect(
+                By::Id("phases-form"),
+                |query| query,
+                "the form of the phases",
+            )
+            .await
+    }
+
+    /// Saves the form of all phases, before the start.
+    pub async fn save_phases(&self) -> WebDriverResult<()> {
+        self.to_phases().await?;
+        self.click("Save").await
+    }
+
+    /// Answers the question whether to save the changes of the form of all phases, asked as it is
+    /// left, by the button `answer`: `"Save"`, `"Discard changes"` or `"Keep editing"`.
+    ///
+    /// # Panics
+    /// Panics if it is not asked in time.
+    pub async fn answer_leaving(&self, answer: &str) -> WebDriverResult<()> {
+        self.expect_alert_dialog("Save the changes?").await?;
+        self.click_in_dialog(answer).await?;
+        self.expect_no_alert_dialog().await
     }
 
     /// Types `name` as the name of the phase of the form shown.
     pub async fn type_phase_name(&self, name: &str) -> WebDriverResult<()> {
-        self.to_phases().await?;
+        self.to_form().await?;
         let input = self
             .page
-            .query(By::Id("field-name"))
+            .query(By::Css(in_form("field-name")))
             .and_displayed()
             .first()
             .await?;
@@ -2175,10 +2228,10 @@ impl Gui {
     /// Enters `text` as the place `end`, `"from"` or `"to"`, of the source at `index` of the form
     /// of the phase shown, and leaves the field, which takes it.
     pub async fn enter_place(&self, index: usize, end: &str, text: &str) -> WebDriverResult<()> {
-        self.to_phases().await?;
+        self.to_form().await?;
         let input = self
             .page
-            .query(By::Id(format!("source-{index}-{end}")))
+            .query(By::Css(in_form(&format!("source-{index}-{end}"))))
             .and_displayed()
             .first()
             .await?;
@@ -2191,7 +2244,28 @@ impl Gui {
     /// Takes the places of the source at `index` of the form of the phase shown from what the
     /// option `text` of its choice says, e.g. `"the registration"`.
     pub async fn choose_source(&self, index: usize, text: &str) -> WebDriverResult<()> {
-        self.choose(&format!("source-{index}"), text).await
+        self.to_form().await?;
+        let select = self
+            .page
+            .query(By::Css(in_form(&format!("source-{index}"))))
+            .first()
+            .await?;
+        SelectElement::new(&select)
+            .await?
+            .select_by_visible_text(text)
+            .await?;
+        Page::pause().await;
+        Ok(())
+    }
+
+    /// Adds a source to those of the form of the phase shown.
+    pub async fn add_source(&self) -> WebDriverResult<()> {
+        let add = self
+            .page
+            .query(By::Css(in_form("add-source")))
+            .first()
+            .await?;
+        self.click_in_sight(&add).await
     }
 
     /// Waits until the form of the phase shown says `text` of where the places of its source at
@@ -2201,7 +2275,7 @@ impl Gui {
     /// Panics if it does not in time.
     pub async fn expect_source_in_groups(&self, index: usize, text: &str) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Id(format!("source-{index}-groups")), &[text])
+            .expect_texts(By::Css(in_form(&format!("source-{index}-groups"))), &[text])
             .await
     }
 
@@ -2212,7 +2286,10 @@ impl Gui {
     /// Panics if it does not in time, with the warnings shown instead.
     pub async fn expect_source_warnings(&self, warnings: &[&str]) -> WebDriverResult<()> {
         self.page
-            .expect_texts(By::Css("#source-warnings li"), warnings)
+            .expect_texts(
+                By::Css(format!("{} li", in_form("source-warnings"))),
+                warnings,
+            )
             .await
     }
 
@@ -2236,11 +2313,15 @@ impl Gui {
         self.expect_place_of_url().await
     }
 
-    /// Adds the phase of the form shown: in place before the start, going to how the competition
-    /// is played from the overview or the entrants, else in its dialog.
+    /// Saves the phases of the form shown before the start, else adds the phase of the form in the
+    /// dialog.
     pub async fn add_phase(&self) -> WebDriverResult<()> {
-        self.to_phases().await?;
-        self.click("Add phase").await
+        self.to_form().await?;
+        if self.shown(By::Id("save-phases")).await? {
+            self.save_phases().await
+        } else {
+            self.click("Add phase").await
+        }
     }
 
     /// Goes to how the competition is played, before its start: through the sidebar where the
@@ -2271,6 +2352,26 @@ impl Gui {
     async fn to_phases(&self) -> WebDriverResult<()> {
         if self.shown(By::Css(".checklist, #entrant-name")).await? {
             self.go_to_how_played().await?;
+        }
+        Ok(())
+    }
+
+    /// Goes to the form of the phases as [`Self::to_phases`] does, choosing [`OWN_PHASES`] where
+    /// nothing is chosen yet.
+    async fn to_form(&self) -> WebDriverResult<()> {
+        self.to_phases().await?;
+        let choosing = By::Css("fieldset.how-played:not(:has(input:checked))");
+        if self.shown(choosing).await? {
+            // by its id, in any language
+            let radio = self.page.query(By::Id("own-phases")).first().await?;
+            self.click_in_sight(&radio).await?;
+            self.page
+                .expect(
+                    By::Id("phases-form"),
+                    |query| query,
+                    "the form of the phases",
+                )
+                .await?;
         }
         Ok(())
     }
@@ -5476,6 +5577,26 @@ fn last_round_of(name: &str) -> By {
 fn field_id(path: &str) -> String {
     let path = path.replace(['.', '[', ']'], "-").replace("--", "-");
     format!("field-{}", path.trim_end_matches('-'))
+}
+
+/// The selector of the element with the id `id` of the form of a phase: that of the dialog open, or
+/// of the last phase of the form of all phases, whose ids start with that of the phase, or of its
+/// settings of the whole competition.
+fn in_form(id: &str) -> String {
+    format!(
+        ":is([role=dialog] [id='{id}'], #phases-form [id='{id}'], \
+         #phases-form ol.phases > li:last-child [id$='-{id}'])"
+    )
+}
+
+/// The selector of the element of the field at `path` of the form of a phase, see [`in_form`].
+fn in_field(path: &str) -> String {
+    in_form(&field_id(path))
+}
+
+/// The XPath condition of an element whose id ends in `id`.
+fn id_ends_in(id: &str) -> String {
+    format!("substring(@id, string-length(@id) - string-length('{id}') + 1) = '{id}'")
 }
 
 /// The XPath of the string `expression` without the [`ISOLATION_MARKS`] in it.

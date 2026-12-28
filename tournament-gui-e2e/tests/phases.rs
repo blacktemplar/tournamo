@@ -16,7 +16,7 @@ async fn round_robin_and_final(gui: &Gui) -> WebDriverResult<()> {
     gui.choose_format("Single elimination").await?;
     gui.enter_place(0, "to", "2").await?;
     gui.add_phase().await?;
-    gui.expect_announcement("The phase is added.").await
+    gui.expect_announcement("The 2 phases are saved.").await
 }
 
 /// Draws every match of the round robin, so that everyone shares the first place.
@@ -198,27 +198,30 @@ async fn an_edited_phase_asks_before_a_later_one_starts_again() {
     .await;
 }
 
-/// The start waits while the form of a further phase is open, so that what was entered in it is
-/// not lost, until the phase is added or the form discarded.
+/// The start waits while the form of the phases has changes, so that what was entered in it is not
+/// lost, until they are saved or discarded.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn the_start_waits_for_a_new_phase_to_be_added_or_discarded() {
+async fn the_start_waits_for_a_new_phase_to_be_saved_or_discarded() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
         gui.open_new_phase("Plate").await?;
 
         gui.expect_disabled("Start").await?;
-        gui.expect_start_refusal(Some("Add the new phase, or discard it, first."))
+        gui.expect_start_refusal(Some("Save the phases first."))
             .await?;
         gui.page.check_accessibility().await?;
         gui.start().await?;
+        gui.expect_focus("Save").await?;
+        gui.click("Cancel").await?;
+        gui.expect_alert_dialog("Save the changes?").await?;
+        gui.click("Discard changes").await?;
+        gui.expect_focus("Edit").await?;
         gui.expect_phase_list(&[
             ("1 · Round robin", "Everyone registered"),
             ("Final", "Places 1–2 of 1 · Round robin"),
         ])
         .await?;
-        gui.click("Discard").await?;
-        gui.expect_focus("Add phase").await?;
         gui.expect_start_refusal(None).await?;
         gui.start().await?;
         gui.expect_place("1 · Round robin").await
@@ -273,6 +276,7 @@ async fn undoing_the_start_of_the_first_phase_goes_back_to_the_setup() {
         gui.start().await?;
         gui.go_to_phase("1 · Round robin").await?;
         gui.show_view("Settings").await?;
+        let phase = gui.page.fragment().await?;
 
         gui.click_labelled("Undo the start: 1 · Round robin")
             .await?;
@@ -287,6 +291,16 @@ async fn undoing_the_start_of_the_first_phase_goes_back_to_the_setup() {
         gui.go_to_how_played().await?;
         gui.page
             .expect_texts(By::Css("#phases h3"), &["1 · Round robin", "Final"])
+            .await?;
+
+        // the address of a phase shows the setup of all of them
+        gui.page.go_to_fragment(&phase).await?;
+        gui.expect_place("How it is played").await?;
+        gui.page
+            .expect_texts(
+                By::Css(".sidebar a[aria-current=page] > .nav-label"),
+                &["How it is played"],
+            )
             .await
     })
     .await;
@@ -297,14 +311,43 @@ async fn undoing_the_start_of_the_first_phase_goes_back_to_the_setup() {
 async fn a_phase_is_removed_and_brought_back_by_undo() {
     run_in_new_competition(async |gui| {
         round_robin_and_final(&gui).await?;
+        gui.edit_phases().await?;
         // the round robin is in use by the final
         gui.expect_disabled("Remove phase").await?;
 
         gui.click_labelled("Remove phase: Final").await?;
+        gui.expect_focus("Add phase").await?;
+        gui.save_phases().await?;
 
-        gui.expect_announcement("The phase is removed.").await?;
+        gui.expect_announcement("The phase is saved.").await?;
         gui.click("Undo").await?;
         gui.expect_announcement("Undone: removing Final.").await?;
+        gui.page
+            .expect_texts(By::Css("#phases h3"), &["1 · Round robin", "Final"])
+            .await
+    })
+    .await;
+}
+
+/// Removing every phase in the form offers the choice of how the competition is played again;
+/// saved without choosing, there is none.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn removing_every_phase_offers_how_it_is_played() {
+    run_in_new_competition(async |gui| {
+        round_robin_and_final(&gui).await?;
+        gui.edit_phases().await?;
+        gui.expect_how_played(false).await?;
+        gui.click_labelled("Remove phase: Final").await?;
+        gui.click("Remove phase").await?;
+
+        gui.expect_how_played(true).await?;
+        gui.page.check_accessibility().await?;
+        gui.save_phases().await?;
+        gui.expect_announcement("The phases are removed.").await?;
+        gui.expect_how_played(true).await?;
+        gui.click("Undo").await?;
+        gui.expect_how_played(false).await?;
         gui.page
             .expect_texts(By::Css("#phases h3"), &["1 · Round robin", "Final"])
             .await

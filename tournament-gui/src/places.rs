@@ -155,7 +155,7 @@ impl Place {
     }
 
     /// Whether this is a place of the phases: their list, the ranking or a phase, which the
-    /// phone's tab of the phases leads to.
+    /// phone's tab of the phases leads to, and before the start the sidebar's link to the setup.
     fn of_phases(self) -> bool {
         matches!(self, Self::Phases | Self::Ranking | Self::Phase { .. })
     }
@@ -352,14 +352,14 @@ pub fn Sidebar() -> Element {
                         a {
                             href: "#{ctx.fragment(Place::Phases)}",
                             onclick: move |_| ctx.forget_announcement(),
-                            aria_current: current(place == Place::Phases),
+                            aria_current: current(place.of_phases()),
                             icons::Layers {}
                             span { class: "nav-label", {tr.get("how-it-is-played")} }
                         }
                     }
                 }
             }
-            if !phases.is_empty() || started {
+            if started {
                 p { id: "sidebar-phases", class: "nav-heading", {tr.get("phases")} }
                 ul { class: "nav-list", aria_labelledby: "sidebar-phases",
                     for (index , phase) in phases.iter().enumerate() {
@@ -379,12 +379,10 @@ pub fn Sidebar() -> Element {
                             }
                         }
                     }
-                    if started && ctx.actions().add_phase {
+                    if ctx.actions().add_phase {
                         li { AddPhaseDialog {} }
                     }
                 }
-            }
-            if started {
                 ul { class: "nav-list",
                     li {
                         a {

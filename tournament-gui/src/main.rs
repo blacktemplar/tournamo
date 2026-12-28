@@ -30,6 +30,7 @@ mod i18n;
 mod icons;
 mod install;
 mod late_entrants;
+mod leaving;
 mod level;
 mod notices;
 mod overview;
@@ -62,6 +63,7 @@ use crate::{
     components::select::SelectStyle,
     help::HelpDialog,
     i18n::t,
+    leaving::{Leaving, LoadedAt, Way},
     notices::{Notices, PlayedOtherwise},
     page_links::{PageLinks, PageMenu},
     places::Place,
@@ -108,7 +110,9 @@ pub const REPOSITORY: &str = "https://github.com/blacktemplar/tournamo";
 const HELP: &str = "help";
 
 fn main() {
-    dioxus::launch(App);
+    LaunchBuilder::new()
+        .with_context(LoadedAt::now())
+        .launch(App);
 }
 
 /// What the page shows, as the `#` of the URL names it.
@@ -131,9 +135,9 @@ fn help_in_url() -> Option<String> {
     (fragment == HELP || fragment.starts_with(&format!("{HELP}-"))).then(|| fragment.to_owned())
 }
 
-/// Puts `hash` (with its `#`, or empty) in the URL in place of what it has after its `#`,
-/// without an entry of the history and without the page following the change.
-fn replace_hash(hash: &str) {
+/// Takes what the URL has after its `#` out of it, without an entry of the history and without the
+/// page following the change.
+fn clear_fragment() {
     let Some(window) = web_sys::window() else {
         return;
     };
@@ -143,11 +147,8 @@ fn replace_hash(hash: &str) {
     else {
         return;
     };
-    _ = history.replace_state_with_url(
-        &wasm_bindgen::JsValue::NULL,
-        "",
-        Some(&format!("{path}{search}{hash}")),
-    );
+    let state = history.state().unwrap_or_default();
+    _ = history.replace_state_with_url(&state, "", Some(&format!("{path}{search}")));
 }
 
 impl Screen {
@@ -209,6 +210,8 @@ struct Page {
     /// How the competition opened next came to be opened from another screen, which [`Competition`]
     /// takes as it opens it; `None` where it is opened as the page is loaded.
     opened: Signal<Option<OpenedAs>>,
+    /// Whether the screen shown holds changes not saved, which it asks about before it is left.
+    leaving: Leaving,
 }
 
 impl Page {
@@ -264,11 +267,12 @@ fn App() -> Element {
         screen: Signal::new(Screen::in_url()),
         help: Signal::new(help_in_url()),
         opened: Signal::new(None),
+        leaving: Leaving::new(consume_context()),
     });
     // the help opened by the URL shows over the list, which the URL names instead
     use_hook(|| {
         if page.help.peek().is_some() {
-            replace_hash("");
+            clear_fragment();
         }
     });
     toggletip::use_toggletips();
@@ -299,15 +303,24 @@ fn App() -> Element {
     use_future(move || async move {
         let window = web_sys::window().expect("the page runs in a window");
         let mut changes = Events::new(&window, "hashchange");
-        // what the URL named before, which it names again once it opened the help over it
-        let mut before_hash = window.location().hash().unwrap_or_default();
         while changes.next().await.is_some() {
-            if let Some(at) = help_in_url() {
-                page.open_help(&at);
-                replace_hash(&before_hash);
+            let steps = page.leaving.steps();
+            if steps == 0 {
+                // back at what is shown
                 continue;
             }
-            before_hash = window.location().hash().unwrap_or_default();
+            // the help opens over what is shown, which is not left
+            if let Some(at) = help_in_url() {
+                page.open_help(&at);
+                page.leaving.go_back(steps);
+                continue;
+            }
+            if page.leaving.unsaved() {
+                page.leaving.go_back(steps);
+                page.leaving.ask(Way::Steps(steps));
+                continue;
+            }
+            page.leaving.follow(steps);
             page.error.set(None);
             let screen = Screen::in_url();
             let before = *page.screen.peek();

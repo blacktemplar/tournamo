@@ -1,5 +1,5 @@
 use tournament_gui_e2e::{
-    Gui, Key, OWN_PHASES, run_in_new_competition,
+    Gui, Key, OWN_PHASES, run_in_new_competition, run_in_new_phase,
     thirtyfour::{By, error::WebDriverResult},
 };
 
@@ -16,7 +16,7 @@ async fn start_round_robin(gui: &Gui) -> WebDriverResult<()> {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_format_brings_what_it_recommends() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.expect_list("ranking", &["More points", "More Sonneborn-Berger"])
             .await?;
 
@@ -42,7 +42,7 @@ async fn a_format_brings_what_it_recommends() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_settings_of_a_phase_are_in_sections() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_level("Expert").await?;
 
         // as shown, in capitals
@@ -58,7 +58,7 @@ async fn the_settings_of_a_phase_are_in_sections() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_settings_shown_are_those_of_the_level_chosen() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Single elimination").await?;
         gui.expect_field_shown("Seeding", false).await?;
 
@@ -75,6 +75,8 @@ async fn the_settings_shown_are_those_of_the_level_chosen() {
         gui.page.check_accessibility().await?;
 
         gui.choose_level("Expert").await?;
+        gui.click("Cancel").await?;
+        gui.answer_leaving("Discard changes").await?;
         gui.page.reload().await?;
         // without a phase, it opens at basic; own phases are set up at advanced
         gui.choose_how_played(OWN_PHASES).await?;
@@ -88,7 +90,7 @@ async fn the_settings_shown_are_those_of_the_level_chosen() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_field_for_draws_is_left_out_without_draws() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.expect_field_shown("Points for a draw", true).await?;
 
         gui.choose_format("Single elimination").await?;
@@ -157,12 +159,15 @@ async fn a_swiss_of_too_many_rounds_is_asked_about_at_its_start() {
 async fn the_phase_says_how_long_it_takes() {
     run_in_new_competition(async |gui| {
         gui.add_entrant("Alice").await?;
-        gui.go_to_how_played().await?;
+        gui.choose_how_played(OWN_PHASES).await?;
         gui.expect_phase_scale(None).await?;
+        gui.go_to("Entrants").await?;
+        gui.answer_leaving("Discard changes").await?;
+        gui.expect_place("Entrants").await?;
         for name in ["Bob", "Carol", "Dave"] {
             gui.add_entrant(name).await?;
         }
-        gui.go_to_how_played().await?;
+        gui.choose_how_played(OWN_PHASES).await?;
 
         gui.expect_phase_scale(Some(
             "With 4 entrants, the phase takes 3 rounds and 6 matches.",
@@ -190,7 +195,7 @@ async fn the_phase_says_how_long_it_takes() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn custom_scoring_is_kept_when_the_format_changes() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Single elimination").await?;
         gui.expect_list("ranking", &["Later first loss", "Fewer losses"])
             .await?;
@@ -211,7 +216,7 @@ async fn custom_scoring_is_kept_when_the_format_changes() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn incompatible_choices_are_visible_and_can_be_corrected() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_plugin("ranking", "Later elimination").await?;
         gui.toggle("Round of elimination").await?;
         gui.expect_list(
@@ -237,7 +242,7 @@ async fn incompatible_choices_are_visible_and_can_be_corrected() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn enter_in_a_number_takes_it_without_adding_the_phase() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Monster DYP").await?;
 
         gui.type_into("format.rounds", "0").await?;
@@ -266,7 +271,7 @@ async fn enter_in_a_number_takes_it_without_adding_the_phase() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn adding_a_phase_with_issues_moves_the_focus_to_them() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_plugin("match_format", "Score").await?;
         gui.choose_plugin("ranking", "Higher games difference")
             .await?;
@@ -287,7 +292,7 @@ async fn adding_a_phase_with_issues_moves_the_focus_to_them() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_number_not_taken_is_shown_with_why() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Monster DYP").await?;
         gui.scroll_to_field("format.rounds").await?;
 
@@ -306,7 +311,7 @@ async fn a_number_not_taken_is_shown_with_why() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_number_not_taken_keeps_the_phase_from_being_added() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.type_into("metrics[1].points_for_win", "x").await?;
         gui.expect_issues(&["“x” is no number."]).await?;
         gui.type_into("metrics[1].points_for_win", "-1").await?;
@@ -340,7 +345,7 @@ async fn a_number_not_taken_keeps_the_phase_from_being_added() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn what_is_said_about_the_next_field_leaves_the_issue_in_sight() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Monster DYP").await?;
         // a number followed by a number, whose button comes before it; after a checkbox, the
         // checkbox comes first
@@ -363,7 +368,7 @@ const ALL_METRICS: [&str; 3] = ["Points", "Sonneborn-Berger", "Win-draw-loss rec
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_metric_needed_comes_and_goes_with_what_needs_it() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Single elimination").await?;
         gui.choose_plugin("ranking", "More points").await?;
 
@@ -386,7 +391,7 @@ async fn a_metric_needed_comes_and_goes_with_what_needs_it() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_metric_added_says_what_it_needs_in_turn_and_goes_without_a_trace() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_plugin("match_format", "Score").await?;
 
         gui.choose_plugin("metrics", "Games difference").await?;
@@ -421,7 +426,7 @@ async fn a_metric_added_says_what_it_needs_in_turn_and_goes_without_a_trace() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_metrics_stay_in_place_when_toggled() {
     const ALL: [&str; 3] = ALL_METRICS;
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.expect_checked("metrics", &ALL).await?;
 
         gui.toggle("Points").await?;
@@ -444,7 +449,7 @@ async fn the_metrics_stay_in_place_when_toggled() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_metric_implied_names_what_needs_it() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_plugin("ranking", "More Buchholz").await?;
 
         gui.expect_checked(
@@ -468,7 +473,7 @@ async fn a_metric_implied_names_what_needs_it() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_metric_names_the_comparison_across_the_groups_needing_it() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Round robin").await?;
         gui.enter("divisions", "2").await?;
         gui.choose_level("Expert").await?;
@@ -504,7 +509,7 @@ async fn a_metric_names_the_comparison_across_the_groups_needing_it() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_criteria_of_the_ranking_are_added_and_moved() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_plugin("ranking", "More wins").await?;
         gui.expect_list(
             "ranking",
@@ -538,7 +543,7 @@ async fn the_criteria_of_the_ranking_are_added_and_moved() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_criterion_held_twice_is_removed() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_level("Expert").await?;
         gui.click_labelled("Remove more Sonneborn-Berger").await?;
         gui.choose_plugin("ranking", "More Buchholz").await?;
@@ -561,7 +566,7 @@ async fn a_criterion_held_twice_is_removed() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_focus_is_back_at_the_format_once_it_is_chosen() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Single elimination").await?;
 
         gui.expect_focus_on_choice("format").await
@@ -573,7 +578,7 @@ async fn the_focus_is_back_at_the_format_once_it_is_chosen() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_click_after_choosing_a_format_is_not_lost() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Single elimination").await?;
         gui.expect_ticked("Match for third place", true).await?;
 
@@ -589,7 +594,7 @@ async fn the_click_after_choosing_a_format_is_not_lost() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn escape_closes_the_list_of_a_choice() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.open_choice("format").await?;
 
         gui.press(Key::Escape).await?;
@@ -692,7 +697,7 @@ async fn the_dialog_editing_a_phase_asks_before_discarding_changes() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_option_highlighted_stands_out() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.open_choice("ranking").await?;
 
         gui.hover_option("More wins").await?;
@@ -707,7 +712,7 @@ async fn the_option_highlighted_stands_out() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_ranking_of_nothing_is_warned_about() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.click_labelled("Remove more points").await?;
         gui.click_labelled("Remove more Sonneborn-Berger").await?;
 
@@ -722,18 +727,21 @@ async fn a_ranking_of_nothing_is_warned_about() {
     .await;
 }
 
-/// Undoing the phase brings back the form as it was when the phase was added, so that adding it
-/// again adds the same phase.
+/// Undoing the phase offers how the competition is played again, and redoing it brings the phase
+/// back as it was saved, to edit.
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
-async fn undoing_the_phase_brings_back_its_form() {
-    run_in_new_competition(async |gui| {
+async fn redoing_the_phase_brings_it_back_as_saved() {
+    run_in_new_phase(async |gui| {
         gui.choose_format("Monster DYP").await?;
         gui.enter("format.rounds", "7").await?;
         gui.add_phase().await?;
 
         gui.click("Undo").await?;
+        gui.expect_how_played(true).await?;
+        gui.click("Redo").await?;
 
+        gui.edit_phases().await?;
         gui.expect_entered("format.rounds", "7").await?;
         gui.expect_list("ranking", &["More points"]).await
     })
@@ -745,7 +753,7 @@ async fn undoing_the_phase_brings_back_its_form() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_number_is_read_with_a_comma_and_what_is_none_is_named() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.enter("metrics[1].points_for_win", "2,5").await?;
         gui.expect_entered("metrics[1].points_for_win", "2.5")
             .await?;
@@ -764,7 +772,7 @@ async fn a_number_is_read_with_a_comma_and_what_is_none_is_named() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn what_a_field_takes_shows_on_hover() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.expect_chosen_description("format", None).await?;
         gui.hover_choice("format").await?;
         gui.expect_chosen_description("format", Some("Everyone plays everyone."))
@@ -788,7 +796,7 @@ async fn what_a_field_takes_shows_on_hover() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn what_differs_from_the_defaults_is_marked() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.expect_marks(&[]).await?;
 
         gui.enter("metrics[1].points_for_win", "3").await?;
@@ -812,7 +820,7 @@ async fn what_differs_from_the_defaults_is_marked() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_number_is_shown_with_a_comma_in_german() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.choose_language("Deutsch").await?;
 
         gui.enter("metrics[1].points_for_win", "2.5").await?;
@@ -828,7 +836,7 @@ async fn a_number_is_shown_with_a_comma_in_german() {
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn what_is_said_on_a_phone_shows_at_its_button_until_the_focus_moves_on() {
     const POINTS: &str = "Scored for every win, every draw and every bye.";
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.page.resize(390, 844).await?;
         gui.click_labelled("About points").await?;
         gui.expect_toggletip(Some(POINTS)).await?;
@@ -862,7 +870,7 @@ async fn what_is_said_on_a_phone_shows_at_its_button_until_the_focus_moves_on() 
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn what_is_said_about_a_plugin_shows_on_hover_and_after_a_click() {
     const POINTS: &str = "Scored for every win, every draw and every bye.";
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.expect_toggletip(None).await?;
 
         gui.hover_labelled("About order of the standings").await?;
@@ -902,7 +910,7 @@ async fn what_is_said_about_a_plugin_shows_on_hover_and_after_a_click() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_description_of_an_option_shows_while_the_pointer_is_on_it() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.open_choice("ranking").await?;
 
         gui.hover_option("Fewer matches played").await?;
@@ -924,7 +932,7 @@ async fn the_description_of_an_option_shows_while_the_pointer_is_on_it() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_tap_on_the_info_of_an_option_shows_its_description_without_choosing_it() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.open_choice("ranking").await?;
 
         gui.tap_option_info("Fewer matches played").await?;

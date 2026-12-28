@@ -538,11 +538,13 @@ impl<T: Configurable> Generator<'_, T> {
             .fold(Hidden::default(), Hidden::and)
     }
 
-    /// Whether the enumerated field is shown at the level, anyway, or as it differs.
+    /// Whether the enumerated field is shown at the level, anyway, or as it differs, and not
+    /// elsewhere.
     pub(super) fn shows(&self, node: &FieldNode) -> bool {
-        node.field.level() <= self.level
-            || self.anyway.contains(&node.path)
-            || (self.differing && self.differs(node))
+        !self.elsewhere.contains(&node.path)
+            && (node.field.level() <= self.level
+                || self.anyway.contains(&node.path)
+                || (self.differing && self.differs(node)))
     }
 
     /// The level showing the field at `path` of `draft`, which has the fields enumerated, or what

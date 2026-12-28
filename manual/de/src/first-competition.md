@@ -15,7 +15,7 @@ alle anderen spielen.
    Namen tippen: `Alice;1500`.
 3. **Wählen, wie gespielt wird.** Bei *Wie gespielt wird* *Wählen* wählen. Unter
    „Wie wird gespielt?“ die Vorlage
-   *Jeder gegen jeden* wählen und *Phasen hinzufügen*. Eine
+   *Jeder gegen jeden* wählen und *Speichern*. Eine
    [Vorlage](reference/templates.md) richtet alle Phasen auf einmal ein, z. B.
    Gruppen und danach eine K.-o.-Phase; du kannst auch eine eigene Phase aus einem
    [Format](reference/formats.md) zusammenstellen.

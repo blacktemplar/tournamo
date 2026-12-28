@@ -9,17 +9,32 @@ it.
 
 While the competition has no phase, “How is it played?” offers
 [templates](../reference/templates.md): each sets up all phases at once, e.g.
-*Groups and knockout*. Choose one and *Add phases*. They are ordinary phases:
-each can be changed or removed like any other, e.g. to play in more groups. One
-*Undo* takes all of them back.
+*Groups and knockout*. Choose one, and the form of its phases opens. They are
+ordinary phases: each can be changed or removed like any other, e.g. to play in
+more groups.
 
 Below its settings each phase says how many rounds and matches it takes with the
-entrants entered so far, or why it cannot start with them, before you add the
-phases too: change the groups, or how many go on, until it fits your time.
+entrants entered so far, or why it cannot start with them: change the groups, or
+how many go on, until it fits your time.
 
-Instead of a template you can add phases of your own: choose a format, change
-what you like, and *Add phase*. The next phase can take places of the phases
-before it, e.g. places 1–4 of the group phase.
+Instead of a template you can set up phases of your own: choose a format and
+change what you like. *Add phase* adds the next one, to a template too; it can
+take places of the phases before it, e.g. places 1–4 of the group phase.
+
+## Saving the phases
+
+*Save* saves all phases together; until then nothing you change counts, and
+*Start*, *Undo* and *Redo* wait. What does not fit yet is pointed out, and *Save*
+leads to it. *Cancel* leaves the phases as they were saved last.
+
+Going elsewhere with changes that are not saved, by *Cancel*, a link or the
+browser's Back, asks first: *Save* and *Discard changes* then go on to where you
+were going, *Keep editing* stays. While something does not fit yet, *Save* is not
+offered. Closing or reloading the page, the browser asks.
+
+Once saved, the phases are a summary to read, in which a dot marks what differs
+from the template. *Edit* opens the form of all of them again, as often as you
+like before the start. One *Undo* takes back all that was saved at once.
 
 ## Settings
 
@@ -62,11 +77,13 @@ as it is. Below the setting you changed, the phase says what followed it.
 
 A setting that does not fit the others (e.g. a criterion needing a score with a
 match format entering only the winner) is pointed out where it is; a phase with
-such a problem cannot be added or saved.
+such a problem cannot be saved.
 
 ## Changing a phase later
 
-A phase can be changed after it was added, also after the start: *Edit phase*.
+Before the start, *Edit* changes the phases, see
+[Saving the phases](#saving-the-phases). After it, each phase is changed on its
+own, in its *Settings*: *Edit phase*.
 The results reported so far stay; a change that does not fit them is refused,
 and the refusal names the matches in the way. Where a later phase has started and
 would start with other teams, matches or sides, Tournamo asks first: *Start

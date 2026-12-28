@@ -35,6 +35,11 @@ ol.phases h3 {
   gap: var(--space-2);
 }
 
+/* the button adding a phase to the form of all of them, apart from what removes the last one */
+#add-phase {
+  margin-top: var(--space-4);
+}
+
 /* how a competition without phases is played: presets, or own phases */
 fieldset.how-played {
   margin: 0 0 var(--space-3);
@@ -98,7 +103,8 @@ fieldset.sources legend {
   gap: var(--space-1);
 }
 
-.place-field input.number {
+.place-field input.number,
+.basic-source input.number {
   width: 4.5rem;
 }
 

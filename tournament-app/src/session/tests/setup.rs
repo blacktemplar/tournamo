@@ -1,12 +1,16 @@
 //! The phases set up together in one form and saved as one action.
 
-use plugin_factory::schema::Level;
+use plugin_factory::{config::Value, schema::Level};
 use tournament_engine::{
     Columns, CompetitionStateMachineExt as _, Phase, Table,
     plugins::{
+        metrics_calculator::{
+            HigherPointsDifference, MorePoints, MorePointsScored, MoreSonnebornBerger,
+        },
         phase_format::Dutch,
+        seeding::SeededInOrder,
         teams::RandomPairs,
-        template::{GroupsAndKnockout, SwissTemplate},
+        template::{GroupsAndKnockout, MonsterDypTemplate, RoundRobinTemplate, SwissTemplate},
     },
 };
 #[cfg(target_arch = "wasm32")]
@@ -15,7 +19,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 use super::*;
 use crate::{
     error::{RemovePhaseError, SavePhasesError},
-    form::{Editable, PhasesForm},
+    form::{Dyp, Editable, FormView, MatchFormats, PhasesForm},
     i18n::Translator,
 };
 
@@ -338,4 +342,209 @@ fn the_phases_of_a_started_competition_are_not_saved_together() {
         Err(SavePhasesError::Started)
     ));
     assert_eq!(session.changes(), changes);
+}
+
+/// Own phases start out at one phase, valid as offered, which is saved as any.
+#[test]
+fn own_phases_start_out_at_one_phase() {
+    let mut session = Session::new("cup");
+    let form = session.own_phases_form().unwrap();
+
+    assert_eq!(form.ids().len(), 1);
+    assert!(form.changed_since(&session.phases_form()));
+    assert!(form.complete());
+    assert!(session.save_phases(&form).unwrap());
+    assert_eq!(session.phases().len(), 1);
+    assert!(session.based_on(&english()).is_none());
+}
+
+/// At the basic level a summary of the phases tells in each neither the match format nor drawn
+/// pairs, which it says once for all, but the groups and what was changed from the template; above
+/// it, or for a phase alone, all of it is told of the phase.
+#[test]
+fn a_summary_of_the_phases_tells_in_each_what_the_form_does_not_set_for_all() {
+    const BASIC: [&str; 2] = [PhasePlugins::FORMAT, PhasePlugins::DIVISIONS];
+    let names = |view: &FormView| -> Vec<_> {
+        let fields = view.summary();
+        fields.iter().map(|field| field.name).collect()
+    };
+    let mut session = groups_and_knockout();
+    let mut form = session.phases_form();
+    form.set_dyp(true).unwrap();
+    change(&mut form, 1, |knockout| {
+        let seeding = ConfigPath::ROOT.field(PhasePlugins::SEEDING);
+        knockout.choose(&seeding, Some(SeededInOrder::ID)).unwrap();
+    });
+    session.save_phases(&form).unwrap();
+    let form = session.phases_form();
+
+    assert_eq!(names(&form.view_told(0, Level::Basic)), BASIC);
+    assert_eq!(
+        names(&form.view_told(1, Level::Basic)),
+        [PhasePlugins::FORMAT, PhasePlugins::SEEDING]
+    );
+    for told in [
+        form.view_told(0, Level::Advanced),
+        form.form(0).view_told(Level::Basic),
+    ] {
+        let told = names(&told);
+        for field in [PhasePlugins::MATCH_FORMAT, PhasePlugins::TEAMS] {
+            assert!(told.contains(&field), "{field} in {told:?}");
+        }
+    }
+}
+
+/// The forms of the phases of the template `id`, for four entrants.
+fn template(id: &str) -> PhasesForm {
+    let mut session = Session::new("cup");
+    session
+        .add_named_entrants(&["Alice", "Bob", "Carol", "Dave"])
+        .unwrap();
+    session.template_form(id, &english()).unwrap()
+}
+
+/// The match format of every phase of `phases`, which have the same.
+fn same(phases: &PhasesForm) -> PhaseForm {
+    match phases.match_formats() {
+        Some(MatchFormats::Same(form)) => *form,
+        _ => panic!("the phases have no match format in common"),
+    }
+}
+
+/// Plays every phase of `phases` in the match format `id`.
+fn play_by(phases: &mut PhasesForm, id: &str) {
+    let mut form = same(phases);
+    form.choose(&match_format(), Some(id)).unwrap();
+    assert!(phases.set_match_format(&form).unwrap());
+}
+
+fn match_format() -> ConfigPath {
+    ConfigPath::ROOT.field(PhasePlugins::MATCH_FORMAT)
+}
+
+/// The ids of the plugins answering the field `field` of each phase of `phases`.
+fn answered(phases: &PhasesForm, field: &str) -> Vec<Vec<String>> {
+    let ids = |answer: &Value| -> Vec<String> {
+        let answers = answer
+            .as_array()
+            .map_or(std::slice::from_ref(answer), Vec::as_slice);
+        answers
+            .iter()
+            .map(|answer| {
+                let config = PluginConfig::from_answer(answer).unwrap();
+                config.plugin().to_owned()
+            })
+            .collect()
+    };
+    phases
+        .forms()
+        .map(|form| ids(form.draft().answers().get(field).unwrap()))
+        .collect()
+}
+
+#[test]
+fn the_rankings_follow_the_match_format_of_every_phase() {
+    let mut phases = template(GroupsAndKnockout::ID);
+    let by_winner = answered(&phases, PhasePlugins::RANKING);
+
+    play_by(&mut phases, Scored::ID);
+
+    let by_score = answered(&phases, PhasePlugins::RANKING);
+    assert_eq!(
+        by_score[0],
+        [
+            MorePoints::ID,
+            HigherPointsDifference::ID,
+            MorePointsScored::ID,
+            MoreSonnebornBerger::ID
+        ]
+    );
+    assert_eq!(by_score[1], by_winner[1], "a knockout ranks as before");
+    play_by(&mut phases, WinnerOnly::ID);
+    assert_eq!(answered(&phases, PhasePlugins::RANKING), by_winner);
+    assert!(!phases.set_match_format(&same(&phases)).unwrap());
+}
+
+#[test]
+fn a_ranking_changed_by_hand_stays_whatever_the_match_format() {
+    let mut phases = template(RoundRobinTemplate::ID);
+    let ranking = ConfigPath::ROOT.field(PhasePlugins::RANKING);
+    change(&mut phases, 0, |form| {
+        form.remove(&ranking.index(1)).unwrap();
+    });
+
+    play_by(&mut phases, Scored::ID);
+
+    assert_eq!(answered(&phases, PhasePlugins::RANKING), [[MorePoints::ID]]);
+}
+
+/// Set for the whole competition, the phases saved are still those of their template.
+#[test]
+fn settings_of_every_phase_keep_the_template() {
+    let mut session = groups_and_knockout();
+    let before = session.based_on(&english());
+    assert!(before.is_some());
+
+    let mut form = session.phases_form();
+    play_by(&mut form, BestOf::ID);
+    form.set_dyp(true).unwrap();
+    session.save_phases(&form).unwrap();
+
+    assert_eq!(session.based_on(&english()), before);
+    assert_eq!(session.opening_level(), Level::Basic);
+}
+
+/// A number of the match format of all phases that is not taken keeps them from being saved, and
+/// is still shown, by the setting and by the first phase, until it is corrected.
+#[test]
+fn a_number_of_the_match_format_not_taken_keeps_the_phases_from_being_saved() {
+    let mut session = groups_and_knockout();
+    let mut phases = session.phases_form();
+    play_by(&mut phases, BestOf::ID);
+    let games = match_format().field("games");
+
+    let mut form = same(&phases);
+    form.enter(&games, "abc").unwrap();
+    phases.set_match_format(&form).unwrap();
+
+    assert!(!phases.complete());
+    assert_eq!(
+        phases.hidden_issues(Level::Basic),
+        None,
+        "the setting says so"
+    );
+    assert!(!same(&phases).all_taken());
+    assert!(matches!(
+        session.save_phases(&phases),
+        Err(SavePhasesError::Invalid(_))
+    ));
+
+    let mut form = same(&phases);
+    form.enter(&games, "5").unwrap();
+    assert!(phases.set_match_format(&form).unwrap());
+    assert!(phases.complete());
+    assert!(session.save_phases(&phases).unwrap());
+}
+
+/// What is wrong with the match format of a phase of its own is hidden where the basic view shows
+/// none.
+#[test]
+fn a_mixed_match_format_not_taken_is_a_hidden_issue() {
+    let mut phases = template(GroupsAndKnockout::ID);
+    change(&mut phases, 1, |knockout| {
+        knockout.choose(&match_format(), Some(BestOf::ID)).unwrap();
+        knockout
+            .enter(&match_format().field("games"), "abc")
+            .unwrap();
+    });
+
+    assert!(matches!(phases.match_formats(), Some(MatchFormats::Mixed)));
+    assert_eq!(phases.hidden_issues(Level::Basic), Some(Level::Advanced));
+}
+
+#[test]
+fn drawn_pairs_are_not_offered_for_a_monster_dyp() {
+    assert_eq!(template(MonsterDypTemplate::ID).dyp(), None);
+    assert_eq!(template(RoundRobinTemplate::ID).dyp(), Some(Dyp::Off));
+    assert_eq!(Session::new("cup").phases_form().dyp(), None);
 }

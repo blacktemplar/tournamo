@@ -8,7 +8,7 @@ use tournament_engine::{
 
 use super::{Session, phase::completed, rejection};
 use crate::{
-    error::SavePhasesError,
+    error::{PhaseDraftError, SavePhasesError},
     form::{PhaseSetUp, PhasesForm},
 };
 
@@ -29,6 +29,17 @@ impl Session {
             })
             .collect();
         PhasesForm::new(phases, self.language)
+    }
+
+    /// One new phase, answered as offered, to be changed and followed by others before
+    /// [`Self::save_phases`] saves them, in place of any phases the competition has.
+    ///
+    /// # Errors
+    /// Returns an error if a plugin offers an answer it does not take.
+    pub fn own_phases_form(&self) -> Result<PhasesForm, PhaseDraftError> {
+        let mut form = PhasesForm::new(Vec::new(), self.language);
+        form.add()?;
+        Ok(form)
     }
 
     /// Makes the phases of the competition those of `form`, as their forms stand, adding, changing

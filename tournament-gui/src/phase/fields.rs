@@ -171,21 +171,7 @@ fn Field(form: EditedForm, field: FormField, compared: bool, disabled: bool) -> 
         about_text.push(tr.get("followed-hint"));
     }
     let description = (!about_text.is_empty()).then(|| about_text.join(" "));
-    let marked = match (&field.mark, &field.input) {
-        (Some(mark), _) => Some(mark_text(&tr, mark)),
-        (None, Input::List(list)) if !list.removed.is_empty() => Some(t!(
-            tr,
-            "mark-removed",
-            baseline = baseline(),
-            plugins = Arg::Plugins(
-                list.removed
-                    .iter()
-                    .map(|plugin| (plugin.id, plugin.label))
-                    .collect()
-            ),
-        )),
-        _ => None,
-    };
+    let marked = field_mark_text(&tr, &field);
     let path = field.path.clone();
     let is_metrics = field.plugin.is_none() && field.name == PhasePlugins::METRICS;
     let described_by = format!("{id}-description {id}-issues {id}-warnings");
@@ -709,6 +695,26 @@ pub(super) fn mark_text(tr: &Translator, mark: &Mark) -> String {
         Mark::Moved(place) => Text::new("mark-moved").with("place", *place),
     };
     tr.text(&text.with("baseline", baseline()))
+}
+
+/// What the mark of `field` says, if it differs from what is expected of it: how, or which plugins
+/// its list lacks.
+pub(super) fn field_mark_text(tr: &Translator, field: &FormField) -> Option<String> {
+    match (&field.mark, &field.input) {
+        (Some(mark), _) => Some(mark_text(tr, mark)),
+        (None, Input::List(list)) if !list.removed.is_empty() => Some(t!(
+            tr,
+            "mark-removed",
+            baseline = baseline(),
+            plugins = Arg::Plugins(
+                list.removed
+                    .iter()
+                    .map(|plugin| (plugin.id, plugin.label))
+                    .collect()
+            ),
+        )),
+        _ => None,
+    }
 }
 
 /// What is wrong, as a list with the id `id`, which the inputs it is about name as their

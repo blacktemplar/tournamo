@@ -2,7 +2,7 @@
 //! stored, which headless Chrome refuses to.
 
 use tournament_gui_e2e::{
-    COMPETITION, Gui, OWN_PHASES, run, run_in_competition_to_set_up, run_in_new_competition,
+    COMPETITION, Gui, OWN_PHASES, run, run_in_new_competition,
     thirtyfour::{By, error::WebDriverResult},
 };
 
@@ -69,7 +69,7 @@ async fn stylesheets(gui: &Gui) -> WebDriverResult<Vec<String>> {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_tab_is_titled_by_the_place_and_the_competition() {
-    run_in_competition_to_set_up(async |gui| {
+    run_in_new_competition(async |gui| {
         gui.page.expect_title("Overview · Cup – Tournamo").await?;
         gui.go_to("Entrants").await?;
         gui.page.expect_title("Entrants · Cup – Tournamo").await?;

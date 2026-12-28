@@ -413,7 +413,6 @@ fn refused<E>(
 }
 
 mod absences;
-mod basic;
 mod boards;
 mod bracket;
 mod cross_table;
@@ -429,7 +428,6 @@ mod places;
 mod players;
 mod setup;
 mod template;
-pub use basic::{Dyp, MatchFormats};
 pub(crate) use phase::completed;
 pub use template::{BasedOn, RemovedPhase};
 mod report;

@@ -84,7 +84,8 @@ pub fn DialogDescription(props: DialogDescriptionProps) -> Element {
 // there too (not when a selection made in the dialog ends on the backdrop). Nor does the press
 // move the focus, to the nearest ancestor taking it (`main`), outside the dialog's content, where
 // the primitive would close the dialog on the focus as well: a dialog asking before it closes
-// would be asked twice.
+// would be asked twice. The second click of a double click closes nothing: it was meant for what
+// opened the dialog.
 /// Closes the dialog whose backdrop has the id `id` by `on_open_change` when the backdrop is
 /// clicked, and keeps a press on it from closing the dialog before.
 fn use_backdrop_click(id: String, on_open_change: Callback<bool>) {
@@ -97,7 +98,9 @@ fn use_backdrop_click(id: String, on_open_change: Callback<bool>) {
                 if (pressed) e.stopImmediatePropagation();
             };
             const mousedown = e => { if (e.target.id === id) e.preventDefault(); };
-            const click = e => { if (pressed && e.target.id === id) dioxus.send(true); };
+            const click = e => {
+                if (pressed && e.target.id === id && e.detail < 2) dioxus.send(true);
+            };
             window.addEventListener('pointerdown', down, true);
             window.addEventListener('mousedown', mousedown, true);
             window.addEventListener('click', click, true);

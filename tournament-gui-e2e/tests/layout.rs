@@ -1,5 +1,5 @@
 use tournament_gui_e2e::{
-    Gui, Rect, run, run_in_new_competition,
+    Gui, Rect, run, run_in_new_competition, run_in_new_phase,
     thirtyfour::{By, error::WebDriverResult},
 };
 
@@ -83,7 +83,7 @@ async fn the_views_of_a_knockout_fit_a_phone_in_german() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("K.-o.-System").await?;
-        gui.click("Phase hinzufügen").await?;
+        gui.click("Speichern").await?;
         gui.click("Starten").await?;
 
         gui.show_view("Einstellungen").await?;
@@ -107,7 +107,7 @@ async fn the_choice_of_a_round_fits_a_phone_in_german() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Doppel-K.-o.-System").await?;
-        gui.click("Phase hinzufügen").await?;
+        gui.click("Speichern").await?;
         gui.start().await?;
 
         gui.show_view("Runden").await?;
@@ -870,7 +870,7 @@ async fn the_standings_scroll_inside_their_card_on_a_phone() {
             gui.add_entrant(name).await?;
         }
         gui.choose_format("Jeder gegen jeden").await?;
-        gui.click("Phase hinzufügen").await?;
+        gui.click("Speichern").await?;
         gui.click("Starten").await?;
 
         gui.show_view("Tabelle").await?;
@@ -1133,14 +1133,17 @@ async fn the_names_in_the_bracket_look_like_buttons() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn a_checkbox_is_big_enough_to_tap() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.page.emulate_touch_screen().await?;
 
         let checkboxes = gui
             .page
-            .rects_of("#field-metrics input[type=checkbox]")
+            .rects_of("[id$=field-metrics] input[type=checkbox]")
             .await?;
-        let rows = gui.page.rects_of("#field-metrics > li > label").await?;
+        let rows = gui
+            .page
+            .rects_of("[id$=field-metrics] > li > label")
+            .await?;
 
         assert!(
             !checkboxes.is_empty() && checkboxes.iter().all(|checkbox| checkbox.width() >= 24.0),
@@ -1199,17 +1202,20 @@ async fn the_views_look_unlike_the_switch_within_a_card() {
 #[tokio::test]
 #[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
 async fn the_form_of_the_phase_is_flat_on_a_phone() {
-    run_in_new_competition(async |gui| {
+    run_in_new_phase(async |gui| {
         gui.page.resize(390, 844).await?;
 
         assert_eq!(
             gui.page.style_of(".field.list", "border-top-width").await?,
             "0px"
         );
-        let names = gui.page.rects_of("#field-ranking > li > .name").await?;
+        let names = gui
+            .page
+            .rects_of("[id$=field-ranking] > li > .name")
+            .await?;
         let buttons = gui
             .page
-            .rects_of("#field-ranking > li > .item-buttons")
+            .rects_of("[id$=field-ranking] > li > .item-buttons")
             .await?;
         assert_eq!(names.len(), buttons.len());
         for (name, buttons) in names.iter().zip(&buttons) {
@@ -1896,10 +1902,12 @@ async fn the_metrics_fit_the_narrowest_phone_in_german() {
             .expect_room_for_words(".metrics-table th:has([id*=sonneborn])")
             .await?;
         gui.page.resize(320, 740).await?;
-        expect_metrics_within(&gui, "#new-template").await?;
+        expect_metrics_within(&gui, "#phases-form").await?;
 
-        gui.click("Phasen hinzufügen").await?;
-        gui.click_labelled("Phase bearbeiten: Gruppenphase").await?;
+        gui.click("Speichern").await?;
+        gui.click("Starten").await?;
+        gui.show_view("Einstellungen").await?;
+        gui.click("Phase bearbeiten").await?;
         gui.expect_dialog("Die Phase bearbeiten").await?;
         expect_metrics_within(&gui, "[role=dialog]").await
     })

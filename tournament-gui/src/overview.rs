@@ -59,8 +59,6 @@ fn Checklist() -> Element {
     let tr = ctx.translator.read();
     let based_on = session.based_on(&tr);
     drop(session);
-    let actions = ctx.actions();
-    let asking = use_signal(|| false);
     // the phase starting with the competition, of which the start says how long it takes
     let starting = phases
         .iter()
@@ -93,13 +91,7 @@ fn Checklist() -> Element {
     } else {
         tr.get("checklist-not-chosen")
     };
-    // what keeps the competition from starting, said only to the tab that could start it
-    let refusal = checklist
-        .refusal
-        .as_ref()
-        .filter(|_| ctx.changes())
-        .map(|refusal| tr.sentence(&refusal.text()));
-    let described = refusal.is_some().then_some("start-refusal");
+    let refusal = setup::start_hint(ctx);
     rsx! {
         section { class: "card checklist", aria_labelledby: "get-ready",
             h2 { id: "get-ready", tabindex: "-1", {tr.get("get-ready")} }
@@ -161,15 +153,7 @@ fn Checklist() -> Element {
                             PhaseScale { of: ScaleOf::Added(phase) }
                         }
                     },
-                    button {
-                        id: "start",
-                        class: "primary",
-                        disabled: !actions.start,
-                        aria_describedby: described,
-                        onclick: move |_| setup::ask_or_start(ctx, asking),
-                        {tr.get("start")}
-                    }
-                    setup::AskToStart { open: asking }
+                    setup::StartButton { primary: true }
                 }
             }
         }

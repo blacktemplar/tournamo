@@ -19,15 +19,15 @@ use tournament_engine::{
     Absence, AbsenceKind, AddEntrant, AddLateEntrant, AddPhase, Annotated, ChangeMatches,
     Competition, CompetitionStateMachine, CompetitionStateMachineExt, CorrectMatchResult, Decision,
     EnteredValue, Entrant, EntrantId, EntryMeta, FieldKey, MarkAbsent, Match, MatchId, MatchResult,
-    PairRound, Part, Phase, PhaseId, PhasePluginsBuilder, RemoveEntrant, ReportMatchResult,
-    ResultReason, Score, Seed, SetCompetitionSeed, SetPlaces, Sides, Source, SourceOf,
-    StartCompetition, StartMatch, StartPhase, Timestamp, TypeMapValue, WithdrawEntrant,
+    PairRound, Part, Phase, PhaseId, PhasePluginsBuilder, RankingId, RemoveEntrant,
+    ReportMatchResult, ResultReason, Score, Seed, SetCompetitionSeed, SetPlaces, Sides, Source,
+    SourceOf, StartCompetition, StartMatch, StartPhase, Timestamp, TypeMapValue, WithdrawEntrant,
     plugins::{
         draw::{Blocks, Draw, Random, Snake},
         metrics_calculator::{
-            BuchholzCalculator, LaterFirstLoss, MetricsCalculator, MorePoints, MorePointsPerMatch,
-            Points, PointsByRoundCalculator, PointsCalculator, PointsPerMatchCalculator,
-            RoundOfFirstLossCalculator, WinsDrawsLossesCalculator,
+            Buchholz, BuchholzCalculator, LaterFirstLoss, MetricsCalculator, MorePoints,
+            MorePointsPerMatch, Points, PointsByRoundCalculator, PointsCalculator,
+            PointsPerMatchCalculator, RoundOfFirstLossCalculator, WinsDrawsLossesCalculator,
         },
         phase_format::{
             DoubleElimination, Dutch, MonsterDyp, PhaseFormat, RandomRounds, RoundRobin,
@@ -792,6 +792,80 @@ fn a_log_round_trips_through_a_binary_format() {
     let restored = binary_round_trip(&machine);
 
     assert_current_is(&restored, machine.current());
+}
+
+/// Version 0.6.0 counted every opponent of a Monster DYP and no partner, and saved its phases with
+/// what they still say.
+#[test]
+fn a_monster_dyp_saved_with_0_6_0_keeps_its_buchholz() {
+    let mut machine = CompetitionStateMachine::default();
+    for entrant in 0..8 {
+        machine
+            .apply_new(
+                AddEntrant::new(Entrant::new(entrant_id(entrant))).into(),
+                EntryMeta::default(),
+            )
+            .unwrap();
+    }
+    let plugins = PhasePluginsBuilder::new()
+        .format(MonsterDyp::new(3))
+        .add_ranking(MorePoints)
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(THREE_ONE)
+        .add_metric(BuchholzCalculator::new())
+        .build()
+        .unwrap();
+    machine
+        .apply_new(
+            AddPhase::new(phase_id(), plugins).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    machine
+        .apply_new(StartCompetition::default().into(), EntryMeta::default())
+        .unwrap();
+    for round in 1..=3 {
+        for match_id in matches_of_round(&machine.current().phases()[&phase_id()], round) {
+            machine
+                .apply_new(
+                    ReportMatchResult::new(phase_id(), match_id, MatchResult::AWins).into(),
+                    EntryMeta::default(),
+                )
+                .unwrap();
+        }
+    }
+    let json = serde_json::to_string(&machine).unwrap();
+    let saved = json.replace(
+        r#""unplayed_rounds":"FideLessPartners""#,
+        r#""unplayed_rounds":"Fide""#,
+    );
+    assert_ne!(saved, json);
+    let saved: CompetitionStateMachine = serde_json::from_str(&saved).unwrap();
+
+    for (machine, partners_count) in [(machine, true), (saved, false)] {
+        let data = machine.current().phases()[&phase_id()].divisions()[0].data();
+        let points =
+            |ranking: &RankingId| data.rankings()[ranking].metric::<Points>().unwrap().total();
+        for ranking in data.rankings().values() {
+            let mut expected = Score::ZERO;
+            for r#match in ranking
+                .played_matches()
+                .iter()
+                .map(|id| &data.matches()[id])
+            {
+                let team = r#match.team_of(&ranking.id()).unwrap();
+                for opponent in r#match.rankings_of(team.opponent()) {
+                    expected += points(opponent);
+                }
+                for partner in r#match.rankings_of(team) {
+                    if partners_count && *partner != ranking.id() {
+                        expected = expected - points(partner);
+                    }
+                }
+            }
+            assert_eq!(ranking.metric::<Buchholz>().unwrap().total(), expected);
+        }
+    }
 }
 
 /// A reconfiguration is a replacement of the transition that added the phase, which has to round

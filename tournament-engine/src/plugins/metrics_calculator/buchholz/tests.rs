@@ -3,6 +3,7 @@ use wasm_bindgen_test::wasm_bindgen_test as test;
 
 use super::*;
 use crate::{
+    Decision, ResultReason,
     entities::{Division, DivisionBuilder},
     plugins::metrics_calculator::{
         points::PointsCalculator,
@@ -204,7 +205,7 @@ fn only_opponents_of_reported_matches_count() {
 }
 
 #[test]
-fn every_ranking_of_a_team_counts_the_points_of_every_opponent_ranking() {
+fn every_ranking_of_a_team_counts_its_opponents_less_its_partner_in_every_match() {
     let matches = vec![(1, vec![0, 1], vec![2, 3]), (2, vec![0, 1], vec![2, 3])];
     let mut phase = phase_with(4, matches);
 
@@ -213,14 +214,159 @@ fn every_ranking_of_a_team_counts_the_points_of_every_opponent_ranking() {
         phase.report_match_result(match_id, result);
     }
 
-    // `2` and `3` end up with one point each, counted once for each of the two matches
+    // `0` and `1` end up with four points each, `2` and `3` with one, counted for both matches: the
+    // opponents' 1 + 1 less the partner's 4
     for ranking_index in [0, 1] {
-        assert_eq!(buchholz_of(&phase, ranking_index), score("4"));
+        assert_eq!(buchholz_of(&phase, ranking_index), score("-4"));
     }
-    // `0` and `1` end up with four points each, again counted for both matches
+    // and 4 + 4 less 1
     for ranking_index in [2, 3] {
-        assert_eq!(buchholz_of(&phase, ranking_index), score("16"));
+        assert_eq!(buchholz_of(&phase, ranking_index), score("14"));
     }
+}
+
+/// Three rounds of two against two among five players, in which `0` has `1` as its partner twice
+/// and meets `2` in every match, and whoever sits out has a bye worth a win, calculating the
+/// Buchholz and the Sonneborn-Berger as counted with `unplayed_rounds`.
+fn phase_with_partners(unplayed_rounds: UnplayedRounds) -> Division {
+    test_utils::phase_with_byes(
+        DivisionBuilder::new()
+            .add_players(5)
+            .add_metric(WinsDrawsLossesCalculator)
+            .add_metric(THREE_ONE.with_points_for_bye(Score::new(3.0)))
+            .add_metric(BuchholzCalculator::saved_with(unplayed_rounds))
+            .add_metric(FULL_HALF.saved_with(unplayed_rounds)),
+        PARTNERS
+            .iter()
+            .map(|(round, a, b, _)| (*round, a.to_vec(), b.to_vec()))
+            .collect(),
+        vec![(1, 4), (2, 3), (3, 1)],
+    )
+}
+
+/// The matches of [`phase_with_partners`] and their results, which leave `0` with 7 points, `1`
+/// with 7, `2` with 1, `3` with 6 and `4` with 4.
+const PARTNERS: [(u32, [usize; 2], [usize; 2], MatchResult); 3] = [
+    (1, [0, 1], [2, 3], MatchResult::AWins),
+    (2, [0, 1], [2, 4], MatchResult::Draw),
+    (3, [0, 3], [2, 4], MatchResult::AWins),
+];
+
+/// Reports the results of [`PARTNERS`] of the matches at `order` in turn.
+fn play_partners(phase: &mut Division, order: impl IntoIterator<Item = usize>) {
+    for index in order {
+        let (round, a, b, result) = PARTNERS[index];
+        let match_id = match_id(phase, round, &a, &b);
+        phase.report_match_result(match_id, result);
+    }
+}
+
+#[test]
+fn a_partners_points_of_later_rounds_and_repeated_partners_count() {
+    let mut phase = phase_with_partners(UnplayedRounds::default());
+
+    play_partners(&mut phase, [0]);
+    // 0 + 3 (the bye `3` got in the next round) less the 3 of `1`
+    assert_eq!(buchholz_of(&phase, 0), score("0"));
+
+    play_partners(&mut phase, [1, 2]);
+    // the points are 7, 7, 1, 6 and 4: `4` has its bye and a draw
+    let points =
+        [0, 1, 2, 3, 4].map(|index| test_utils::metric_of::<Points>(&phase, index).total());
+    assert_eq!(points, ["7", "7", "1", "6", "4"].map(score));
+    assert_eq!(
+        [0, 1, 2, 3, 4].map(|index| buchholz_of(&phase, index)),
+        [
+            // `2` and `3` less `1`, `2` and `4` less `1`, `2` and `4` less `3`
+            "-3", // 0 - 2 - 1
+            // as `0` in the first two rounds, and a dummy of a draw in each of the three
+            "1", // 0 - 2 + 3
+            // `0` and `1` less `3`, `0` and `1` less `4`, `0` and `3` less `4`
+            "27", // 8 + 10 + 9
+            // `0` and `1` less `2`, the dummy, `2` and `4` less `0`
+            "14", // 13 + 3 - 2
+            // the dummy, `0` and `1` less `2`, `0` and `3` less `2`
+            "28", // 3 + 13 + 12
+        ]
+        .map(score)
+    );
+    assert_eq!(
+        [0, 1, 2, 3, 4].map(|index| sonneborn_berger_of(&phase, index)),
+        // the same of the rounds won, those drawn by half: a bye worth a win is won
+        ["-2", "2", "5", "1", "9.5"].map(score)
+    );
+}
+
+#[test]
+fn a_phase_saved_before_counts_every_opponent_and_no_partner() {
+    let mut phase = phase_with_partners(UnplayedRounds::Fide);
+
+    play_partners(&mut phase, 0..3);
+
+    assert_eq!(
+        [0, 1, 2, 3, 4].map(|index| buchholz_of(&phase, index)),
+        // 7 + 5 + 5, 7 + 5 + 3, 14 + 14 + 13, 14 + 3 + 5, 3 + 14 + 13
+        ["17", "15", "41", "22", "30"].map(score)
+    );
+}
+
+/// The Buchholz and the Sonneborn-Berger of every ranking, with what every round added.
+fn tallies(phase: &Division) -> Vec<(Buchholz, SonnebornBerger)> {
+    (0..5)
+        .map(|index| {
+            (
+                test_utils::metric_ref_of::<Buchholz>(phase, index).clone(),
+                test_utils::metric_ref_of::<SonnebornBerger>(phase, index).clone(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn the_order_in_which_results_of_teams_are_reported_does_not_change_the_buchholz() {
+    let mut in_order = phase_with_partners(UnplayedRounds::default());
+    play_partners(&mut in_order, 0..3);
+
+    for order in [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
+        let mut phase = phase_with_partners(UnplayedRounds::default());
+        play_partners(&mut phase, order);
+        assert_eq!(
+            tallies(&phase),
+            tallies(&in_order),
+            "in the order {order:?}"
+        );
+    }
+}
+
+#[test]
+fn a_cut_leaves_out_the_whole_match_of_a_team() {
+    let mut phase = phase_with_partners(UnplayedRounds::default());
+    play_partners(&mut phase, 0..3);
+    let buchholz = test_utils::metric_ref_of::<Buchholz>(&phase, 2);
+
+    // of 8, 10 and 9
+    assert_eq!(buchholz.cut(1, 0), score("19"));
+    assert_eq!(buchholz.cut(1, 1), score("9"));
+}
+
+#[test]
+fn a_forfeit_of_a_team_counts_a_dummy_of_the_rankings_own_points_up_to_the_match_as_scheduled() {
+    let mut phase = phase_with_partners(UnplayedRounds::default());
+    let (round, a, b, _) = PARTNERS[2];
+    play_partners(&mut phase, [0, 1]);
+    let forfeited = match_id(&phase, round, &a, &b);
+    phase.report_match_result(
+        forfeited,
+        Decision::new(MatchResult::AWins).with_reason(ResultReason::FORFEIT),
+    );
+
+    assert_eq!(
+        [0, 1, 2, 3, 4].map(|index| buchholz_of(&phase, index)),
+        // as if the match was played but for `2`, whose dummy has its own 1 point rather than 9,
+        // and `4`, whose dummy has its own 4 rather than 12: the match as scheduled counts less
+        // than the points of `0` and `3`
+        ["-3", "1", "19", "14", "20"].map(score)
+    );
 }
 
 /// A phase of three players, scored [`THREE_ONE`] with a bye worth as much as a win, counting
@@ -261,7 +407,7 @@ fn a_bye_counts_a_dummy_of_the_rankings_own_points_up_to_a_draw_in_every_round()
 
 #[test]
 fn a_phase_saved_before_counts_no_opponent_for_a_bye() {
-    let mut phase = phase_with_two_byes(BuchholzCalculator::as_before());
+    let mut phase = phase_with_two_byes(BuchholzCalculator::saved_with(UnplayedRounds::AsBefore));
 
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);
@@ -484,18 +630,18 @@ fn every_ranking_of_a_team_counts_the_buchholz_of_every_opponent_ranking() {
         phase.report_match_result(match_id, result);
     }
 
-    // `2` and `3` end up with a buchholz of 16 each, counted once for each of the two matches
+    // `2` and `3` end up with a buchholz of 14 each, counted once for each of the two matches
     for ranking_index in [0, 1] {
         assert_eq!(
             buchholz_of_buchholz_of(&phase, ranking_index),
-            BuchholzOfBuchholz(score("64"))
+            BuchholzOfBuchholz(score("56"))
         );
     }
-    // `0` and `1` end up with a buchholz of 4 each, again counted for both matches
+    // `0` and `1` end up with a buchholz of -4 each, again counted for both matches
     for ranking_index in [2, 3] {
         assert_eq!(
             buchholz_of_buchholz_of(&phase, ranking_index),
-            BuchholzOfBuchholz(score("16"))
+            BuchholzOfBuchholz(score("-16"))
         );
     }
 }
@@ -689,7 +835,7 @@ fn only_opponents_of_reported_matches_count_for_the_sonneborn_berger() {
 }
 
 #[test]
-fn every_ranking_of_a_team_counts_the_weighted_points_of_every_opponent_ranking() {
+fn every_ranking_of_a_team_counts_its_opponents_less_its_partner_weighted_by_the_result() {
     let matches = vec![(1, vec![0, 1], vec![2, 3]), (2, vec![0, 1], vec![2, 3])];
     let mut phase = phase_with_sonneborn_berger(4, matches, FULL_HALF);
 
@@ -698,14 +844,14 @@ fn every_ranking_of_a_team_counts_the_weighted_points_of_every_opponent_ranking(
         phase.report_match_result(match_id, result);
     }
 
-    // `2` and `3` end up with one point each, counted fully for the won match and half for the
-    // drawn one
+    // `2` and `3` end up with one point each and `0` and `1` with four: 1 + 1 less 4, counted
+    // fully for the won match and half for the drawn one
     for ranking_index in [0, 1] {
-        assert_eq!(sonneborn_berger_of(&phase, ranking_index), score("3"));
+        assert_eq!(sonneborn_berger_of(&phase, ranking_index), score("-3"));
     }
-    // `0` and `1` end up with four points each, of which only the drawn match counts, by half
+    // 4 + 4 less 1, of which only the drawn match counts, by half
     for ranking_index in [2, 3] {
-        assert_eq!(sonneborn_berger_of(&phase, ranking_index), score("4"));
+        assert_eq!(sonneborn_berger_of(&phase, ranking_index), score("3.5"));
     }
 }
 
@@ -835,7 +981,7 @@ fn a_bye_counts_a_dummy_weighted_by_the_result_its_points_correspond_to() {
 
 #[test]
 fn a_phase_saved_before_counts_no_opponent_for_a_bye_in_the_sonneborn_berger() {
-    let mut phase = phase_with_two_byes_weighted(FULL_HALF.as_before());
+    let mut phase = phase_with_two_byes_weighted(FULL_HALF.saved_with(UnplayedRounds::AsBefore));
 
     let first_match = match_id(&phase, 1, &[0], &[1]);
     phase.report_match_result(first_match, MatchResult::AWins);

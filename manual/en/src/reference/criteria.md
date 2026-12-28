@@ -72,21 +72,21 @@ A tie break counting the games won, not those lost. Needs a match format with ga
 
 ## More Buchholz
 
-A tie break favouring those who met stronger opponents: the points of all opponents.
+A tie break favouring those who met stronger opponents: the points of all opponents, in a Monster DYP less those of the partners.
 
-It can leave out the rounds against the weakest and the strongest opponents, as FIDE's modifiers do: Buchholz cut 1 leaves out the lowest, cut 2 the two lowest, median 1 the lowest and the highest, median 2 the two of each. A round the player chose not to play (a bye asked for, a forfeit lost) is left out first. List the criterion twice to rank by the cut Buchholz and then the whole one. A cut Buchholz shows in a column of its own, in the place of the criterion, headed as FIDE abbreviates it (Bh C1 for cut 1, Bh M1 for median 1); it shows wherever the Buchholz shows.
+It can leave out the rounds against the weakest and the strongest opponents, as FIDE's modifiers do: Buchholz cut 1 leaves out the lowest, cut 2 the two lowest, median 1 the lowest and the highest, median 2 the two of each. A round the player chose not to play (a bye asked for, a forfeit lost) is left out first. In a Monster DYP a round is its whole match, both opponents and the partner. List the criterion twice to rank by the cut Buchholz and then the whole one. A cut Buchholz shows in a column of its own, in the place of the criterion, headed as FIDE abbreviates it (Bh C1 for cut 1, Bh M1 for median 1); it shows wherever the Buchholz shows.
 
 {{#include ../generated/settings/tournament_engine-more_buchholz.md}}
 
 ## Higher average Buchholz of opponents
 
-A tie break favouring those whose opponents met stronger opponents: the average Buchholz of the opponents played, forfeits left out, as FIDE's average of opponents' Buchholz (AOB), shown in a column of its own, rounded to two decimals; the ranking compares the exact average. An entrant who played nobody ranks last. Rankings compared across groups stay tied.
+A tie break favouring those whose opponents met stronger opponents: the average Buchholz of the opponents played, forfeits left out, as FIDE's average of opponents' Buchholz (AOB), shown in a column of its own, rounded to two decimals; the ranking compares the exact average. An entrant who played nobody ranks last. Rankings compared across groups stay tied. Not for a Monster DYP, where it often favours the weaker player.
 
 {{#include ../generated/settings/tournament_engine-higher_average_buchholz_of_opponents.md}}
 
 ## More Buchholz of Buchholz
 
-A tie break for when the Buchholz is level too, by the opponents’ opponents.
+A tie break for when the Buchholz is level too, by the opponents’ opponents. Not for a Monster DYP, where it often favours the weaker player.
 
 {{#include ../generated/settings/tournament_engine-more_buchholz_of_buchholz.md}}
 

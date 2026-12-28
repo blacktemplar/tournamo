@@ -17,8 +17,8 @@ use crate::{
     type_map::TypeMapValue,
 };
 
-/// The points of all opponents, as [`BuchholzCalculator`] counts them, with what each round
-/// added, for a criterion leaving some rounds out.
+/// The points of all opponents less those of the partners, as [`BuchholzCalculator`] counts them,
+/// with what each round added, for a criterion leaving some rounds out.
 #[derive(Default, Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub struct Buchholz(Tally);
 
@@ -198,12 +198,15 @@ fn cut_phrases(metric: &str, lowest: u32, highest: u32) -> Option<(Phrase, Phras
     ))
 }
 
+/// Counts the points of the opponents of every match, less those of the partners where teams have
+/// several rankings: a strong partner makes a match easier as a strong opponent makes it harder.
+///
 /// Counts the rounds a ranking did not play as FIDE's tie-break regulations do (C.07 of 2026,
 /// Article 16): the score of an opponent who asked for a bye at the end counts that bye as a draw,
 /// and a round not played counts a dummy opponent of the ranking's own score, which a forfeit
-/// caps at the scheduled opponent's score, and a bye at the points of a draw in every round. A
-/// phase of a competition saved before counts a forfeit as a match played and a bye as no
-/// opponent, as it did then.
+/// caps at what the match as scheduled would count, and a bye at the points of a draw in every
+/// round. A phase of a competition saved before counts as it did then: every opponent and no
+/// partner, and, if older still, a forfeit as a match played and a bye as no opponent.
 #[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::buchholz",
@@ -212,8 +215,8 @@ fn cut_phrases(metric: &str, lowest: u32, highest: u32) -> Option<(Phrase, Phras
     declare_static = Self::declare_static
 )]
 pub struct BuchholzCalculator {
-    /// FIDE's rules for a phase configured now; the converter of the file format gives a phase
-    /// saved before the old way.
+    /// The default for a phase configured now; a phase saved before keeps the way it was saved
+    /// with, or that the converter of the file format gives it.
     #[serde(default)]
     #[plugin(skip)]
     unplayed_rounds: UnplayedRounds,
@@ -231,12 +234,11 @@ impl BuchholzCalculator {
         Self::default()
     }
 
-    /// Counts the rounds not played as a phase of a competition saved before FIDE's rules were
-    /// followed does.
+    /// Counts as a phase of a competition saved with `unplayed_rounds` does.
     #[cfg(test)]
-    pub(crate) fn as_before() -> Self {
+    pub(crate) fn saved_with(unplayed_rounds: UnplayedRounds) -> Self {
         Self {
-            unplayed_rounds: UnplayedRounds::AsBefore,
+            unplayed_rounds,
             ..Self::default()
         }
     }
@@ -257,17 +259,18 @@ impl Calculator for BuchholzCalculator {
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, Buchholz)> {
         match self.unplayed_rounds {
-            UnplayedRounds::Fide => self.fide_rounds.changes(
-                phase_data,
-                old_metrics,
-                Counted::Match(r#match),
-                Opponent::score,
-            ),
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, Buchholz>(
                 phase_data,
                 Some(r#match),
                 old_metrics,
                 |_| Score::ONE,
+            ),
+            counting => self.fide_rounds.changes(
+                phase_data,
+                old_metrics,
+                Counted::Match(r#match),
+                counting,
+                Opponent::score,
             ),
         }
     }
@@ -281,17 +284,18 @@ impl Calculator for BuchholzCalculator {
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, Buchholz)> {
         match self.unplayed_rounds {
-            UnplayedRounds::Fide => self.fide_rounds.changes(
-                phase_data,
-                old_metrics,
-                Counted::Bye(bye),
-                Opponent::score,
-            ),
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, Buchholz>(
                 phase_data,
                 None,
                 old_metrics,
                 |_| Score::ONE,
+            ),
+            counting => self.fide_rounds.changes(
+                phase_data,
+                old_metrics,
+                Counted::Bye(bye),
+                counting,
+                Opponent::score,
             ),
         }
     }
@@ -410,8 +414,9 @@ impl Calculator for BuchholzOfBuchholzCalculator {
 
 crate::register_calculator!(BuchholzOfBuchholzCalculator);
 
-/// The weighted points of the opponents, as [`SonnebornBergerCalculator`] counts them, with what
-/// each round added, for a criterion leaving some rounds out.
+/// The weighted points of the opponents less those of the partners, as
+/// [`SonnebornBergerCalculator`] counts them, with what each round added, for a criterion leaving
+/// some rounds out.
 #[derive(Default, Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub struct SonnebornBerger(Tally);
 
@@ -545,8 +550,8 @@ crate::register_criterion!(MoreSonnebornBerger);
 ///
 /// Counts the rounds a ranking did not play as FIDE's tie-break regulations do (C.07 of 2026,
 /// Article 16), as [`BuchholzCalculator`] does, a round not played weighted by the result its
-/// points correspond to. A phase of a competition saved before counts a forfeit as a match
-/// played and a bye as no opponent, as it did then.
+/// points correspond to, and the opponents of a match less the partners, weighted by its result. A
+/// phase of a competition saved before counts as it did then, as with [`BuchholzCalculator`].
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Plugin)]
 #[plugin(
     id = "tournament_engine::sonneborn_berger",
@@ -572,8 +577,8 @@ pub struct SonnebornBergerCalculator {
         irrelevant_with = NoDraws
     )]
     weight_for_draw: Score,
-    /// FIDE's rules for a phase configured now; the converter of the file format gives a phase
-    /// saved before the old way.
+    /// The default for a phase configured now; a phase saved before keeps the way it was saved
+    /// with, or that the converter of the file format gives it.
     #[serde(default)]
     #[plugin(skip)]
     unplayed_rounds: UnplayedRounds,
@@ -593,16 +598,15 @@ impl SonnebornBergerCalculator {
         Self {
             weight_for_win,
             weight_for_draw,
-            unplayed_rounds: UnplayedRounds::Fide,
+            unplayed_rounds: UnplayedRounds::FideLessPartners,
             fide_rounds: FideRounds::new(),
         }
     }
 
-    /// Counts the rounds not played as a phase of a competition saved before FIDE's rules were
-    /// followed does.
+    /// Counts as a phase of a competition saved with `unplayed_rounds` does.
     #[cfg(test)]
-    pub(crate) const fn as_before(mut self) -> Self {
-        self.unplayed_rounds = UnplayedRounds::AsBefore;
+    pub(crate) const fn saved_with(mut self, unplayed_rounds: UnplayedRounds) -> Self {
+        self.unplayed_rounds = unplayed_rounds;
         self
     }
 
@@ -635,21 +639,22 @@ impl Calculator for SonnebornBergerCalculator {
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, SonnebornBerger)> {
         match self.unplayed_rounds {
-            UnplayedRounds::Fide => {
-                let weights = *self;
-                self.fide_rounds.changes(
-                    phase_data,
-                    old_metrics,
-                    Counted::Match(r#match),
-                    |opponent| weights.value(opponent),
-                )
-            }
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, SonnebornBerger>(
                 phase_data,
                 Some(r#match),
                 old_metrics,
                 |result| self.weight(result),
             ),
+            counting => {
+                let weights = *self;
+                self.fide_rounds.changes(
+                    phase_data,
+                    old_metrics,
+                    Counted::Match(r#match),
+                    counting,
+                    |opponent| weights.value(opponent),
+                )
+            }
         }
     }
 
@@ -663,19 +668,22 @@ impl Calculator for SonnebornBergerCalculator {
         old_metrics: &OldMetrics,
     ) -> Vec<(RankingId, SonnebornBerger)> {
         match self.unplayed_rounds {
-            UnplayedRounds::Fide => {
-                let weights = *self;
-                self.fide_rounds
-                    .changes(phase_data, old_metrics, Counted::Bye(bye), |opponent| {
-                        weights.value(opponent)
-                    })
-            }
             UnplayedRounds::AsBefore => weighted_opponent_sum_changes::<Points, SonnebornBerger>(
                 phase_data,
                 None,
                 old_metrics,
                 |result| self.weight(result),
             ),
+            counting => {
+                let weights = *self;
+                self.fide_rounds.changes(
+                    phase_data,
+                    old_metrics,
+                    Counted::Bye(bye),
+                    counting,
+                    |opponent| weights.value(opponent),
+                )
+            }
         }
     }
 

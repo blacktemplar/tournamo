@@ -32,6 +32,11 @@ Suggested: **more points**, then [the score](../match-formats.md#the-score-in-th
 if one is entered, showing the wins, draws and losses. Sitting a round
 out scores like a win by default, so the matches played need no tie break.
 
+To separate players still level, add [more Buchholz](../criteria.md#more-buchholz):
+it counts the points of the opponents less those of the partners, so it favours
+those who had the harder matches. After a few rounds it says little: it is only
+somewhat better than drawing lots.
+
 ## Settings
 
 {{#include ../../generated/settings/tournament_engine-monster_dyp.md}}

@@ -37,6 +37,12 @@ eingetragen wird, mit den Siegen, Unentschieden und Niederlagen.
 Aussetzen bringt standardmäßig so viel wie ein Sieg, die gespielten Spiele
 brauchen also keine Feinwertung.
 
+Um Gleichstände weiter aufzulösen, nimm die
+[höhere Buchholz-Wertung](../criteria.md#höhere-buchholz-wertung) dazu: Sie zählt
+die Punkte der Gegner abzüglich derer der Partner, bevorzugt also die mit den
+schwereren Spielen. Nach wenigen Runden sagt sie wenig: Sie ist nur etwas besser
+als das Los.
+
 ## Einstellungen
 
 {{#include ../../generated/settings/tournament_engine-monster_dyp.md}}

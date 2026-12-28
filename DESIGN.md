@@ -1906,6 +1906,33 @@ standings only.
   up. A new version was not needed, since a converter keeps the old behaviour
   (see *Versions of a plugin*); a setting shown to the operator was rejected,
   since the old behaviour has no use but replaying.
+- **Partners are subtracted.** Where teams have several rankings (only in a
+  Monster DYP), a match counts once: the scores of the opponents less those of
+  the partners, as a strong partner makes a match easier just as a strong
+  opponent makes it harder. With one ranking a side that is FIDE's Buchholz, so
+  it keeps its name and description, and there is one plugin for every format;
+  the manual names the partners. A match has one opponent more than partners,
+  so a bye still counts one dummy, a forfeit one of the ranking's own score
+  capped by what the match as scheduled would count, and a cut leaves out the
+  match as a whole. Sonneborn-Berger weights the same difference. In a
+  simulation (strengths normally distributed, a team as strong as its two, 8 to
+  40 entrants, 5 to 10 rounds) this puts the stronger of two entrants level on
+  points and byes first in 55 to 59% of the pairs, 0.5 to 1.7 points more than
+  the opponents alone, Sonneborn-Berger 0.7 to 1.4 more. Between entrants of
+  unequal byes the opponents alone guess better, as they counted a match two
+  opponents and a bye one, which penalised a bye scored as a win; that is no
+  measure of the opponents met. The Buchholz of Buchholz and the average
+  Buchholz of the opponents are below 50% in most cases with or without
+  partners, so they stay as they are and the manual advises against them there.
+  Phases saved by 0.6.0 say `Fide` in `UnplayedRounds` and count every opponent
+  and no partner; a phase configured now says `FideLessPartners`. Everyone of a
+  match concerned is calculated anew rather than a round replaced: 66 instead
+  of 23 microseconds a result with both tie-breaks and 500 entrants
+  (`benches/monster_dyp.rs`); formats of one ranking a side still replace
+  rounds, at 0.1 to 0.3% more instructions for a whole tournament
+  (`benches/large_tournament.rs`). Rejected: a metric of its own (two to choose
+  from, one of them worse); a new version of the plugins (the saved field tells
+  the two apart).
 - **Modifiers are settings of the criterion** (FIDE's cut and median,
   Article 14): how many of the lowest and of the highest rounds the criterion
   leaves out, so that a list ranks by Buchholz cut 1 and then Buchholz with one

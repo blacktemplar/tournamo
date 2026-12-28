@@ -8,6 +8,10 @@ use tournament_gui_e2e::{
 
 const TEMPLATE: &str = "Groups and knockout";
 
+/// The template offered right before [`TEMPLATE`], and how its only phase is headed.
+const OTHER_TEMPLATE: &str = "Double elimination";
+const OTHER_PHASE: &str = "1 · Double elimination";
+
 /// A phone, whose bar at the bottom has the links to the places.
 const PHONE: (u32, u32) = (360, 740);
 
@@ -309,6 +313,100 @@ async fn a_choice_just_made_is_asked_about() {
         gui.page
             .expect_texts(By::Css("#phases-form, .how-played input:checked"), &[])
             .await
+    })
+    .await;
+}
+
+/// Waits until the way of playing chosen above the form is the one labelled `label`.
+async fn expect_choice(gui: &Gui, label: &str) -> WebDriverResult<()> {
+    gui.page
+        .expect_texts(By::Css(".how-played label:has(input:checked)"), &[label])
+        .await
+}
+
+/// Answers the question whether to discard the changes for another choice by the button `answer`.
+async fn answer_discarding(gui: &Gui, answer: &str) -> WebDriverResult<()> {
+    gui.expect_alert_dialog("Discard the changes?").await?;
+    gui.click_in_dialog(answer).await?;
+    gui.expect_no_alert_dialog().await
+}
+
+/// Another template chosen, by a click or an arrow key, asks before it takes the place of a form
+/// with changes: keeping on editing leaves the form and the choice as they were, however often.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn another_choice_asks_before_it_drops_changes() {
+    const CHECKED: &str = ".how-played input:checked";
+    run_in_new_competition(async |gui| {
+        gui.choose_how_played(TEMPLATE).await?;
+        gui.enter_last_place_in_phase("Knockout", "6").await?;
+        for _ in 0..2 {
+            gui.choose_how_played(OTHER_TEMPLATE).await?;
+            gui.expect_alert_dialog("Discard the changes?").await?;
+            gui.expect_focus("Keep editing").await?;
+            expect_choice(&gui, TEMPLATE).await?;
+            gui.page.check_accessibility().await?;
+            answer_discarding(&gui, "Keep editing").await?;
+            expect_choice(&gui, TEMPLATE).await?;
+            gui.expect_focus_on(CHECKED).await?;
+            gui.expect_last_place_in_phase("Knockout", "6").await?;
+        }
+
+        gui.press(Key::Down).await?;
+        gui.expect_alert_dialog("Discard the changes?").await?;
+        gui.expect_focus("Keep editing").await?;
+        gui.press(Key::Escape).await?;
+        gui.expect_no_alert_dialog().await?;
+        expect_choice(&gui, TEMPLATE).await?;
+        gui.expect_focus_on(CHECKED).await?;
+        gui.expect_last_place_in_phase("Knockout", "6").await?;
+        // the choice shown is no other
+        gui.choose_how_played(TEMPLATE).await?;
+        gui.expect_no_alert_dialog().await?;
+
+        gui.choose_how_played(OTHER_TEMPLATE).await?;
+        answer_discarding(&gui, "Discard changes").await?;
+        expect_choice(&gui, OTHER_TEMPLATE).await?;
+        gui.expect_focus_on(CHECKED).await?;
+        gui.expect_basic_phases(&[OTHER_PHASE]).await?;
+
+        // the other choice is not saved either
+        gui.go_to("Entrants").await?;
+        gui.answer_leaving("Keep editing").await?;
+        gui.expect_basic_phases(&[OTHER_PHASE]).await?;
+
+        // without changes nothing is asked, by an arrow key either
+        gui.choose_how_played(TEMPLATE).await?;
+        expect_choice(&gui, TEMPLATE).await?;
+        gui.expect_last_place_in_phase("Knockout", "4").await?;
+        gui.press(Key::Up).await?;
+        expect_choice(&gui, OTHER_TEMPLATE).await?;
+        gui.expect_basic_phases(&[OTHER_PHASE]).await?;
+        gui.expect_no_alert_dialog().await
+    })
+    .await;
+}
+
+/// Phases of one's own are asked about as those of a template; once all are removed, nothing is
+/// left to ask about.
+#[tokio::test]
+#[ignore = "needs Chrome and the page built by dx; run by the gui-e2e hook"]
+async fn own_phases_are_dropped_for_a_template_once_asked() {
+    run_in_new_competition(async |gui| {
+        gui.choose_how_played(OWN_PHASES).await?;
+        gui.type_phase_name("Pool").await?;
+        gui.choose_how_played(TEMPLATE).await?;
+        answer_discarding(&gui, "Keep editing").await?;
+        expect_choice(&gui, OWN_PHASES).await?;
+        gui.expect_phase_forms(&["Pool"]).await?;
+        gui.save_phases().await?;
+
+        gui.edit_phases().await?;
+        gui.click_labelled("Remove phase: Pool").await?;
+        gui.choose_how_played(TEMPLATE).await?;
+        expect_choice(&gui, TEMPLATE).await?;
+        gui.expect_phase_forms(&["Group phase", "Knockout"]).await?;
+        gui.expect_no_alert_dialog().await
     })
     .await;
 }

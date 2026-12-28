@@ -34,7 +34,9 @@ Verlässt du die Seite mit ungespeicherten Änderungen, über *Abbrechen*, einen
 oder die Zurück-Taste des Browsers, wirst du erst gefragt: *Speichern* und
 *Änderungen verwerfen* führen danach dorthin, wohin du wolltest, *Weiter
 bearbeiten* bleibt. Solange etwas noch nicht passt, wird *Speichern* nicht
-angeboten. Beim Schließen oder Neuladen der Seite fragt der Browser.
+angeboten. Beim Schließen oder Neuladen der Seite fragt der Browser. Wählst du eine
+andere Vorlage oder eigene Phasen, nachdem du im Formular etwas geändert hast, wirst
+du gefragt, ob die Änderungen verworfen werden sollen.
 
 Gespeichert sind die Phasen eine Übersicht zum Lesen, in der ein Punkt markiert,
 was von der Vorlage abweicht. *Bearbeiten* öffnet das Formular aller Phasen wieder,

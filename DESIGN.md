@@ -3611,7 +3611,12 @@ The home of a competition, what an organiser looks at first: what is left to do.
   going back alike, so nothing unsaved is kept for a place not shown, where it
   would be forgotten. Then the page goes on to where the operator was going.
   Saving is not offered while the phases do not fit, and the question says so. A
-  template or own phases just chosen count as a change. The page notices a link or
+  template or own phases just chosen count as a change. Choosing another template
+  or own phases above the form drops it as well, by a single arrow key, so with
+  changes made since the form opened it asks whether to discard them, as the
+  dialog of a phase does; saving is no answer there, since the other choice would
+  replace the phases saved. Without changes it asks nothing, so that templates can
+  be compared freely. The page notices a link or
   a step back only once the URL changed (`hashchange`, the one place where the
   page follows it), so it goes back first and repeats the move once answered:
   the entries of the history are numbered in their state (`leaving.rs`), which

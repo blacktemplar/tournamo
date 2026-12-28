@@ -7,20 +7,38 @@ use tournament_app::{
     session::Session,
 };
 
-use super::set_up::{Played, SetUp, choose};
+use super::{
+    DiscardChanges,
+    set_up::{Played, SetUp, choose},
+    use_discarding,
+};
 use crate::{
     competition::Ctx,
+    focus::focus_later,
     i18n::{collation_key, t},
 };
 
 /// The choice of how the competition is played, templates first, in the order of their labels in
 /// the language shown, and own phases last; the form of the phases of what is chosen opens below
-/// it.
+/// it. Where that takes the place of a form with changes, it asks first.
 #[component]
 pub fn HowPlayed() -> Element {
     let ctx = use_context::<Ctx>();
     let set_up = use_context::<SetUp>();
     let shown = set_up.open().and_then(|open| open.played);
+    let discarding = use_discarding();
+    // what was chosen, while it is asked whether to discard the changes for it
+    let mut wanted = use_signal(|| None::<Played>);
+    // before the choice changes: with changes it stays, as a click prevented (an arrow key makes
+    // one too) leaves the radio buttons as they were, and nothing is chosen until it is answered
+    let mut ask_first = move |click: MouseEvent, played: Played| {
+        let open = set_up.open();
+        if open.is_some_and(|open| open.played != Some(played) && open.is_edited()) {
+            click.prevent_default();
+            wanted.set(Some(played));
+            discarding.ask();
+        }
+    };
     let tr = ctx.translator.read();
     let mut templates: Vec<_> = Session::templates()
         .into_iter()
@@ -45,6 +63,7 @@ pub fn HowPlayed() -> Element {
                                 .description
                                 .is_some()
                                 .then(|| format!("about-{}", template.id.replace("::", "-"))),
+                            onclick: move |click| ask_first(click, Played::Template(template.id)),
                             onchange: move |_| choose(ctx, set_up, Played::Template(template.id)),
                         }
                         " "
@@ -70,12 +89,25 @@ pub fn HowPlayed() -> Element {
                         name: "how-played",
                         id: "own-phases",
                         checked: shown == Some(Played::OwnPhases),
+                        onclick: move |click| ask_first(click, Played::OwnPhases),
                         onchange: move |_| choose(ctx, set_up, Played::OwnPhases),
                     }
                     " "
                     {tr.get("own-phases")}
                 }
             }
+        }
+        DiscardChanges {
+            discarding,
+            on_discard: move |()| {
+                discarding.keep_editing();
+                if let Some(played) = wanted.take() {
+                    choose(ctx, set_up, played);
+                    focus_later(&[".how-played input:checked"]);
+                }
+            },
+            // rather than on the radio button refused, which had it
+            on_keep: move |()| focus_later(&[".how-played input:checked"]),
         }
     }
 }

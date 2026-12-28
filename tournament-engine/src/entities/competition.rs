@@ -1,4 +1,4 @@
-use std::{collections::VecDeque, num::NonZeroU32};
+use std::num::NonZeroU32;
 
 use indexmap::IndexSet;
 use itertools::Itertools;
@@ -12,7 +12,7 @@ use super::seed::Entropy;
 use crate::plugins::teams::Teams;
 use crate::{
     Columns, Entrant, EntrantId, Match, MatchId, Origin, Part, Phase, PhaseId, PhaseStanding,
-    PhaseStandings, Qualifier, Ranking, RankingId, Seed, Source, SourceOf,
+    Qualifier, Ranking, RankingId, Seed, Source, SourceOf,
     map::{IdAble, IdMap, Map},
     plugins::{PhasePlugins, teams::TeamsView, template::TemplateOrigin},
 };
@@ -67,6 +67,16 @@ impl IdAble for StartedMatch {
     fn id(&self) -> Self::Id {
         (self.phase_id, self.match_id)
     }
+}
+
+/// A row of the overall standings of a phase as it counts in the competition, see
+/// [`Competition::rows_as_taken`].
+struct RowAsTaken<'a> {
+    standing: PhaseStanding<'a>,
+    /// The place it counts at: the one a started phase took it at, or else one of those left.
+    place: NonZeroU32,
+    /// The phase it went on to, or will once that starts.
+    taker: Option<PhaseId>,
 }
 
 /// Where an entrant is placed in the competition, see [`Competition::ranking`].
@@ -417,6 +427,14 @@ impl Competition {
     /// # Panics
     /// Panics if there is no such phase.
     pub(crate) fn start_phase(&mut self, phase_id: PhaseId) {
+        let taken = self.phases[&phase_id]
+            .sources()
+            .iter()
+            .flat_map(|source| {
+                let rows = self.rows_taken(source).into_iter();
+                rows.map(|(from, row)| (from.id(), row.standing.ranking().id(), row.place))
+            })
+            .collect();
         let field = self
             .teams_of(&phase_id)
             .into_iter()
@@ -433,7 +451,7 @@ impl Competition {
         self.phases
             .get_mut(&phase_id)
             .expect("the phase exists")
-            .start(field, &self.entrants, &mut self.highest_number);
+            .start(field, taken, &self.entrants, &mut self.highest_number);
     }
 
     /// How many qualifiers the field of the phase `phase_id` has as things stand, see
@@ -515,16 +533,15 @@ impl Competition {
 
     /// The field of the phase `phase_id`, what it starts with as things stand: its sources in
     /// order, each the rows of its range best first, as many as there are, without those
-    /// withdrawn. A phase that has not started has no rows. Empty if there is no such phase.
+    /// withdrawn. A row a started phase took on stays with it, whatever its place is since a
+    /// correction (see [`CorrectMatchResult`](crate::CorrectMatchResult)), and the others count on
+    /// the places left, so that no row goes on twice or is passed over. A phase that has not
+    /// started has no rows. Empty if there is no such phase.
     pub fn field_of(&self, phase_id: &PhaseId) -> Vec<Qualifier> {
-        let Some(phase) = self.phase(phase_id) else {
-            return Vec::new();
-        };
-        phase
-            .sources()
-            .iter()
-            .flat_map(|source| self.taken(source))
-            .collect()
+        self.phase(phase_id).map_or_else(Vec::new, |phase| {
+            let sources = phase.sources().iter();
+            sources.flat_map(|source| self.taken(source)).collect()
+        })
     }
 
     /// The qualifiers `source` takes as things stand, best first, see [`Self::field_of`].
@@ -541,26 +558,39 @@ impl Competition {
                     Qualifier::new(vec1![*entrant], Origin::Registration { place })
                 })
                 .collect(),
-            SourceOf::Phase(from) => self.phase(&from).map_or_else(Vec::new, |from| {
-                from.standings()
-                    .iter()
-                    .filter(|standing| !standing.is_withdrawn() && source.takes(standing.place()))
-                    .map(|standing| {
-                        Qualifier::new(
-                            standing.ranking().entrants().clone(),
-                            Origin::Phase {
-                                phase: from.id(),
-                                division: standing.division(),
-                                rank: standing.in_division().rank(),
-                                unique_rank: standing.in_division().unique_rank(),
-                                overall_rank: standing.rank(),
-                                overall_unique_rank: standing.unique_rank(),
-                            },
-                        )
-                    })
-                    .collect()
-            }),
+            SourceOf::Phase(_) => self
+                .rows_taken(source)
+                .into_iter()
+                .filter(|(_, row)| !row.standing.is_withdrawn())
+                .map(|(from, RowAsTaken { standing, .. })| {
+                    Qualifier::new(
+                        standing.ranking().entrants().clone(),
+                        Origin::Phase {
+                            phase: from.id(),
+                            division: standing.division(),
+                            rank: standing.in_division().rank(),
+                            unique_rank: standing.in_division().unique_rank(),
+                            overall_rank: standing.rank(),
+                            overall_unique_rank: standing.unique_rank(),
+                        },
+                    )
+                })
+                .collect(),
         }
+    }
+
+    /// The rows counting at the places of `source` as things stand, see [`Self::rows_as_taken`],
+    /// also those withdrawn, each with its phase; none of the registration.
+    fn rows_taken(&self, source: &Source) -> Vec<(&Phase, RowAsTaken<'_>)> {
+        let SourceOf::Phase(from) = source.of() else {
+            return Vec::new();
+        };
+        self.phase(&from).map_or_else(Vec::new, |from| {
+            let rows = self.rows_as_taken(from).into_iter();
+            rows.filter(|row| source.takes(row.place))
+                .map(|row| (from, row))
+                .collect()
+        })
     }
 
     /// Finishes the match `match_id` of the phase `phase_id` with what was `entered` for it.
@@ -651,12 +681,10 @@ impl Competition {
         entrants + missing * per_ranking
     }
 
-    /// The phase, started or not as `started` says, with a source taking the place `place` of the
-    /// phase `phase_id`.
-    fn taker_at(&self, phase_id: &PhaseId, place: NonZeroU32, started: bool) -> Option<PhaseId> {
+    /// The phase with a source taking the place `place` of the phase `phase_id`.
+    fn taker_at(&self, phase_id: &PhaseId, place: NonZeroU32) -> Option<PhaseId> {
         self.phases
             .values()
-            .filter(|taker| taker.is_started() == started)
             .find(|taker| {
                 taker
                     .sources()
@@ -667,81 +695,58 @@ impl Competition {
     }
 
     /// The phase each row of the overall standings of the phase `phase_id` goes on to, by the
-    /// row's ranking, without the rows that go on to none. A started phase took the rows whose
-    /// entrants it holds, whatever their places are since a correction (see
-    /// [`CorrectMatchResult`](crate::CorrectMatchResult)); one not started yet takes rows by
-    /// their place as things stand.
+    /// row's ranking, without the rows that go on to none. A started phase took the rows it
+    /// started with, whatever their places are since a correction (see
+    /// [`CorrectMatchResult`](crate::CorrectMatchResult)); one not started yet takes the rows of
+    /// its [field](Self::field_of).
     pub fn takers_of(&self, phase_id: &PhaseId) -> Map<RankingId, PhaseId> {
-        let Some(phase) = self.phase(phase_id) else {
-            return Map::default();
-        };
-        let mut held_by: Map<EntrantId, PhaseId> = Map::default();
-        for taker in self.phases.values() {
-            let takes = |source: &Source| source.of() == SourceOf::Phase(*phase_id);
-            if !taker.sources().iter().any(takes) {
-                continue;
-            }
-            for division in taker.divisions() {
-                for ranking in division.data().rankings().values() {
-                    for entrant in ranking.entrants() {
-                        held_by.entry(*entrant).or_insert(taker.id());
-                    }
-                }
-            }
-        }
-        phase
-            .standings()
-            .iter()
-            .filter_map(|standing| {
-                let ranking = standing.ranking();
-                let taker = held_by.get(ranking.entrants().first()).copied();
-                let taker = taker.or_else(|| {
-                    (!standing.is_withdrawn())
-                        .then(|| self.taker_at(phase_id, standing.place(), false))
-                        .flatten()
-                })?;
-                Some((ranking.id(), taker))
-            })
-            .collect()
+        self.phase(phase_id).map_or_else(Map::default, |phase| {
+            self.rows_as_taken(phase)
+                .iter()
+                .filter_map(|row| Some((row.standing.ranking().id(), row.taker?)))
+                .collect()
+        })
     }
 
-    /// The rows of the overall standings of the phase `phase_id` in the order they count in the
-    /// competition: as they stand, except that after a correction the rows a started phase took
-    /// on (see [`Self::takers_of`], given as `takers`) keep the places it took, and the others
-    /// follow on the places left.
-    fn rows_as_taken<'a>(
-        &self,
-        phase_id: &PhaseId,
-        standings: &PhaseStandings<'a>,
-        takers: &Map<RankingId, PhaseId>,
-    ) -> Vec<PhaseStanding<'a>> {
-        // the places each started phase took, and under `None` those left to the other rows, which
-        // the place a withdrawn row holds is not
-        let withdrawn: Vec<_> = standings
-            .iter()
-            .filter(|row| row.is_withdrawn())
-            .map(PhaseStanding::place)
-            .collect();
-        let mut places: Map<Option<PhaseId>, VecDeque<NonZeroU32>> = Map::default();
-        for place in (NonZeroU32::MIN..).take(standings.len()) {
-            let taker = self.taker_at(phase_id, place, true);
-            if taker.is_some() || !withdrawn.contains(&place) {
-                places.entry(taker).or_default().push_back(place);
-            }
-        }
-        let mut rows: Vec<_> = standings
-            .iter()
-            .map(|row| {
-                let taker = takers.get(&row.ranking().id()).copied();
-                let taker = taker.filter(|taker| self.phases[taker].is_started());
-                let place = (!row.is_withdrawn())
-                    .then(|| places.get_mut(&taker)?.pop_front())
-                    .flatten();
-                (place.unwrap_or(NonZeroU32::MAX), *row)
+    /// The rows of the overall standings of `phase` in the order they count in the competition,
+    /// those withdrawn last, each with the place it counts at and the phase it goes on to. They
+    /// count as they stand, except that the rows a started phase took keep the places it took them
+    /// at (see [`Phase::taken`]), and the others follow on the places left.
+    fn rows_as_taken<'a>(&self, phase: &'a Phase) -> Vec<RowAsTaken<'a>> {
+        let taken: Map<RankingId, (NonZeroU32, PhaseId)> = self
+            .phases
+            .values()
+            .flat_map(|taker| {
+                let taken = taker
+                    .taken()
+                    .iter()
+                    .filter(|(from, ..)| *from == phase.id());
+                taken.map(|&(_, ranking, place)| (ranking, (place, taker.id())))
             })
             .collect();
-        rows.sort_by_key(|&(place, _)| place);
-        rows.into_iter().map(|(_, row)| row).collect()
+        let mut left =
+            (NonZeroU32::MIN..).filter(|place| taken.values().all(|(taken, _)| taken != place));
+        let mut standings: Vec<_> = phase.standings().iter().copied().collect();
+        standings.sort_by_key(PhaseStanding::place);
+        let mut rows: Vec<_> = standings
+            .into_iter()
+            .map(|standing| {
+                let (place, taker) = match taken.get(&standing.ranking().id()) {
+                    Some(&(place, taker)) => (place, Some(taker)),
+                    None => {
+                        let place = left.next().expect("fewer rows than places");
+                        (place, self.taker_at(&phase.id(), place))
+                    }
+                };
+                RowAsTaken {
+                    standing,
+                    place,
+                    taker: taker.filter(|_| !standing.is_withdrawn()),
+                }
+            })
+            .collect();
+        rows.sort_by_key(|row| (row.standing.is_withdrawn(), row.place));
+        rows
     }
 
     /// The ranking, slot, unique slot and taker (see [`Self::takers_of`]) of each row of the
@@ -756,15 +761,13 @@ impl Competition {
             return Vec::new();
         };
         let start = start.get();
-        let takers = self.takers_of(phase_id);
-        let taker = |standing: &PhaseStanding| takers.get(&standing.ranking().id()).copied();
-        let standings = self.rows_as_taken(phase_id, &phase.standings(), &takers);
+        let rows = self.rows_as_taken(phase);
         // the entrants in the rows before each row
-        let before: Vec<u32> = standings
+        let before: Vec<u32> = rows
             .iter()
-            .scan(0, |entrants, standing| {
+            .scan(0, |entrants, row| {
                 let before = *entrants;
-                *entrants += standing.ranking().entrants().len() as u32;
+                *entrants += row.standing.ranking().entrants().len() as u32;
                 Some(before)
             })
             .collect();
@@ -773,18 +776,17 @@ impl Competition {
         let finished = phase.is_finished();
         let side = |taker: Option<PhaseId>| taker.filter(|_| finished);
         let mut first_of: Map<(NonZeroU32, Option<PhaseId>), u32> = Map::default();
-        for (standing, &before) in standings.iter().zip(&before) {
+        for (row, &before) in rows.iter().zip(&before) {
             first_of
-                .entry((standing.rank(), side(taker(standing))))
+                .entry((row.standing.rank(), side(row.taker)))
                 .or_insert(before);
         }
-        standings
-            .iter()
+        rows.into_iter()
             .zip(before)
-            .map(|(standing, before)| {
-                let taker = taker(standing);
-                let first = first_of[&(standing.rank(), side(taker))];
-                (standing.ranking(), start + first, start + before, taker)
+            .map(|(row, before)| {
+                let first = first_of[&(row.standing.rank(), side(row.taker))];
+                let ranking = row.standing.ranking();
+                (ranking, start + first, start + before, row.taker)
             })
             .collect()
     }

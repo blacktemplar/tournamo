@@ -86,6 +86,10 @@ error-unstart-in-use = { $count ->
         [one] { $phases } hat mit Teilnehmern dieser Phase begonnen; mache zuerst ihren Beginn rückgängig
        *[other] { $phases } haben mit Teilnehmern dieser Phase begonnen; mache zuerst ihren Beginn rückgängig
     }
+error-unstart-starts-otherwise = { $count ->
+        [one] { $phases } hat seither begonnen und begänne dann mit anderen; mache zuerst ihren Beginn rückgängig
+       *[other] { $phases } haben seither begonnen und begännen dann mit anderen; mache zuerst ihren Beginn rückgängig
+    }
 warning-cut-through-tie = in { $phase } teilen sich mehr Teilnehmer Platz { $rank }, als weiterkommen: das Los nimmt { $favoured }, nicht { $others }
 warning-cut-through-tie-in-group = in Gruppe { $group } von { $phase } teilen sich mehr Teilnehmer Platz { $rank }, als weiterkommen: das Los nimmt { $favoured }, nicht { $others }
 phase-unnamed = { $number } · { $format }

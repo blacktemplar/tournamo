@@ -106,6 +106,12 @@ error-unstart-in-use = { $count ->
         [one] { $phases } has started with entrants of this phase; undo its start first
        *[other] { $phases } have started with entrants of this phase; undo their starts first
     }
+# $phases: the phases started since, which without the start to be undone would have taken entrants
+# of it
+error-unstart-starts-otherwise = { $count ->
+        [one] { $phases } started since and would then start with others; undo its start first
+       *[other] { $phases } started since and would then start with others; undo their starts first
+    }
 # a tie that a cut between places goes through; $favoured and $others: the names of the teams
 # before and after the cut
 warning-cut-through-tie = in { $phase }, more entrants share place { $rank } than go on: the lot takes { $favoured }, not { $others }

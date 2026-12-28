@@ -712,8 +712,11 @@ is the unique rank, unless a withdrawn row holds a place, so the next place
 moves up (a phase taking the last places may get fewer). Whether a field fits
 the teams of its phase is judged without those withdrawn, too. A row withdrawn
 from a finished phase while a started phase had taken places of it after its own
-holds its place (`Phase::held`): nobody moves up past places taken, so what a started
-phase took never changes, and the phase taking the place held starts one short.
+holds its place (`Phase::held`): nobody moves up past places taken, and the phase
+taking the place held starts one short. In groups, those behind the entrant in
+their group may still overtake others in the overall standings; a start then takes
+whom no started phase holds, as after a correction (*Phases, divisions and
+qualification*).
 Refusing that withdrawal instead would leave the operator no way to record an
 entrant who has left. A phase not started yet takes no place of the
 registration with the entrant, without moving the next one up, since the phases
@@ -1473,7 +1476,8 @@ order of the new list: `PhasePlugins::teams`).
   takes places by unique rank, so the engine always has an answer and never
   refuses a start; where rows sharing a rank end up on both sides of a cut, the
   app names them and whom the lot favours (`StartPhaseError::CutThroughTie`),
-  and the operator starts anyway or adds a criterion first.
+  and the operator starts anyway or adds a criterion first. Rows a started
+  phase took are left out: the lot decides nothing about them any more.
 - **Match numbers are unique in the competition.** The competition keeps the
   highest number given so far, handed down to a division when it schedules. A
   match that asks for no number gets the next one. A format that numbers its
@@ -1501,12 +1505,18 @@ order of the new list: `PhasePlugins::teams`).
   of its first row, so that the rows the lot left behind are placed after
   those it took on (the plain sum would place them with the rows that went
   on). Which rows a phase takes on is one rule (`Competition::takers_of`): a
-  started phase took those whose entrants it holds, one not started yet takes
-  them by place. The two differ only after a correction in place across the
-  cut (*Correcting a result*): the rows taken on then keep the places the
-  phase took, and the others follow on the places left, so that a row
-  corrected into a qualifying place is the first of those left behind. By
-  place alone it took the slot of a phase it never played, and its medal. A
+  phase remembers from its start which rows it took and at which places, also
+  those withdrawn, whose places stayed empty (`Phase::taken`, derived by every
+  replay). They keep those places, and the others follow on the places left,
+  where one not started yet takes its field. That differs from the places as
+  they stand only after a correction in place across the cut (*Correcting a
+  result*), or where a withdrawal or an absence moved them: a row corrected into
+  a qualifying place is the first of those left behind. By place alone it took
+  the slot of a phase it never played, and its medal, and an entrant could play
+  two phases of one source and another none. Starts saved before follow the
+  rule too, an exception to *How long saves keep playing*, made while this is an
+  alpha: keeping the old way next to it was not worth a second phase that had
+  the wrong entrants. A
   row going on to a phase not started yet counts as the rows that phase will
   form of it, but at least as one: a pair to be split up counts as
   two, so the places after it are already those they will be (no provisional
@@ -1518,7 +1528,11 @@ order of the new list: `PhasePlugins::teams`).
   table of standings is by this place.
 - **Undo across phases needs no mechanism of its own.** Undoing a result of a
   finished phase leaves it unfinished, so a `StartPhase` after it no longer
-  applies and the undo is refused; the app names the phase started. Editing
+  applies and the undo is refused; the app names the phase started. Undoing a
+  start is refused where, after a correction, a withdrawal or an absence, a phase
+  started since took whom this one left, and would take others without it: a dry
+  run tells (`UnstartPhaseError::StartsOtherwise`), made only where one of those
+  followed the start. Editing
   a phase replays the starts after it with the field they have then, asking first
   where that is another. A phase
   is removed by a targeted undo of its `AddPhase`, refused while it has
@@ -1690,6 +1704,11 @@ order of the new list: `PhasePlugins::teams`).
   missing but keeps one that is there.
 
 Rejected:
+- Every start saving its field, so that no rule need tell whom it takes: the log
+  would repeat what replaying it derives, for a rare correction.
+- Working out from the standings as they are now which rows a started phase took:
+  who left one of its places empty cannot be told any more once corrections moved
+  them, and the phase started last could leave an entrant out.
 - A qualification object between phases, or a log entry of its own: the
   receiving phase's sources say everything, and edit with the phase.
 - Starting a phase automatically once its sources are finished: the operator
@@ -2451,7 +2470,7 @@ else changes. Matches scheduled and reported after it stay as they are, even
 where the format would have scheduled otherwise, and so does a phase started
 from its phase, with the field it started with; the competition's ranking,
 the medals and the lines of who goes on follow that field
-(`Competition::takers_of`). Offered only once a
+(`Competition::takers_of`), and a phase started later takes whom it left. Offered only once a
 replacement was refused or asked about (`Session::correctable`), e.g. for a
 result of a phase whose next phase has started.
 

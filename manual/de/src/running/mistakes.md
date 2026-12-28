@@ -17,7 +17,8 @@ fragt Tournamo vorher und nennt sie:
   Spielstand zu berichtigen. Hat die nächste Phase begonnen, behält sie ihre
   Teilnehmer, und Rangliste und Medaillen richten sich danach, wer dort spielt:
   Wer erst jetzt auf einem Qualifikationsplatz steht, ist der Erste von denen,
-  die nicht weitergekommen sind.
+  die nicht weitergekommen sind. Eine andere Phase, die später beginnt, z. B. um
+  die Plätze danach, nimmt ihre Teilnehmer aus den Übrigen.
 - **Neu auslosen** oder **Neu beginnen** ändert das Ergebnis und lost diese Runden
   oder Phasen neu aus, als wäre es von Anfang an so eingetragen worden.
 - **Abbrechen** ändert nichts.

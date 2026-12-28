@@ -276,6 +276,11 @@ pub enum UnstartPhaseError {
     /// These phases have started, taking entrants from a phase undoing the start would unstart.
     #[error("phases taking entrants from the phase have started")]
     InUse(Vec<PhaseId>),
+    /// These phases, started since, would start with other teams without the start: after a
+    /// correction, a withdrawal or an absence they took whom the phase had left, see
+    /// [`Competition::field_of`].
+    #[error("phases started since would start otherwise")]
+    StartsOtherwise(Vec<PhaseId>),
     /// The undo was rejected by the state machine, because a later change in the log depends on
     /// the start otherwise.
     #[error(transparent)]
@@ -718,7 +723,8 @@ pub trait CompetitionStateMachineExt {
     /// # Errors
     /// Returns [`UnstartPhaseError::NotStarted`] if no phase with this id has started,
     /// [`UnstartPhaseError::InUse`] if a phase taking entrants from a phase it would unstart has
-    /// started, [`UnstartPhaseError::Played`] if a result is reported in one of those, and
+    /// started, [`UnstartPhaseError::Played`] if a result is reported in one of those,
+    /// [`UnstartPhaseError::StartsOtherwise`] if a phase started since would start otherwise, and
     /// [`UnstartPhaseError::Rejected`] if a later change in the log depends on the start
     /// otherwise. In either case neither the log nor `history` changes.
     fn unstart_phase(
@@ -1182,7 +1188,8 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
         if !playing.is_empty() {
             return Err(UnstartPhaseError::MatchesStarted(playing));
         }
-        self.rev_in_effect_applied()
+        let target = self
+            .rev_in_effect_applied()
             .find_map(|(id, transition)| match transition {
                 CompetitionTransition::StartPhase(start) if start.phase_id() == phase_id => {
                     Some(id)
@@ -1190,7 +1197,42 @@ impl CompetitionStateMachineExt for CompetitionStateMachine {
                 CompetitionTransition::StartCompetition(_) if with_competition => Some(id),
                 _ => None,
             })
-            .ok_or(UnstartPhaseError::NotStarted)
+            .ok_or(UnstartPhaseError::NotStarted)?;
+        // whom another phase takes depends on this start only where the places changed since, by a
+        // correction, a withdrawal or an absence from the round of a bye that counted, so that
+        // nothing is replayed otherwise
+        let places_changed = !with_competition
+            && self
+                .rev_in_effect_applied()
+                .take_while(|&(id, _)| id != target)
+                .any(|(_, transition)| {
+                    matches!(
+                        transition,
+                        CompetitionTransition::CorrectMatchResult(_)
+                            | CompetitionTransition::WithdrawEntrant(_)
+                            | CompetitionTransition::MarkAbsent(_)
+                    )
+                });
+        if places_changed && let Ok((replayed, _)) = replayed_with(self, &[Change::Undo(target)]) {
+            // compared as a whole: one that would only gain an entrant loses no team or match
+            let field = |phase: &Phase| -> Vec<Vec<RankingId>> {
+                let divisions = phase.divisions().iter();
+                divisions
+                    .map(|division| division.data().rankings().keys().copied().collect())
+                    .collect()
+            };
+            let others: Vec<_> = competition
+                .phases()
+                .values()
+                .filter(|phase| phase.id() != phase_id)
+                .filter(|phase| replayed.phase(&phase.id()).map(field) != Some(field(phase)))
+                .map(Phase::id)
+                .collect();
+            if !others.is_empty() {
+                return Err(UnstartPhaseError::StartsOtherwise(others));
+            }
+        }
+        Ok(target)
     }
 
     fn take_back_start(

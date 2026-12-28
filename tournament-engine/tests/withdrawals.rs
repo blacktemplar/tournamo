@@ -4,11 +4,11 @@ use std::num::NonZeroU32;
 
 use serde_json::json;
 use tournament_engine::{
-    AbsenceKind, AddEntrant, AddPhase, ByeKind, CompetitionStateMachine,
-    CompetitionStateMachineExt, CompetitionTransition, Entrant, EntrantId, EntryMeta, Match,
-    MatchId, MatchResult, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId, ReportMatchResult,
-    Score, Seed, SetCompetitionSeed, Source, SourceOf, StartCompetition, StartPhase,
-    WithdrawEntrant,
+    Absence, AbsenceKind, AddEntrant, AddPhase, ByeKind, CompetitionStateMachine,
+    CompetitionStateMachineExt, CompetitionTransition, Entrant, EntrantId, EntryMeta, MarkAbsent,
+    Match, MatchId, MatchResult, PhaseId, PhasePlugins, PhasePluginsBuilder, RankingId,
+    ReportMatchResult, Score, Seed, SetCompetitionSeed, Source, SourceOf, StartCompetition,
+    StartPhase, WithdrawEntrant,
     plugins::{
         metrics_calculator::{
             LaterFirstLoss, MorePoints, RoundOfFirstLossCalculator, WinsDrawsLosses,
@@ -17,7 +17,7 @@ use tournament_engine::{
         phase_format::SingleElimination,
         teams::RandomPairs,
     },
-    transitions::{ReinstateError, StartPhaseError, WithdrawEntrantError},
+    transitions::{ReinstateError, StartPhaseError, UnstartPhaseError, WithdrawEntrantError},
     undoable_state_machine::{SessionHistory, Transition},
     uuid::Uuid,
 };
@@ -416,6 +416,215 @@ fn nobody_moves_up_past_places_a_started_phase_took() {
             (entrant(0), 8)
         ]
     );
+}
+
+/// A round robin of `entrants`, the phase `1`, played out, then knockouts of its places `ranges`,
+/// the phases `2`, `3` and so on.
+fn qualification_and_finals(entrants: u128, ranges: &[(u32, u32)]) -> CompetitionStateMachine {
+    let qualification = AddPhase::new(phase(1), round_robin().build().unwrap());
+    let finals = ranges.iter().zip(2..).map(|(&(from, to), id)| {
+        AddPhase::new(phase(id), knockout()).with_sources(vec1![places(phase(1), from, to)])
+    });
+    let phases = std::iter::once(qualification).chain(finals).collect();
+    let mut machine = started(entrants, phases);
+    play_out(&mut machine, phase(1));
+    machine
+}
+
+/// A place held by an entrant withdrawn stays empty in the phase it belongs to: the phases after
+/// that take their places as ever.
+#[test]
+fn a_place_held_is_missing_only_in_the_phase_taking_it() {
+    let mut machine = qualification_and_finals(12, &[(3, 6), (7, 8), (9, 10)]);
+    start(&mut machine, phase(3));
+    withdraw(&mut machine, entrant(3));
+
+    start(&mut machine, phase(2));
+    start(&mut machine, phase(4));
+
+    let field = |id| field(&machine, phase(id));
+    assert_eq!(field(2), [entrant(2), entrant(4), entrant(5)]);
+    assert_eq!(field(3), [entrant(6), entrant(7)]);
+    assert_eq!(field(4), [entrant(8), entrant(9)]);
+}
+
+/// Whoever a correction moves into a place a started phase took, and who then withdraws, leaves
+/// the first of the places left empty, not the one the phase took: nobody moves up.
+#[test]
+fn an_entrant_corrected_into_a_place_taken_leaves_one_of_the_places_left_empty() {
+    let mut machine = qualification_and_finals(8, &[(1, 2), (3, 4), (5, 6)]);
+    start(&mut machine, phase(2));
+    start(&mut machine, phase(4));
+    let [second, third] = [1, 2].map(|id| ranking_of(&machine, phase(1), entrant(id)));
+    let met = matches(&machine, phase(1))
+        .into_iter()
+        .find(|m| {
+            m.rankings()
+                .all(|ranking| [second, third].contains(ranking))
+        })
+        .unwrap();
+    let result = if *met.team_a().first() == third {
+        MatchResult::AWins
+    } else {
+        MatchResult::BWins
+    };
+    let report = ReportMatchResult::new(phase(1), met.id(), result);
+    machine
+        .correct_match_result(&mut SessionHistory::new(), report, EntryMeta::default())
+        .unwrap();
+    assert_eq!(standings(&machine, phase(1))[1].0, entrant(2));
+    withdraw(&mut machine, entrant(2));
+
+    let field = machine.current().field_of(&phase(3));
+
+    let field: Vec<_> = field.iter().map(|q| *q.entrants.first()).collect();
+    assert_eq!(field, [entrant(3)]);
+}
+
+/// In groups, whoever moves up in the group of an entrant withdrawn may overtake others of the
+/// overall standings. A phase started then still takes those no started phase holds.
+#[test]
+fn moving_up_in_a_group_puts_nobody_into_two_phases() {
+    let groups = round_robin().divisions(2).add_across(MorePoints);
+    let mut machine = started(
+        8,
+        vec![
+            AddPhase::new(phase(1), groups.build().unwrap()),
+            AddPhase::new(phase(2), knockout()).with_sources(vec1![places(phase(1), 1, 4)]),
+            AddPhase::new(phase(3), knockout()).with_sources(vec1![places(phase(1), 5, 8)]),
+        ],
+    );
+    // the best three of one group share their points, more than the second of the other has
+    for [a, b] in [[0, 3], [0, 4], [3, 4], [2, 5], [5, 6]] {
+        let opponent = ranking_of(&machine, phase(1), entrant(b));
+        let drawn = matches_of(&machine, phase(1), entrant(a))
+            .into_iter()
+            .find(|m| m.rankings().any(|ranking| *ranking == opponent))
+            .unwrap()
+            .id();
+        report(&mut machine, phase(1), drawn, MatchResult::Draw);
+    }
+    play_out(&mut machine, phase(1));
+    let before = standings(&machine, phase(1));
+    start(&mut machine, phase(3));
+    let consolation = field(&machine, phase(3));
+
+    // the third of the group moves up to its second place, before the second of the other
+    let (first, _) = before[1];
+    withdraw(&mut machine, first);
+    assert!(consolation.contains(&standings(&machine, phase(1))[2].0));
+    start(&mut machine, phase(2));
+
+    let mut left: Vec<_> = before[..4].iter().map(|(entrant, _)| *entrant).collect();
+    left.retain(|entrant| *entrant != first);
+    left.sort_by_key(|entrant| number(&machine, *entrant));
+    assert_eq!(field(&machine, phase(2)), left);
+}
+
+/// The start of a phase whose places nobody moved up past is not undone while a phase started since
+/// would then gain an entrant.
+#[test]
+fn a_start_is_not_undone_where_a_phase_started_since_would_gain_an_entrant() {
+    let mut machine = qualification_and_finals(8, &[(1, 3), (4, 5)]);
+    start(&mut machine, phase(3));
+    withdraw(&mut machine, entrant(0));
+    start(&mut machine, phase(2));
+    let mut history = SessionHistory::new();
+
+    let refused = machine.unstart_phase(&mut history, phase(3), EntryMeta::default());
+
+    assert!(matches!(
+        refused,
+        Err(UnstartPhaseError::StartsOtherwise(phases)) if phases == [phase(2)]
+    ));
+    assert_eq!(field(&machine, phase(2)), [entrant(1), entrant(2)]);
+    machine
+        .unstart_phase(&mut history, phase(2), EntryMeta::default())
+        .unwrap();
+}
+
+/// An absence from the round of a bye that counted moves the places, too.
+#[test]
+fn a_start_is_not_undone_where_a_phase_started_after_an_absence_would_start_otherwise() {
+    let points = PointsCalculator::new(Score::ONE, Score::new(0.5)).with_points_for_bye(Score::ONE);
+    let qualification = PhasePluginsBuilder::new()
+        .add_ranking(MorePoints)
+        .add_metric(WinsDrawsLossesCalculator)
+        .add_metric(points);
+    let mut machine = started(
+        5,
+        vec![
+            AddPhase::new(phase(1), qualification.build().unwrap()),
+            AddPhase::new(phase(2), knockout()).with_sources(vec1![places(phase(1), 1, 2)]),
+            AddPhase::new(phase(3), knockout()).with_sources(vec1![places(phase(1), 3, 4)]),
+        ],
+    );
+    // the second and the third share their points
+    let third = ranking_of(&machine, phase(1), entrant(2));
+    let drawn = matches_of(&machine, phase(1), entrant(1))
+        .into_iter()
+        .find(|m| m.rankings().any(|ranking| *ranking == third))
+        .unwrap()
+        .id();
+    report(&mut machine, phase(1), drawn, MatchResult::Draw);
+    play_out(&mut machine, phase(1));
+    start(&mut machine, phase(2));
+    let (second, _) = standings(&machine, phase(1))[1];
+    let ranking = ranking_of(&machine, phase(1), second);
+    let data = machine.current().phases()[&phase(1)].divisions()[0].data();
+    let bye = data.byes().values().find(|bye| bye.ranking() == ranking);
+    let round = bye.unwrap().round();
+    let absence = Absence::new(ranking, round, Some(round), AbsenceKind::Absent);
+    machine
+        .apply_new(
+            MarkAbsent::new(phase(1), absence).into(),
+            EntryMeta::default(),
+        )
+        .unwrap();
+    assert_ne!(standings(&machine, phase(1))[1].0, second);
+    start(&mut machine, phase(3));
+
+    let refused = machine.unstart_phase(&mut SessionHistory::new(), phase(2), EntryMeta::default());
+
+    assert!(matches!(
+        refused,
+        Err(UnstartPhaseError::StartsOtherwise(phases)) if phases == [phase(3)]
+    ));
+}
+
+/// The place an entrant withdrawn left empty in a phase stays that phase's, also where corrections
+/// moved the entrant among the places of another: the phase started last leaves nobody out.
+#[test]
+fn a_place_left_empty_is_missing_in_no_other_phase() {
+    let mut machine = qualification_and_finals(8, &[(1, 2), (3, 4), (5, 8)]);
+    start(&mut machine, phase(4));
+    // whoever plays the phase of the last places now stands before everyone else
+    let last_four = [4, 5, 6, 7].map(|id| ranking_of(&machine, phase(1), entrant(id)));
+    let is_last = |ranking: &RankingId| last_four.contains(ranking);
+    let corrected: Vec<_> = matches(&machine, phase(1))
+        .into_iter()
+        .filter_map(
+            |m| match (is_last(m.team_a().first()), is_last(m.team_b().first())) {
+                (true, false) => Some((m.id(), MatchResult::AWins)),
+                (false, true) => Some((m.id(), MatchResult::BWins)),
+                _ => None,
+            },
+        )
+        .collect();
+    for (id, result) in corrected {
+        let report = ReportMatchResult::new(phase(1), id, result);
+        machine
+            .correct_match_result(&mut SessionHistory::new(), report, EntryMeta::default())
+            .unwrap();
+    }
+    assert_eq!(standings(&machine, phase(1))[4].0, entrant(0));
+    withdraw(&mut machine, entrant(0));
+
+    start(&mut machine, phase(2));
+    start(&mut machine, phase(3));
+
+    assert_eq!(field(&machine, phase(2)), [entrant(1)]);
+    assert_eq!(field(&machine, phase(3)), [entrant(2), entrant(3)]);
 }
 
 /// A round robin of drawn pairs, the phase `2`, of the places `sources`.

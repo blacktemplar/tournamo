@@ -61,8 +61,7 @@ impl EditedForm {
     }
 
     /// Applies `edit` to the form. Its error is dropped: a field laid out is one of the form, and
-    /// takes what its input hands over, or shows why not. Only a yes or no, or a plugin added, that
-    /// would make two plugins of a list the same is refused without a word.
+    /// takes what its input hands over, or shows why not.
     pub(super) fn edit(self, edit: impl FnOnce(&mut dyn Editable) -> Result<(), ConfigError>) {
         let mut form = self.form;
         _ = edit(&mut *form.write());

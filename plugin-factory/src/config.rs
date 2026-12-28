@@ -519,7 +519,7 @@ pub enum ConfigError {
     },
     #[error("the plugin answering {path} is not registered for the axis of the field")]
     UnknownPlugin { path: Path },
-    /// An answer in a list is the same as one before it.
+    /// An answer in a list is the same as one before it, in a set whatever it is configured with.
     #[error("{path} repeats an earlier answer, but the list takes each answer only once")]
     Duplicate { path: Path },
     /// A number out of the range of numbers its field takes.

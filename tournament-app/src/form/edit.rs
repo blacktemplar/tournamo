@@ -30,9 +30,6 @@ pub(crate) trait Answering {
     fn language(&self) -> Language;
 
     /// What was entered into a number field and not taken, with why, by the path of the field.
-    fn rejected(&self) -> &Rejections<Path>;
-
-    /// See [`Self::rejected`].
     fn rejected_mut(&mut self) -> &mut Rejections<Path>;
 
     /// Applies `change` to the draft at `path` and fills new fields as the form does; what a field
@@ -55,7 +52,7 @@ pub(crate) fn set_bool(
     path: &Path,
     answer: bool,
 ) -> Result<(), ConfigError> {
-    change(form, path, |draft| draft.set(path, answer))
+    form.change(path, |draft| draft.set(path, answer))
 }
 
 /// See [`Editable::enter`](super::Editable::enter).
@@ -64,19 +61,17 @@ pub(crate) fn enter(
     path: &Path,
     entered: &str,
 ) -> Result<(), ConfigError> {
-    let problem = match read_number(form, path, entered)? {
-        Ok(number) => match fitting(form, path, number) {
-            Some(numbers) => {
-                form.rejected_mut().forget(path);
-                return change(form, path, |draft| draft.set_all(numbers));
-            }
-            None => Text::new("issue-duplicate"),
-        },
-        Err(problem) => problem,
-    };
-    form.rejected_mut().reject(path.clone(), entered, problem);
-    form.not_taken(path);
-    Ok(())
+    match read_number(form, path, entered)? {
+        Ok(number) => {
+            form.rejected_mut().forget(path);
+            form.change(path, |draft| draft.set(path, number))
+        }
+        Err(problem) => {
+            form.rejected_mut().reject(path.clone(), entered, problem);
+            form.not_taken(path);
+            Ok(())
+        }
+    }
 }
 
 /// See [`Editable::issue_entering`](super::Editable::issue_entering).
@@ -85,64 +80,7 @@ pub(crate) fn issue_entering(
     path: &Path,
     entered: &str,
 ) -> Result<Option<Text>, ConfigError> {
-    Ok(match read_number(form, path, entered)? {
-        Ok(number) => fitting(form, path, number)
-            .is_none()
-            .then(|| Text::new("issue-duplicate")),
-        Err(problem) => Some(problem),
-    })
-}
-
-/// The answers to set for the field at `path` to take `number`: that alone, or together with the
-/// numbers kept in other fields, e.g. where two criteria swap theirs; `None` if a plugin would be
-/// in a list twice either way.
-fn fitting(form: &impl Answering, path: &Path, number: Value) -> Option<Vec<(Path, Value)>> {
-    let alone = vec![(path.clone(), number)];
-    let mut together = kept(form);
-    together.retain(|(kept, _)| kept != path);
-    together.extend(alone.clone());
-    [alone, together].into_iter().find(|numbers| {
-        !matches!(
-            form.draft().clone().set_all(numbers.clone()),
-            Err(ConfigError::Duplicate { .. })
-        )
-    })
-}
-
-/// The numbers fields did not take only because a plugin would have been in a list twice.
-fn kept(form: &impl Answering) -> Vec<(Path, Value)> {
-    form.rejected()
-        .iter()
-        .filter_map(|(path, rejected)| {
-            let number = read_number(form, path, &rejected.entered).ok()?.ok()?;
-            Some((path.clone(), number))
-        })
-        .collect()
-}
-
-/// Has the fields take the numbers kept that no longer put a plugin into a list twice.
-fn take_kept(form: &mut impl Answering) -> Result<(), ConfigError> {
-    for (path, number) in kept(form) {
-        // taken along with one before it
-        if !form.rejected().contains(&path) {
-            continue;
-        }
-        if let Some(numbers) = fitting(form, &path, number) {
-            // at the root, which leaves alone what other fields of the same plugins did not take
-            form.change(&Path::ROOT, |draft| draft.set_all(numbers))?;
-        }
-    }
-    Ok(())
-}
-
-/// [`Answering::change`], after which the fields take the numbers kept that it made fit.
-fn change<F: Answering>(
-    form: &mut F,
-    path: &Path,
-    change: impl FnOnce(&mut Draft<F::Of>) -> Result<(), ConfigError>,
-) -> Result<(), ConfigError> {
-    form.change(path, change)?;
-    take_kept(form)
+    Ok(read_number(form, path, entered)?.err())
 }
 
 /// The number `entered` as the answer of the field at `path`, or why the field does not take it.
@@ -180,7 +118,7 @@ pub(crate) fn answer_optional(
         });
     };
     if !answered {
-        return change(form, path, |draft| draft.set(path, Value::Null));
+        return form.change(path, |draft| draft.set(path, Value::Null));
     }
     let offered = form
         .draft()
@@ -197,7 +135,7 @@ pub(crate) fn answer_optional(
         }
         (None, _) => Value::Null,
     };
-    change(form, path, |draft| draft.set(path, answer))
+    form.change(path, |draft| draft.set(path, answer))
 }
 
 /// See [`Editable::choose`](super::Editable::choose).
@@ -207,7 +145,7 @@ pub(crate) fn choose(
     plugin: Option<&str>,
 ) -> Result<(), ConfigError> {
     let answer = plugin.map_or(Value::Null, |plugin| PluginConfig::new(plugin).into());
-    change(form, path, |draft| draft.set(path, answer))
+    form.change(path, |draft| draft.set(path, answer))
 }
 
 /// See [`Editable::add`](super::Editable::add).
@@ -302,7 +240,7 @@ fn rearrange<F: Answering>(
             .reject(path.clone(), &rejected.entered, rejected.problem.clone());
         form.not_taken(&path);
     }
-    take_kept(form)
+    Ok(())
 }
 
 /// The answers in the list at `path`.

@@ -1394,6 +1394,38 @@ mod tests {
         );
     }
 
+    /// A criterion chosen again with the same settings is asked for its settings again right away.
+    #[test]
+    fn a_criterion_repeated_is_asked_again_until_it_differs() {
+        let mut script = Script::new([
+            Step::Pick("round robin"),
+            Step::Accept,
+            Step::Accept,
+            Step::Accept,
+            Step::Accept,
+            Step::Accept,
+            Step::Accept,
+            Step::Pick("more Buchholz"),
+            Step::Integer(0),
+            Step::Integer(0),
+            Step::Pick("more Buchholz"),
+            Step::Integer(0),
+            Step::Integer(0),
+            Step::Retry,
+            Step::Integer(1),
+            Step::Integer(0),
+            Step::Pick(NO_FURTHER_ONE),
+        ]);
+        let mut draft = phase_draft();
+
+        fill(&mut draft, &mut script).unwrap();
+
+        assert_eq!(script.retries, 1);
+        assert_eq!(ids(&draft, "ranking"), ["more_buchholz", "more_buchholz"]);
+        draft.add_implied();
+        assert!(draft.build().is_ok());
+    }
+
     /// Filling a draft once more starts out at its answers, so accepting every question keeps it
     /// as it is.
     #[test]

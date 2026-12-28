@@ -520,10 +520,6 @@ pub trait Editable {
     /// another edit replaces or removes it; meanwhile the form is not complete (e.g.
     /// [`FormView::complete`]). It moves along with a plugin moved in its list.
     ///
-    /// So does a number that would make two plugins of an ordered list the same, which the field
-    /// takes once another edit makes them differ; two such fields swap their numbers by entering
-    /// one after the other.
-    ///
     /// # Errors
     /// Returns an error if there is no such field, or it takes no number.
     fn enter(&mut self, path: &Path, entered: &str) -> Result<(), ConfigError>;
@@ -552,11 +548,12 @@ pub trait Editable {
     /// for `None`, if it has to take one.
     fn choose(&mut self, path: &Path, plugin: Option<&str>) -> Result<(), ConfigError>;
 
-    /// Adds the plugin `plugin` to the end of the list at `path`, configured as it offers.
+    /// Adds the plugin `plugin` to the end of the list at `path`, configured as it offers. Where
+    /// that repeats one of an ordered list, the form says so and is not complete until they differ.
     ///
     /// # Errors
     /// Returns an error if there is no such field, it takes no list, or no plugin of this id, or
-    /// has it already.
+    /// is a set that has it already.
     fn add(&mut self, path: &Path, plugin: &str) -> Result<(), ConfigError>;
 
     /// Removes the plugin at `item`, a position in a list, from it.
@@ -661,10 +658,6 @@ impl Answering for PhaseForm {
 
     fn draft(&self) -> &Draft<PhasePlugins> {
         &self.draft
-    }
-
-    fn rejected(&self) -> &Rejections<Path> {
-        &self.rejected
     }
 
     fn rejected_mut(&mut self) -> &mut Rejections<Path> {

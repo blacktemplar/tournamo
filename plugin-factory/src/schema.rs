@@ -327,7 +327,7 @@ impl<A: Axis + ?Sized> DependencyOrderedSet<A> {
 
     /// The order `plugins` run in, as indices into it, see [`Self::new`].
     fn order(plugins: &[Box<A>]) -> Result<Vec<usize>, DependencyOrderedSetError> {
-        if let Some(position) = first_repeated(plugins, |a, b| a.id() == b.id()) {
+        if let Some(position) = repeated(plugins, |a, b| a.id() == b.id()).next() {
             return Err(DependencyOrderedSetError::Duplicate { position });
         }
         let plugins: Vec<_> = plugins.iter().map(|plugin| plugin.as_plugin()).collect();
@@ -509,8 +509,9 @@ impl Schema {
     /// Returns [`ConfigError::UnknownField`] if a config answers a field its schema neither has
     /// nor leaves out, [`ConfigError::WrongKind`] if an answer is not one its field takes,
     /// [`ConfigError::UnknownPlugin`] if a plugin answering a field is not registered for its
-    /// axis, [`ConfigError::Duplicate`] if a list gives a plugin twice, and, if `complete`,
-    /// [`ConfigError::Unanswered`] if a field is unanswered, each with its path from the root.
+    /// axis, [`ConfigError::Duplicate`] if a set gives a plugin twice, and, if `complete`,
+    /// [`ConfigError::Unanswered`] if a field is unanswered and [`ConfigError::Duplicate`] if an
+    /// ordered list repeats an answer, each with its path from the root.
     pub(crate) fn walk(
         &self,
         config: &Config,
@@ -753,8 +754,8 @@ pub enum FieldKind {
     /// Unless `ordered`, the list is a set: the order of its plugins means nothing, a
     /// [`DependencyOrderedSet`] puts them into the order they run in when it is built, and a plugin
     /// given twice is rejected with [`ConfigError::Duplicate`], whatever it is configured with. An
-    /// ordered list takes a plugin again if it is configured otherwise, and rejects it given twice
-    /// with the same answer.
+    /// ordered list takes a plugin again if it is configured otherwise; given twice with the same
+    /// answer, it is an [issue](crate::draft::Draft::issues) of a draft, and rejected when built.
     List { axis: AnyAxis, ordered: bool },
     /// An answer of the kind or nothing, answered by an answer of the kind or by [`Value::Null`].
     ///
@@ -796,6 +797,15 @@ impl FieldKind {
             Self::Plugin(axis) | Self::List { axis, .. } => Some(*axis),
             Self::Optional(inner) => inner.axis(),
             Self::Bool | Self::Integer(_) | Self::Decimal(_) => None,
+        }
+    }
+
+    /// Whether it is a list whose order matters, or an optional one.
+    pub(crate) fn is_ordered_list(&self) -> bool {
+        match self {
+            Self::List { ordered, .. } => *ordered,
+            Self::Optional(inner) => inner.is_ordered_list(),
+            Self::Bool | Self::Integer(_) | Self::Decimal(_) | Self::Plugin(_) => false,
         }
     }
 
@@ -868,14 +878,17 @@ impl FieldKind {
                 // in a set, a plugin is the same plugin whatever it is configured with; in an
                 // ordered list, one configured otherwise is another step, e.g. a criterion
                 // ranking by another variant of its metric
-                if let Some(position) = first_repeated(&walked, |a, b| {
-                    if *ordered {
-                        a == b
-                    } else {
+                let position = match (*ordered, complete) {
+                    (false, _) => repeated(&walked, |a, b| {
                         PluginAnswer::read(a).map(PluginAnswer::id)
                             == PluginAnswer::read(b).map(PluginAnswer::id)
-                    }
-                }) {
+                    })
+                    .next(),
+                    (true, true) => repeated(&walked, PartialEq::eq).next(),
+                    // an issue of the draft, as its answers may still change
+                    (true, false) => None,
+                };
+                if let Some(position) = position {
                     return Err(ConfigError::Duplicate {
                         path: at.clone().index(position),
                     });
@@ -912,10 +925,13 @@ impl FieldKind {
     }
 }
 
-/// The position of the first of `items` that is the same as one before it, as `same` compares
-/// them, or [`None`] if there is none.
-fn first_repeated<T>(items: &[T], same: impl Fn(&T, &T) -> bool) -> Option<usize> {
-    (1..items.len()).find(|&position| {
+/// The positions of those of `items` that are the same as one before them, as `same` compares
+/// them.
+pub(crate) fn repeated<T>(
+    items: &[T],
+    same: impl Fn(&T, &T) -> bool,
+) -> impl Iterator<Item = usize> {
+    (1..items.len()).filter(move |&position| {
         items[..position]
             .iter()
             .any(|earlier| same(earlier, &items[position]))

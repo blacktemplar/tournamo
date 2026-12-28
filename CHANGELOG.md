@@ -85,8 +85,10 @@ later one: a file whose `"format"` changes is migrated, not refused.
   fit one by one, and one *Undo* takes back all that was saved at once. Leaving the
   form with changes, by *Cancel*, a link or the browser's Back, asks whether to
   save them, discard them or keep editing, and then goes on; closing or reloading
-  the page has the browser ask. *Start*, *Undo* and *Redo* wait until they are
-  saved. After the start, each phase is added and edited in its dialog as before.
+  the page has the browser ask. Choosing another template or own phases asks
+  before it discards changes made in the form. *Start*, *Undo* and *Redo* wait
+  until the changes are saved. After the start, each phase is added and edited in
+  its dialog as before.
 - **A score counts in the standings by default.** With the match format *Score*,
   a round robin, random rounds and a Monster DYP break ties of the points by the
   points (or goals) difference, then the points scored, before the tie breaks

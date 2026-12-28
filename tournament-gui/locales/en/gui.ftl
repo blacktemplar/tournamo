@@ -455,7 +455,7 @@ edit-phase-description = The results reported so far stay. A change that does no
 save-changes = Save changes
 cancel = Cancel
 
-# a dialog with the form of a phase asking, on Escape or a click beside it, before it loses what was changed
+# asked before what was changed in a form is lost: by Escape or a click beside a dialog with the form of a phase, or by another choice of how the competition is played
 discard-changes-title = Discard the changes?
 discard-changes-description = What was changed in the form is lost.
 discard-changes = Discard changes

@@ -30,7 +30,9 @@ leads to it. *Cancel* leaves the phases as they were saved last.
 Going elsewhere with changes that are not saved, by *Cancel*, a link or the
 browser's Back, asks first: *Save* and *Discard changes* then go on to where you
 were going, *Keep editing* stays. While something does not fit yet, *Save* is not
-offered. Closing or reloading the page, the browser asks.
+offered. Closing or reloading the page, the browser asks. Choosing another
+template or own phases after you changed something in the form asks whether to
+discard the changes.
 
 Once saved, the phases are a summary to read, in which a dot marks what differs
 from the template. *Edit* opens the form of all of them again, as often as you

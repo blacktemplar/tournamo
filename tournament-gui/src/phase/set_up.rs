@@ -45,6 +45,8 @@ pub struct Open {
     /// How the competition is played as chosen for the phases of the form; `None` for those it had.
     pub played: Option<Played>,
     form: Signal<PhasesForm>,
+    /// The form as it opened.
+    opened: Signal<PhasesForm>,
     /// The phases the competition has, as a form of them says it.
     saved: Signal<PhasesForm>,
 }
@@ -54,6 +56,13 @@ impl Open {
     /// phase, or those of a choice.
     pub fn is_choosing(&self) -> bool {
         self.played.is_some() || self.form.read().ids().is_empty()
+    }
+
+    /// Whether the form holds changes made since it opened, which another choice of how the
+    /// competition is played would drop: none where every phase was removed.
+    pub(super) fn is_edited(&self) -> bool {
+        let form = self.form.peek();
+        !form.ids().is_empty() && form.changed_since(&self.opened.peek())
     }
 }
 
@@ -81,6 +90,7 @@ impl SetUp {
     fn show(mut self, session: &Session, played: Option<Played>, form: PhasesForm) {
         self.open.set(Some(Open {
             played,
+            opened: Signal::new_in_scope(form.clone(), self.owner),
             form: Signal::new_in_scope(form, self.owner),
             saved: Signal::new_in_scope(session.phases_form(), self.owner),
         }));
@@ -124,6 +134,7 @@ pub fn PhasesSetUp(open: Open) -> Element {
         played,
         mut form,
         saved,
+        ..
     } = open;
     // a template or own phases just chosen count as a change
     let changed = use_memo(move || form.read().changed_since(&saved.read()));

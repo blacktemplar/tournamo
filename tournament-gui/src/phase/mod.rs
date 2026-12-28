@@ -144,15 +144,15 @@ pub fn AddPhaseDialog() -> Element {
     }
 }
 
-/// Whether the dialog with the form of a phase asks if the changes made in it are to be discarded,
-/// in a dialog on top of it, see [`DiscardChanges`].
+/// Whether it is asked if the changes made in a form are to be discarded, in a dialog on top of it,
+/// see [`DiscardChanges`].
 #[derive(Clone, Copy, PartialEq)]
 struct Discarding {
     asked: Signal<bool>,
 }
 
-/// Whether the dialog with the form of a phase asks if the changes made in it are to be discarded:
-/// it does when asked to close, by Escape or a click beside it, with changes made.
+/// The question whether to discard the changes made in a form, not asked yet: a dialog with a form
+/// asks it when asked to close, by Escape or a click beside it, with changes made.
 fn use_discarding() -> Discarding {
     Discarding {
         asked: use_signal(|| false),
@@ -160,18 +160,23 @@ fn use_discarding() -> Discarding {
 }
 
 impl Discarding {
-    /// What the dialog does when asked to close: closes by `close` if nothing is
+    /// Asks whether to discard the changes.
+    fn ask(mut self) {
+        self.asked.set(true);
+        // what is safe is what a second Enter does
+        focus_later(&["#keep-editing"]);
+    }
+
+    /// What a dialog does when asked to close: closes by `close` if nothing is
     /// `changed`, else asks whether to discard the changes. While it asks, a request comes from
     /// the question on top (a press or the focus there, outside this dialog), which answers it
     /// itself.
-    fn close_asked(mut self, changed: bool, close: impl FnOnce()) {
+    fn close_asked(self, changed: bool, close: impl FnOnce()) {
         if *self.asked.peek() {
             return;
         }
         if changed {
-            self.asked.set(true);
-            // what is safe is what a second Enter does
-            focus_later(&["#keep-editing"]);
+            self.ask();
         } else {
             close();
         }
@@ -185,12 +190,20 @@ impl Discarding {
     }
 }
 
-/// The dialog asking, on top of the one with the form of a phase, whether to discard the changes
-/// made in it, while `discarding` asks: discarding by `on_discard`, else, by its button,
-/// Escape or a click beside it, keeping on editing.
+/// The dialog asking, on top of a form, whether to discard the changes made in it, while
+/// `discarding` asks: discarding by `on_discard`, else, by its button, Escape or a click beside it,
+/// keeping on editing, after which `on_keep` runs.
 #[component]
-fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()>) -> Element {
+fn DiscardChanges(
+    discarding: Discarding,
+    on_discard: EventHandler<()>,
+    #[props(default)] on_keep: EventHandler<()>,
+) -> Element {
     let ctx = use_context::<Ctx>();
+    let keep_editing = move || {
+        discarding.keep_editing();
+        on_keep.call(());
+    };
     let tr = ctx.translator.read();
     rsx! {
         Dialog {
@@ -199,7 +212,7 @@ fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()>) -> Eleme
             open: Some((discarding.asked)()),
             on_open_change: move |open: bool| {
                 if !open {
-                    discarding.keep_editing();
+                    keep_editing();
                 }
             },
             DialogTitle { {tr.get("discard-changes-title")} }
@@ -208,13 +221,18 @@ fn DiscardChanges(discarding: Discarding, on_discard: EventHandler<()>) -> Eleme
                 button {
                     class: "primary danger",
                     r#type: "button",
-                    onclick: move |_| on_discard.call(()),
+                    onclick: move |click| {
+                        // the second click of a double click on what asked
+                        if !is_repeated(&click) {
+                            on_discard.call(());
+                        }
+                    },
                     {tr.get("discard-changes")}
                 }
                 button {
                     id: "keep-editing",
                     r#type: "button",
-                    onclick: move |_| discarding.keep_editing(),
+                    onclick: move |_| keep_editing(),
                     {tr.get("keep-editing")}
                 }
             }
